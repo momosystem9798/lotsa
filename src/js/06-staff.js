@@ -420,12 +420,13 @@ V.larm = {
     if (UI.alarmDev && !withManual.some(d => d.id === UI.alarmDev)) UI.alarmDev = '';
     setHTML(el, html`
       <div class="page-head"><h1 class="h1">Larmkod</h1></div>
-      <p class="page-sub">Skriv koden som den står på displayen. Du får betydelse, trolig orsak och åtgärd, med sidan i manualen.</p>
+      <p class="page-sub">Skriv koden som den står på displayen${photoOn() ? ', eller fotografera displayen' : ''}. Du får betydelse, trolig orsak och åtgärd, med sidan i manualen.</p>
       <div data-alarmbox data-tour="alarm">
-        <form class="alarm-form" data-form="alarm" data-out="alOut">
+        <form class="alarm-form ${photoOn() ? 'has-photo' : ''}" data-form="alarm" data-out="alOut">
           <div class="field"><label for="alCode">Larm- eller felkod</label><input class="input alarm-input" id="alCode" name="code" placeholder="t.ex. E-23" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
           <div class="field"><label for="alScope">Enhet</label><select class="select" id="alScope" name="scope" data-change="alarmScope" style="min-height:64px"><option value="">Alla enheter</option>${withManual.map(d => html`<option value="${d.id}" ${UI.alarmDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select></div>
           <button class="btn btn-primary btn-lg" style="min-height:64px">Slå upp</button>
+          ${photoOn() ? html`<button type="button" class="btn btn-lg alarm-photo" style="min-height:64px" data-act="photo" data-from="larm" aria-label="Fotografera displayen" title="Fotografera displayen">${icon('camera')}<span class="lbl">Fotografera</span></button>` : ''}
         </form>
         <div class="codechips" id="alChips"></div>
         <div id="alOut" class="stack" style="margin-top:20px" aria-live="polite"></div>

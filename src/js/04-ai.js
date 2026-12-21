@@ -710,6 +710,27 @@ Svara med enbart JSON: [{"sida":${nums[0]},"text":"..."}] med en post per bild. 
   return nums.map((n, i) => { const hit = arr.find(x => isObj(x) && Number(x.sida) === n) || arr[i]; return { n, text: hit && typeof hit.text === 'string' ? hit.text.trim() : '' }; });
 }
 
+/* ----- Foto av apparaten, typskylten eller displayen (13-photo.js) -----
+   AI:n får bara läsa av tillverkare, modell, larmkod och larmtext. Mätvärden, inställningar och
+   patientuppgifter läses inte av. Liknar något i bilden patientuppgifter ska modellen bara markera
+   det, och då avbryter appen avläsningen. */
+const PHOTO_PROMPT = `FOTO AV APPARAT. Bilden är ett foto av en medicinteknisk apparat, dess typskylt eller dess display. Läs bara av följande, och bara om det syns tydligt i bilden:
+- tillverkare: tillverkarens namn eller märke
+- modell: apparatens modellnamn eller modellbeteckning
+- kod: en larm- eller felkod som visas, till exempel E-23
+- larmtext: larm- eller feltexten som visas, ordagrant och högst en rad
+
+Läs inte av mätvärden, kurvor, inställningar, doser, datum, personnamn eller annan text. Tolka och förklara ingenting, och gissa inte. Lämna ett fält tomt om det inte syns tydligt.
+Om något i bilden liknar ett personnummer, ett patientnamn eller andra patientuppgifter: sätt "patientuppgifter" till true och skriv inte av det.
+
+Svara med enbart JSON: {"tillverkare":"","modell":"","kod":"","larmtext":"","patientuppgifter":false}`;
+async function readDevicePhoto(blob, signal) {
+  /* Den lokala AI:n och visningar utan bildstöd kan inte läsa bilder. */
+  const lim = S.caps.sample.limits ? await S.caps.sample.limits().catch(() => null) : null, im = lim && lim.images;
+  if (localAi() || (im && (!im.maxCount || (im.mediaTypes && !im.mediaTypes.includes(blob.type)) || (im.maxInputBytes && blob.size > im.maxInputBytes)))) throw localErr('images_unavailable');
+  return S.caps.sample.json(PHOTO_PROMPT, { images: [blob], modelTier: 'quick', cache: false, signal });
+}
+
 /* ----- Röstinmatning ----- */
 const Dict = { target: null, btn: null, base: '', lang: 'sv', wired: false };
 function wireDictation() {

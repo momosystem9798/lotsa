@@ -256,6 +256,7 @@ function chatTpl(key, { placeholder = '' } = {}) {
     <div class="composer-wrap">
       <form class="composer" data-form="ask" data-key="${key}" data-tour="composer">
         <textarea id="q-${key}" name="q" rows="1" maxlength="1200" placeholder="${placeholder || (dev ? 'Fråga om ' + dev.name : 'Fråga manualerna')}" data-input="grow" enterkeyhint="send" aria-label="Din fråga"></textarea>
+        ${photoBtn('chat')}
         ${micBtn('q-' + key, 'btn-quiet')}
         <button class="btn btn-primary btn-icon" aria-label="Skicka frågan">${icon('send')}</button>
       </form>

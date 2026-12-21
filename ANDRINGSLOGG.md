@@ -23,6 +23,69 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-21 – Steg 4 av 5: fotografera displayen
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Ny fil `src/js/13-photo.js` (tillagd i `FILES` i `build.mjs`). README har ett nytt avsnitt, "Fotografera displayen".
+- *Kameraknapp* i chattens skrivfält (`chatTpl` i `src/js/05-ui.js`) och i larmläget (`V.larm` i `src/js/06-staff.js`). I larmläget visar knappen bara ikonen mellan 641 och 1 180 pixlars bredd. Ny ikon `i-camera` i `src/index.html`.
+- *Flödet:*
+  1. Påminnelsen "Se till att inga patientuppgifter syns i bilden." visas innan kameran öppnas.
+  2. Bilden förminskas och kodas om till JPEG (`shrinkPhoto`), vilket också tar bort metadata. Personen kontrollerar bilden och trycker Läs av bilden.
+  3. AI:n läser av (`readDevicePhoto` och `PHOTO_PROMPT` i `src/js/04-ai.js`). Prompten får bara läsa av tillverkare, modell, larmkod och larmtext och ska markera patientuppgifter utan att skriva av dem. Bilden går med artefaktens `sample`-anrop, eller som bildblock till Anthropic API i fristående läge.
+  4. Svaret rensas (`cleanReading`). Ett personnummer var som helst i svaret, eller markerade patientuppgifter, avbryter avläsningen utan att något av det visas.
+  5. Det som lästes av visas i fält som går att rätta. Matchningen (`photoMatch`) uppdateras medan personen skriver.
+  6. Personen öppnar larmläget med koden och apparaten ifyllda, eller apparatens sida. När ingen apparat matchar säger appen det och visar förslag, en lista att välja ur och sökning av koden i alla manualer.
+- *Matchningen:*
+  - En avläst modell måste stämma.
+  - Utan modell avgör tillverkaren och larmkoden.
+  - Larmtexten hittar koden i larmregistret när texten bara står vid en kod. Det rättar också en felläst kod.
+- *Integritet:* bilden och avläsningen sparas aldrig, varken i databasen eller i webbläsaren. De finns bara i minnet medan dialogen är öppen.
+- *Exempelbilder* (med exempeldata påslagen): fyra påhittade SVG-bilder:
+  - en display med larmet E-23;
+  - typskylten på Vac 20;
+  - en apparat som saknas i biblioteket;
+  - en display med Skatteverkets testpersonnummer.
+
+  Avläsningen av dem är förberedd, så flödet går att prova utan kamera och utan AI.
+- *Testmiljön:* `test/mock.js` svarar på fotoprompten. Testet styr svaret med `window.__MOCK_OPTS.photo`.
+- Skrivfältets platshållartext radbryts inte längre i mobilen (`src/styles.css`). Om-sidan listar funktionen.
+- I testet `rapport-siffror` heter testenheternas fält nu som i appen (`manufacturer`, `category`).
+
+**Varför:** steg 4 i uppdraget "Cleamu-plattformen": att snabbt hitta rätt apparat och larm genom att fotografera displayen eller typskylten.
+**Testat:** `node build.mjs` och hela testsviten, där alla 46 tester gick igenom. De nya testerna är:
+- `foto-enhet`:
+  - avläsningen rensas;
+  - personnummer i larmtexten, i ett annat fält eller som markering stoppar;
+  - matchningen ger rätt resultat för elva fall: modell, tillverkare, kod, larmtext, felläst kod, flera kandidater, okänd apparat och tomt.
+- `foto-larm`:
+  - påminnelsen visas före kameran;
+  - en bild skickas med fotoprompten;
+  - fälten visar avläsningen och rättning uppdaterar matchningen;
+  - larmläget öppnas med E-23 för Flow 300;
+  - varken bild eller avläsning finns kvar i databasen eller webbläsarlagringen.
+- `foto-chatt-pnr`:
+  - kameran finns i chatten;
+  - personnummer i avläsningen och markerade patientuppgifter avbryter utan att visa något;
+  - personnummer i fälten spärrar knapparna;
+  - exempelbilderna anropar inte AI:n;
+  - en okänd apparat går att välja själv, och typskylten öppnar apparaten;
+  - utan AI fungerar exempelbilderna, och utan AI och exempeldata finns ingen kameraknapp.
+- `foto-fristaende`: bilden skickas som JPEG-bildblock med fotoprompten till ett simulerat Anthropic API, och svaret öppnar larmläget med F5 för Vac 20.
+
+Skärmbilder är kontrollerade i ljust och mörkt tema och i mobilen, och larmformuläret vid 700, 860 och 1 024 pixlars bredd. Avläsningen är inte testad med en riktig kamera eller en riktig modell.
+**Antaganden:**
+- Exempelbilderna läses av med förberedda svar i stället för av AI:n, så att demon fungerar utan nyckel och utan kostnad.
+- Kameran öppnas med en filväljare (`<input type="file" capture>`), inte med en kameravy i sidan. Det fungerar i mobilens webbläsare utan kamerabehörighet i artefakten.
+- Personen kontrollerar bilden innan den skickas. Det är ett steg till, men en extra kontroll av patientuppgifter.
+- Avläsningen loggas inte. Bara larmuppslaget som följer loggas, som vanligt.
+**Kvar att göra / att veta:**
+- Steg 5 görs på samma gren.
+- Kameran finns inte i nattläget eller i larmrutan på apparatens sida.
+- Matchning på enbart kod fungerar bara för manualer med larmregister.
+- Bilden lämnar enheten för avläsning. Inför skarp drift behövs avtal med AI-leverantören om hur bilder behandlas.
+
+---
+
 ## 2026-12-21 – Steg 3 av 5: värderapport och "Löste det problemet?"
 **Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
 **Vad:**

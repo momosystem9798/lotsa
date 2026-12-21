@@ -255,6 +255,47 @@ await test('rapportdata-enhet', async () => {
   expect(h.byDev.get('flow300').n === 3 && h.byDev.get('vac20').n === 3, 'frågor per enhet');
 });
 
+/* Fotot: avläsningen rensas och spärras vid personnummer, och matchningen mot biblioteket. */
+await test('foto-enhet', async () => {
+  const vm = await import('node:vm');
+  const box = { V: {}, UI: {}, STANDALONE: null, console, setTimeout, clearTimeout, requestAnimationFrame: () => 0, addEventListener() {},
+    document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], documentElement: { classList: { toggle() {}, add() {}, remove() {} } } },
+    location: { hash: '', protocol: 'file:', href: 'file:///index.html' }, localStorage: { getItem: () => null, setItem() {} }, navigator: {} };
+  box.window = box;
+  vm.createContext(box);
+  vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '11-courses', '13-photo']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  const K = vm.runInContext('({ hydrateDemo, photoMatch, cleanReading })', box);
+  K.hydrateDemo();
+  /* Avläsningen: bara de fyra fälten, och personnummer var som helst i svaret stoppar allt. */
+  const a = K.cleanReading({ tillverkare: '  Demovia   Medical ', modell: 'Flow 300', kod: 'e-23', larmtext: 'OCKLUSION NEDSTRÖMS', patientuppgifter: false });
+  expect(a.maker === 'Demovia Medical' && a.model === 'Flow 300' && a.code === 'E-23' && a.text === 'OCKLUSION NEDSTRÖMS' && !a.blocked, 'avläsningen rensas: ' + JSON.stringify(a));
+  expect(K.cleanReading({ larmtext: 'PAT 19121212-1212' }).blocked, 'personnummer i larmtexten stoppar');
+  expect(K.cleanReading({ modell: 'Vista M5', patientuppgifter: true }).blocked, 'markerade patientuppgifter stoppar');
+  expect(K.cleanReading({ modell: 'Vista M5', annat: '121212-1212' }).blocked, 'personnummer i ett annat fält stoppar');
+  expect(K.cleanReading({ kod: '120/80' }).code === '' && K.cleanReading({ kod: 'ERR 11' }).code === 'ERR 11', 'bara sådant som liknar en kod blir larmkod');
+  expect(!K.cleanReading('trasigt').blocked && K.cleanReading(['x']).maker === '', 'ett svar som inte är ett objekt ger tomma fält');
+  /* Matchningen mot exempelbiblioteket. */
+  const R = o => ({ maker: '', model: '', code: '', text: '', ...o });
+  const one = (o, id, msg) => { const m = K.photoMatch(R(o)); expect(m.status === 'match' && m.rows[0].d.id === id, msg + ': ' + m.status + ' ' + m.rows.map(x => x.d.id)); return m.rows[0]; };
+  expect(one({ maker: 'Demovia Medical', model: 'Flow 300', code: 'E-23' }, 'flow300', 'tillverkare, modell och kod').model === 3, 'exakt modell');
+  one({ model: 'VAC20' }, 'vac20', 'modellen utan mellanslag');
+  expect(one({ model: 'Flow 300 Plus' }, 'flow300', 'modellen med tillägg').model === 2, 'liknande modell');
+  one({ maker: 'Exempla Care', code: 'T-112' }, 'vistam5', 'tillverkare med två apparater och en kod');
+  one({ code: 'E-23' }, 'flow300', 'bara larmkoden');
+  const t = one({ text: 'Ocklusion nedströms' }, 'flow300', 'bara larmtexten');
+  expect(t.codeKey === 'E-23' && t.viaText, 'larmtexten ger koden ur larmregistret');
+  const fel = one({ model: 'Flow 300', code: 'E-28', text: 'OCKLUSION NEDSTRÖMS' }, 'flow300', 'felläst kod med larmtext');
+  expect(fel.codeKey === 'E-23' && fel.viaText, 'en felläst kod rättas med larmtexten');
+  const two = K.photoMatch(R({ maker: 'Exempla Care' }));
+  expect(two.status === 'choose' && two.rows.map(x => x.d.id).sort().join() === 'cardio12,vistam5', 'bara tillverkaren: välj bland två');
+  const none = K.photoMatch(R({ maker: 'Fingera Medical', model: 'Lux 7', code: 'A-12' }));
+  expect(none.status === 'none' && !none.sugg.length, 'okänd apparat');
+  const near = K.photoMatch(R({ maker: 'Exempla Care', model: 'Vista M9' }));
+  expect(near.status === 'none' && near.sugg.map(x => x.d.id).sort().join() === 'cardio12,vistam5', 'okänd modell från känd tillverkare ger förslag');
+  expect(K.photoMatch(R({})).status === 'empty', 'inget avläst');
+});
+
 if (only === '--enhet' || only.endsWith('-enhet')) finish();
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 await makePdf();
@@ -1640,8 +1681,8 @@ await test('rapport-siffror', async () => {
   ];
   const seed = {
     'settings/app': { demoMode: false },
-    'devices/tp1': { name: 'Testpump X1', maker: 'Testbolaget', model: 'X1', cat: 'infusion', dept: 'Avdelning 1' },
-    'devices/tp2': { name: 'Testsug S2', maker: 'Testbolaget', model: 'S2', cat: 'suction', dept: 'Avdelning 1' },
+    'devices/tp1': { name: 'Testpump X1', manufacturer: 'Testbolaget', model: 'X1', category: 'infusion', dept: 'Avdelning 1' },
+    'devices/tp2': { name: 'Testsug S2', manufacturer: 'Testbolaget', model: 'S2', category: 'suction', dept: 'Avdelning 1' },
     'reports/rt1': { deviceId: 'tp1', code: 'E-23', what: 'Larmar trots åtgärd.', tried: [], outOfService: false, status: 'open', createdAt: now - 2 * D }
   };
   rows.forEach(([t, e], i) => { const k = 'logs/' + day(t); seed[k] = seed[k] || { entries: {} }; seed[k].entries['e' + i] = { t, ...e }; });
@@ -1735,6 +1776,145 @@ await test('rapport-export', async () => {
   expect(await mob.page.evaluate(() => document.querySelector('#main').scrollWidth <= document.querySelector('#main').clientWidth + 1), 'ingen sidledsrullning på mobil');
   await mob.page.screenshot({ path: SHOTS + '/55-rapport-mobil.png' });
   await mob.ctx.close();
+});
+
+/* ----- Fotografera displayen ----- */
+const photoPng = page => page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 400 } });
+const readPhoto = async (page, input, png) => {
+  await page.setInputFiles(input, { name: 'foto.png', mimeType: 'image/png', buffer: png });
+  await page.waitForSelector('[data-frame] canvas');
+  await page.click('[data-act="photoRead"]');
+};
+await test('foto-larm', async () => {
+  const { ctx, page } = await open(browser, { hash: '#larm' });
+  const png = await photoPng(page);
+  await page.click('#view [data-act="photo"]');
+  await page.waitForSelector('.photo-remind');
+  expect(await txt(page, '.photo-remind strong') === 'Se till att inga patientuppgifter syns i bilden.', 'påminnelsen visas innan fotot tas');
+  expect(await page.getAttribute('#phCam', 'capture') === 'environment' && (await page.getAttribute('#phCam', 'accept')).startsWith('image/'), 'Ta foto öppnar kameran');
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: SHOTS + '/56-foto-start.png' });
+  await readPhoto(page, '#phCam', png);
+  await page.waitForSelector('[data-ph-match] .filecard');
+  /* AI:n får en bild och fotoprompten, som bara frågar efter de fyra fälten. */
+  const call = await page.evaluate(() => { const c = window.__aiCalls[window.__aiCalls.length - 1]; return { images: c.images, input: String(c.input) }; });
+  expect(call.images === 1 && call.input.startsWith('FOTO AV APPARAT') && call.input.includes('Läs inte av mätvärden') && call.input.includes('"patientuppgifter"'), 'en bild skickas med fotoprompten');
+  /* Det som lästes av visas i fält som går att rätta, och apparaten hittas. */
+  expect(await page.inputValue('#phMaker') === 'Demovia Medical' && await page.inputValue('#phModel') === 'Flow 300' && await page.inputValue('#phCode') === 'E-23' && await page.inputValue('#phText') === 'OCKLUSION NEDSTRÖMS', 'det som lästes av visas');
+  expect((await txt(page, '[data-ph-match]')).includes('Infusionspump Flow 300') && (await txt(page, '[data-ph-foot] .btn-primary')).includes('Slå upp E-23'), 'apparaten hittas och larmet kan slås upp');
+  expect(!/diagnos|behandling|beslutsstöd/i.test(await txt(page, '.modal')), 'inga förbjudna ord');
+  await page.screenshot({ path: SHOTS + '/57-foto-avlast.png' });
+  /* Rättning: en modell som inte finns ger förslag, och rätt modell hittar apparaten igen. */
+  await page.fill('#phModel', 'Flow 900');
+  await page.waitForFunction(() => /finns inte i biblioteket/.test(document.querySelector('[data-ph-match]').textContent));
+  expect((await txt(page, '[data-ph-match]')).includes('Kanske') && await page.locator('#phPick').count() === 1, 'förslag och eget val när modellen inte finns');
+  await page.fill('#phModel', 'Flow 300');
+  await page.waitForFunction(() => /Hittad i biblioteket/.test(document.querySelector('[data-ph-match]').textContent));
+  /* Larmläget öppnas med koden och apparaten ifyllda. */
+  await page.click('[data-ph-foot] [data-go="alarm"]');
+  await page.waitForSelector('#alOut .solved');
+  expect(await page.inputValue('#alCode') === 'E-23' && await page.inputValue('#alScope') === 'flow300', 'larmläget öppnas med koden ifylld');
+  expect((await txt(page, '#alOut')).includes('OCKLUSION NEDSTRÖMS'), 'larmet slås upp');
+  /* Bilden och avläsningen sparas inte. */
+  expect(await page.locator('.modal').count() === 0 && await page.locator('canvas').count() === 0, 'dialogen och bilden är borta');
+  const stored = await page.evaluate(() => JSON.stringify([...window.__mockDocs]) + JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+  expect(!/data:image|image\/jpeg|base64|Demovia|OCKLUSION/.test(stored), 'varken bild eller avläsning sparas');
+  await ctx.close();
+});
+
+await test('foto-chatt-pnr', async () => {
+  const { ctx, page } = await open(browser, { hash: '#fraga' });
+  const png = await photoPng(page);
+  expect(await page.locator('.composer [data-act="photo"]').count() === 1, 'kameraknapp i chatten');
+  await page.click('.composer [data-act="photo"]');
+  await page.waitForSelector('.photo-remind');
+  /* Personnummer i avläsningen: allt stoppas och inget av det som lästes av visas. */
+  await page.evaluate(() => { window.__MOCK_OPTS.photo = { tillverkare: 'Exempla Care', modell: 'Vista M5', kod: 'T-112', larmtext: 'PAT 19121212-1212', patientuppgifter: false }; });
+  await readPhoto(page, '#phFile', png);
+  await page.waitForSelector('.modal .notice.crit');
+  let t = await txt(page, '.modal');
+  expect(t.includes('personnummer') && !t.includes('1212') && !t.includes('Vista') && !(await page.locator('#phMaker').count()), 'personnummer i avläsningen: avbryts utan att visas');
+  await page.screenshot({ path: SHOTS + '/58-foto-personnummer.png' });
+  /* Modellen markerar patientuppgifter utan att skriva av dem. */
+  await page.evaluate(() => { window.__MOCK_OPTS.photo = { tillverkare: 'Exempla Care', modell: 'Vista M5', kod: '', larmtext: '', patientuppgifter: true }; });
+  await page.click('[data-act="photoAgain"]');
+  await readPhoto(page, '#phFile', png);
+  await page.waitForSelector('.modal .notice.crit');
+  expect(!(await txt(page, '.modal')).includes('Vista'), 'markerade patientuppgifter stoppar avläsningen');
+  /* Ett personnummer som skrivs i ett fält spärrar knapparna. Exempelbilderna går inte via AI:n. */
+  const calls = await page.evaluate(() => window.__aiCalls.length);
+  await page.click('[data-act="photoAgain"]');
+  await page.click('[data-act="photoDemo"][data-id="larm"]');
+  await page.click('[data-act="photoRead"]');
+  await page.waitForSelector('[data-ph-match] .filecard');
+  expect(await page.evaluate(() => window.__aiCalls.length) === calls, 'exempelbilden anropar inte AI:n');
+  await page.fill('#phText', 'Patient 19121212-1212');
+  await page.waitForFunction(() => /Ta bort personnumret/.test(document.querySelector('[data-ph-match]').textContent));
+  expect(!(await page.locator('[data-ph-foot] [data-act="photoGo"]').count()), 'personnummer i fälten: inget kan öppnas');
+  /* Apparat som saknas: personen väljer själv. */
+  await page.click('[data-act="photoAgain"]');
+  await page.click('[data-act="photoDemo"][data-id="okand"]');
+  await page.click('[data-act="photoRead"]');
+  await page.waitForSelector('#phPick');
+  expect((await txt(page, '[data-ph-match]')).includes('finns inte i biblioteket'), 'apparaten finns inte: det sägs');
+  await page.selectOption('#phPick', 'vistam5');
+  await page.waitForSelector('[data-ph-match] .filecard');
+  await page.click('[data-ph-foot] [data-go="device"]');
+  await page.waitForFunction(() => location.hash === '#enhet-vistam5');
+  /* Typskylt utan larmkod: apparaten öppnas. */
+  await go(page, '#fraga');
+  await page.click('.composer [data-act="photo"]');
+  await page.click('[data-act="photoDemo"][data-id="skylt"]');
+  await page.click('[data-act="photoRead"]');
+  await page.waitForSelector('[data-ph-match] .filecard');
+  expect((await txt(page, '[data-ph-foot] .btn-primary')).includes('Öppna Sugenhet Vac 20'), 'utan larmkod öppnas apparaten');
+  await page.click('[data-ph-foot] .btn-primary');
+  await page.waitForFunction(() => location.hash === '#enhet-vac20');
+  await ctx.close();
+  /* Utan AI: exempelbilderna fungerar men egna bilder går inte att läsa av. */
+  const b = await open(browser, { hash: '#larm', mock: { noAI: true } });
+  await b.page.click('#view [data-act="photo"]');
+  await b.page.waitForSelector('.photo-remind');
+  expect(!(await b.page.locator('#phCam').count()) && (await txt(b.page, '.modal')).includes('kräver AI'), 'utan AI: ingen kamera men exempelbilder');
+  await b.page.click('[data-act="photoDemo"][data-id="larm"]');
+  await b.page.click('[data-act="photoRead"]');
+  await b.page.click('[data-ph-foot] [data-go="alarm"]');
+  await b.page.waitForSelector('#alOut .solved');
+  expect(await b.page.inputValue('#alCode') === 'E-23', 'exempelbilden öppnar larmläget utan AI');
+  await b.ctx.close();
+  /* Utan AI och utan exempeldata finns ingen kameraknapp. */
+  const c = await open(browser, { hash: '#larm', mock: { noAI: true, seed: { 'settings/app': { demoMode: false } } } });
+  expect(!(await c.page.locator('[data-act="photo"]').count()), 'ingen kameraknapp utan AI och exempeldata');
+  await c.ctx.close();
+});
+
+await test('foto-fristaende', async () => {
+  const reqs = [];
+  const api = async route => {
+    const r = route.request();
+    if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    reqs.push(r.postDataJSON());
+    const out = { tillverkare: 'Modellia Medical', modell: 'Vac 20', kod: 'F5', larmtext: '', patientuppgifter: false };
+    return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'text/event-stream' }, body: sse(JSON.stringify(out)) });
+  };
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
+  const { page } = await open(browser, { noClaude: true, hash: '#larm', api, ctx });
+  await page.click('#banner [data-act="apiKey"]');
+  await page.fill('#akKey', 'sk-ant-test-0000000000000000');
+  await page.click('.modal .btn-primary');
+  await page.waitForTimeout(150);
+  const png = await photoPng(page);
+  await page.click('#view [data-act="photo"]');
+  await readPhoto(page, '#phCam', png);
+  await page.waitForSelector('[data-ph-match] .filecard', { timeout: 8000 });
+  const req = reqs.find(b => b.messages[0].content.some(c => c.type === 'image')), img = req && req.messages[0].content.find(c => c.type === 'image');
+  expect(img && img.source.type === 'base64' && img.source.media_type === 'image/jpeg' && img.source.data.startsWith('/9j/'), 'bilden skickas som JPEG till Anthropic API');
+  expect(req.messages[0].content.filter(c => c.type === 'text').map(c => c.text).join('').startsWith('FOTO AV APPARAT'), 'med fotoprompten');
+  expect((await txt(page, '[data-ph-match]')).includes('Sugenhet Vac 20'), 'svaret från API:t matchas mot biblioteket');
+  await page.click('[data-ph-foot] [data-go="alarm"]');
+  await page.waitForSelector('#alOut .solved');
+  expect(await page.inputValue('#alCode') === 'F5' && await page.inputValue('#alScope') === 'vac20', 'larmläget öppnas med F5 för Vac 20');
+  await ctx.close();
 });
 
 const ALL_ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'om', 'enhet-flow300', 'korkort', 'kurs-flow300', 'oversikt', 'rapport', 'granska', 'kompetens', 'kursadmin-flow300', 'manualer', 'logg', 'installningar'];

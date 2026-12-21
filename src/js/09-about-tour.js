@@ -59,6 +59,7 @@ V.om = {
         <div class="featlist">
           ${feat('chat', 'Fråga manualen', 'Per enhet eller över alla. Svaret är avsnittet ur manualen, ordagrant.')}
           ${feat('bell', 'Larmkodsläge', 'Betydelse, orsak och åtgärd direkt ur larmregistret.')}
+          ${feat('camera', 'Fotografera displayen', 'Läser av tillverkare, modell och larmkod och öppnar rätt apparat. Bilden sparas aldrig.')}
           ${feat('book', 'Källvisare', 'Manualsidan visas med utdraget överstruket.')}
           ${feat('steps', 'Steg för steg', 'Granskade snabbkort och larmkort, ett handgrepp i taget med stor text.')}
           ${feat('moon', 'Nattläge', 'Stora knappar, dämpat ljus och tre genvägar.')}

@@ -44,6 +44,8 @@
   function answer(input, o) {
     const text = Array.isArray(input) ? input.map(x => x.content).join('\n\n') : String(input);
     const q = Array.isArray(input) ? input[input.length - 1].content : text;
+    /* Foto av apparaten. Testet styr avläsningen med window.__MOCK_OPTS.photo. */
+    if (o && o.images && text.includes('FOTO AV APPARAT')) return opts.photo || { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-23', larmtext: 'OCKLUSION NEDSTRÖMS', patientuppgifter: false };
     if (o && o.images) { const nums = (text.match(/sida ([\d, ]+)\./) || [, '1'])[1].split(',').map(s => Number(s.trim())); return nums.map(n => ({ sida: n, text: `Skannad sida ${n}\nTryck på START för att starta testpumpen.\nZ-9 SENSORFEL\nOrsak: Sensorn är smutsig.\nÅtgärd: Torka av sensorn.` })); }
     if (text.includes('Ge sökord')) return { sv: ['starta', 'uppstart'], en: ['start', 'switching'] };
     if (text.includes('FÖRSTA SIDORNA')) return { namn: 'Testpump X1', tillverkare: 'Testbolaget', modell: 'X1', kategori: 'infusion', version: 'Rev A', utgiven: '2025-06-01' };

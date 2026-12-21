@@ -72,6 +72,7 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **Larmuppslag:** byter man enhet i väljaren eller ändrar koden utan att söka på nytt står det gamla resultatet kvar. Enhetens namn står i kortet.
 - **Apparatkörkortets frågor** formuleras av AI:n. Kontrollen ser att citatet står i manualen och att rätt svar inte säger emot det, men inte att frågan är bra eller att fel alternativ verkligen är fel. Det är granskarens uppgift.
 - **Kompetensintyg** sparas med det namn personen skriver. Det finns ingen inloggning, så vem som helst kan skriva vilket namn som helst.
+- **Fotoavläsningen** kan läsa fel, så personen ska jämföra fälten med apparaten. Matchning på enbart larmkod eller larmtext använder larmregistret. En uppladdad manual utan larmregister hittas bara på tillverkare och modell, eller genom att personen väljer själv. Personnummerspärren ser bara det som modellen svarar. Ett personnummer i bilden som modellen varken skriver av eller markerar upptäcks inte, och därför visas påminnelsen innan fotot tas.
 - **Värderapportens besparing** är en uppskattning. Den bygger på att personen själv svarar Ja eller Nej, och den antar att varje ja annars hade blivit ett ärende för MT. Många svarar inte alls, och då räknas frågan inte som löst.
 - **Lokal AI:** förvärmningen kan fördröja en fråga om samma manual (högst 3 minuter). Teckenbudgeten är en uppskattning, så servern kan ändå avvisa prompten. Då görs ett nytt försök med mindre urval och därefter visas sökning utan AI.
 - **Väntetider lokalt:** på en dator med 4 kärnor tar en fråga ungefär 15–25 sekunder när manualen redan är inläst, och första frågan upp till en minut.
@@ -120,6 +121,30 @@ Diagrammet följer appens färgtokens i ljust och mörkt tema och i nattläge. J
 **PDF:** knappen Ladda ner PDF ger rapporten på en A4-sida (jsPDF): besparingen med formel och antaganden, nyckeltalen, diagrammet (nej är randigt så att det syns i svartvitt), de två tabellerna och hur siffrorna räknas.
 
 **Exempeldata:** med exempeldatan påslagen visar rapporten ett år av påhittade frågor. De skapas när appen startar (`demoHistory`) av parametrar i `DEMO.stats.history` i `src/demo.js`. De senaste 30 dagarna har samma antal frågor, besvarade och tummar som Översikten. Raderna blir likadana varje gång samma dag. Frågor som ställs i appen läggs till.
+
+## Fotografera displayen
+
+Personalen kan fotografera apparaten, typskylten eller displayen med ett larm (`src/js/13-photo.js`). Kameraknappen finns i chatten och i larmläget.
+
+1. **Påminnelse först:** dialogen visar "Se till att inga patientuppgifter syns i bilden." innan kameran öppnas. **Ta foto** öppnar kameran i mobilen (`capture="environment"`), och **Välj bild** väljer en bildfil.
+2. **Kontroll:** bilden förminskas till högst 1 568 pixlar och kodas om till JPEG, vilket också tar bort metadata som plats och tid. Personen ser bilden och trycker **Läs av bilden**, eller tar en ny.
+3. **Avläsning:** bilden skickas till AI:n med en prompt som bara får läsa av tillverkare, modell, larmkod och larmtext (`readDevicePhoto` och `PHOTO_PROMPT` i `src/js/04-ai.js`). I artefakten går bilden med artefaktens `sample`-anrop och fristående som en bild till Anthropic API. Mätvärden, inställningar och patientuppgifter ska inte läsas av.
+4. **Personnummerspärr:** liknar något i svaret ett personnummer (`findPNR`, samma spärr som i chatten), eller har modellen markerat patientuppgifter, avbryts avläsningen. Inget av det som lästes av visas och bilden tas bort. Ett personnummer som skrivs i fälten efteråt spärrar knapparna.
+5. **Det som lästes av visas alltid** i fält som går att rätta. Matchningen mot biblioteket uppdateras medan personen skriver.
+6. **Matchning** (`photoMatch`):
+   - Har en modell lästs av måste den stämma med en apparat i biblioteket.
+   - Annars avgör tillverkaren och larmkoden.
+   - Står larmtexten (till exempel OCKLUSION NEDSTRÖMS) vid en enda kod i larmregistret används den koden. Det rättar också en felläst kod.
+7. **Resultat:**
+   - Hittas apparaten och syntes en larmkod öppnas larmläget med koden och apparaten ifyllda. Utan kod öppnas apparatens sida.
+   - Kan flera apparater stämma får personen välja.
+   - Hittas ingen säger Cleamu det och visar förslag från samma tillverkare och en lista för att välja apparat själv. Det går också att söka koden i alla manualer.
+
+**Integritet:** bilden sparas aldrig. Den finns bara i minnet medan dialogen är öppen och glöms när den stängs. Avläsningen sparas inte heller. Larmuppslaget som följer loggas som vanligt, anonymt. Bilden lämnar ändå enheten: den skickas till AI-tjänsten för avläsning.
+
+**Utan kamera:** med exempeldata påslagen finns fyra påhittade exempelbilder i dialogen: en display med larm, en typskylt, en apparat som saknas i biblioteket och en display med Skatteverkets testpersonnummer. Avläsningen av dem är förberedd och går inte via AI:n, så flödet går att prova även utan AI. Kameraknappen visas när AI:n kan läsa bilder eller när exempeldatan är påslagen. Den lokala AI:n kan inte läsa bilder.
+
+I testerna styrs den simulerade AI:ns avläsning med `window.__MOCK_OPTS.photo` (`test/mock.js`).
 
 ## Lokal AI (prototyp för skrivbordsversionen)
 
@@ -183,7 +208,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | `src/js/01-util.js` | Hjälpfunktioner, säker HTML-mall, dialoger |
 | `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata, loggar |
 | `src/js/03-text.js` | Textsökning (BM25), citatkontroll, larmkoder, personnummerspärr |
-| `src/js/04-ai.js` | Alla AI-anrop: frågor, larm, snabbkort, OCR, röstinmatning |
+| `src/js/04-ai.js` | Alla AI-anrop: frågor, larm, snabbkort, OCR, fotoavläsning, röstinmatning |
 | `src/js/05-ui.js` | Chatt, källvisare, larmkort, felanmälan |
 | `src/js/06-staff.js` | Vyer för personal: hem, bibliotek, enhet, larm, nattläge |
 | `src/js/07-admin.js` | Vyer för ansvariga: översikt, granska, manualer, logg, inställningar |
@@ -192,6 +217,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | `src/js/10-app.js` | Navigering, skal och rollbyte |
 | `src/js/11-courses.js` | Apparatkörkort: kurser ur manualen, prov, kompetensintyg (PDF), kompetensmatris och granskning |
 | `src/js/12-report.js` | Värderapport: "Löste det problemet?", rapport per period, diagram, besparing, PDF och ett års exempelhistorik |
+| `src/js/13-photo.js` | Fotografera displayen: kamera, avläsning, personnummerspärr, matchning mot biblioteket och exempelbilder |
 | `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
 
 ## Namnet
@@ -208,7 +234,7 @@ Appen heter Cleamu. Allt som användaren ser använder namnet via konstanten `BR
 Appen använder artefaktens inbyggda funktioner via `window.claude.use(...)`:
 
 - `db` – lagring av manualer, tips, kurser, intyg och loggar
-- `sample` – AI-svaren
+- `sample` – AI-svaren, OCR och fotoavläsningen (bilder)
 - `dictation` – röstinmatning
 - `downloads` – nedladdning av PDF och CSV
 - `user` – vem som tittar
