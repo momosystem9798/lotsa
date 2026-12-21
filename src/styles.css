@@ -198,6 +198,7 @@ img,svg{max-width:100%}
 .input::placeholder,.textarea::placeholder{color:var(--ink-3);opacity:1}
 .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .formgrid .full{grid-column:1/-1}
+.formgrid>.field{align-content:start}
 @media (max-width:560px){.formgrid{grid-template-columns:minmax(0,1fr)}}
 .searchbox{position:relative;flex:1;min-width:200px}
 .searchbox .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
@@ -319,6 +320,8 @@ img,svg{max-width:100%}
 .dev-actions{display:flex;gap:8px;align-items:center}
 .dev-facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 @media (max-width:640px){.dev-head{grid-template-columns:auto minmax(0,1fr)}.dev-actions{grid-column:1/-1;justify-content:flex-start}.dev-head .h1{font-size:23px}}
+/* Mellanbredd: knapparna får en egen rad under namnet, så att namnet inte trängs ihop. */
+@media (min-width:641px) and (max-width:1500px){.dev-head{grid-template-columns:auto minmax(0,1fr)}.dev-actions{grid-column:2/-1;justify-content:flex-start}}
 .kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px}
 .kv dt{color:var(--ink-3)}
 .kv dd{margin:0;font-weight:500}
@@ -776,6 +779,47 @@ a.kpi:hover{background:var(--brand-soft)}
 .photo-cand .grow{display:flex;flex-direction:column;min-width:0}
 @media (min-width:641px) and (max-width:1180px){.alarm-photo .lbl{display:none}.alarm-photo{padding-inline:18px}}
 @media (max-width:640px){.alarm-form.has-photo{grid-template-columns:minmax(0,1fr)}.photo-pick{grid-template-columns:1fr}}
+
+/* ---------- Felanmälan och ärendekö ---------- */
+.tk-urg{border:0;margin:0;padding:0;min-width:0}
+.tk-urg legend{padding:0;margin-bottom:6px}
+.tk-urg-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.tk-opt{display:flex;align-items:center;gap:9px;min-height:46px;padding:8px 12px;border:1.5px solid var(--line-2);border-radius:var(--r-m);background:var(--surface);font-weight:600;cursor:pointer}
+.tk-opt input{width:20px;height:20px;margin:0;accent-color:var(--brand);flex:none}
+.tk-opt:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.tk-opt.u-acute input{accent-color:var(--crit)}
+.tk-opt.u-acute:has(input:checked){border-color:var(--crit);background:var(--crit-soft)}
+.tk-opt:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.tk-acute{margin-top:8px;scroll-margin-bottom:88px}
+.tk-tel{white-space:nowrap}
+.tk-acute .notice strong,.tk-mail+.notice strong{display:block}
+.tk-mail{display:grid;gap:6px;justify-items:start}
+.b-doing{background:var(--info-soft);color:var(--ink)}
+.tk-bar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.tk-bar .select{width:auto;flex:0 1 210px}
+.tk-row{width:100%;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tk-rows .tk-row:first-child{border-top:0}
+.tk-row:hover{background:var(--surface-2)}
+.tk-row:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.tk-row.u-acute{box-shadow:inset 4px 0 0 var(--crit)}
+.tk-row.u-today{box-shadow:inset 4px 0 0 var(--warn)}
+.tk-row.is-done{box-shadow:none}
+.tk-row.is-done .row-main strong{color:var(--ink-2)}
+.tk-what{overflow-wrap:anywhere}
+.tk-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tk-desc{white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-tried{margin:0;padding-left:18px;display:grid;gap:3px}
+.tk-notes{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.tk-notes .h3{margin:0}
+.tk-log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tk-log li{display:grid;gap:2px;padding:8px 12px;border-radius:var(--r-m);background:var(--surface-2);overflow-wrap:anywhere}
+.tk-log li.sys{background:none;padding:0 12px;color:var(--ink-2);font-size:14.5px}
+.tk-when{font-size:13px;color:var(--ink-3)}
+.tk-add{display:grid;gap:6px}
+.tk-mode{border:0;margin:0;padding:0;display:grid;gap:2px}
+.tk-mode legend{padding:0;margin-bottom:4px}
+.tk-mode .check>span{display:grid;gap:2px}
+@media (max-width:640px){.tk-bar .select{flex:1 1 150px}.tk-row{flex-wrap:wrap}.tk-row .row-meta{justify-content:flex-start;width:100%}.tk-kv{grid-template-columns:minmax(0,1fr);gap:2px}.tk-kv dd+dt{margin-top:8px}}
 
 /* ---------- Rundtur ---------- */
 .tour-hole{position:fixed;z-index:70;border-radius:12px;box-shadow:0 0 0 9999px var(--scrim);pointer-events:none;transition:all .25s ease}

@@ -23,6 +23,102 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-21 – Steg 5 av 5: felanmälan till MT
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Ny fil `src/js/14-tickets.js` (tillagd i `FILES` i `build.mjs`). README har ett nytt avsnitt, "Felanmälan till MT". Formuläret flyttades från `src/js/05-ui.js`, där `openReport`, `reportSummary`, `ACT.report` och `FORM.report` togs bort.
+- *Var formuläret öppnas:*
+  - Nej på "Löste det problemet?" (`ACT.solvedReport` i `src/js/12-report.js`, knappen heter nu Anmäl till MT);
+  - "Det står inte i manualen" i chatten och när en larmkod saknas i manualen;
+  - larmkort som enligt larmregistret ska kontrolleras av tekniker (`mtCard` och `alarmCard` i `05-ui.js`);
+  - ny knapp Anmäl till MT på enhetens sida (`drawDevHead` i `src/js/06-staff.js`).
+
+  MT-kortet har nu alltid knappen, också när enheten är okänd.
+- *Förifyllt:*
+  - enhet, serie- eller inventarienummer (fritext), avdelning, larmkod och beskrivning (personens fråga eller larmkoden);
+  - det personen redan har gjort i appen, förkryssat med en rad per svar (`chatTried` och `triedLine`). Avvisade patientfrågor och exempel tas inte med;
+  - manualens åtgärder för larmet, utan kryss.
+- *Brådska:* Kan vänta, Behövs idag (förvalt) eller Akut. Telefonnumret till MT står alltid i formuläret. Väljs Akut visas en röd ruta om att ringa nu.
+- *Personnummerspärr* (`findPNR`) på alla fält i ärendet, på kommentarer och på e-postadresser.
+- *Ärendekön* `#arenden`, menyn Ärenden (bara för ansvariga; `ROUTES`, `ADMIN_ROUTES` och `NAV_ADMIN` i `src/js/10-app.js`):
+  - flikar med antal, filter för brådska, avdelning och enhet, och sökning;
+  - akuta ärenden först;
+  - ett ärende öppnas i en dialog med status (Ny, Pågår, Klar), kommentarer och tidslinje;
+  - antalet nya står i menyn och på startsidan (`newTickets`).
+- *Status:*
+  - `new`, `doing` och `done` (`TICKET_STATUS` och `ticketStatus` i `src/js/02-store.js`). Äldre `open` och `closed` visas som Ny och Klar.
+  - Enhetens sida visar öppna ärenden med status och brådska (`openReportsFor`).
+  - Ett nytt ärende får ett id vars ärendenummer (`FA-` och sex siffror) inte redan finns i kön (`newTicketId`).
+- *Utskick:* ny panel "Felanmälningar till MT" i Inställningar (`ticketSettingsTpl`).
+  - Ärenden skickas bara i appen (standard) eller också via e-post, med adress per avdelning och en standardadress.
+  - Nya inställningar: `ticketMode`, `ticketMailDefault` och `ticketMail` i `DEFAULT_SETTINGS`.
+  - E-post ger en `mailto`-länk med ämnesrad och hela ärendet som text.
+  - Kanalerna finns i `TICKET_CHANNELS`, och `ticketPayload` ger ärendet som strukturerad data, så att ett externt ärendesystem kan läggas till som en ny kanal.
+- *Granska* (`src/js/07-admin.js`) har inte längre fliken Felanmälningar, och `todoCount` räknar dem inte.
+- *Värderapporten:* rutan Felanmälningar till MT visar nya, pågående och klara ärenden och länkar till kön. Metodtexten i rapporten och PDF:en är uppdaterad.
+- *Exempeldata* (`src/demo.js`): tio påhittade ärenden med alla statusar och brådskegrader, några med kommentarer. `hydrateDemo` räknar om `updatedRel` och kommentarernas tider.
+- *Övrigt:*
+  - Om-sidan och rundturen (`src/js/09-about-tour.js`) nämner ärendekön.
+  - Ny ikon `i-mail` i `src/index.html`, och avsnittet "Felanmälan och ärendekö" i `src/styles.css`.
+  - Fält i formulärrutnät börjar nu överst (`.formgrid>.field`).
+  - Mellan 641 och 1 500 pixlars bredd står knapparna på enhetens sida på en egen rad, så att namnet inte bryts.
+- *Gammalt fel, rättat:* mallfunktionen `html` skriver ut `true` och `false` som tom text. Därför var `aria-pressed` och `aria-selected` tomma i hela appen sedan prototypen, och skärmläsare fick inte veta vilken knapp eller flik som var vald. Värdena skrivs nu med `String(...)` i `05-ui.js`, `06-staff.js`, `07-admin.js`, `11-courses.js`, `12-report.js` och `14-tickets.js`. Ingen stil använder attributen, så utseendet är detsamma.
+- *Befintliga tester* (`test/run.mjs`):
+  - `tips-och-granska` och `ovrigt` använder ärendekön i stället för Granskas flik;
+  - `a456-enhet` läser in `14-tickets.js`;
+  - `namn-och-ordval` går också igenom `#arenden`.
+
+**Varför:** steg 5 i uppdraget "Cleamu-plattformen": när svaret inte räcker ska personalen kunna göra en förifylld felanmälan utan patientuppgifter, och MT ska kunna följa ärendet.
+**Testat:** `node build.mjs` och hela testsviten, där alla 50 tester gick igenom. De nya testerna är:
+- `felanmalan-enhet`:
+  - äldre status och ärendenummer, också för nya ärenden;
+  - de tio exempelärendena: alla statusar, inga personnummer;
+  - sorteringen, adress per avdelning och e-postlänken (adresser, ämnesrad, CRLF);
+  - kanalerna, `ticketPayload` och sammanfattningen;
+  - raderna för det som redan har provats.
+- `felanmalan-skapa`:
+  - formuläret efter Nej: enhet, nummer, avdelning, beskrivning, förkryssat, Behövs idag;
+  - Akut med telefonlänk ovanför dialogens knappar;
+  - personnummer stoppar ärendet;
+  - de sparade fälten och bekräftelsen;
+  - enhetens sida;
+  - "Det står inte i manualen" i chatten och för en okänd larmkod;
+  - avdelningen är obligatorisk.
+- `felanmalan-ko`:
+  - menyn och startsidan;
+  - flikarnas antal och sorteringen;
+  - filter, sökning (också i kommentarer) och Visa alla;
+  - statusbyte Ny, Pågår, Klar med tidslinje och fokus;
+  - kommentar med personnummerspärr;
+  - enhetens sida och värderapporten;
+  - mobil i mörkt läge utan sidledsrullning.
+- `felanmalan-epost`:
+  - Ändra-länken till inställningarna;
+  - en adress per avdelning, krav på adress och kontroll av ogiltig adress;
+  - mailto-länken med rätt adress, ämnesrad och text;
+  - förklaring när adress saknas;
+  - standardadressen i kön;
+  - tillbaka till bara i appen.
+
+Skärmbilder är kontrollerade i ljust och mörkt tema och i mobilen. De nya testerna hittade två fel, som är rättade: kommentarsfältet i ärendet tömdes inte och tappade fokus, och det gamla tillgänglighetsfelet ovan. E-postlänken är inte provad i ett riktigt e-postprogram.
+**Antaganden:**
+- Samlingen heter fortfarande `reports`, så att äldre felanmälningar syns i kön.
+- Behövs idag är förvald brådska.
+- Beskrivningen fylls i med personens fråga eller larmkoden och går att ändra.
+- Ärendenumret räknas fram ur ärendets id i stället för att räknas upp, eftersom databasen inte kan dela ut löpnummer säkert.
+- E-postlänken öppnas i ett nytt fönster, och sammanfattningen går också att kopiera.
+- Kommentarerna är MT:s egna och syns bara i kön, inte för personalen.
+- Vem som gjorde anmälan sparas inte. Det finns ingen inloggning, och färre personuppgifter är bättre.
+- Standard är bara i appen.
+**Kvar att göra / att veta:**
+- I fristående läge har varje dator sin egen kö. Där når ärendet MT bara via e-post, tills det finns en gemensam backend.
+- Ingen koppling till ett externt ärendesystem ännu, och ingen avisering till MT utöver e-postlänken.
+- Två ärenden som skapas samtidigt på olika datorer kan i sällsynta fall få samma ärendenummer. Sökningen visar då båda.
+- Personalen ser inte MT:s kommentarer eller status utöver rutan på enhetens sida.
+- Alla fem stegen är gjorda på grenen `feature/cleamu-plattform`. Nästa steg är en pull request mot `main`.
+
+---
+
 ## 2026-12-21 – Steg 4 av 5: fotografera displayen
 **Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
 **Vad:**

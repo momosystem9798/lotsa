@@ -95,7 +95,7 @@ await test('a456-enhet', async () => {
   const vm = await import('node:vm');
   const events = { addEventListener() {} };
   const box = { V: {}, UI: {}, S: { caps: {} }, STANDALONE: null, document: events, window: events };
-  for (const file of ['01-util', '03-text', '04-ai', '05-ui', '07-admin']) {
+  for (const file of ['01-util', '03-text', '04-ai', '05-ui', '07-admin', '14-tickets']) {
     vm.runInNewContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
   }
   const { findPNR, matchAlarm, codeRegex, csvCell, alarmEvidence, isCodeQuery } = box;
@@ -294,6 +294,73 @@ await test('foto-enhet', async () => {
   const near = K.photoMatch(R({ maker: 'Exempla Care', model: 'Vista M9' }));
   expect(near.status === 'none' && near.sugg.map(x => x.d.id).sort().join() === 'cardio12,vistam5', 'okänd modell från känd tillverkare ger förslag');
   expect(K.photoMatch(R({})).status === 'empty', 'inget avläst');
+});
+
+/* Felanmälan: status från äldre versioner, ärendenummer, e-postlänken, kön och det förifyllda "redan provat". */
+await test('felanmalan-enhet', async () => {
+  const vm = await import('node:vm');
+  const box = { V: {}, UI: {}, STANDALONE: null, console, setTimeout, clearTimeout, requestAnimationFrame: () => 0, addEventListener() {},
+    document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], documentElement: { classList: { toggle() {}, add() {}, remove() {} } } },
+    location: { hash: '', protocol: 'file:', href: 'file:///index.html' }, localStorage: { getItem: () => null, setItem() {} }, navigator: {} };
+  box.window = box;
+  vm.createContext(box);
+  vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '11-courses', '14-tickets']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  const K = vm.runInContext(`({ hydrateDemo, S, reports, deviceById, openReportsFor, ticketStatus, ticketRef, ticketDone, mailFor, mailtoHref, ticketSummary,
+    ticketPayload, triedLine, alarmWhat, tkSort, tkSub, tkCounts, findPNR, newTicketId, URGENCY, URGENCY_RANK, TICKET_CHANNELS })`, box);
+  K.hydrateDemo();
+  /* Äldre felanmälningar hade status open och closed. */
+  expect(['open', 'new', undefined, 'okänd'].every(s => K.ticketStatus({ status: s }) === 'new') && K.ticketStatus({ status: 'closed' }) === 'done' && K.ticketStatus({ status: 'doing' }) === 'doing', 'open blir Ny och closed blir Klar');
+  /* Exempeldatan: tio påhittade ärenden med alla statusar och utan patientuppgifter. */
+  const all = K.reports(), n = K.tkCounts(all);
+  expect(all.length === 10 && n.new === 3 && n.doing === 3 && n.done === 4, 'tio exempelärenden med olika status: ' + JSON.stringify(n));
+  expect(all.every(r => r.dept && r.serial && K.URGENCY[r.urgency] && r.what && Array.isArray(r.tried)), 'varje exempelärende har avdelning, nummer, brådska och beskrivning');
+  const texts = r => [r.what, r.code, r.serial, r.dept, ...r.tried, ...Object.values(r.comments || {}).map(c => c.text || '')];
+  expect(!all.some(r => texts(r).some(t => K.findPNR(String(t)).length)), 'inga personnummer i exempelärendena');
+  expect(K.openReportsFor('vac20').length === 1 && K.openReportsFor('aer5').length === 2 && !K.openReportsFor('flow300').length, 'öppna ärenden per enhet');
+  /* Ärendenumret räknas fram ur id och är detsamma varje gång. */
+  const refs = all.map(K.ticketRef);
+  expect(refs.every(x => /^FA-\d{6}$/.test(x)) && new Set(refs).size === refs.length, 'ärendenummer FA och sex siffror, olika för varje ärende: ' + refs.join());
+  expect(K.ticketRef({ id: 'r-vac-1' }) === refs[all.findIndex(r => r.id === 'r-vac-1')], 'samma ärendenummer varje gång');
+  expect(Array.from({ length: 20 }, () => K.ticketRef({ id: K.newTicketId() })).every(x => !refs.includes(x)), 'nya ärenden får nummer som inte redan används');
+  /* Kön: öppna först, akuta överst och nyast först inom samma brådska, klara efter senaste ändring. */
+  const sorted = all.slice().sort(K.tkSort), open = sorted.filter(r => K.ticketStatus(r) !== 'done'), done = sorted.slice(open.length);
+  expect(open.length === 6 && done.every(r => K.ticketStatus(r) === 'done'), 'öppna ärenden före klara');
+  expect(open.every((r, i) => !i || K.URGENCY_RANK[open[i - 1].urgency] < K.URGENCY_RANK[r.urgency] || (open[i - 1].urgency === r.urgency && open[i - 1].createdAt >= r.createdAt)), 'akut först, sedan nyast: ' + open.map(r => r.id).join());
+  expect(done.every((r, i) => !i || K.ticketDone(done[i - 1]) >= K.ticketDone(r)) && sorted[0].id === 'r-vac-1', 'klara efter senaste ändring: ' + done.map(r => r.id).join());
+  expect(K.tkSub({ new: 2, doing: 1, done: 3 }) === '2 nya, 1 pågår, 3 klara' && K.tkSub({ new: 1, doing: 0, done: 1 }) === '1 ny, 1 klar' && K.tkSub({ new: 0, doing: 0, done: 2 }) === 'Alla klara' && K.tkSub({ new: 0, doing: 0, done: 0 }) === 'Inga ärenden', 'sammanfattningen av status');
+  /* Adress per avdelning, annars standardadressen. */
+  Object.assign(K.S.settings, { ticketMailDefault: 'mt@demo.example', ticketMail: [{ dept: 'IVA', to: 'mt.iva@demo.example' }, { dept: 'Operation', to: '' }] });
+  expect(K.mailFor('IVA') === 'mt.iva@demo.example' && K.mailFor('Operation') === 'mt@demo.example' && K.mailFor('Avdelning 24') === 'mt@demo.example', 'adress per avdelning, annars standardadressen');
+  /* E-postlänken: @ behålls i adresserna, ämnesrad och text kodas och radbrytningarna är CRLF. */
+  const r = all.find(x => x.id === 'r-aer-1'), d = K.deviceById('aer5');
+  const href = K.mailtoHref(r, d, 'mt.iva@demo.example, jour@demo.example'), [to, query] = href.slice(7).split('?');
+  expect(href.startsWith('mailto:') && to === 'mt.iva@demo.example,jour@demo.example', 'mottagarna: ' + to);
+  expect(!/[\s]/.test(query) && /^subject=[^&]+&body=[^&]+$/.test(query), 'ämnesrad och text är kodade');
+  const subject = decodeURIComponent(query.match(/subject=([^&]+)/)[1]), body = decodeURIComponent(query.match(/body=([^&]+)/)[1]);
+  expect(subject === `Felanmälan ${K.ticketRef(r)}: Ventilator Aer 5 V-215, IVA, behövs idag`, 'ämnesraden: ' + subject);
+  expect(body.includes('\r\n') && !/[^\r]\n/.test(body) && body.includes('Larm- eller felkod: V-215') && body.includes('Serie- eller inventarienummer: MT-23104') && body.includes('- Bytt flödessensor') && body.endsWith('Innehåller inga patientuppgifter.'), 'texten har CRLF, koden och det som redan har provats');
+  /* Kanalerna: bara i appen ger inget utskick, e-post ger en länk eller en förklaring. */
+  K.S.settings.ticketMode = 'app';
+  expect(!K.TICKET_CHANNELS.some(ch => ch.on(K.S.settings)), 'bara i appen: inga utskick');
+  K.S.settings.ticketMode = 'mail';
+  const mail = K.TICKET_CHANNELS.find(ch => ch.id === 'mail');
+  expect(mail.on(K.S.settings) && mail.send(r, d).href.startsWith('mailto:mt.iva@demo.example?subject='), 'e-post till avdelningens adress');
+  Object.assign(K.S.settings, { ticketMail: [], ticketMailDefault: '' });
+  expect(/Ingen e-postadress till MT är inlagd för IVA/.test(mail.send(r, d).missing || ''), 'utan adress förklaras det i stället');
+  const p = K.ticketPayload(r, d);
+  expect(p.ref === K.ticketRef(r) && p.status === 'new' && p.urgency === 'today' && p.dept === 'IVA' && p.device.id === 'aer5' && p.tried.length === 3 && !isNaN(Date.parse(p.createdAt)), 'strukturerad data för ett framtida ärendesystem');
+  const sum = K.ticketSummary(all.find(x => x.id === 'r-vista-3'), K.deviceById('vistam5'));
+  expect(sum.includes('Brådska: Kan vänta') && sum.includes('Status: Ny') && sum.includes('Avdelning: IVA') && !sum.includes('Larm- eller felkod') && !sum.includes('Redan provat') && !/undefined|null|NaN/.test(sum), 'sammanfattning utan kod och utan provade åtgärder');
+  /* Det förifyllda "redan provat": en rad per svar, aldrig avvisade frågor eller exempel. */
+  const ans = o => ({ role: 'a', q: 'Hur byter jag filter?', state: 'done', ...o });
+  expect(K.triedLine(ans({ res: { status: 'besvarad', utdrag: [{ page: 6 }, { page: 6 }, { page: 7 }] }, solved: -1 })) === 'Läst i manualen, sidorna 6, 7: "Hur byter jag filter?". Löste inte problemet.', 'besvarad fråga med sidor och Nej');
+  expect(K.triedLine(ans({ res: { status: 'besvarad', utdrag: [{ page: 6 }] } })) === 'Läst i manualen, sida 6: "Hur byter jag filter?".', 'besvarad fråga på en sida');
+  expect(K.triedLine(ans({ res: { status: 'saknas' } })) === 'Frågat Cleamu: "Hur byter jag filter?". Det står inte i manualen.', 'svar som saknas i manualen');
+  expect(K.triedLine({ role: 'a', state: 'alarm', code: 'E-24', q: 'e24', solved: -1 }) === 'Slagit upp larmkod E-24 i Cleamu. Löste inte problemet.', 'larmkod med Nej');
+  expect(K.triedLine({ role: 'a', state: 'fallback', q: 'batteri' }) === 'Sökt i manualen: "batteri".', 'reservläget');
+  expect(![ans({ res: { status: 'avvisad' } }), ans({ example: true, res: { status: 'besvarad', utdrag: [] } }), { role: 'u', q: 'Hur byter jag filter?' }, ans({ state: 'blocked' })].some(K.triedLine), 'avvisade och spärrade frågor, exempel och personens egna meddelanden tas inte med');
+  expect(K.alarmWhat('E-24', 'OCKLUSION UPPSTRÖMS', { source: 'nej' }) === 'Larm E-24, OCKLUSION UPPSTRÖMS. Manualens åtgärder löste inte problemet.' && K.alarmWhat('X-9', '', { source: 'saknas' }) === 'Larm X-9. Koden finns inte i manualen.', 'beskrivningen av larmet');
 });
 
 if (only === '--enhet' || only.endsWith('-enhet')) finish();
@@ -540,8 +607,7 @@ await test('tips-och-granska', async () => {
   await page.fill('#noteTxt', 'Kontrollerat mot manualen.');
   await page.click('.modal .btn-primary');
   await page.waitForTimeout(250);
-  await page.click('[data-act="revTab"][data-tab="reports"]');
-  await page.waitForSelector('#revBody .panel');
+  expect(!(await page.locator('[data-act="revTab"][data-tab="reports"]').count()), 'felanmälningarna har flyttat till ärendekön');
   await page.click('[data-act="revTab"][data-tab="gaps"]');
   await page.waitForSelector('#revBody .row');
   expect(await page.locator('#revBody .row').count() === 4, 'fyra kunskapsluckor');
@@ -734,14 +800,15 @@ await test('ovrigt', async () => {
   expect((await txt(page, '#devHead')).includes('08-465 004 99'), 'MT-nummer ändrat');
   await go(page, '#enheter');
   expect((await txt(page, '#deptChips')).includes('Hjärtmottagning'), 'ny avdelning i filtret');
-  // felanmälan avslutas, lucka besvaras med tips
+  // felanmälan klar i ärendekön, lucka besvaras med tips
+  await go(page, '#arenden');
+  await page.click('.tk-row[data-id="r-vac-1"]');
+  await page.click('[data-act="ticketSet"][data-v="done"]');
+  await page.waitForSelector('[data-act="ticketSet"][data-v="done"][aria-pressed="true"]');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  expect(!(await page.locator('#tkList .tk-row[data-id="r-vac-1"]').count()), 'klart ärende syns inte bland öppna');
   await go(page, '#granska');
-  await page.click('[data-act="revTab"][data-tab="reports"]');
-  await page.click('[data-act="reportClose"]');
-  await page.fill('#noteTxt', 'Enheten hämtad för service.');
-  await page.click('.modal .btn-primary');
-  await page.waitForTimeout(300);
-  expect((await txt(page, '#revBody')).includes('Inga öppna felanmälningar'), 'felanmälan avslutad');
   await page.click('[data-act="revTab"][data-tab="gaps"]');
   await page.waitForSelector('[data-act="gapTip"]');
   await page.click('[data-act="gapTip"] >> nth=0');
@@ -1917,7 +1984,241 @@ await test('foto-fristaende', async () => {
   await ctx.close();
 });
 
-const ALL_ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'om', 'enhet-flow300', 'korkort', 'kurs-flow300', 'oversikt', 'rapport', 'granska', 'kompetens', 'kursadmin-flow300', 'manualer', 'logg', 'installningar'];
+/* Felanmälan: förifylld efter nej och efter "Det står inte i manualen", personnummerspärr och Akut med telefon. */
+const savedTickets = page => page.evaluate(() => [...window.__mockDocs].filter(([k]) => k.startsWith('reports/')).map(([k, v]) => ({ ...v, id: k.slice(8) })));
+const tickedTried = page => page.$$eval('[data-form="report"] input[name="tried"]', l => l.map(i => (i.checked ? '+ ' : '- ') + i.value));
+/* Skärmbild utan meddelanden ovanpå och efter att dialogen har tonats in. */
+const cleanShot = async (page, name) => { await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove())); await page.waitForTimeout(300); await page.screenshot({ path: SHOTS + '/' + name }); };
+await test('felanmalan-skapa', async () => {
+  const { ctx, page } = await open(browser, { hash: '#enhet-flow300' });
+  /* Nej på "Löste det problemet?": enheten, numret, avdelningen och det personen redan har gjort är ifyllt. */
+  await page.fill('.composer textarea', 'Hur länge räcker batteriet?');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.msg-a .solved [data-v="-1"]');
+  await page.click('.msg-a .solved [data-v="-1"]');
+  await page.click('.msg-a [data-act="solvedReport"]');
+  await page.waitForSelector('[data-form="report"]');
+  expect((await txt(page, '[data-form="report"] .filecard')).includes('Infusionspump Flow 300'), 'enheten är vald');
+  expect(await page.inputValue('#rpSerial') === 'MT-10482' && await page.inputValue('#rpDept') === 'Avdelning 24', 'inventarienummer och avdelning från enheten');
+  expect(await page.inputValue('#rpWhat') === 'Hur länge räcker batteriet?' && await page.inputValue('#rpCode') === '', 'beskrivningen är personens fråga');
+  const tried = await tickedTried(page);
+  expect(tried.length === 1 && /^\+ Läst i manualen, sida \d+: "Hur länge räcker batteriet\?"\. Löste inte problemet\.$/.test(tried[0]), 'det personen redan har gjort är förkryssat: ' + JSON.stringify(tried));
+  expect(await page.$eval('input[name="urgency"]:checked', i => i.value) === 'today', 'Behövs idag är förvalt');
+  expect(/^Vid akuta fel: ring .+ på /.test(await txt(page, '.tk-acute')), 'hänvisning till telefon för akuta fel: ' + await txt(page, '.tk-acute'));
+  await page.click('label.tk-opt.u-acute');
+  await page.waitForSelector('.tk-acute .notice.crit');
+  expect(/Akut fel: ring .+ nu/.test(await txt(page, '.tk-acute .notice.crit')) && await page.locator('.tk-acute a[href^="tel:"]').count() === 1, 'Akut: ring nu, med telefonlänk');
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => { const n = document.querySelector('.tk-acute .notice').getBoundingClientRect(), f = document.querySelector('.modal-f').getBoundingClientRect(); return n.bottom <= f.top; }), 'rutan om att ringa syns ovanför dialogens knappar');
+  await cleanShot(page, '59-felanmalan-akut.png');
+  /* Personnummer i ett fritextfält stoppar ärendet. */
+  await page.fill('#rpMore', 'Patient 19121212-1212');
+  await page.click('[data-form="report"] .btn-primary');
+  await page.locator('.toast.crit', { hasText: 'personnummer' }).waitFor();
+  expect(await page.locator('[data-form="report"]').count() === 1 && !(await savedTickets(page)).length, 'personnummer stoppar felanmälan');
+  await page.fill('#rpMore', 'Laddat pumpen i en timme');
+  await page.check('#rpOos');
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForSelector('.modal textarea[readonly]');
+  const [t] = await savedTickets(page);
+  expect(t && t.deviceId === 'flow300' && t.serial === 'MT-10482' && t.dept === 'Avdelning 24' && t.code === '' && t.urgency === 'acute' && t.status === 'new' && t.source === 'nej' && t.outOfService === true && t.createdAt > 0,
+    'ärendet sparas med alla fält: ' + JSON.stringify(t));
+  expect(t.what === 'Hur länge räcker batteriet?' && t.tried.length === 2 && t.tried[1] === 'Laddat pumpen i en timme', 'beskrivning och redan provat sparas');
+  const conf = await txt(page, '.modal .modal-b'), ref = await txt(page, '.modal .modal-b strong.num');
+  expect(/^FA-\d{6}$/.test(ref) && conf.includes(`Ärende ${ref} finns nu i MT:s ärendekö`) && /Akut: ring .+ nu/.test(conf), 'bekräftelse med ärendenummer och uppmaning att ringa');
+  const sum = await page.inputValue('.modal textarea[readonly]');
+  expect(sum.includes('Brådska: Akut') && sum.includes('Tagen ur drift: Ja') && sum.includes('- Laddat pumpen i en timme') && !sum.includes('19121212'), 'sammanfattningen');
+  expect(!(await page.locator('#tkMailLink').count()), 'bara i appen: ingen e-postlänk');
+  await cleanShot(page, '60-felanmalan-sparad.png');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  const head = (await txt(page, '#devHead')).replace(/\s+/g, ' ');
+  expect(head.includes('Öppen felanmälan sedan') && head.includes('Status hos MT: Ny. Brådska: akut.') && head.includes('Enheten är tagen ur drift.'), 'enhetens sida visar ärendet: ' + head);
+  /* "Det står inte i manualen": knappen på MT-kortet, med hela konversationen som redan provat. */
+  await page.fill('.composer textarea', 'Hur byter jag säkring?');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.a-status.saknas');
+  await page.locator('.msg-a').filter({ has: page.locator('.a-status.saknas') }).locator('[data-act="report"]').click();
+  await page.waitForSelector('[data-form="report"]');
+  expect(await page.getAttribute('[data-form="report"]', 'data-source') === 'saknas' && await page.inputValue('#rpWhat') === 'Hur byter jag säkring?', 'underlaget är frågan som manualen inte besvarar');
+  const tried2 = await tickedTried(page);
+  expect(tried2.length === 2 && tried2[0].startsWith('+ Läst i manualen, sida') && tried2[1] === '+ Frågat Cleamu: "Hur byter jag säkring?". Det står inte i manualen.', 'konversationen fram till svaret: ' + JSON.stringify(tried2));
+  await page.keyboard.press('Escape');
+  /* Larmkod som inte finns i manualen. */
+  await go(page, '#larm');
+  await page.selectOption('#alScope', 'flow300');
+  await page.fill('#alCode', 'Q-77');
+  await page.click('.alarm-form .btn-primary');
+  await page.waitForSelector('#alOut .a-status.saknas');
+  await page.click('#alOut [data-act="report"]');
+  await page.waitForSelector('[data-form="report"]');
+  expect(await page.inputValue('#rpCode') === 'Q-77' && await page.inputValue('#rpWhat') === 'Larm Q-77. Koden finns inte i manualen.', 'kod och beskrivning från larmuppslaget');
+  expect(JSON.stringify(await tickedTried(page)) === JSON.stringify(['+ Slagit upp larmkod Q-77 i Cleamu.']), 'uppslaget är förkryssat');
+  await page.fill('#rpDept', '');
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForTimeout(200);
+  expect(await page.locator('[data-form="report"]').count() === 1 && (await savedTickets(page)).length === 1, 'avdelningen är obligatorisk');
+  await ctx.close();
+});
+
+/* Ärendekön: räknare, sortering, filter, statusbyte med tidslinje och kommentarer med personnummerspärr. */
+await test('felanmalan-ko', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem' });
+  expect(!(await page.locator('#nav a[href="#arenden"]').count()), 'personalen ser inte ärendekön');
+  await asAdmin(page);
+  expect((await txt(page, '#nav a[href="#arenden"] .count')) === '3', 'tre nya ärenden i menyn');
+  expect((await txt(page, '.todo a[href="#arenden"]')).replace(/\s+/g, '') === '3nyafelanmälningar', 'att göra på startsidan');
+  await go(page, '#arenden');
+  await page.waitForSelector('.tk-row');
+  const tabs = async () => (await txt(page, '#tkTabs')).replace(/\s+/g, '');
+  expect(await tabs() === 'Öppna6Ny3Pågår3Klar4Alla10', 'flikarna räknar ärendena: ' + await tabs());
+  const rows = () => page.$$eval('#tkList .tk-row', l => l.map(r => r.dataset.id));
+  const urg = await page.$$eval('#tkList .tk-row', l => l.map(r => ['u-acute', 'u-today', 'u-later'].findIndex(c => r.classList.contains(c))));
+  expect(urg.length === 6 && urg.every((u, i) => !i || urg[i - 1] <= u) && (await rows())[0] === 'r-vac-1', 'akuta ärenden först: ' + (await rows()).join());
+  await cleanShot(page, '61-arendeko.png');
+  await page.selectOption('#tkUrg', 'acute');
+  expect((await rows()).join() === 'r-vac-1,r-aer-2', 'filter på brådska');
+  await page.selectOption('#tkUrg', '');
+  await page.selectOption('#tkDept', 'IVA');
+  expect((await rows()).length === 4 && await tabs() === 'Öppna4Ny2Pågår2Klar0Alla4', 'filter på avdelning: ' + await tabs());
+  await page.selectOption('#tkDev', 'aer5');
+  expect((await rows()).sort().join() === 'r-aer-1,r-aer-2', 'filter på enhet');
+  await page.selectOption('#tkDept', '');
+  await page.selectOption('#tkDev', '');
+  await page.fill('#tkSearch', 'fotpedal');
+  await page.waitForTimeout(100);
+  expect((await rows()).join() === 'r-arc-1', 'sökning i beskrivningen');
+  await page.fill('#tkSearch', 'lånepump');
+  await page.waitForTimeout(100);
+  expect(!(await rows()).length && (await txt(page, '#tkList')).includes('Inga ärenden matchar filtret.'), 'kommentarerna söks också, men ärendet är klart');
+  await page.click('[data-act="tkTab"][data-tab="done"]');
+  expect((await rows()).join() === 'r-flow-1', 'klart ärende hittas under Klar');
+  await page.fill('#tkSearch', 'finns inte');
+  await page.waitForTimeout(100);
+  await page.click('#tkList [data-act="tkClear"]');
+  expect((await rows()).length === 10 && await page.inputValue('#tkSearch') === '', 'Visa alla ärenden nollställer filtret');
+  await page.click('[data-act="tkTab"][data-tab="open"]');
+  /* Statusbyte och kommentarer i ett ärende. */
+  await page.click('.tk-row[data-id="r-vista-3"]');
+  await page.waitForSelector('.modal .tk-status');
+  expect((await txt(page, '.modal .tk-status .is-on')) === 'Ny' && (await txt(page, '.modal .tk-kv')).includes('MT-20977'), 'ärendet öppnas med status Ny');
+  await page.click('.modal [data-act="ticketSet"][data-v="doing"]');
+  await page.waitForSelector('.modal [data-act="ticketSet"][data-v="doing"][aria-pressed="true"]');
+  expect(await page.evaluate(() => document.activeElement.dataset.v) === 'doing', 'fokus stannar på statusknappen');
+  await page.fill('#tkNote', 'Ring patienten 19121212-1212');
+  await page.click('.tk-add .btn');
+  await page.locator('.toast.crit', { hasText: 'personnummer' }).waitFor();
+  await page.fill('#tkNote', 'Fästet dras åt i morgon förmiddag.');
+  await page.click('.tk-add .btn');
+  await page.waitForFunction(() => document.querySelector('.modal .tk-log').innerText.includes('Fästet dras åt'));
+  expect(await page.inputValue('#tkNote') === '' && await page.evaluate(() => document.activeElement.id) === 'tkNote', 'fältet töms och behåller fokus');
+  await page.click('.modal [data-act="ticketSet"][data-v="done"]');
+  await page.waitForSelector('.modal [data-act="ticketSet"][data-v="done"][aria-pressed="true"]');
+  const log = await page.$$eval('.modal .tk-log li', l => l.map(x => x.innerText.replace(/\s+/g, ' ')));
+  expect(log.length === 4 && log[0].endsWith('Felanmälan skapad.') && log[1].endsWith('Status ändrad till Pågår.') && log[2].endsWith('Fästet dras åt i morgon förmiddag.') && log[3].endsWith('Status ändrad till Klar.'), 'tidslinjen: ' + JSON.stringify(log));
+  const doc = await page.evaluate(() => window.__mockDocs.get('reports/r-vista-3'));
+  const cs = Object.values(doc.comments || {});
+  expect(doc.status === 'done' && doc.updatedAt > 0 && cs.filter(c => c.status).length === 2 && cs.filter(c => c.text).length === 1 && !JSON.stringify(doc).includes('19121212'), 'status och kommentarer sparas, inte personnumret: ' + JSON.stringify(doc));
+  await cleanShot(page, '62-arende.png');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  expect(await tabs() === 'Öppna5Ny2Pågår3Klar5Alla10' && !(await rows()).includes('r-vista-3'), 'kön uppdateras: ' + await tabs());
+  /* Ett pågående ärende syns på enheten, och värderapporten räknar ärendena. */
+  await go(page, '#enhet-vistam5');
+  expect((await txt(page, '#devHead')).replace(/\s+/g, ' ').includes('Status hos MT: Pågår. Brådska: behövs idag. Felkod T-205.'), 'enhetens sida visar det pågående ärendet');
+  await go(page, '#rapport');
+  await page.waitForSelector('[data-k="tickets"] .kpi-value');
+  expect((await txt(page, '[data-k="tickets"] .kpi-value')) === '10' && (await txt(page, '[data-k="tickets"]')).includes('2 nya, 3 pågår, 5 klara') && await page.getAttribute('[data-k="tickets"]', 'href') === '#arenden', 'värderapporten räknar ärendena och länkar till kön');
+  await go(page, '#hem');
+  expect((await txt(page, '#nav a[href="#arenden"] .count')) === '2', 'två nya kvar i menyn');
+  await ctx.close();
+  /* Mobil och mörkt läge: kön och ett ärende utan sidledsrullning. */
+  const mob = await open(browser, { hash: '#arenden', viewport: { width: 390, height: 844 }, theme: 'dark' });
+  await mob.page.click('#view [data-act="role"][data-role="admin"]');
+  await mob.page.waitForSelector('.tk-row');
+  expect(await mob.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'ingen sidledsrullning i kön');
+  await mob.page.click('.tk-row[data-id="r-aer-2"]');
+  await mob.page.waitForSelector('.modal .tk-log');
+  expect((await txt(mob.page, '.modal .tk-log')).includes('MT-jouren på plats'), 'exempelärendets kommentarer visas');
+  expect(await mob.page.evaluate(() => { const m = document.querySelector('.modal'); return m.scrollWidth <= m.clientWidth + 1; }), 'ärendet får plats i bredd');
+  await cleanShot(mob.page, '63-arende-mobil.png');
+  await mob.ctx.close();
+});
+
+/* Utskick via e-post: adress per avdelning, kontroll av adresserna och mailto-länken med ämnesrad och text. */
+await test('felanmalan-epost', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem' });
+  await asAdmin(page);
+  await go(page, '#arenden');
+  expect((await txt(page, '#tkMode')).includes('bara i appen'), 'standard: bara i appen');
+  await page.click('#tkMode [data-act="tkSettings"]');
+  await page.waitForFunction(() => location.hash === '#installningar' && document.activeElement && document.activeElement.name === 'ticketMode');
+  const ds = await page.$$eval('#tkSettings input[data-dept]', l => l.map(i => i.dataset.dept));
+  expect(ds.join() === 'Akutmottagning,Avdelning 24,IVA,Operation', 'en adress per avdelning: ' + ds.join());
+  /* Väntar på ett nytt meddelande, inte på ett äldre med samma text som fortfarande syns. */
+  const save = async msg => {
+    await page.$$eval('.toast', l => l.forEach(t => { t.dataset.seen = '1'; }));
+    await page.click('#tkSettings .btn-primary');
+    await page.waitForFunction(m => [...document.querySelectorAll('.toast')].some(t => !t.dataset.seen && t.textContent.includes(m)), msg);
+  };
+  await page.check('#tkSettings input[name="ticketMode"][value="mail"]');
+  await save('Lägg in minst en e-postadress till MT först.');
+  await page.fill('#tkSettings input[data-dept="Avdelning 24"]', 'fel adress');
+  await save('"fel adress" ser inte ut som en e-postadress.');
+  await page.fill('#tkSettings input[data-dept="Avdelning 24"]', 'mt.avd24@demosjukhuset.example');
+  await save('Utskicket är sparat.');
+  let st = await page.evaluate(() => window.__mockDocs.get('settings/app'));
+  expect(st.ticketMode === 'mail' && st.ticketMailDefault === '' && JSON.stringify(st.ticketMail) === '[{"dept":"Avdelning 24","to":"mt.avd24@demosjukhuset.example"}]', 'inställningen sparas: ' + JSON.stringify(st));
+  /* Knappen Anmäl till MT på enhetens sida, och e-postlänken till avdelningens adress. */
+  await go(page, '#enhet-flow300');
+  await page.click('#devHead [data-act="ticketNew"]');
+  await page.waitForSelector('[data-form="report"]');
+  expect(await page.getAttribute('[data-form="report"]', 'data-source') === 'knapp' && !(await page.locator('[data-form="report"] input[name="tried"]').count()), 'knappen utan tidigare konversation');
+  await page.fill('#rpCode', 'e-94');
+  await page.fill('#rpWhat', 'Displayen flimrar efter självtestet.');
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForSelector('#tkMailLink');
+  const ref = await txt(page, '.modal .modal-b strong.num'), href = await page.getAttribute('#tkMailLink', 'href');
+  const [to, query] = href.slice(7).split('?'), part = k => decodeURIComponent(query.match(new RegExp(k + '=([^&]+)'))[1]);
+  expect(href.startsWith('mailto:') && to === 'mt.avd24@demosjukhuset.example' && await page.getAttribute('#tkMailLink', 'target') === '_blank', 'länk till avdelningens adress: ' + to);
+  expect(part('subject') === `Felanmälan ${ref}: Infusionspump Flow 300 E-94, Avdelning 24, behövs idag`, 'ämnesraden: ' + part('subject'));
+  const body = part('body');
+  expect(body.startsWith(`Felanmälan till MT, ärende ${ref}\r\n`) && body.includes('\r\nBeskrivning:\r\nDisplayen flimrar efter självtestet.\r\n') && body.includes('Avdelning: Avdelning 24') && body.endsWith('Innehåller inga patientuppgifter.'), 'texten: ' + JSON.stringify(body.slice(0, 160)));
+  await cleanShot(page, '64-felanmalan-epost.png');
+  await page.keyboard.press('Escape');
+  /* Avdelning utan adress och utan standardadress: ärendet sparas ändå, med en förklaring. */
+  await go(page, '#enhet-vac20');
+  await page.click('#devHead [data-act="ticketNew"]');
+  await page.fill('#rpWhat', 'Slangen läcker vid kopplingen.');
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForSelector('.modal .notice.warn');
+  expect((await txt(page, '.modal .notice.warn')).includes('Ingen e-postadress till MT är inlagd för Akutmottagning.') && !(await page.locator('#tkMailLink').count()) && (await savedTickets(page)).length === 2, 'ingen adress: förklaring, och ärendet är sparat');
+  await page.keyboard.press('Escape');
+  /* Standardadressen gäller avdelningar utan egen adress, också i ärendekön. */
+  await go(page, '#installningar');
+  await page.fill('#tkMailDef', 'mt@demosjukhuset.example, mt-jour@demosjukhuset.example');
+  await save('Utskicket är sparat.');
+  await go(page, '#arenden');
+  expect((await txt(page, '#tkMode')).includes('i appen och via e-post'), 'kön visar utskicket');
+  await page.click('.tk-row[data-id="r-vac-1"]');
+  await page.waitForSelector('.modal #tkMailOut');
+  expect((await page.getAttribute('#tkMailOut', 'href')).startsWith('mailto:mt@demosjukhuset.example,mt-jour@demosjukhuset.example?subject=Felanm%C3%A4lan%20FA-'), 'ärendet i kön kan skickas till standardadresserna');
+  await page.keyboard.press('Escape');
+  /* Tillbaka till bara i appen. */
+  await go(page, '#installningar');
+  await page.check('#tkSettings input[name="ticketMode"][value="app"]');
+  await save('Utskicket är sparat.');
+  await page.waitForFunction(() => window.__mockDocs.get('settings/app').ticketMode === 'app');
+  st = await page.evaluate(() => window.__mockDocs.get('settings/app'));
+  expect(st.ticketMode === 'app' && st.ticketMailDefault.startsWith('mt@'), 'adresserna sparas även när utskicket stängs av');
+  await go(page, '#arenden');
+  await page.click('.tk-row[data-id="r-vac-1"]');
+  await page.waitForSelector('.modal .tk-status');
+  expect(!(await page.locator('#tkMailOut').count()), 'bara i appen: ingen e-postknapp i ärendet');
+  await ctx.close();
+});
+
+const ALL_ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'om', 'enhet-flow300', 'korkort', 'kurs-flow300', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin-flow300', 'manualer', 'logg', 'installningar'];
 await test('namn-och-ordval', async () => {
   const { ctx, page } = await open(browser, { hash: '#hem' });
   await page.click('.rail [data-role="admin"]');

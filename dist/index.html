@@ -211,6 +211,7 @@ img,svg{max-width:100%}
 .input::placeholder,.textarea::placeholder{color:var(--ink-3);opacity:1}
 .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .formgrid .full{grid-column:1/-1}
+.formgrid>.field{align-content:start}
 @media (max-width:560px){.formgrid{grid-template-columns:minmax(0,1fr)}}
 .searchbox{position:relative;flex:1;min-width:200px}
 .searchbox .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
@@ -332,6 +333,8 @@ img,svg{max-width:100%}
 .dev-actions{display:flex;gap:8px;align-items:center}
 .dev-facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 @media (max-width:640px){.dev-head{grid-template-columns:auto minmax(0,1fr)}.dev-actions{grid-column:1/-1;justify-content:flex-start}.dev-head .h1{font-size:23px}}
+/* Mellanbredd: knapparna får en egen rad under namnet, så att namnet inte trängs ihop. */
+@media (min-width:641px) and (max-width:1500px){.dev-head{grid-template-columns:auto minmax(0,1fr)}.dev-actions{grid-column:2/-1;justify-content:flex-start}}
 .kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px}
 .kv dt{color:var(--ink-3)}
 .kv dd{margin:0;font-weight:500}
@@ -790,6 +793,47 @@ a.kpi:hover{background:var(--brand-soft)}
 @media (min-width:641px) and (max-width:1180px){.alarm-photo .lbl{display:none}.alarm-photo{padding-inline:18px}}
 @media (max-width:640px){.alarm-form.has-photo{grid-template-columns:minmax(0,1fr)}.photo-pick{grid-template-columns:1fr}}
 
+/* ---------- Felanmälan och ärendekö ---------- */
+.tk-urg{border:0;margin:0;padding:0;min-width:0}
+.tk-urg legend{padding:0;margin-bottom:6px}
+.tk-urg-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.tk-opt{display:flex;align-items:center;gap:9px;min-height:46px;padding:8px 12px;border:1.5px solid var(--line-2);border-radius:var(--r-m);background:var(--surface);font-weight:600;cursor:pointer}
+.tk-opt input{width:20px;height:20px;margin:0;accent-color:var(--brand);flex:none}
+.tk-opt:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.tk-opt.u-acute input{accent-color:var(--crit)}
+.tk-opt.u-acute:has(input:checked){border-color:var(--crit);background:var(--crit-soft)}
+.tk-opt:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.tk-acute{margin-top:8px;scroll-margin-bottom:88px}
+.tk-tel{white-space:nowrap}
+.tk-acute .notice strong,.tk-mail+.notice strong{display:block}
+.tk-mail{display:grid;gap:6px;justify-items:start}
+.b-doing{background:var(--info-soft);color:var(--ink)}
+.tk-bar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.tk-bar .select{width:auto;flex:0 1 210px}
+.tk-row{width:100%;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tk-rows .tk-row:first-child{border-top:0}
+.tk-row:hover{background:var(--surface-2)}
+.tk-row:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.tk-row.u-acute{box-shadow:inset 4px 0 0 var(--crit)}
+.tk-row.u-today{box-shadow:inset 4px 0 0 var(--warn)}
+.tk-row.is-done{box-shadow:none}
+.tk-row.is-done .row-main strong{color:var(--ink-2)}
+.tk-what{overflow-wrap:anywhere}
+.tk-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tk-desc{white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-tried{margin:0;padding-left:18px;display:grid;gap:3px}
+.tk-notes{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.tk-notes .h3{margin:0}
+.tk-log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tk-log li{display:grid;gap:2px;padding:8px 12px;border-radius:var(--r-m);background:var(--surface-2);overflow-wrap:anywhere}
+.tk-log li.sys{background:none;padding:0 12px;color:var(--ink-2);font-size:14.5px}
+.tk-when{font-size:13px;color:var(--ink-3)}
+.tk-add{display:grid;gap:6px}
+.tk-mode{border:0;margin:0;padding:0;display:grid;gap:2px}
+.tk-mode legend{padding:0;margin-bottom:4px}
+.tk-mode .check>span{display:grid;gap:2px}
+@media (max-width:640px){.tk-bar .select{flex:1 1 150px}.tk-row{flex-wrap:wrap}.tk-row .row-meta{justify-content:flex-start;width:100%}.tk-kv{grid-template-columns:minmax(0,1fr);gap:2px}.tk-kv dd+dt{margin-top:8px}}
+
 /* ---------- Rundtur ---------- */
 .tour-hole{position:fixed;z-index:70;border-radius:12px;box-shadow:0 0 0 9999px var(--scrim);pointer-events:none;transition:all .25s ease}
 .tour-block{position:fixed;inset:0;z-index:69}
@@ -849,6 +893,7 @@ a.kpi:hover{background:var(--brand-soft)}
 <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.8 6.5-10.5a6.5 6.5 0 0 0-13 0C5.5 15.2 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></symbol>
 <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6 3.5h3l1.5 4.5-2 1.5a11 11 0 0 0 6 6l1.5-2 4.5 1.5v3a1.5 1.5 0 0 1-1.6 1.5C10.5 19 5 13.500 4.500 5.1A1.5 1.5 0 0 1 6 3.5z"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></symbol>
 <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.500l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.500V4M7.500 8.500 12 4l4.500 4.500"/><path d="M4.500 15v4.500h15V15"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.500M7.500 11l4.500 4.500 4.500-4.500"/><path d="M4.500 15v4.500h15V15"/></symbol>
@@ -1726,9 +1771,35 @@ Support: support@testura.example`)
     { id: 'f-arc-1', deviceId: 'arc200', status: 'resolved', rel: { da: 9, hm: '13:40' }, decidedRel: { da: 3, hm: '09:10' }, reason: 'Otydligt eller ofullständigt', q: 'Hur byter jag säkring?', a: 'Det står inte i manualen.', note: 'Svaret borde hänvisa tydligare till MT.', resolution: 'Säkringsbyte görs endast av MT. Svaret är korrekt, manualen saknar avsnittet.', version: 'Edition B' }
   ];
 
+  /* Felanmälningar till MT, påhittade. Status new (Ny), doing (Pågår) eller done (Klar). Kommentarerna är MT:s. */
   const reports = [
-    { id: 'r-vac-1', deviceId: 'vac20', status: 'open', rel: { da: 0, hm: '03:12' }, code: 'F5', what: 'Röd lampa tändes och enheten slutade suga mitt under användning.', tried: ['Stängt av enheten', 'Bytt till reservsug', 'Märkt enheten'], outOfService: true },
-    { id: 'r-flow-1', deviceId: 'flow300', status: 'closed', rel: { da: 7, hm: '19:48' }, decidedRel: { da: 6, hm: '08:30' }, code: 'E-94', what: 'Tekniskt fel direkt efter självtestet.', tried: ['Antecknat koden', 'Tagit pumpen ur drift'], outOfService: true, resolution: 'Pumpen hämtad för service. Lånepump utlämnad till avdelningen.' }
+    { id: 'r-vac-1', deviceId: 'vac20', status: 'new', urgency: 'acute', source: 'larm', rel: { da: 0, hm: '03:12' }, dept: 'Akutmottagning', serial: 'MT-08377', code: 'F5',
+      what: 'Röd lampa tändes och enheten slutade suga mitt under användning.', tried: ['Slagit upp larmkod F5 i Cleamu.', 'Stängt av enheten', 'Bytt till reservsug', 'Märkt enheten'], outOfService: true },
+    { id: 'r-aer-1', deviceId: 'aer5', status: 'new', urgency: 'today', source: 'nej', rel: { da: 0, hm: '01:40' }, dept: 'IVA', serial: 'MT-23104', code: 'V-215',
+      what: 'Larmet V-215 kommer tillbaka en kort stund efter byte av flödessensor.', tried: ['Slagit upp larmkod V-215 i Cleamu. Löste inte problemet.', 'Bytt flödessensor', 'Kontrollerat att sensorn sitter rätt'], outOfService: false },
+    { id: 'r-vista-3', deviceId: 'vistam5', status: 'new', urgency: 'later', source: 'knapp', rel: { da: 2, hm: '16:25' }, dept: 'IVA', serial: 'MT-20977', code: '',
+      what: 'Väggfästet till monitorn på sal 2 glappar. Monitorn sitter kvar men går att vicka på.', tried: [], outOfService: false },
+    { id: 'r-aer-2', deviceId: 'aer5', status: 'doing', urgency: 'acute', source: 'larm', rel: { da: 1, hm: '01:35' }, updatedRel: { da: 1, hm: '02:05' }, dept: 'IVA', serial: 'MT-23118', code: 'V-201',
+      what: 'Larm V-201, SYRGASTILLFÖRSEL LÅG, trots att syrgasslangen sitter fast. Gäller vägguttaget på sal 4.', tried: ['Slagit upp larmkod V-201 i Cleamu.', 'Kontrollerat syrgasslangen', 'Ringt MT-jouren', 'Bytt till reservventilator'], outOfService: true,
+      comments: { c1: { rel: { da: 1, hm: '01:52' }, status: 'doing' }, c2: { rel: { da: 1, hm: '02:05' }, text: 'MT-jouren på plats. Ventilatorn är utbytt. Vägguttaget på sal 4 kontrolleras tillsammans med fastighetsjouren.' } } },
+    { id: 'r-vista-1', deviceId: 'vistam5', status: 'doing', urgency: 'today', source: 'larm', rel: { da: 1, hm: '14:05' }, updatedRel: { da: 1, hm: '15:30' }, dept: 'IVA', serial: 'MT-20915', code: 'T-205',
+      what: 'Larmhögtalaren hörs inte vid larmtest. Monitorn visar T-205.', tried: ['Slagit upp larmkod T-205 i Cleamu.', 'Tagit monitorn ur drift', 'Bytt till reservmonitor'], outOfService: true,
+      comments: { c1: { rel: { da: 1, hm: '15:10' }, status: 'doing' }, c2: { rel: { da: 1, hm: '15:30' }, text: 'Hämtas av MT i eftermiddag. Reservmonitorn får stå kvar på IVA tills vidare.' } } },
+    { id: 'r-arc-1', deviceId: 'arc200', status: 'doing', urgency: 'later', source: 'larm', rel: { da: 4, hm: '10:20' }, updatedRel: { da: 3, hm: '09:45' }, dept: 'Operation', serial: 'MT-15260', code: 'ERR 45',
+      what: 'Fotpedalen till sal 3 slutar fungera ibland och ERR 45 visas. Kabeln ser sliten ut vid kontakten.', tried: ['Slagit upp larmkod ERR 45 i Cleamu.', 'Kopplat ur och in fotpedalen', 'Använder handtagets knappar i stället'], outOfService: false,
+      comments: { c1: { rel: { da: 3, hm: '09:40' }, status: 'doing' }, c2: { rel: { da: 3, hm: '09:45' }, text: 'Ny fotpedal är beställd från leverantören. Leverans om ungefär en vecka.' } } },
+    { id: 'r-flow-1', deviceId: 'flow300', status: 'done', urgency: 'today', source: 'larm', rel: { da: 7, hm: '19:48' }, updatedRel: { da: 6, hm: '08:30' }, dept: 'Avdelning 24', serial: 'MT-10482', code: 'E-94',
+      what: 'Tekniskt fel direkt efter självtestet.', tried: ['Antecknat koden', 'Tagit pumpen ur drift'], outOfService: true,
+      comments: { c1: { rel: { da: 6, hm: '08:30' }, status: 'done' }, c2: { rel: { da: 6, hm: '08:31' }, text: 'Pumpen hämtad för service. Lånepump utlämnad till avdelningen.' } } },
+    { id: 'r-flow-2', deviceId: 'flow300', status: 'done', urgency: 'today', source: 'nej', rel: { da: 12, hm: '02:50' }, updatedRel: { da: 11, hm: '13:15' }, dept: 'Avdelning 24', serial: 'MT-10519', code: 'E-24',
+      what: 'E-24 kommer tillbaka trots full behållare och öppen klämma.', tried: ['Slagit upp larmkod E-24 i Cleamu. Löste inte problemet.', 'Kontrollerat klämman ovanför pumpen', 'Bytt infusionsaggregat'], outOfService: true,
+      comments: { c1: { rel: { da: 11, hm: '09:05' }, status: 'doing' }, c2: { rel: { da: 11, hm: '13:10' }, text: 'Sensorn för uppströms tryck byttes. Pumpen är kontrollerad och åter i drift.' }, c3: { rel: { da: 11, hm: '13:15' }, status: 'done' } } },
+    { id: 'r-vac-2', deviceId: 'vac20', status: 'done', urgency: 'later', source: 'nej', rel: { da: 16, hm: '13:30' }, updatedRel: { da: 14, hm: '10:00' }, dept: 'Akutmottagning', serial: 'MT-08377', code: 'F2',
+      what: 'Filterlarmet F2 kommer även med nytt bakteriefilter.', tried: ['Läst i manualen, sida 6: "Hur byter jag bakteriefilter?". Löste inte problemet.', 'Bytt bakteriefilter', 'Kontrollerat slangen'], outOfService: false,
+      comments: { c1: { rel: { da: 15, hm: '08:20' }, text: 'Förrådet har levererat fel filtertyp. Rätt filter är beställt.' }, c2: { rel: { da: 14, hm: '10:00' }, status: 'done' } } },
+    { id: 'r-cardio-1', deviceId: 'cardio12', status: 'done', urgency: 'later', source: 'knapp', rel: { da: 23, hm: '11:05' }, updatedRel: { da: 20, hm: '14:40' }, dept: 'Akutmottagning', serial: 'MT-19033', code: '',
+      what: 'Skrivaren drar papperet snett, så att nederkanten av utskriften blir svår att läsa.', tried: ['Lagt i nytt papper'], outOfService: false,
+      comments: { c1: { rel: { da: 20, hm: '14:40' }, text: 'Pappersmatningen rengjord och justerad. Provutskrift är rak.' }, c2: { rel: { da: 20, hm: '14:41' }, status: 'done' } } }
   ];
 
   /* Apparatkörkort. Varje modul pekas ut med ett eller flera citat på samma sida och visas som manualens
@@ -2566,7 +2637,9 @@ const DEFAULT_SETTINGS = {
   orgName: 'Demosjukhuset', staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
   baseUrl: '', mtName: 'MT-jour', mtPhone: '', mtHours: '', gapsDone: {}, certMonths: 12,
   /* Värderapportens antaganden: tid och timkostnad för ett MT-ärende som personalen löste själv. */
-  mtMinutes: 20, hourCost: 450
+  mtMinutes: 20, hourCost: 450,
+  /* Felanmälningar: app (bara i appen) eller mail (också e-post), adress per avdelning och en standardadress. */
+  ticketMode: 'app', ticketMailDefault: '', ticketMail: []
 };
 const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },
@@ -2751,6 +2824,8 @@ function hydrateDemo() {
   for (const c of ['tips', 'flags', 'reports']) DEMO[c].forEach(x => {
     x.createdAt = relToMs(x.rel);
     if (x.decidedRel) x.decidedAt = relToMs(x.decidedRel);
+    if (x.updatedRel) x.updatedAt = relToMs(x.updatedRel);
+    Object.values(x.comments || {}).forEach(n => { n.t = relToMs(n.rel); });
     x.seedStatus = x.status;
   });
   hydrateCourseDemo();
@@ -2786,7 +2861,12 @@ const tips = () => forDevices('tips');
 const flags = () => forDevices('flags');
 const reports = () => forDevices('reports');
 const depts = () => memo('depts', () => [...new Set(devices().map(d => d.dept).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv')));
-const openReportFor = id => reports().find(r => r.deviceId === id && r.status === 'open') || null;
+/* Felanmälningar har status new (Ny), doing (Pågår) eller done (Klar). Äldre anmälningar har open och closed. */
+const TICKET_STATUS = { new: 'Ny', doing: 'Pågår', done: 'Klar' };
+const ticketStatus = r => (r.status === 'open' ? 'new' : r.status === 'closed' ? 'done' : TICKET_STATUS[r.status] ? r.status : 'new');
+const ticketOpen = r => ticketStatus(r) !== 'done';
+const openReportsFor = id => reports().filter(r => r.deviceId === id && ticketOpen(r));
+const openReportFor = id => openReportsFor(id)[0] || null;
 
 function manualStatus(m) {
   if (!m) return { key: 'none', label: 'Manual saknas', cls: 'b-crit', ic: 'warn' };
@@ -4039,12 +4119,13 @@ function openSteps({ title, sub = '', steps }) {
   draw();
 }
 
-/* ----- Hänvisning till medicinteknik ----- */
+/* ----- Hänvisning till medicinteknik -----
+   Knappen Anmäl till MT öppnar ett förifyllt ärende (14-tickets.js). mid är chattsvaret som kortet hör till,
+   source varifrån anmälan kommer: saknas (det står inte i manualen) eller larm. */
 const REPORT_CTX = new Map();
-function mtCard(dev, { why = '', soft = false, code = '', tried = [] } = {}) {
-  const c = contactsOf(dev);
-  let ctx = '';
-  if (dev) { ctx = uid(); REPORT_CTX.set(ctx, { deviceId: dev.id, code, tried }); }
+function mtCard(dev, { why = '', soft = false, code = '', steps = [], mid = '', source = 'knapp', label = '', mt = false } = {}) {
+  const c = contactsOf(dev), ctx = uid();
+  REPORT_CTX.set(ctx, { deviceId: dev ? dev.id : '', code, steps, mid, source, label, mt });
   return html`<div class="mtcard ${soft ? 'soft' : ''}">
     <div class="mtcard-h">${icon('wrench')}Kontakta medicinteknik (MT)</div>
     ${why ? html`<p>${why}</p>` : ''}
@@ -4052,13 +4133,13 @@ function mtCard(dev, { why = '', soft = false, code = '', tried = [] } = {}) {
       ${c.mt.phone ? html`<div class="mtcard-row"><span>${c.mt.name || 'MT-jour'}</span><a class="tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>${c.mt.hours ? html`<span class="small muted">${c.mt.hours}</span>` : ''}</div>` : html`<p class="small">Inget nummer till MT är inlagt${dev ? ' för enheten' : ''}. Följ avdelningens rutin.</p>`}
       ${c.support.phone ? html`<div class="mtcard-row"><span>${c.support.name || 'Tillverkarens support'}</span><a class="tel" href="${telHref(c.support.phone)}">${c.support.phone}</a>${c.support.hours ? html`<span class="small muted">${c.support.hours}</span>` : ''}</div>` : ''}
     </div>
-    ${dev ? html`<div><button class="btn btn-s" data-act="report" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Gör felanmälan</button></div>` : ''}
+    <div><button class="btn btn-s" data-act="report" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Anmäl till MT</button></div>
   </div>`;
 }
 
 /* ----- Larmkort ----- */
 const ALARM_CTX = new Map();
-function alarmCard(r, { shown = '' } = {}) {
+function alarmCard(r, { shown = '', mid = '' } = {}) {
   const e = r.entry, pr = prioOf(e.prio), dev = r.device, m = r.manual, st = manualStatus(m);
   const code = e.range && shown ? shown : r.key;
   const ctx = uid();
@@ -4070,14 +4151,14 @@ function alarmCard(r, { shown = '' } = {}) {
         <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${dev.name}</span></div></div></div>
     ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">Ur manualen, sida ${b.page}, ordagrant</span>${b.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</div><div class="excerpt-text">${b.text}</div></div>`
       : html`<div class="notice warn">${icon('warn')}<div>Larmstycket hittades inte i manualtexten. Öppna manualen på sidan ${e.sida || '?'} och läs där.</div></div>`}
-    ${e.mt ? mtCard(dev, { why: 'Enligt larmregistret ska utrustningen tas ur drift eller kontrolleras av tekniker.', code, tried: steps }) : ''}
+    ${e.mt ? mtCard(dev, { why: 'Enligt larmregistret ska utrustningen tas ur drift eller kontrolleras av tekniker.', code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
     ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>Citatet kunde inte kontrolleras mot manualtexten. Läs sidan i manualen innan du agerar.</div></div>` : ''}
     <div class="alarm-foot">
       <button class="btn btn-s" data-act="alarmSrc" data-ctx="${ctx}">${icon('book', 'ic-s')}Läs i manualen, sida ${e.sida || '?'}</button>
       <span class="small muted">Kod, rubrik och prioritet ur larmregistret. ${m.version || ''}${st.key === 'stale' ? ', bör kontrolleras' : ''}${e.ai ? ', tolkad av AI och inte granskad' : ''}</span>
       <span class="sp"></span>
       ${steps.length > 1 ? html`<button class="btn btn-s btn-primary" data-act="alarmSteps" data-ctx="${ctx}">${icon('steps', 'ic-s')}Steg för steg</button>` : ''}
-      ${!e.mt ? html`<button class="btn btn-s" data-act="alarmReport" data-ctx="${ctx}" data-code="${code}">${icon('clipboard', 'ic-s')}Felanmälan</button>` : ''}
+      ${!e.mt ? html`<button class="btn btn-s" data-act="alarmReport" data-ctx="${ctx}" data-code="${code}" data-mid="${mid}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>` : ''}
     </div>
   </article>`;
 }
@@ -4093,8 +4174,14 @@ ACT.alarmSrc = async el => {
   openSource({ manualId: r.manual.id, page, range });
 };
 ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: `${r.device.name}, ur manualen sida ${r.block ? r.block.page : r.entry.sida}${r.block && r.block.ocr ? ' (OCR, maskinellt tolkad sida)' : ''}`, steps: r.block ? r.block.steps : [] }); };
-ACT.alarmReport = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openReport({ deviceId: r.device.id, code: el.dataset.code || r.key, tried: r.block ? r.block.steps : [] }); };
-function alarmResultTpl(res, { deviceId = null, code = '' } = {}) {
+ACT.alarmReport = el => {
+  const r = ALARM_CTX.get(el.dataset.ctx), m = el.dataset.mid ? findMsg(el.dataset.mid) : null;
+  if (!r) return;
+  const code = el.dataset.code || r.key;
+  openReport({ deviceId: r.device.id, code, steps: r.block ? r.block.steps : [], source: 'larm',
+    did: m ? chatTried(m.key, m) : [lookedUp(code)], what: alarmWhat(code, r.block ? r.block.head || r.entry.label || '' : r.entry.label || '', { source: 'larm' }) });
+};
+function alarmResultTpl(res, { deviceId = null, code = '', mid = '' } = {}) {
   const dev = deviceId ? deviceById(deviceId) : null;
   const hits = res.textHits || [];
   const textInner = hits.length ? html`<div class="notice">${icon('book')}<div><strong>Ur manualen${hits.some(h => h.pages.slice(0, 2).some(p => p.ocr)) ? ' (sidor märkta OCR är tolkade maskinellt)' : ', ordagrant'}</strong>Koden finns inte i larmregistret${res.results.length ? ' för ' + hits.map(h => h.device.name).join(' och ') : ''}, men nämns i manualen. Här är manualens egen text.</div></div>
@@ -4104,11 +4191,11 @@ function alarmResultTpl(res, { deviceId = null, code = '' } = {}) {
         return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${h.device.name}, sida ${p.n}${p.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
   /* Utan registerträff ramar anroparen in texten. Med registerträffar får texten en egen ruta. */
   const textPart = textInner && res.results.length ? html`<article class="msg-a">${textInner}</article>` : textInner;
-  if (res.results.length) return html`${res.results.map(r => alarmCard(r, { shown: code }))}${textPart}`;
+  if (res.results.length) return html`${res.results.map(r => alarmCard(r, { shown: code, mid }))}${textPart}`;
   if (hits.length) return textPart;
   return html`<div class="a-status saknas">${icon('search-x')}Det står inte i manualen</div>
     <p>Koden <span class="code">${code}</span> finns inte i ${dev ? 'manualen för ' + dev.name : 'någon av manualerna'}. Kontrollera att koden är rätt avläst.</p>
-    ${dev ? mtCard(dev, { soft: true, why: 'Stämmer koden: kontakta MT eller tillverkarens support.', code }) : ''}`;
+    ${mtCard(dev, { soft: true, why: 'Stämmer koden: kontakta MT eller tillverkarens support.', code, mid, source: 'saknas' })}`;
 }
 async function runAlarm(code, deviceId, out) {
   code = String(code || '').trim();
@@ -4127,7 +4214,8 @@ async function runAlarm(code, deviceId, out) {
   const ref = TOUR.on ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
   /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
   const r0 = res.results[0], devs = new Set(res.results.map(r => r.device.id));
-  const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [] });
+  const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
+    label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   setHTML(out, res.results.length ? html`${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}` : html`<article class="msg-a">${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}</article>`);
   if (deviceId) touchRecent(deviceId);
 }
@@ -4143,58 +4231,7 @@ ACT.codechip = el => {
   FORM.alarm(f);
 };
 
-/* ----- Felanmälan till MT ----- */
-function reportSummary(r, dev) {
-  return ['Felanmälan till medicinteknik', `Enhet: ${dev.name}${makerLine(dev) ? ' (' + makerLine(dev) + ')' : ''}`, dev.inventoryNo ? `Inventarienummer: ${dev.inventoryNo}` : '', `Avdelning: ${dev.dept || ''}`,
-    `Tid: ${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`, r.code ? `Larm- eller felkod: ${r.code}` : '', `Beskrivning: ${r.what}`, r.tried && r.tried.length ? `Provat: ${r.tried.join('; ')}` : '', `Tagen ur drift: ${r.outOfService ? 'Ja' : 'Nej'}`].filter(Boolean).join('\n');
-}
-/* Utan känd enhet (till exempel en fråga över alla enheter) väljer personen enhet i formuläret. */
-function openReport({ deviceId = '', code = '', tried = [] } = {}) {
-  const dev = deviceById(deviceId), devs = devices();
-  if (!dev && !devs.length) return;
-  modal(html`<form data-form="report" data-id="${dev ? dev.id : ''}">
-    <div class="modal-h"><h2 class="h2">Felanmälan till MT</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-    <div class="modal-b">
-      ${dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${[makerLine(dev), dev.inventoryNo ? 'inventarienummer ' + dev.inventoryNo : '', dev.dept].filter(Boolean).join(', ')}</div></div></div>`
-        : html`<div class="field"><label for="rpDev">Enhet</label><select class="select" id="rpDev" name="dev" required><option value="">Välj enhet</option>${devs.map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`}
-      <div class="formgrid">
-        <div class="field"><label for="rpCode">Larm- eller felkod</label><input class="input code" id="rpCode" name="code" value="${code}" autocomplete="off" autocapitalize="characters"></div>
-        <div class="field"><span class="label">Tagen ur drift</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>Enheten är märkt och undanställd</span></label></div>
-        <div class="field full"><label for="rpWhat">Vad hände?</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="Beskriv felet. Skriv inga patientuppgifter."></textarea></div>
-        ${tried.length ? html`<div class="field full"><span class="label">Vad har du provat?</span>${tried.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}</div>` : ''}
-        <div class="field full"><label for="rpMore">Annat du har provat</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
-      </div>
-      ${phiNote('Skriv aldrig namn, personnummer eller andra patientuppgifter.')}
-    </div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara felanmälan</button></div>
-  </form>`);
-}
-ACT.report = el => {
-  const c = REPORT_CTX.get(el.dataset.ctx) || { deviceId: el.dataset.id, code: el.dataset.code || '', tried: [] };
-  if (c.deviceId) openReport(c);
-};
-FORM.report = async f => {
-  const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
-  const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
-  if (!what || !dev) return;
-  if ([...fd.values()].some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det och försök igen.', 'crit'); return; }
-  const tried = fd.getAll('tried').map(String);
-  if (more) tried.push(more);
-  const r = { deviceId: dev.id, code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), status: 'open', createdAt: Date.now() };
-  try { await addDoc('reports', r); } catch (e) { toast('Felanmälan kunde inte sparas. Försök igen.', 'crit'); return; }
-  audit('report', dev.id, `Felanmälan skapad${r.code ? ', felkod ' + r.code : ''}.${r.outOfService ? ' Enheten tagen ur drift.' : ''}`);
-  ACT.closeOverlay();
-  const c = contactsOf(dev), text = reportSummary(r, dev);
-  const m = modal(html`
-    <div class="modal-h"><h2 class="h2">Felanmälan sparad</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-    <div class="modal-b">
-      <p>Anmälan syns nu på enhetens sida och hos ansvariga. Den här demon skickar inget till ert ärendesystem, så kopiera sammanfattningen dit om ni har ett.</p>
-      <textarea class="textarea" rows="8" readonly>${text}</textarea>
-      ${c.mt.phone ? html`<div class="notice">${icon('phone')}<div><strong>Är felet akut?</strong>Ring ${c.mt.name || 'MT-jour'}: <a class="code" href="${telHref(c.mt.phone)}">${c.mt.phone}</a></div></div>` : ''}
-    </div>
-    <div class="modal-f"><button class="btn" data-act="closeOverlay">Stäng</button><button class="btn btn-primary" data-x="copy">${icon('copy')}Kopiera sammanfattning</button></div>`);
-  m.body.addEventListener('click', e => { if (e.target.closest('[data-x="copy"]')) copyText(text, 'Sammanfattningen är kopierad'); });
-};
+/* Felanmälan till MT: formuläret, ärendekön och utskicken finns i 14-tickets.js. */
 
 /* ----- Chatt ----- */
 const CHATS = new Map();
@@ -4290,12 +4327,12 @@ function answerTpl(m) {
     ${r.status === 'besvarad' ? excerptTpl(r) : ''}
     ${staleRev(r) ? html`<div class="notice crit">${icon('warn')}<div><strong>Manualen har bytts ut sedan svaret gavs</strong>Utdraget kommer från en tidigare version. Ställ frågan igen innan du agerar.</div></div>` : ''}
     ${none && m.hits && m.hits.length ? html`<details class="hits-more"><summary>Sök själv i manualen (${m.hits.length} ${m.hits.length === 1 ? 'sida' : 'sidor'} med orden i frågan)</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
-    ${none && !r.noManual ? mtCard(dev, { soft: true, why: 'Läs i manualen eller kontakta MT eller tillverkarens support.' }) : ''}
+    ${none && !r.noManual ? mtCard(dev, { soft: true, why: 'Läs i manualen eller kontakta MT eller tillverkarens support.', mid: m.id, source: 'saknas' }) : ''}
     ${r.status === 'besvarad' && m.hits && m.hits.length ? html`<details class="hits-more"><summary>Fler sökträffar i manualen (${m.hits.length})</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
     <div class="a-meta">${usedLine(r)}${okTips ? html`<button class="linkbtn" data-act="devTab" data-id="${dev.id}" data-tab="tips">${okTips} ${okTips === 1 ? 'lokalt tips' : 'lokala tips'} finns för enheten</button>` : ''}</div>
     <div class="a-actions">
-      <button class="btn btn-s btn-icon ${m.fb === 1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="1" aria-label="Rätt avsnitt" aria-pressed="${m.fb === 1}">${icon('thumb-up', 'ic-s')}</button>
-      <button class="btn btn-s btn-icon ${m.fb === -1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="-1" aria-label="Fel avsnitt" aria-pressed="${m.fb === -1}">${icon('thumb-down', 'ic-s')}</button>
+      <button class="btn btn-s btn-icon ${m.fb === 1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="1" aria-label="Rätt avsnitt" aria-pressed="${String(m.fb === 1)}">${icon('thumb-up', 'ic-s')}</button>
+      <button class="btn btn-s btn-icon ${m.fb === -1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="-1" aria-label="Fel avsnitt" aria-pressed="${String(m.fb === -1)}">${icon('thumb-down', 'ic-s')}</button>
       <button class="btn btn-s ${m.flagged ? 'is-on' : ''}" data-act="flag" data-mid="${m.id}" ${m.flagged ? 'disabled' : ''}>${icon('flag', 'ic-s')}${m.flagged ? 'Flaggat' : 'Flagga fel'}</button>
       <span class="sp"></span>
       ${r.status === 'besvarad' ? html`<button class="btn btn-s btn-icon" data-act="copyMsg" data-mid="${m.id}" aria-label="Kopiera utdraget">${icon('copy', 'ic-s')}</button>` : ''}
@@ -4308,7 +4345,7 @@ function msgTpl(m) {
   const stop = html`<span class="sp"></span><button class="btn btn-s btn-quiet" data-act="stopAsk" data-key="${m.key}">Avbryt</button>`;
   if (m.state === 'wait') inner = html`<div class="typing">${dots()}<span>${m.note || 'Söker i manualen'}</span>${stop}</div>${m.hits && m.hits.length ? html`<div class="hits-live"><div class="sources-h">Sökträffar i manualen</div>${m.hits.map(hitTpl)}</div>` : ''}`;
   else if (m.state === 'blocked') inner = html`<div class="notice crit">${icon('shield')}<div><strong>Frågan skickades inte</strong>Texten ser ut att innehålla ett personnummer. Ta bort alla patientuppgifter och ställ frågan igen.</div></div>`;
-  else if (m.state === 'alarm') inner = alarmResultTpl(m.alarm, { deviceId: m.deviceId, code: m.code || m.q.toUpperCase() });
+  else if (m.state === 'alarm') inner = alarmResultTpl(m.alarm, { deviceId: m.deviceId, code: m.code || m.q.toUpperCase(), mid: m.id });
   else if (m.state === 'fallback') inner = html`<div class="notice warn">${icon('info')}<div><strong>Sökning utan AI</strong>${m.why || ''} ${m.hits.length ? 'Här är de sidor i manualen som matchar frågan bäst.' : ''}</div></div>
       ${m.hits.length ? m.hits.map(hitTpl) : html`<p>Inga sidor i manualen matchar frågan.</p>`}
       ${aiReady() ? html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">Försök igen</button></div>` : ''}`;
@@ -4515,7 +4552,7 @@ function deviceTile(d) {
   return html`<div class="tile">
     ${devIcon(d)}
     <div><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="tile-sub">${makerLine(d) || 'Tillverkare saknas'}</span></div>
-    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${fav}">${icon('star')}</button>
+    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${String(fav)}">${icon('star')}</button>
     <div class="tile-meta"><span class="badge">${d.dept || 'Avdelning saknas'}</span>
       ${st.key !== 'ok' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}
       ${rep ? html`<span class="badge b-crit">${icon('warn')}Öppen felanmälan</span>` : ''}${demoBadge(d)}</div>
@@ -4555,13 +4592,13 @@ V.hem = {
       <button class="btn btn-quiet btn-icon intro-x" data-act="hideIntro" aria-label="Dölj rutan">${icon('x')}</button>
     </section>`);
     const devs = devices(), fav = favorites().map(deviceById).filter(Boolean), rec = recents().map(deviceById).filter(Boolean).filter(d => !fav.includes(d)).slice(0, 4);
-    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = reports().filter(r => r.status === 'open').length;
+    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = newTickets();
     const old = devs.filter(d => manualStatus(manualFor(d)).key !== 'ok').length;
     setHTML(body, html`
       ${isAdmin() ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Att göra som ansvarig</h2></div><div class="todo">
         <a href="#granska"><b class="num">${pend}</b><span>tips väntar på godkännande</span></a>
         <a href="#granska"><b class="num">${fl}</b><span>flaggade svar att granska</span></a>
-        <a href="#granska"><b class="num">${rp}</b><span>öppna felanmälningar</span></a>
+        <a href="#arenden"><b class="num">${rp}</b><span>nya felanmälningar</span></a>
         <a href="#manualer"><b class="num">${old}</b><span>manualer att se över</span></a>
         <a href="#kompetens"><b class="num">${courseTodo()}</b><span>kurser att granska</span></a></div></section>` : myCourseNotice()}
       ${!devs.length ? html`<section class="sect"><div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF.</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload">${icon('upload')}Lägg till enhet</button>` : html`<button class="btn" data-act="role" data-role="admin">Byt till ansvarig för att lägga till</button>`}</div></section>` : ''}
@@ -4647,26 +4684,27 @@ ACT.devTab = el => {
 };
 const noManualTpl = d => html`<div class="empty"><h3 class="h3">Ingen manual är uppladdad</h3><p>Utan tillverkarens bruksanvisning kan ${BRAND} inte svara på frågor om ${d.name}.</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload" data-id="${d.id}">${icon('upload')}Ladda upp manual</button>` : html`<p class="hint">Be en ansvarig ladda upp manualen, eller byt till ansvarig längst ned i menyn.</p>`}</div>`;
 function drawDevHead(d) {
-  const m = manualFor(d), st = manualStatus(m), rep = openReportFor(d.id), fav = favorites().includes(d.id), c = contactsOf(d);
+  const m = manualFor(d), st = manualStatus(m), reps = openReportsFor(d.id), rep = reps[0], fav = favorites().includes(d.id), c = contactsOf(d);
   setHTML($('#devHead'), html`
     <div class="dev-head" data-tour="devhead">${devIcon(d, 'lg')}
       <div><h1 class="h1">${d.name}</h1><p class="dev-sub">${makerLine(d)}</p></div>
       <div class="dev-actions">
-        <button class="star ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${fav}">${icon('star', 'ic-l')}</button>
+        <button class="star ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${String(fav)}">${icon('star', 'ic-l')}</button>
         ${c.mt.phone ? html`<a class="btn btn-s" href="${telHref(c.mt.phone)}">${icon('phone', 'ic-s')}MT-jour ${c.mt.phone}</a>` : ''}
         ${courseBtn(d)}
+        <button class="btn btn-s" data-act="ticketNew" data-id="${d.id}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>
         ${isAdmin() ? html`<button class="btn btn-s" data-act="editDevice" data-id="${d.id}">${icon('edit', 'ic-s')}Redigera</button>` : ''}
       </div>
       <div class="dev-facts"><span class="badge">${icon('pin')}${d.dept || 'Avdelning saknas'}</span>${d.inventoryNo ? html`<span class="badge">${d.inventoryNo}</span>` : ''}
         <span class="badge ${st.cls}" data-tour="version">${icon(st.ic)}${m ? 'Manual ' + verLine(m) : 'Manual saknas'}</span>${demoBadge(d)}</div>
     </div>
-    ${rep ? html`<div class="notice crit mt14">${icon('warn')}<div><strong>Öppen felanmälan sedan ${fmtWhen(rep.createdAt)}</strong>${rep.code ? 'Felkod ' + rep.code + '. ' : ''}${rep.what}${rep.outOfService ? ' Enheten är tagen ur drift.' : ''}</div></div>` : ''}
+    ${rep ? html`<div class="notice crit mt14">${icon('warn')}<div><strong>Öppen felanmälan sedan ${fmtWhen(rep.createdAt)}${reps.length > 1 ? ` och ${reps.length - 1} till` : ''}</strong>Status hos MT: ${TICKET_STATUS[ticketStatus(rep)]}. Brådska: ${URGENCY[urgencyOf(rep)].toLowerCase()}. ${rep.code ? 'Felkod ' + rep.code + '. ' : ''}${rep.what}${rep.outOfService ? ' Enheten är tagen ur drift.' : ''}</div></div>` : ''}
     ${st.key === 'stale' ? html`<div class="notice warn mt14">${icon('clock')}<div>Manualen är utgiven ${fmtDate(m.issued)} och är äldre än ${S.settings.staleMonths} månader. Kontrollera med MT att det är gällande version.</div></div>` : ''}`);
 }
 function drawDevTabs(d) {
   const tab = UI.devTab[d.id] || 'fraga';
   const nTips = tips().filter(t => t.deviceId === d.id && t.status === 'approved').length;
-  setHTML($('#devTabs'), DEV_TABS.map(([k, label, ic]) => html`<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" data-act="devTab" data-id="${d.id}" data-tab="${k}" data-tour="tab-${k}">${icon(ic, 'ic-s')}${label}${k === 'tips' && nTips ? html`<span class="count num">${nTips}</span>` : ''}</button>`));
+  setHTML($('#devTabs'), DEV_TABS.map(([k, label, ic]) => html`<button role="tab" aria-selected="${String(tab === k)}" class="${tab === k ? 'is-on' : ''}" data-act="devTab" data-id="${d.id}" data-tab="${k}" data-tour="tab-${k}">${icon(ic, 'ic-s')}${label}${k === 'tips' && nTips ? html`<span class="count num">${nTips}</span>` : ''}</button>`));
 }
 function drawDevPanel(d) {
   const tab = UI.devTab[d.id] || 'fraga', m = manualFor(d), el = $('#devPanel');
@@ -5036,7 +5074,7 @@ ACT.nGo = el => {
   const card = NIGHT.mode !== 'alarm' && m && m.card && $('#nOut > article.msg-a');
   if (card) {
     const ref = logQuestion({ d: d.id, q: SHORTCUTS[el.dataset.k].label, k: el.dataset.k, st: 'ok', m: 'natt' });
-    card.insertAdjacentHTML('beforeend', part(solvedTpl({ ctx: solvedCtx({ ref, deviceId: d.id }) })));
+    card.insertAdjacentHTML('beforeend', part(solvedTpl({ ctx: solvedCtx({ ref, deviceId: d.id, did: [`Läst snabbkortet "${SHORTCUTS[el.dataset.k].label}" i nattläget. Löste inte problemet.`] }) })));
   }
   const f = $('#nCode');
   if (f) f.focus();
@@ -5301,7 +5339,7 @@ V.oversikt = {
 };
 ACT.dashDays = el => { DASH.days = Number(el.dataset.n); V.oversikt.render($('#view')); };
 
-/* ----- Granska: tips, flaggade svar, felanmälningar och kunskapsluckor ----- */
+/* ----- Granska: tips, flaggade svar och kunskapsluckor. Felanmälningarna har en egen kö, se 14-tickets.js. ----- */
 UI.revTab = 'tips';
 UI.gaps = null;
 function askNote({ title, label, placeholder = '', ok = 'Spara', required = false }) {
@@ -5334,11 +5372,11 @@ V.granska = {
     const body = $('#revBody');
     if (!body) return;
     const name = id => (deviceById(id) || {}).name || 'Okänd enhet';
-    const pend = tips().filter(t => t.status === 'pending'), fl = flags(), rp = reports();
-    const openF = fl.filter(f => f.status === 'open'), openR = rp.filter(r => r.status === 'open');
+    const pend = tips().filter(t => t.status === 'pending'), fl = flags();
+    const openF = fl.filter(f => f.status === 'open');
     const gaps = (UI.gaps || []).filter(q => !S.settings.gapsDone[q.key]).sort((a, b) => b.miss - a.miss);
-    const tabs = [['tips', 'Tips', pend.length], ['flags', 'Flaggade svar', openF.length], ['reports', 'Felanmälningar', openR.length], ['gaps', 'Kunskapsluckor', gaps.length]];
-    setHTML($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${UI.revTab === k}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
+    const tabs = [['tips', 'Tips', pend.length], ['flags', 'Flaggade svar', openF.length], ['gaps', 'Kunskapsluckor', gaps.length]];
+    setHTML($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${String(UI.revTab === k)}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
     let out;
     if (UI.revTab === 'tips') {
       const decided = tips().filter(t => t.status !== 'pending' && t.decidedAt).sort((a, b) => b.decidedAt - a.decidedAt).slice(0, 5);
@@ -5351,12 +5389,6 @@ V.granska = {
         ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}Markera som åtgärdat</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}Visa sidan i manualen</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">Svara med lokalt tips</button></div>` : ''}</div>`;
       out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>Inga flaggade svar väntar på granskning.</p></div>`}
         ${fl.some(f => f.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Åtgärdade</h2></div><div class="stack">${fl.filter(f => f.status !== 'open').slice(0, 4).map(flagTpl)}</div></section>` : ''}`;
-    } else if (UI.revTab === 'reports') {
-      const repTpl = r => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(r.deviceId)}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>${r.outOfService ? html`<span class="badge b-crit">Tagen ur drift</span>` : ''}<span class="badge ${r.status === 'open' ? 'b-warn' : 'b-ok'}">${r.status === 'open' ? 'Öppen' : 'Avslutad'}</span></div>
-        <dl class="kv"><dt>Anmält</dt><dd>${fmtWhen(r.createdAt)}</dd><dt>Beskrivning</dt><dd>${r.what}</dd>${r.tried && r.tried.length ? html`<dt>Provat</dt><dd>${r.tried.join('; ')}</dd>` : ''}${r.resolution ? html`<dt>Åtgärd</dt><dd>${r.resolution}</dd>` : ''}</dl>
-        <div class="rowflex">${r.status === 'open' ? html`<button class="btn btn-s btn-primary" data-act="reportClose" data-id="${r.id}">${icon('check', 'ic-s')}Avsluta felanmälan</button>` : ''}<button class="btn btn-s" data-act="reportCopy" data-id="${r.id}">${icon('copy', 'ic-s')}Kopiera sammanfattning</button></div></div>`;
-      out = html`${openR.length ? html`<div class="stack">${openR.map(repTpl)}</div>` : html`<div class="empty"><p>Inga öppna felanmälningar.</p></div>`}
-        ${rp.some(r => r.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Avslutade</h2></div><div class="stack">${rp.filter(r => r.status !== 'open').slice(0, 4).map(repTpl)}</div></section>` : ''}`;
     } else {
       out = UI.gaps === null ? html`<div class="skel"></div>` : gaps.length ? html`<div class="rows">${gaps.map(q => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${q.q}</strong><span class="row-sub">${name(q.d)}. Ställd ${q.miss} ${q.miss === 1 ? 'gång' : 'gånger'} utan att manualen gav svar.</span></div>
         <div class="row-meta"><button class="btn btn-s btn-primary" data-act="gapTip" data-dev="${q.d}" data-q="${q.q}" data-key="${q.key}">Svara med lokalt tips</button><button class="btn btn-s" data-act="gapDone" data-key="${q.key}">Avfärda</button></div></div>`)}</div>
@@ -5375,16 +5407,6 @@ ACT.flagResolve = async el => {
   audit('flag', f.deviceId, 'Flaggat svar åtgärdat av ansvarig.' + (note ? ' ' + note : ''));
   toast('Flaggan är åtgärdad.');
 };
-ACT.reportClose = async el => {
-  const note = await askNote({ title: 'Avsluta felanmälan', label: 'Åtgärd', placeholder: 'Till exempel: enheten hämtad för service, lånepump utlämnad.' });
-  if (note === null) return;
-  const r = reports().find(x => x.id === el.dataset.id);
-  if (!r) return;
-  await saveDoc('reports', r.id, { status: 'closed', resolution: note, decidedAt: Date.now(), decidedBy: S.uid || '' });
-  audit('report', r.deviceId, 'Felanmälan avslutad.' + (note ? ' ' + note : ''));
-  toast('Felanmälan är avslutad.');
-};
-ACT.reportCopy = el => { const r = reports().find(x => x.id === el.dataset.id), d = r && deviceById(r.deviceId); if (d) copyText(reportSummary(r, d), 'Sammanfattningen är kopierad'); };
 ACT.gapDone = async el => { await saveSettings({ gapsDone: { [el.dataset.key]: Date.now() } }); toast('Frågan är avfärdad.'); if (ROUTE.name === 'granska') V.granska.update(); };
 ACT.gapTip = async el => {
   const d = deviceById(el.dataset.dev);
@@ -5495,6 +5517,7 @@ V.installningar = {
           <div class="field"><label for="sUrl">Appens adress för QR-koder</label><input class="input" id="sUrl" name="baseUrl" value="${s.baseUrl || ARTIFACT_URL}" placeholder="https://..." inputmode="url"><span class="hint">Länken du delar till appen. QR-koderna pekar hit.</span></div></div></div>
         <div class="rowflex"><button class="btn btn-primary">Spara inställningarna</button></div>
       </form>
+      ${ticketSettingsTpl()}
       <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Exempeldata</h2><span class="badge b-demo">Fiktiv</span></div>
         <label class="switch"><input type="checkbox" data-change="demoMode" ${s.demoMode ? 'checked' : ''}><span>Visa exempelenheter, exempelmanualer och exempelstatistik</span></label>
         <p class="hint mt8">Stäng av när ni börjar med egna manualer. Exempeldatan ligger kvar och kan slås på igen.</p>
@@ -6104,7 +6127,7 @@ V.om = {
           ${feat('card', 'Snabbkort', 'Ersätter de tejpade lapparna och skrivs ut med QR-kod.')}
           ${feat('note', 'Lokala tips', 'Från personalen, tydligt märkta och godkända av ansvarig.')}
           ${feat('award', 'Apparatkörkort', 'Korta kurser ur manualen med prov och kompetensintyg som PDF. Granskas av ansvarig.')}
-          ${feat('clipboard', 'Felanmälan till MT', 'Förifylld med enhet, felkod och vad som har provats.')}
+          ${feat('clipboard', 'Felanmälan till MT', 'Förifylld med enhet, larmkod och det som redan har provats. MT följer ärendet i en ärendekö med status och kommentarer.')}
           ${feat('chart', 'Översikt', 'Frågor, sparad tid, utbildningsbehov och manualer att se över.')}
           ${feat('trend', 'Värderapport', 'Lösta problem utan MT och uppskattad besparing per period, som PDF på en sida.')}
           ${feat('search', 'Reservläge utan AI', 'Snabbkort, larmregister och sökning fungerar ändå.')}
@@ -6135,7 +6158,7 @@ const TOUR_STEPS = [
   { route: '#larm', before: async () => { const i = $('#alCode'); if (i) i.value = 'E-23'; UI.alarmDev = ''; await runAlarm('E-23', null, $('#alOut')); }, sel: '#alOut', title: 'Larmkodsläge', text: 'Skriv koden från displayen och få manualens eget larmstycke direkt, med orsak och åtgärd som tillverkaren skrivit dem. Kräver felet tekniker visas numret till MT-jouren.' },
   { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'kort'; }, sel: '[data-tour="qcard"]', title: 'Snabbkort i stället för lappar', text: 'Uppstart, vanliga larm och rengöring med manualens egna rader. AI:n väljer bara ut raderna. Kortet granskas av en ansvarig och skrivs ut med QR-kod till enheten.' },
   { route: '#natt', pre: () => { NIGHT.deviceId = 'flow300'; NIGHT.picking = false; NIGHT.mode = ''; }, sel: '[data-tour="ngrid"]', title: 'Nattläge', text: 'Stora knappar, dämpat ljus och tre genvägar. Uppstart och rengöring visas direkt från snabbkortet, utan väntan.' },
-  { route: '#granska', role: 'admin', pre: () => { UI.revTab = 'tips'; }, sel: '#revBody', title: 'Ansvariga godkänner', text: 'Tips från personalen visas först när MT eller vårdenhetschef har godkänt dem. Här hamnar också flaggade svar, felanmälningar och frågor som manualen inte kunde besvara.' },
+  { route: '#granska', role: 'admin', pre: () => { UI.revTab = 'tips'; }, sel: '#revBody', title: 'Ansvariga godkänner', text: 'Tips från personalen visas först när MT eller vårdenhetschef har godkänt dem. Här hamnar också flaggade svar och frågor som manualen inte kunde besvara. Felanmälningar till MT har en egen ärendekö.' },
   { route: '#oversikt', role: 'admin', sel: '[data-tour="kpis"]', title: 'Nyttan i siffror', text: 'Vad personalen frågar om, vilka enheter som kräver mest stöd, uppskattad sparad tid och när på dygnet behovet finns. Underlag för utbildning och inköp.' },
   { route: '#manualer', role: 'admin', sel: '[data-tour="manuals"]', title: 'Versionskontroll', text: 'Varje svar visar vilken manualversion det bygger på. Gamla manualer flaggas, och larmkoderna jämförs när en ny version laddas upp.' },
   { route: '#om', sel: null, title: 'Det var rundturen', text: 'Prova själv: ställ en egen fråga, ladda upp en PDF som ansvarig eller skriv ut en QR-etikett. Den här sidan sammanfattar problemet, lösningen och säkerheten.' }
@@ -6234,10 +6257,10 @@ document.addEventListener('keydown', e => {
 
 /* ===== Cleamu: skal, navigering och start ===== */
 const ROUTE = { name: 'hem', id: '' };
-const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'rapport', 'granska', 'kompetens', 'manualer', 'logg', 'installningar', 'om'];
-const ADMIN_ROUTES = ['oversikt', 'rapport', 'granska', 'kompetens', 'kursadmin', 'manualer', 'logg', 'installningar'];
+const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'manualer', 'logg', 'installningar', 'om'];
+const ADMIN_ROUTES = ['oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin', 'manualer', 'logg', 'installningar'];
 const NAV_STAFF = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga manualerna', 'chat'], ['larm', 'Larmkod', 'bell'], ['natt', 'Nattläge', 'moon'], ['korkort', 'Apparatkörkort', 'award']];
-const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['rapport', 'Värderapport', 'trend'], ['granska', 'Granska', 'inbox'], ['kompetens', 'Kompetens', 'award'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
+const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['rapport', 'Värderapport', 'trend'], ['arenden', 'Ärenden', 'clipboard'], ['granska', 'Granska', 'inbox'], ['kompetens', 'Kompetens', 'award'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
 /* Undersidor som markerar en annan sida i menyn: enhet-x hör till Utrustning och kursen till Apparatkörkort. */
 const NAV_PARENT = { enhet: 'enheter', kurs: 'korkort', kursadmin: 'kompetens' };
 let curView = null, entered = '';
@@ -6251,8 +6274,10 @@ function parseHash() {
   if (h.startsWith('kurs-')) return { name: 'kurs', id: h.slice(5) };
   return { name: ROUTES.includes(h) ? h : 'hem', id: '' };
 }
-const todoCount = () => tips().filter(t => t.status === 'pending').length + flags().filter(f => f.status === 'open').length + reports().filter(r => r.status === 'open').length;
-const adminCounts = () => ({ granska: todoCount(), kompetens: courseTodo() });
+const todoCount = () => tips().filter(t => t.status === 'pending').length + flags().filter(f => f.status === 'open').length;
+/* Menyn räknar nya ärenden, alltså felanmälningar som MT inte har börjat med. */
+const newTickets = () => reports().filter(r => ticketStatus(r) === 'new').length;
+const adminCounts = () => ({ granska: todoCount(), arenden: newTickets(), kompetens: courseTodo() });
 const navLinks = (list, cur, counts = {}) => list.map(([k, label, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}" data-tour="nav-${k}">${icon(ic)}${label}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
 const roleSeg = admin => html`<div class="seg" role="group" aria-label="Roll"><button class="${!admin ? 'is-on' : ''}" data-act="role" data-role="staff">Personal</button><button class="${admin ? 'is-on' : ''}" data-act="role" data-role="admin">Ansvarig</button></div>`;
 function drawShell() {
@@ -6803,7 +6828,7 @@ function drawPlay(el) {
         <p class="kq" id="kHead" tabindex="-1">${q.q}</p>
         <div class="opts" role="group" aria-labelledby="kHead">${ord.map((k, j) => {
           const isRight = done && k === q.correct, mine = done && k === pick;
-          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${mine}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}Rätt svar</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}Ditt svar</span>` : ''}</button>`;
+          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}Rätt svar</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}Ditt svar</span>` : ''}</button>`;
         })}</div>
         <div aria-live="polite">${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb">${icon(right ? 'check' : 'x')}<div><strong>${right ? 'Rätt' : 'Fel'}</strong>${right ? '' : html`<span>Rätt svar är ${L[ord.indexOf(q.correct)]}: ${q.options[q.correct]}</span>`}
           <span class="small">Så står det i manualen, sida ${q.page}:</span><blockquote class="mquote">${q.quote}</blockquote><button class="linkbtn" data-act="kQuote" data-i="${i}">${icon('book', 'ic-s')}Visa i manualen</button></div></div>` : ''}</div>
@@ -6958,7 +6983,7 @@ V.kompetens = {
     const body = $('#kompBody');
     if (!body) return;
     const todo = courseTodo();
-    setHTML($('#kompTabs'), [['intyg', 'Intyg', 0], ['kurser', 'Kurser', todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${UI.kompTab === k}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
+    setHTML($('#kompTabs'), [['intyg', 'Intyg', 0], ['kurser', 'Kurser', todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
     setHTML(body, UI.kompTab === 'kurser' ? coursesAdminTpl() : matrixTpl());
   }
 };
@@ -6968,7 +6993,7 @@ function matrixTpl() {
   const { cols, rows } = matrixRows(UI.kompDept), ps = people(), ds = [...new Set(ps.map(p => p.dept))].sort((a, b) => a.localeCompare(b, 'sv'));
   const counts = {};
   rows.forEach(r => r.cells.forEach(s => { counts[s.key] = (counts[s.key] || 0) + 1; }));
-  const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${UI.kompDept === v}">${label} <span class="n">${n}</span></button>`;
+  const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${n}</span></button>`;
   return html`<div class="ktools">
       <div class="chips" role="group" aria-label="Filtrera på avdelning">${chip('', 'Alla', ps.length)}${ds.map(x => chip(x, x, ps.filter(p => p.dept === x).length))}</div>
       <div class="rowflex"><button class="btn btn-s" data-act="kompAdd">${icon('plus', 'ic-s')}Lägg till person</button><button class="btn btn-s" data-act="kompCsv">${icon('download', 'ic-s')}Hämta som CSV</button><button class="btn btn-s" data-act="kompPdf">${icon('download', 'ic-s')}Hämta som PDF</button></div></div>
@@ -7287,7 +7312,7 @@ function solvedTpl({ mid = '', ctx = '', v = 0 }) {
   const btn = (val, body, cls = 'btn btn-s') => html`<button type="button" class="${cls}" data-act="solved" data-mid="${mid}" data-ctx="${ctx}" data-v="${val}">${body}</button>`;
   if (v === 1) return html`<div class="solved is-yes" data-sk="${key}" tabindex="-1">${icon('check', 'ic-s')}<span class="grow">Tack. Bra att det löste sig.</span>${btn(0, 'Ångra', 'linkbtn')}</div>`;
   if (v === -1) return html`<div class="solved is-no" data-sk="${key}" tabindex="-1"><span class="grow"><strong>Tack för svaret.</strong> Behöver MT titta på utrustningen? Gör en felanmälan, så följer enheten, koden och det du har provat med.</span>
-    <button type="button" class="btn btn-s btn-primary" data-act="solvedReport" data-mid="${mid}" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Felanmälan till MT</button>${btn(0, 'Ångra', 'linkbtn')}</div>`;
+    <button type="button" class="btn btn-s btn-primary" data-act="solvedReport" data-mid="${mid}" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>${btn(0, 'Ångra', 'linkbtn')}</div>`;
   return html`<div class="solved" data-sk="${key}" role="group" aria-labelledby="sq-${key}"><span class="solved-q" id="sq-${key}">Löste det problemet?</span>${btn(1, html`${icon('check', 'ic-s')}Ja`)}${btn(-1, html`${icon('x', 'ic-s')}Nej`)}</div>`;
 }
 ACT.solved = async el => {
@@ -7309,17 +7334,15 @@ ACT.solved = async el => {
   if (row) (v === -1 ? $('[data-act="solvedReport"]', row) : v === 1 ? row : $('button', row) || row).focus();
   logPatch(await ref, { solved: v });
 };
-function msgReportCtx(m) {
-  if (m.state === 'alarm') {
-    const r = m.alarm.results[0];
-    return { deviceId: m.deviceId || (r ? r.device.id : ''), code: m.code || '', tried: r && r.block ? r.block.steps : [] };
-  }
-  const k = m.res && m.res.kallor && m.res.kallor[0];
-  return { deviceId: m.deviceId || (k ? k.deviceId : ''), code: '', tried: [] };
-}
+/* Nej öppnar ett förifyllt ärende till MT (14-tickets.js). Larmläget och nattläget har inget chattsvar, så där
+   kommer uppgifterna från sammanhanget: koden, manualens åtgärder och det personen gjorde i appen. */
 ACT.solvedReport = el => {
   const m = el.dataset.mid ? findMsg(el.dataset.mid) : null, s = SOLVED.get(el.dataset.ctx);
-  openReport(m ? msgReportCtx(m) : s ? { deviceId: s.deviceId, code: s.code, tried: s.tried } : {});
+  if (m) { openReport(ticketFromMsg(m, 'nej')); return; }
+  if (!s) { openReport({ source: 'nej' }); return; }
+  openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej',
+    did: s.code ? [lookedUp(s.code) + ' Löste inte problemet.'] : s.did || [],
+    what: s.code ? alarmWhat(s.code, s.label, { source: s.found ? 'nej' : 'saknas' }) : '' });
 };
 
 /* ----- Exempeldatans frågelogg för värderapporten -----
@@ -7515,7 +7538,6 @@ function repTpl(st, prev) {
   const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const devs = [...st.byDev].sort((a, b) => b[1].n - a[1].n).slice(0, 6), maxDev = devs.length ? devs[0][1].n : 1;
   const codes = [...st.byCode.values()].sort((a, b) => b.n - a.n).slice(0, 6), maxCode = codes.length ? codes[0].n : 1;
-  const open = st.tickets.filter(t => t.status !== 'closed').length;
   /* Jämförelse med lika lång period närmast före, när den har tillräckligt med frågor. */
   const dN = prev.n >= 10 ? Math.round((st.n - prev.n) / prev.n * 100) : null;
   const dSol = prev.resp >= 10 && st.resp ? pSol - pc(prev.yes, prev.resp) : null;
@@ -7545,7 +7567,7 @@ function repTpl(st, prev) {
       <div class="kpi" data-k="answered"><span class="kpi-label">Besvarade ur manualen</span><span class="kpi-value">${val(pAns)}<small>%</small></span><span class="kpi-sub">${nf(st.answered)} av ${nf(st.n)} frågor</span></div>
       <div class="kpi" data-k="solved"><span class="kpi-label">Lösta utan MT</span><span class="kpi-value">${val(pSol)}<small>%</small></span><span class="kpi-sub ${dSol > 0 ? 'up' : ''}">${nf(st.yes)} ja av ${nf(st.resp)} svar${dSol !== null ? `, ${sign(dSol)} procentenheter mot perioden före` : ''}</span></div>
       <div class="kpi" data-k="pos"><span class="kpi-label">Positiva omdömen</span><span class="kpi-value">${val(pPos)}<small>%</small></span><span class="kpi-sub">${nf(st.up)} tummar upp, ${nf(st.down)} ned</span></div>
-      <a class="kpi" data-k="tickets" href="#granska" data-act="revTab" data-tab="reports"><span class="kpi-label">Felanmälningar till MT</span><span class="kpi-value">${st.tickets.length}</span><span class="kpi-sub">${open ? `${open} ${open === 1 ? 'öppen' : 'öppna'}` : 'Ingen öppen'}</span></a>
+      <a class="kpi" data-k="tickets" href="#arenden"><span class="kpi-label">Felanmälningar till MT</span><span class="kpi-value">${st.tickets.length}</span><span class="kpi-sub">${tkSub(tkCounts(st.tickets))}</span></a>
     </div>
     <div class="dash">
       ${chartCard({ cls: 'w12', title: `Frågor och utfall per ${st.unit}`, sub: `Stapelns höjd är antalet frågor. Delarna visar svaret på "Löste det problemet?".${partial ? ' Blekare stapel är en ofullständig period.' : ''}`,
@@ -7557,7 +7579,7 @@ function repTpl(st, prev) {
       ${chartCard({ title: 'Vanligaste larmkoderna', sub: 'Uppslag per larmkod och enhet',
         body: codes.length ? html`<div class="meters" data-k="codes">${codes.map(x => html`<div class="meter" tabindex="0" data-tip="${x.n} uppslag|${x.c}, ${name(x.d)}"><span class="meter-name"><span class="code">${x.c}</span><small>${name(x.d)}</small></span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxCode * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga larmuppslag under perioden.</p>` })}
     </div>
-    <p class="assume">${st.demo ? 'Siffrorna är exempeldata, ett år bakåt, blandade med frågorna som ställs i den här appen. ' : ''}Så räknas siffrorna: Frågor är alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen är svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor. Lösta utan MT är andelen ja av alla svar på "Löste det problemet?". Besparingen är en uppskattning: antal ja gånger minuter per MT-ärende gånger timkostnad. Den förutsätter att varje löst problem annars hade blivit ett ärende för MT.</p>`;
+    <p class="assume">${st.demo ? 'Siffrorna är exempeldata, ett år bakåt, blandade med frågorna som ställs i den här appen. ' : ''}Så räknas siffrorna: Frågor är alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen är svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor. Lösta utan MT är andelen ja av alla svar på "Löste det problemet?". Felanmälningar är ärenden till MT som skapades under perioden, med den status de har nu. Besparingen är en uppskattning: antal ja gånger minuter per MT-ärende gånger timkostnad. Den förutsätter att varje löst problem annars hade blivit ett ärende för MT.</p>`;
 }
 V.rapport = {
   title: 'Värderapport',
@@ -7567,7 +7589,7 @@ V.rapport = {
     setHTML(el, html`<div class="page-head"><h1 class="h1">Värderapport</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}Ladda ner PDF</button></div>
       <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen.</p>
       <div class="rep-period">
-        <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${REP.days === n}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
+        <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
         ${REP.days === 0 ? html`<form class="rep-range" data-form="repRange">
           <div class="field"><label for="repFrom">Från</label><input class="input" type="date" id="repFrom" name="from" value="${REP.from}" max="${dayKey()}" required></div>
           <div class="field"><label for="repTo">Till och med</label><input class="input" type="date" id="repTo" name="to" value="${REP.to}" max="${dayKey()}" required></div>
@@ -7652,14 +7674,14 @@ async function reportPdf(st, prev) {
   font(9.5, true); doc.text(T(`= ${kr(st.saving)}`), fx, y + 25.5);
   y += 36;
   /* Nyckeltal */
-  const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down), open = st.tickets.filter(t => t.status !== 'closed').length;
+  const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const dN = prev.n >= 10 ? Math.round((st.n - prev.n) / prev.n * 100) : null;
   const tiles = [
     ['Frågor', nf(st.n), dN !== null ? `${dN > 0 ? '+' : ''}${dN} % mot perioden före` : `${nf(Math.round(st.n / Math.max(1, st.per.days) * 10) / 10)} per dag`],
     ['Besvarade ur manualen', pAns === null ? '-' : pAns + ' %', `${nf(st.answered)} av ${nf(st.n)}`],
     ['Lösta utan MT', pSol === null ? '-' : pSol + ' %', `${nf(st.yes)} ja av ${nf(st.resp)} svar`],
     ['Positiva omdömen', pPos === null ? '-' : pPos + ' %', `${nf(st.up)} upp, ${nf(st.down)} ned`],
-    ['Felanmälningar till MT', String(st.tickets.length), open ? `${open} ${open === 1 ? 'öppen' : 'öppna'}` : 'Ingen öppen']
+    ['Felanmälningar till MT', String(st.tickets.length), tkSub(tkCounts(st.tickets))]
   ];
   const tw = (CW - 4 * 3) / 5;
   tiles.forEach(([l, v, s], i) => {
@@ -7728,7 +7750,7 @@ async function reportPdf(st, prev) {
   font(7.5, false, INK2);
   for (const p of [
     'Frågor: alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen: svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor.',
-    'Lösta utan MT: andelen ja av alla svar på frågan "Löste det problemet?", som ställs efter varje svar. Felanmälningar: anmälningar till MT som gjordes under perioden.',
+    'Lösta utan MT: andelen ja av alla svar på frågan "Löste det problemet?", som ställs efter varje svar. Felanmälningar: ärenden till MT som skapades under perioden, med den status de har när rapporten tas fram.',
     `Uppskattad besparing: antal ja gånger ${nf(st.minutes)} minuter per MT-ärende gånger ${nf(st.cost)} kr per timme. Antagandena anges av ansvarig. Besparingen är en uppskattning, inte en uppmätt kostnad, och förutsätter att varje löst problem annars hade blivit ett ärende för MT.`
   ]) { const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
   font(7, false, INK2);
@@ -8072,6 +8094,422 @@ function openAlarmWith(code, dev) {
   UI.pendingAlarm = { code, dev };
   location.hash = '#larm';
 }
+
+/* ===== Cleamu: felanmälan till MT och ärendekön ===== */
+
+/* ----- Ärendet -----
+   Ett ärende sparas i samlingen reports. Namnet är kvar från tidigare versioner, så att äldre
+   felanmälningar syns i kön. Fälten:
+     deviceId, serial (serie- eller inventarienummer, fritext), dept (avdelning), code (larm- eller felkod),
+     what (kort beskrivning), tried (det som redan har provats), outOfService (tagen ur drift),
+     urgency (later, today eller acute), status (new, doing eller done, se 02-store.js),
+     source (nej, saknas, larm eller knapp), comments ({ id: { t, text } } och statusbyten { t, status }),
+     createdAt och updatedAt.
+   Ärendet innehåller inga patientuppgifter: alla fält passerar samma personnummerspärr som chatten.
+   Ärendet sparas alltid i appen. Utskick utöver appen sköts av kanalerna i TICKET_CHANNELS. */
+const URGENCY = { later: 'Kan vänta', today: 'Behövs idag', acute: 'Akut' };
+const URGENCY_RANK = { acute: 0, today: 1, later: 2 };
+const TICKET_SOURCE = { nej: 'Nej på "Löste det problemet?"', saknas: 'Det står inte i manualen', larm: 'Larmkod', knapp: 'Knappen Anmäl till MT' };
+const urgencyOf = r => (URGENCY[r.urgency] ? r.urgency : 'today');
+/* Kort ärendenummer att ange i e-post och samtal. Räknas fram ur id, så exempelärendena får samma nummer varje gång. */
+const ticketRef = r => 'FA-' + String(parseInt(hashKey(String(r.id)).slice(1), 36) % 1e6).padStart(6, '0');
+/* Ett nytt ärende får ett id vars nummer inte redan används i kön. */
+function newTicketId() {
+  const used = new Set(reports().map(ticketRef));
+  let id = uid();
+  for (let i = 0; i < 50 && used.has(ticketRef({ id })); i++) id = uid();
+  return id;
+}
+const ticketDept = r => r.dept || (deviceById(r.deviceId) || {}).dept || '';
+/* Exempelärendenas kommentarer ligger i demo.js. Nya kommentarer sparas i databasen och läggs till. */
+function ticketComments(r) {
+  const base = r.demo ? ((DEMO.reports || []).find(x => x.id === r.id) || {}).comments : null;
+  return { ...(base || {}), ...(r.comments || {}) };
+}
+const ticketDone = r => r.updatedAt || r.decidedAt || r.createdAt || 0;
+
+/* ----- Förifyllt ärende: det personen redan har gjort i appen ----- */
+const lookedUp = code => `Slagit upp larmkod ${code} i ${BRAND}.`;
+function triedLine(a) {
+  if (a.role !== 'a' || a.example) return '';
+  const q = `"${trunc(a.q, 90)}"`, no = a.solved === -1 ? ' Löste inte problemet.' : '';
+  if (a.state === 'alarm') return lookedUp(a.code || String(a.q || '').toUpperCase()) + no;
+  if (a.state === 'fallback') return `Sökt i manualen: ${q}.${no}`;
+  if (a.state !== 'done' || !a.res) return '';
+  if (a.res.status === 'besvarad') {
+    const p = [...new Set((a.res.utdrag || []).map(u => u.page))];
+    return `Läst i manualen${p.length ? (p.length === 1 ? ', sida ' : ', sidorna ') + p.join(', ') : ''}: ${q}.${no}`;
+  }
+  if (a.res.status === 'saknas') return `Frågat ${BRAND}: ${q}. Det står inte i manualen.`;
+  return ''; /* avvisade patientfrågor och spärrade frågor tas aldrig med */
+}
+/* Chattens svar fram till och med upto, en rad per svar. */
+function chatTried(key, upto = null) {
+  const c = CHATS.get(key), out = [];
+  if (!c) return out;
+  for (const a of c.msgs) {
+    const line = triedLine(a);
+    if (line && !out.includes(line)) out.push(line);
+    if (a === upto) break;
+  }
+  return out;
+}
+function alarmWhat(code, label, { source = '', mt = false } = {}) {
+  if (source === 'saknas') return `Larm ${code}. Koden finns inte i manualen.`;
+  const head = `Larm ${code}${label ? ', ' + label : ''}.`;
+  if (source === 'nej') return head + ' Manualens åtgärder löste inte problemet.';
+  return mt ? head + ' Enligt larmregistret ska utrustningen kontrolleras av tekniker.' : head;
+}
+/* Beskrivningen fylls i med personens egen fråga, eller med larmkoden. Den går att ändra. */
+function msgWhat(m, source) {
+  if (m.state !== 'alarm') return trunc(m.q, 300);
+  const r0 = m.alarm.results[0], code = m.code || String(m.q || '').toUpperCase();
+  return alarmWhat(code, r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', { source: r0 ? source : 'saknas', mt: !!(r0 && r0.entry.mt) });
+}
+function ticketFromMsg(m, source) {
+  const alarm = m.state === 'alarm', r0 = alarm ? m.alarm.results[0] : null, k = !alarm && m.res && m.res.kallor && m.res.kallor[0];
+  return { deviceId: m.deviceId || (r0 ? r0.device.id : '') || (k ? k.deviceId : ''), code: alarm ? m.code || String(m.q || '').toUpperCase() : '',
+    steps: r0 && r0.block ? r0.block.steps : [], did: chatTried(m.key, m), what: msgWhat(m, source), source };
+}
+
+/* ----- Formuläret -----
+   Utan känd enhet (till exempel en fråga över alla enheter) väljer personen enhet i formuläret.
+   did är det personen redan har gjort i appen och är förkryssat. steps är manualens åtgärder, som personen
+   själv kryssar i. */
+function acuteTpl(dev, on) {
+  const c = contactsOf(dev), name = c.mt.name || 'MT-jour', tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
+  if (!on) return html`<p class="hint">Vid akuta fel: ring ${name}${tel ? html` på ${tel}` : ' enligt avdelningens rutin'}.</p>`;
+  return html`<div class="notice crit">${icon('phone')}<div><strong>Akut fel: ring ${name} nu${tel ? html`, ${tel}` : ''}</strong>Felanmälan i appen ersätter inte samtalet. Spara den ändå, så att MT har uppgifterna.</div></div>`;
+}
+function openReport({ deviceId = '', code = '', what = '', did = [], steps = [], source = 'knapp' } = {}) {
+  const dev = deviceById(deviceId), devs = devices();
+  if (!dev && !devs.length) return;
+  const me = S.prefs.me || {}, dept = me.dept || (dev && dev.dept) || '', serial = dev ? dev.inventoryNo || '' : '';
+  const rest = (steps || []).filter(s => !did.includes(s));
+  modal(html`<form data-form="report" data-id="${dev ? dev.id : ''}" data-source="${TICKET_SOURCE[source] ? source : 'knapp'}" data-autoserial="${serial}" data-autodept="${dept}">
+    <div class="modal-h"><h2 class="h2">Felanmälan till MT</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-b">
+      ${dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${[makerLine(dev), dev.dept].filter(Boolean).join(', ')}</div></div></div>`
+        : html`<div class="field"><label for="rpDev">Enhet</label><select class="select" id="rpDev" name="dev" required data-change="rpDev"><option value="">Välj enhet</option>${devs.map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`}
+      <div class="formgrid">
+        <div class="field"><label for="rpSerial">Serie- eller inventarienummer</label><input class="input" id="rpSerial" name="serial" value="${serial}" maxlength="60" autocomplete="off"><span class="hint">Står på enhetens märkning. Ändra om det gäller en annan enhet av samma modell.</span></div>
+        <div class="field"><label for="rpDept">Avdelning</label><input class="input" id="rpDept" name="dept" value="${dept}" list="rpDepts" required maxlength="60" autocomplete="off"><datalist id="rpDepts">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
+        <div class="field"><label for="rpCode">Larm- eller felkod</label><input class="input code" id="rpCode" name="code" value="${code}" maxlength="30" autocomplete="off" autocapitalize="characters"></div>
+        <div class="field"><span class="label">Tagen ur drift</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>Enheten är märkt och undanställd</span></label></div>
+        <div class="field full"><label for="rpWhat">Kort beskrivning</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="Vad hände? Skriv inga patientuppgifter.">${what}</textarea></div>
+        ${did.length || rest.length ? html`<div class="field full"><span class="label">Vad har du redan provat?</span>
+          ${did.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}" checked><span>${t}</span></label>`)}
+          ${rest.length ? html`<span class="hint">Åtgärder ur manualen. Kryssa i det du har gjort.</span>${rest.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
+        <div class="field full"><label for="rpMore">Annat du har provat</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
+        <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">Hur brådskande är det?</legend>
+          <div class="tk-urg-opts">${Object.entries(URGENCY).map(([k, l]) => html`<label class="tk-opt u-${k}"><input type="radio" name="urgency" value="${k}" ${k === 'today' ? 'checked' : ''}><span>${l}</span></label>`)}</div>
+          <div class="tk-acute">${acuteTpl(dev, false)}</div></fieldset>
+      </div>
+      ${phiNote('Skriv aldrig namn, personnummer eller andra patientuppgifter.')}
+    </div>
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara felanmälan</button></div>
+  </form>`, { wide: true });
+}
+const formDev = f => deviceById(f.dataset.id || (f.elements.dev ? f.elements.dev.value : ''));
+CHANGE.rpUrg = el => {
+  const f = el.closest('form'), on = !!$('input[name="urgency"][value="acute"]:checked', f), box = $('.tk-acute', f);
+  if (!box) return;
+  setHTML(box, acuteTpl(formDev(f), on));
+  /* Rutan om att ringa ska synas direkt, inte gömmas under dialogens knappar. */
+  if (on) box.scrollIntoView({ block: 'nearest' });
+};
+/* Byter personen enhet fylls nummer och avdelning i på nytt, om de inte har ändrats för hand. */
+CHANGE.rpDev = el => {
+  const f = el.closest('form'), d = deviceById(el.value), me = S.prefs.me || {};
+  for (const [name, v] of [['serial', d ? d.inventoryNo || '' : ''], ['dept', me.dept || (d ? d.dept || '' : '')]]) {
+    const i = f.elements[name], key = 'auto' + name;
+    if (!i.value.trim() || i.value === f.dataset[key]) { i.value = v; f.dataset[key] = v; }
+  }
+  CHANGE.rpUrg($('.tk-urg', f));
+};
+FORM.report = async f => {
+  const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
+  const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
+  if (!what || !dev) return;
+  if ([...fd.values()].some(v => findPNR(String(v)).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det och försök igen.', 'crit'); return; }
+  const tried = fd.getAll('tried').map(String);
+  if (more) tried.push(more);
+  const urgency = URGENCY[fd.get('urgency')] ? String(fd.get('urgency')) : 'today', now = Date.now();
+  const t = { deviceId: dev.id, serial: String(fd.get('serial') || '').trim(), dept: String(fd.get('dept') || '').trim() || dev.dept || '',
+    code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), urgency,
+    source: TICKET_SOURCE[f.dataset.source] ? f.dataset.source : 'knapp', status: 'new', createdAt: now, updatedAt: now };
+  try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast('Felanmälan kunde inte sparas. Försök igen.', 'crit'); return; }
+  audit('report', dev.id, `Felanmälan ${ticketRef(t)} skapad, ${URGENCY[urgency].toLowerCase()}${t.code ? ', felkod ' + t.code : ''}.${t.outOfService ? ' Enheten tagen ur drift.' : ''}`);
+  ACT.closeOverlay();
+  ticketSent(t, dev);
+};
+
+/* ----- Var formuläret öppnas -----
+   Nej på "Löste det problemet?" (12-report.js), "Det står inte i manualen" och larmkort (mtCard och
+   alarmCard i 05-ui.js) och knappen Anmäl till MT på enhetens sida. */
+ACT.report = el => {
+  const c = REPORT_CTX.get(el.dataset.ctx);
+  if (!c) return;
+  const m = c.mid ? findMsg(c.mid) : null;
+  openReport({ deviceId: c.deviceId, code: c.code, steps: c.steps, source: c.source,
+    did: m ? chatTried(m.key, m) : c.code ? [lookedUp(c.code)] : [],
+    what: c.code ? alarmWhat(c.code, c.label, { source: c.source, mt: c.mt }) : m ? msgWhat(m, c.source) : '' });
+};
+ACT.ticketNew = el => openReport({ deviceId: el.dataset.id, did: chatTried(el.dataset.id), source: 'knapp' });
+
+/* ----- Utskick utöver appen -----
+   Varje kanal har id, name, on(inställningar), som avgör om kanalen används, och send(ärende, enhet), som
+   körs när ärendet har sparats. send returnerar det bekräftelsen ska visa: { to, href } för en länk eller
+   { missing } med en förklaring. En koppling till ett externt ärendesystem läggs till som en ny kanal här:
+   send skickar ticketPayload(ärende, enhet) till systemets API, och inställningen ticketMode får ett nytt
+   värde. Ärendet finns alltid kvar i appen, även om ett utskick misslyckas. */
+const MAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+function mailFor(dept) {
+  const s = S.settings, hit = (s.ticketMail || []).find(x => x && x.dept === dept && x.to);
+  return String(hit ? hit.to : s.ticketMailDefault || '').trim();
+}
+const mailSubject = (r, dev) => `Felanmälan ${ticketRef(r)}: ${dev.name}${r.code ? ' ' + r.code : ''}, ${ticketDept(r) || 'avdelning saknas'}, ${URGENCY[urgencyOf(r)].toLowerCase()}`;
+/* mailto med ämnesrad och text. Radbrytningar som CRLF enligt RFC 6068. */
+const mailtoHref = (r, dev, to) => 'mailto:' + to.split(',').map(x => encodeURIComponent(x.trim()).replace(/%40/g, '@')).join(',') +
+  '?subject=' + encodeURIComponent(mailSubject(r, dev)) + '&body=' + encodeURIComponent(ticketSummary(r, dev).replace(/\n/g, '\r\n'));
+const TICKET_CHANNELS = [
+  { id: 'mail', name: 'E-post', on: s => s.ticketMode === 'mail',
+    send(r, dev) {
+      const to = mailFor(ticketDept(r));
+      return to ? { to, href: mailtoHref(r, dev, to) } : { missing: `Ingen e-postadress till MT är inlagd för ${ticketDept(r) || 'avdelningen'}.` };
+    } }
+];
+/* Ärendet som strukturerad data, för en framtida kanal till ett externt ärendesystem. */
+function ticketPayload(r, dev) {
+  return { ref: ticketRef(r), status: ticketStatus(r), urgency: urgencyOf(r), dept: ticketDept(r), serial: r.serial || '',
+    device: { id: dev.id, name: dev.name, manufacturer: dev.manufacturer || '', model: dev.model || '', inventoryNo: dev.inventoryNo || '' },
+    code: r.code || '', what: r.what, tried: r.tried || [], outOfService: !!r.outOfService, createdAt: new Date(r.createdAt).toISOString() };
+}
+function ticketSummary(r, dev) {
+  const head = [`Felanmälan till MT, ärende ${ticketRef(r)}`, `Brådska: ${URGENCY[urgencyOf(r)]}`, `Status: ${TICKET_STATUS[ticketStatus(r)]}`,
+    `Enhet: ${dev.name}${makerLine(dev) ? ' (' + makerLine(dev) + ')' : ''}`,
+    `Serie- eller inventarienummer: ${(r.serial === undefined ? dev.inventoryNo : r.serial) || 'ej angivet'}`,
+    `Avdelning: ${ticketDept(r) || 'ej angiven'}`, `Anmäld: ${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`,
+    r.code ? `Larm- eller felkod: ${r.code}` : '', `Tagen ur drift: ${r.outOfService ? 'Ja' : 'Nej'}`].filter(Boolean);
+  const tried = r.tried && r.tried.length ? ['', 'Redan provat:', ...r.tried.map(t => '- ' + t)] : [];
+  return [...head, '', 'Beskrivning:', r.what, ...tried, '', `Skapad i ${BRAND}. Innehåller inga patientuppgifter.`].join('\n');
+}
+function ticketSent(t, dev) {
+  const text = ticketSummary(t, dev), c = contactsOf(dev), acute = t.urgency === 'acute', name = c.mt.name || 'MT-jour';
+  const tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
+  const sent = TICKET_CHANNELS.filter(ch => ch.on(S.settings)).map(ch => ({ id: ch.id, ...ch.send(t, dev) }));
+  const mail = sent.find(x => x.id === 'mail');
+  const m = modal(html`
+    <div class="modal-h"><h2 class="h2">Felanmälan sparad</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-b">
+      ${acute ? html`<div class="notice crit">${icon('phone')}<div><strong>Akut: ring ${name} nu${tel ? html`, ${tel}` : ''}</strong>Ärendet i appen ersätter inte samtalet.</div></div>` : ''}
+      <p>Ärende <strong class="num">${ticketRef(t)}</strong> finns nu i MT:s ärendekö och på enhetens sida.</p>
+      ${mail ? (mail.href ? html`<div class="tk-mail"><a class="btn btn-primary" href="${mail.href}" target="_blank" rel="noopener" id="tkMailLink">${icon('mail')}Skicka som e-post till MT</a><span class="hint">Till ${mail.to}. E-postprogrammet öppnas med ämnesrad och text ifyllda. Skicka mejlet därifrån.</span></div>`
+        : html`<div class="notice warn">${icon('info')}<div>${mail.missing} Ärendet finns ändå i appen.</div></div>`) : ''}
+      <textarea class="textarea" rows="9" readonly aria-label="Sammanfattning av felanmälan">${text}</textarea>
+      ${!acute && c.mt.phone ? html`<div class="notice">${icon('phone')}<div><strong>Är felet akut?</strong>Ring ${name}: ${tel}</div></div>` : ''}
+    </div>
+    <div class="modal-f"><button class="btn" data-act="closeOverlay">Stäng</button><button class="btn ${mail && mail.href ? '' : 'btn-primary'}" data-x="copy">${icon('copy')}Kopiera sammanfattning</button></div>`);
+  m.body.addEventListener('click', e => { if (e.target.closest('[data-x="copy"]')) copyText(text, 'Sammanfattningen är kopierad'); });
+}
+
+/* ----- Ärendekön för MT ----- */
+UI.tk = { st: 'open', urg: '', dept: '', dev: '', q: '' };
+const TK_TABS = [['open', 'Öppna'], ['new', 'Ny'], ['doing', 'Pågår'], ['done', 'Klar'], ['all', 'Alla']];
+const tkMatch = (r, st) => st === 'all' || (st === 'open' ? ticketOpen(r) : ticketStatus(r) === st);
+const tkUrgBadge = r => { const u = urgencyOf(r); return html`<span class="badge ${u === 'acute' ? 'b-crit' : u === 'today' ? 'b-warn' : ''}">${u === 'acute' ? icon('warn') : ''}${URGENCY[u]}</span>`; };
+const tkStatusBadge = r => { const s = ticketStatus(r); return html`<span class="badge ${s === 'new' ? 'b-brand' : s === 'done' ? 'b-ok' : 'b-doing'}">${s === 'done' ? icon('check') : s === 'doing' ? icon('clock') : ''}${TICKET_STATUS[s]}</span>`; };
+const tkCounts = list => { const n = { new: 0, doing: 0, done: 0 }; list.forEach(r => { n[ticketStatus(r)]++; }); return n; };
+const tkSub = n => (n.new || n.doing ? [n.new ? `${n.new} ${n.new === 1 ? 'ny' : 'nya'}` : '', n.doing ? `${n.doing} pågår` : '', n.done ? `${n.done} ${n.done === 1 ? 'klar' : 'klara'}` : ''].filter(Boolean).join(', ') : n.done ? 'Alla klara' : 'Inga ärenden');
+function ticketText(r) {
+  const d = deviceById(r.deviceId) || {};
+  return [ticketRef(r), d.name, d.manufacturer, d.model, r.code, r.what, r.serial, ticketDept(r), ...(r.tried || []), ...Object.values(ticketComments(r)).map(c => c.text || '')].join(' ').toLowerCase();
+}
+/* Öppna ärenden först, akuta överst och nyast först inom samma brådska. Klara ärenden efter senaste ändring. */
+function tkSort(a, b) {
+  const oa = ticketOpen(a), ob = ticketOpen(b);
+  if (oa !== ob) return oa ? -1 : 1;
+  if (oa) return (URGENCY_RANK[urgencyOf(a)] - URGENCY_RANK[urgencyOf(b)]) || ((b.createdAt || 0) - (a.createdAt || 0));
+  return ticketDone(b) - ticketDone(a);
+}
+const tkFiltered = () => { const f = UI.tk, low = f.q.toLowerCase(); return reports().filter(r => (!f.urg || urgencyOf(r) === f.urg) && (!f.dept || ticketDept(r) === f.dept) && (!f.dev || r.deviceId === f.dev) && (!low || ticketText(r).includes(low))); };
+function tkRow(r) {
+  const d = deviceById(r.deviceId), n = Object.values(ticketComments(r)).filter(c => c.text).length + (r.resolution ? 1 : 0);
+  return html`<button type="button" class="row tk-row u-${urgencyOf(r)} ${ticketOpen(r) ? '' : 'is-done'}" data-act="ticketOpen" data-id="${r.id}">
+    <span class="row-main"><strong>${d ? d.name : 'Okänd enhet'}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>
+      <span class="tk-what">${trunc(r.what, 150)}</span>
+      <span class="row-sub">${[ticketDept(r), ticketRef(r), 'anmäld ' + fmtWhen(r.createdAt), n ? `${n} ${n === 1 ? 'kommentar' : 'kommentarer'}` : ''].filter(Boolean).join(', ')}</span></span>
+    <span class="row-meta">${r.outOfService ? html`<span class="badge">Ur drift</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
+}
+const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a>`;
+V.arenden = {
+  title: 'Ärenden',
+  render(el) {
+    if (adminGate(el)) return;
+    const all = reports(), ds = [...new Set([...depts(), ...all.map(ticketDept)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+    const devs = devices().filter(d => all.some(r => r.deviceId === d.id));
+    if (!ds.includes(UI.tk.dept)) UI.tk.dept = '';
+    if (!devs.some(d => d.id === UI.tk.dev)) UI.tk.dev = '';
+    const opt = (k, v, label) => html`<option value="${v}" ${UI.tk[k] === v ? 'selected' : ''}>${label}</option>`;
+    setHTML(el, html`<div class="page-head"><h1 class="h1">Ärenden</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}</div>
+      <p class="page-sub">Felanmälningar från personalen till MT. Akuta ärenden står först. <span id="tkMode">${modeLine()}</span></p>
+      <div class="tabs" role="tablist" id="tkTabs" aria-label="Status"></div>
+      <div class="tk-bar">
+        <div class="searchbox">${icon('search')}<input class="input" id="tkSearch" type="search" placeholder="Sök i ärenden" value="${UI.tk.q}" data-input="tkSearch" aria-label="Sök bland ärenden"></div>
+        <select class="select" id="tkUrg" data-change="tkFilter" data-k="urg" aria-label="Brådska">${opt('urg', '', 'Alla brådskegrader')}${Object.keys(URGENCY_RANK).map(k => opt('urg', k, URGENCY[k]))}</select>
+        <select class="select" id="tkDept" data-change="tkFilter" data-k="dept" aria-label="Avdelning">${opt('dept', '', 'Alla avdelningar')}${ds.map(x => opt('dept', x, x))}</select>
+        <select class="select" id="tkDev" data-change="tkFilter" data-k="dev" aria-label="Enhet">${opt('dev', '', 'Alla enheter')}${devs.map(d => opt('dev', d.id, d.name))}</select>
+      </div>
+      <div id="tkList"></div>`);
+    this.update();
+  },
+  update() {
+    const list = $('#tkList');
+    if (!list) return;
+    const base = tkFiltered(), f = UI.tk;
+    setHTML($('#tkTabs'), TK_TABS.map(([k, l]) => { const n = base.filter(r => tkMatch(r, k)).length; return html`<button role="tab" aria-selected="${String(f.st === k)}" class="${f.st === k ? 'is-on' : ''}" data-act="tkTab" data-tab="${k}">${l}<span class="count num ${k === 'new' && n ? 'hot' : ''}">${n}</span></button>`; }));
+    setHTML($('#tkMode'), modeLine());
+    const shown = base.filter(r => tkMatch(r, f.st)).sort(tkSort), filtered = f.q || f.urg || f.dept || f.dev || f.st !== 'open';
+    setHTML(list, shown.length ? html`<div class="rows tk-rows">${shown.map(tkRow)}</div>`
+      : html`<div class="empty"><p>${!reports().length ? 'Inga felanmälningar än.' : f.st === 'open' && !f.q && !f.urg && !f.dept && !f.dev ? 'Inga öppna ärenden.' : 'Inga ärenden matchar filtret.'}</p>${reports().length && filtered ? html`<button class="btn" data-act="tkClear">Visa alla ärenden</button>` : ''}</div>`);
+    redrawTicket();
+  }
+};
+ACT.tkTab = el => { UI.tk.st = el.dataset.tab; V.arenden.update(); };
+CHANGE.tkFilter = el => { UI.tk[el.dataset.k] = el.value; V.arenden.update(); };
+INPUT.tkSearch = el => { UI.tk.q = el.value.trim(); V.arenden.update(); };
+ACT.tkClear = () => { UI.tk = { st: 'all', urg: '', dept: '', dev: '', q: '' }; V.arenden.render($('#view')); };
+/* Länken Ändra öppnar Inställningar vid panelen för utskick. */
+let tkFocus = false;
+ACT.tkSettings = () => { tkFocus = true; if (ROUTE.name === 'installningar') focusTkSettings(); };
+function focusTkSettings() {
+  tkFocus = false;
+  requestAnimationFrame(() => { const p = $('#tkSettings'); if (!p) return; p.scrollIntoView({ block: 'start' }); const i = $('input:checked', p); if (i) i.focus({ preventScroll: true }); });
+}
+document.addEventListener('lotsa:route', () => { if (tkFocus && ROUTE.name === 'installningar') focusTkSettings(); });
+
+/* ----- Ett ärende: status, kommentarer och sammanfattning ----- */
+const TK = { o: null, id: '', sig: '' };
+function ticketLog(r) {
+  const notes = Object.values(ticketComments(r)), out = [{ t: r.createdAt, text: 'Felanmälan skapad.', sys: true }, ...notes];
+  /* Äldre anmälningar avslutades med en åtgärd i fältet resolution. */
+  if (r.resolution) out.push({ t: r.decidedAt || ticketDone(r), text: r.resolution });
+  if (r.status === 'closed' && !notes.some(c => c.status)) out.push({ t: r.decidedAt || ticketDone(r), status: 'done' });
+  return out.sort((a, b) => (a.t || 0) - (b.t || 0));
+}
+function ticketTpl(r) {
+  const d = deviceById(r.deviceId), st = ticketStatus(r), to = S.settings.ticketMode === 'mail' && d ? mailFor(ticketDept(r)) : '';
+  const serial = r.serial === undefined ? (d && d.inventoryNo) || '' : r.serial;
+  return html`
+  <div class="modal-h"><div class="grow"><h2 class="h2">${d ? d.name : 'Okänd enhet'}${r.code ? html` <span class="code">${r.code}</span>` : ''}</h2><p class="small muted">Ärende ${ticketRef(r)}, anmält ${fmtWhen(r.createdAt)}</p></div><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+  <div class="modal-b">
+    <div class="tk-top"><div class="seg tk-status" role="group" aria-label="Status">${Object.entries(TICKET_STATUS).map(([k, l]) => html`<button type="button" class="${st === k ? 'is-on' : ''}" aria-pressed="${String(st === k)}" data-act="ticketSet" data-id="${r.id}" data-v="${k}">${l}</button>`)}</div>
+      ${tkUrgBadge(r)}${r.outOfService ? html`<span class="badge b-crit">Tagen ur drift</span>` : ''}</div>
+    <dl class="kv tk-kv">
+      <dt>Avdelning</dt><dd>${ticketDept(r) || '–'}</dd>
+      <dt>Serie- eller inventarienummer</dt><dd>${serial || '–'}</dd>
+      ${d && makerLine(d) ? html`<dt>Tillverkare och modell</dt><dd>${makerLine(d)}</dd>` : ''}
+      <dt>Brådska</dt><dd>${URGENCY[urgencyOf(r)]}</dd>
+      <dt>Underlag</dt><dd>${TICKET_SOURCE[r.source] || 'Felanmälan'}</dd>
+      <dt>Beskrivning</dt><dd class="tk-desc">${r.what}</dd>
+      ${r.tried && r.tried.length ? html`<dt>Redan provat</dt><dd><ul class="tk-tried">${r.tried.map(t => html`<li>${t}</li>`)}</ul></dd>` : ''}
+    </dl>
+    <section class="tk-notes" aria-labelledby="tkNotesH"><h3 class="h3" id="tkNotesH">Kommentarer och händelser</h3>
+      <ol class="tk-log">${ticketLog(r).map(e => html`<li class="${e.status || e.sys ? 'sys' : ''}"><span class="tk-when">${fmtWhen(e.t)}</span><span>${e.status ? `Status ändrad till ${TICKET_STATUS[e.status]}.` : e.text}</span></li>`)}</ol>
+      <form class="tk-add" data-form="ticketComment" data-id="${r.id}"><label class="label" for="tkNote">Ny kommentar</label>
+        <textarea class="textarea" id="tkNote" name="text" rows="2" maxlength="600" required placeholder="Till exempel: hämtas för service i eftermiddag. Skriv inga patientuppgifter."></textarea>
+        <div><button class="btn btn-s">Lägg till kommentar</button></div></form>
+    </section>
+  </div>
+  <div class="modal-f">
+    ${d ? html`<a class="btn" href="#enhet-${d.id}">Visa enheten</a>` : ''}
+    ${to ? html`<a class="btn" href="${mailtoHref(r, d, to)}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}E-post</a>` : ''}
+    <button type="button" class="btn" data-act="ticketCopy" data-id="${r.id}">${icon('copy')}Kopiera sammanfattning</button>
+  </div>`;
+}
+ACT.ticketOpen = el => {
+  const r = reports().find(x => x.id === el.dataset.id);
+  if (!r) return;
+  Object.assign(TK, { id: r.id, sig: JSON.stringify(r) });
+  TK.o = modal(ticketTpl(r), { wide: true, onClose: () => { TK.o = null; TK.id = ''; } });
+};
+/* Ritar om det öppna ärendet när det har ändrats, här eller av någon annan. Påbörjad kommentar och fokus behålls. */
+function redrawTicket() {
+  if (!TK.o || !TK.o.body.isConnected) return;
+  const r = reports().find(x => x.id === TK.id), sig = r ? JSON.stringify(r) : '';
+  if (!r || sig === TK.sig) return;
+  TK.sig = sig;
+  const body = TK.o.body, a = document.activeElement;
+  const sel = a && body.contains(a) ? (a.id ? '#' + a.id : a.dataset.act ? `[data-act="${a.dataset.act}"]${a.dataset.v ? `[data-v="${a.dataset.v}"]` : ''}` : '') : '';
+  const note = $('#tkNote', body), keep = note ? note.value : '';
+  setHTML(body, ticketTpl(r));
+  if (keep) $('#tkNote', body).value = keep;
+  const f = sel && $(sel, body);
+  if (f) f.focus();
+}
+/* Efter en ändring i dialogen. Ärendet kan redan ha ritats om medan det sparades, så fokus sätts uttryckligen. */
+function ticketFocus(sel) {
+  redrawTicket();
+  const el = TK.o && $(sel, TK.o.body);
+  if (el) el.focus();
+}
+ACT.ticketSet = async el => {
+  const r = reports().find(x => x.id === el.dataset.id), v = el.dataset.v;
+  if (!r || !TICKET_STATUS[v] || ticketStatus(r) === v) return;
+  const now = Date.now();
+  try { await saveDoc('reports', r.id, { status: v, updatedAt: now, comments: { [uid()]: { t: now, status: v, by: S.uid || '' } } }); }
+  catch (e) { toast('Statusen kunde inte sparas. Försök igen.', 'crit'); return; }
+  audit('report', r.deviceId, `Ärende ${ticketRef(r)}: status ${TICKET_STATUS[v]}.`);
+  toast(`Ärendet har status ${TICKET_STATUS[v]}.`);
+  ticketFocus(`[data-act="ticketSet"][data-v="${v}"]`);
+};
+FORM.ticketComment = async f => {
+  const r = reports().find(x => x.id === f.dataset.id), text = String(f.elements.text.value || '').trim();
+  if (!r || !text) return;
+  if (findPNR(text).length) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  const now = Date.now(), note = () => TK.o && $('#tkNote', TK.o.body);
+  /* Fältet töms före sparandet, så att texten inte följer med när ärendet ritas om. */
+  f.elements.text.value = '';
+  try { await saveDoc('reports', r.id, { updatedAt: now, comments: { [uid()]: { t: now, text, by: S.uid || '' } } }); }
+  catch (e) { const n = note(); if (n && !n.value) n.value = text; toast('Kommentaren kunde inte sparas. Försök igen.', 'crit'); return; }
+  audit('report', r.deviceId, `Kommentar på ärende ${ticketRef(r)}.`);
+  toast('Kommentaren är sparad.');
+  ticketFocus('#tkNote');
+};
+ACT.ticketCopy = el => { const r = reports().find(x => x.id === el.dataset.id), d = r && deviceById(r.deviceId); if (d) copyText(ticketSummary(r, d), 'Sammanfattningen är kopierad'); };
+
+/* ----- Inställningar: hur ärenden skickas ----- */
+function ticketSettingsTpl() {
+  const s = S.settings, mode = s.ticketMode === 'mail' ? 'mail' : 'app', list = s.ticketMail || [];
+  const ds = [...new Set([...depts(), ...list.map(x => x.dept)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const addr = d => (list.find(x => x.dept === d) || {}).to || '';
+  return html`<form class="panel mt20" id="tkSettings" data-form="ticketSettings" style="max-width:820px">
+    <div class="panel-h"><h2 class="h3">Felanmälningar till MT</h2></div>
+    <fieldset class="tk-mode"><legend class="label">Hur ärenden skickas</legend>
+      <label class="check"><input type="radio" name="ticketMode" value="app" ${mode === 'app' ? 'checked' : ''}><span><strong>Bara i appen</strong><span class="hint">Ärendet hamnar i ärendekön under Ärenden.</span></span></label>
+      <label class="check"><input type="radio" name="ticketMode" value="mail" ${mode === 'mail' ? 'checked' : ''}><span><strong>I appen och via e-post</strong><span class="hint">När ärendet är sparat får personen ett färdigt mejl med ämnesrad och text till avdelningens adress. Det skickas från personens eget e-postprogram.</span></span></label>
+    </fieldset>
+    <div class="formgrid mt14">
+      <div class="field full"><label for="tkMailDef">E-post till MT, alla avdelningar</label><input class="input" id="tkMailDef" name="ticketMailDefault" value="${s.ticketMailDefault || ''}" inputmode="email" autocomplete="off" maxlength="200" placeholder="mt@sjukhuset.example"><span class="hint">Gäller avdelningar utan egen adress. Skilj flera adresser med komma.</span></div>
+      ${ds.map((d, i) => html`<div class="field"><label for="tkMail${i}">${d}</label><input class="input" id="tkMail${i}" data-dept="${d}" value="${addr(d)}" inputmode="email" autocomplete="off" maxlength="200" placeholder="Samma som ovan"></div>`)}
+    </div>
+    <p class="hint mt14">Ingen koppling till ett externt ärendesystem ännu. Sammanfattningen kan kopieras från varje ärende.</p>
+    <div class="rowflex mt14"><button class="btn btn-primary">Spara utskick</button></div>
+  </form>`;
+}
+FORM.ticketSettings = async f => {
+  const mode = f.elements.ticketMode.value === 'mail' ? 'mail' : 'app', def = f.elements.ticketMailDefault.value.trim();
+  const list = $$('input[data-dept]', f).map(i => ({ dept: i.dataset.dept, to: i.value.trim() })).filter(x => x.to);
+  const all = [def, ...list.map(x => x.to)].filter(Boolean);
+  if (all.some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  const bad = all.flatMap(v => v.split(',')).map(x => x.trim()).find(x => !MAIL_RE.test(x));
+  if (bad !== undefined) { toast(`${bad ? '"' + bad + '"' : 'En adress'} ser inte ut som en e-postadress.`, 'crit'); return; }
+  if (mode === 'mail' && !all.length) { toast('Lägg in minst en e-postadress till MT först.', 'crit'); return; }
+  try { await saveSettings({ ticketMode: mode, ticketMailDefault: def, ticketMail: list }); }
+  catch (e) { toast('Inställningen kunde inte sparas.', 'crit'); return; }
+  audit('settings', '', `Felanmälningar skickas ${mode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}.`);
+  toast('Utskicket är sparat.');
+};
 
 /* ===== Cleamu: start =====
    Körs sist i bygget (se build.mjs), när alla vyer och åtgärder i de andra filerna finns. */

@@ -4,7 +4,9 @@ const DEFAULT_SETTINGS = {
   orgName: 'Demosjukhuset', staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
   baseUrl: '', mtName: 'MT-jour', mtPhone: '', mtHours: '', gapsDone: {}, certMonths: 12,
   /* Värderapportens antaganden: tid och timkostnad för ett MT-ärende som personalen löste själv. */
-  mtMinutes: 20, hourCost: 450
+  mtMinutes: 20, hourCost: 450,
+  /* Felanmälningar: app (bara i appen) eller mail (också e-post), adress per avdelning och en standardadress. */
+  ticketMode: 'app', ticketMailDefault: '', ticketMail: []
 };
 const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },
@@ -189,6 +191,8 @@ function hydrateDemo() {
   for (const c of ['tips', 'flags', 'reports']) DEMO[c].forEach(x => {
     x.createdAt = relToMs(x.rel);
     if (x.decidedRel) x.decidedAt = relToMs(x.decidedRel);
+    if (x.updatedRel) x.updatedAt = relToMs(x.updatedRel);
+    Object.values(x.comments || {}).forEach(n => { n.t = relToMs(n.rel); });
     x.seedStatus = x.status;
   });
   hydrateCourseDemo();
@@ -224,7 +228,12 @@ const tips = () => forDevices('tips');
 const flags = () => forDevices('flags');
 const reports = () => forDevices('reports');
 const depts = () => memo('depts', () => [...new Set(devices().map(d => d.dept).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv')));
-const openReportFor = id => reports().find(r => r.deviceId === id && r.status === 'open') || null;
+/* Felanmälningar har status new (Ny), doing (Pågår) eller done (Klar). Äldre anmälningar har open och closed. */
+const TICKET_STATUS = { new: 'Ny', doing: 'Pågår', done: 'Klar' };
+const ticketStatus = r => (r.status === 'open' ? 'new' : r.status === 'closed' ? 'done' : TICKET_STATUS[r.status] ? r.status : 'new');
+const ticketOpen = r => ticketStatus(r) !== 'done';
+const openReportsFor = id => reports().filter(r => r.deviceId === id && ticketOpen(r));
+const openReportFor = id => openReportsFor(id)[0] || null;
 
 function manualStatus(m) {
   if (!m) return { key: 'none', label: 'Manual saknas', cls: 'b-crit', ic: 'warn' };

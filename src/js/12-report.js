@@ -13,7 +13,7 @@ function solvedTpl({ mid = '', ctx = '', v = 0 }) {
   const btn = (val, body, cls = 'btn btn-s') => html`<button type="button" class="${cls}" data-act="solved" data-mid="${mid}" data-ctx="${ctx}" data-v="${val}">${body}</button>`;
   if (v === 1) return html`<div class="solved is-yes" data-sk="${key}" tabindex="-1">${icon('check', 'ic-s')}<span class="grow">Tack. Bra att det löste sig.</span>${btn(0, 'Ångra', 'linkbtn')}</div>`;
   if (v === -1) return html`<div class="solved is-no" data-sk="${key}" tabindex="-1"><span class="grow"><strong>Tack för svaret.</strong> Behöver MT titta på utrustningen? Gör en felanmälan, så följer enheten, koden och det du har provat med.</span>
-    <button type="button" class="btn btn-s btn-primary" data-act="solvedReport" data-mid="${mid}" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Felanmälan till MT</button>${btn(0, 'Ångra', 'linkbtn')}</div>`;
+    <button type="button" class="btn btn-s btn-primary" data-act="solvedReport" data-mid="${mid}" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>${btn(0, 'Ångra', 'linkbtn')}</div>`;
   return html`<div class="solved" data-sk="${key}" role="group" aria-labelledby="sq-${key}"><span class="solved-q" id="sq-${key}">Löste det problemet?</span>${btn(1, html`${icon('check', 'ic-s')}Ja`)}${btn(-1, html`${icon('x', 'ic-s')}Nej`)}</div>`;
 }
 ACT.solved = async el => {
@@ -35,17 +35,15 @@ ACT.solved = async el => {
   if (row) (v === -1 ? $('[data-act="solvedReport"]', row) : v === 1 ? row : $('button', row) || row).focus();
   logPatch(await ref, { solved: v });
 };
-function msgReportCtx(m) {
-  if (m.state === 'alarm') {
-    const r = m.alarm.results[0];
-    return { deviceId: m.deviceId || (r ? r.device.id : ''), code: m.code || '', tried: r && r.block ? r.block.steps : [] };
-  }
-  const k = m.res && m.res.kallor && m.res.kallor[0];
-  return { deviceId: m.deviceId || (k ? k.deviceId : ''), code: '', tried: [] };
-}
+/* Nej öppnar ett förifyllt ärende till MT (14-tickets.js). Larmläget och nattläget har inget chattsvar, så där
+   kommer uppgifterna från sammanhanget: koden, manualens åtgärder och det personen gjorde i appen. */
 ACT.solvedReport = el => {
   const m = el.dataset.mid ? findMsg(el.dataset.mid) : null, s = SOLVED.get(el.dataset.ctx);
-  openReport(m ? msgReportCtx(m) : s ? { deviceId: s.deviceId, code: s.code, tried: s.tried } : {});
+  if (m) { openReport(ticketFromMsg(m, 'nej')); return; }
+  if (!s) { openReport({ source: 'nej' }); return; }
+  openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej',
+    did: s.code ? [lookedUp(s.code) + ' Löste inte problemet.'] : s.did || [],
+    what: s.code ? alarmWhat(s.code, s.label, { source: s.found ? 'nej' : 'saknas' }) : '' });
 };
 
 /* ----- Exempeldatans frågelogg för värderapporten -----
@@ -241,7 +239,6 @@ function repTpl(st, prev) {
   const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const devs = [...st.byDev].sort((a, b) => b[1].n - a[1].n).slice(0, 6), maxDev = devs.length ? devs[0][1].n : 1;
   const codes = [...st.byCode.values()].sort((a, b) => b.n - a.n).slice(0, 6), maxCode = codes.length ? codes[0].n : 1;
-  const open = st.tickets.filter(t => t.status !== 'closed').length;
   /* Jämförelse med lika lång period närmast före, när den har tillräckligt med frågor. */
   const dN = prev.n >= 10 ? Math.round((st.n - prev.n) / prev.n * 100) : null;
   const dSol = prev.resp >= 10 && st.resp ? pSol - pc(prev.yes, prev.resp) : null;
@@ -271,7 +268,7 @@ function repTpl(st, prev) {
       <div class="kpi" data-k="answered"><span class="kpi-label">Besvarade ur manualen</span><span class="kpi-value">${val(pAns)}<small>%</small></span><span class="kpi-sub">${nf(st.answered)} av ${nf(st.n)} frågor</span></div>
       <div class="kpi" data-k="solved"><span class="kpi-label">Lösta utan MT</span><span class="kpi-value">${val(pSol)}<small>%</small></span><span class="kpi-sub ${dSol > 0 ? 'up' : ''}">${nf(st.yes)} ja av ${nf(st.resp)} svar${dSol !== null ? `, ${sign(dSol)} procentenheter mot perioden före` : ''}</span></div>
       <div class="kpi" data-k="pos"><span class="kpi-label">Positiva omdömen</span><span class="kpi-value">${val(pPos)}<small>%</small></span><span class="kpi-sub">${nf(st.up)} tummar upp, ${nf(st.down)} ned</span></div>
-      <a class="kpi" data-k="tickets" href="#granska" data-act="revTab" data-tab="reports"><span class="kpi-label">Felanmälningar till MT</span><span class="kpi-value">${st.tickets.length}</span><span class="kpi-sub">${open ? `${open} ${open === 1 ? 'öppen' : 'öppna'}` : 'Ingen öppen'}</span></a>
+      <a class="kpi" data-k="tickets" href="#arenden"><span class="kpi-label">Felanmälningar till MT</span><span class="kpi-value">${st.tickets.length}</span><span class="kpi-sub">${tkSub(tkCounts(st.tickets))}</span></a>
     </div>
     <div class="dash">
       ${chartCard({ cls: 'w12', title: `Frågor och utfall per ${st.unit}`, sub: `Stapelns höjd är antalet frågor. Delarna visar svaret på "Löste det problemet?".${partial ? ' Blekare stapel är en ofullständig period.' : ''}`,
@@ -283,7 +280,7 @@ function repTpl(st, prev) {
       ${chartCard({ title: 'Vanligaste larmkoderna', sub: 'Uppslag per larmkod och enhet',
         body: codes.length ? html`<div class="meters" data-k="codes">${codes.map(x => html`<div class="meter" tabindex="0" data-tip="${x.n} uppslag|${x.c}, ${name(x.d)}"><span class="meter-name"><span class="code">${x.c}</span><small>${name(x.d)}</small></span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxCode * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga larmuppslag under perioden.</p>` })}
     </div>
-    <p class="assume">${st.demo ? 'Siffrorna är exempeldata, ett år bakåt, blandade med frågorna som ställs i den här appen. ' : ''}Så räknas siffrorna: Frågor är alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen är svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor. Lösta utan MT är andelen ja av alla svar på "Löste det problemet?". Besparingen är en uppskattning: antal ja gånger minuter per MT-ärende gånger timkostnad. Den förutsätter att varje löst problem annars hade blivit ett ärende för MT.</p>`;
+    <p class="assume">${st.demo ? 'Siffrorna är exempeldata, ett år bakåt, blandade med frågorna som ställs i den här appen. ' : ''}Så räknas siffrorna: Frågor är alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen är svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor. Lösta utan MT är andelen ja av alla svar på "Löste det problemet?". Felanmälningar är ärenden till MT som skapades under perioden, med den status de har nu. Besparingen är en uppskattning: antal ja gånger minuter per MT-ärende gånger timkostnad. Den förutsätter att varje löst problem annars hade blivit ett ärende för MT.</p>`;
 }
 V.rapport = {
   title: 'Värderapport',
@@ -293,7 +290,7 @@ V.rapport = {
     setHTML(el, html`<div class="page-head"><h1 class="h1">Värderapport</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}Ladda ner PDF</button></div>
       <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen.</p>
       <div class="rep-period">
-        <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${REP.days === n}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
+        <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
         ${REP.days === 0 ? html`<form class="rep-range" data-form="repRange">
           <div class="field"><label for="repFrom">Från</label><input class="input" type="date" id="repFrom" name="from" value="${REP.from}" max="${dayKey()}" required></div>
           <div class="field"><label for="repTo">Till och med</label><input class="input" type="date" id="repTo" name="to" value="${REP.to}" max="${dayKey()}" required></div>
@@ -378,14 +375,14 @@ async function reportPdf(st, prev) {
   font(9.5, true); doc.text(T(`= ${kr(st.saving)}`), fx, y + 25.5);
   y += 36;
   /* Nyckeltal */
-  const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down), open = st.tickets.filter(t => t.status !== 'closed').length;
+  const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const dN = prev.n >= 10 ? Math.round((st.n - prev.n) / prev.n * 100) : null;
   const tiles = [
     ['Frågor', nf(st.n), dN !== null ? `${dN > 0 ? '+' : ''}${dN} % mot perioden före` : `${nf(Math.round(st.n / Math.max(1, st.per.days) * 10) / 10)} per dag`],
     ['Besvarade ur manualen', pAns === null ? '-' : pAns + ' %', `${nf(st.answered)} av ${nf(st.n)}`],
     ['Lösta utan MT', pSol === null ? '-' : pSol + ' %', `${nf(st.yes)} ja av ${nf(st.resp)} svar`],
     ['Positiva omdömen', pPos === null ? '-' : pPos + ' %', `${nf(st.up)} upp, ${nf(st.down)} ned`],
-    ['Felanmälningar till MT', String(st.tickets.length), open ? `${open} ${open === 1 ? 'öppen' : 'öppna'}` : 'Ingen öppen']
+    ['Felanmälningar till MT', String(st.tickets.length), tkSub(tkCounts(st.tickets))]
   ];
   const tw = (CW - 4 * 3) / 5;
   tiles.forEach(([l, v, s], i) => {
@@ -454,7 +451,7 @@ async function reportPdf(st, prev) {
   font(7.5, false, INK2);
   for (const p of [
     'Frågor: alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen: svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor.',
-    'Lösta utan MT: andelen ja av alla svar på frågan "Löste det problemet?", som ställs efter varje svar. Felanmälningar: anmälningar till MT som gjordes under perioden.',
+    'Lösta utan MT: andelen ja av alla svar på frågan "Löste det problemet?", som ställs efter varje svar. Felanmälningar: ärenden till MT som skapades under perioden, med den status de har när rapporten tas fram.',
     `Uppskattad besparing: antal ja gånger ${nf(st.minutes)} minuter per MT-ärende gånger ${nf(st.cost)} kr per timme. Antagandena anges av ansvarig. Besparingen är en uppskattning, inte en uppmätt kostnad, och förutsätter att varje löst problem annars hade blivit ett ärende för MT.`
   ]) { const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
   font(7, false, INK2);

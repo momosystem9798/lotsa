@@ -1,9 +1,9 @@
 /* ===== Cleamu: skal, navigering och start ===== */
 const ROUTE = { name: 'hem', id: '' };
-const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'rapport', 'granska', 'kompetens', 'manualer', 'logg', 'installningar', 'om'];
-const ADMIN_ROUTES = ['oversikt', 'rapport', 'granska', 'kompetens', 'kursadmin', 'manualer', 'logg', 'installningar'];
+const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'manualer', 'logg', 'installningar', 'om'];
+const ADMIN_ROUTES = ['oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin', 'manualer', 'logg', 'installningar'];
 const NAV_STAFF = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga manualerna', 'chat'], ['larm', 'Larmkod', 'bell'], ['natt', 'Nattläge', 'moon'], ['korkort', 'Apparatkörkort', 'award']];
-const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['rapport', 'Värderapport', 'trend'], ['granska', 'Granska', 'inbox'], ['kompetens', 'Kompetens', 'award'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
+const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['rapport', 'Värderapport', 'trend'], ['arenden', 'Ärenden', 'clipboard'], ['granska', 'Granska', 'inbox'], ['kompetens', 'Kompetens', 'award'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
 /* Undersidor som markerar en annan sida i menyn: enhet-x hör till Utrustning och kursen till Apparatkörkort. */
 const NAV_PARENT = { enhet: 'enheter', kurs: 'korkort', kursadmin: 'kompetens' };
 let curView = null, entered = '';
@@ -17,8 +17,10 @@ function parseHash() {
   if (h.startsWith('kurs-')) return { name: 'kurs', id: h.slice(5) };
   return { name: ROUTES.includes(h) ? h : 'hem', id: '' };
 }
-const todoCount = () => tips().filter(t => t.status === 'pending').length + flags().filter(f => f.status === 'open').length + reports().filter(r => r.status === 'open').length;
-const adminCounts = () => ({ granska: todoCount(), kompetens: courseTodo() });
+const todoCount = () => tips().filter(t => t.status === 'pending').length + flags().filter(f => f.status === 'open').length;
+/* Menyn räknar nya ärenden, alltså felanmälningar som MT inte har börjat med. */
+const newTickets = () => reports().filter(r => ticketStatus(r) === 'new').length;
+const adminCounts = () => ({ granska: todoCount(), arenden: newTickets(), kompetens: courseTodo() });
 const navLinks = (list, cur, counts = {}) => list.map(([k, label, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}" data-tour="nav-${k}">${icon(ic)}${label}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
 const roleSeg = admin => html`<div class="seg" role="group" aria-label="Roll"><button class="${!admin ? 'is-on' : ''}" data-act="role" data-role="staff">Personal</button><button class="${admin ? 'is-on' : ''}" data-act="role" data-role="admin">Ansvarig</button></div>`;
 function drawShell() {

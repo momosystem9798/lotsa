@@ -821,9 +821,35 @@ Support: support@testura.example`)
     { id: 'f-arc-1', deviceId: 'arc200', status: 'resolved', rel: { da: 9, hm: '13:40' }, decidedRel: { da: 3, hm: '09:10' }, reason: 'Otydligt eller ofullständigt', q: 'Hur byter jag säkring?', a: 'Det står inte i manualen.', note: 'Svaret borde hänvisa tydligare till MT.', resolution: 'Säkringsbyte görs endast av MT. Svaret är korrekt, manualen saknar avsnittet.', version: 'Edition B' }
   ];
 
+  /* Felanmälningar till MT, påhittade. Status new (Ny), doing (Pågår) eller done (Klar). Kommentarerna är MT:s. */
   const reports = [
-    { id: 'r-vac-1', deviceId: 'vac20', status: 'open', rel: { da: 0, hm: '03:12' }, code: 'F5', what: 'Röd lampa tändes och enheten slutade suga mitt under användning.', tried: ['Stängt av enheten', 'Bytt till reservsug', 'Märkt enheten'], outOfService: true },
-    { id: 'r-flow-1', deviceId: 'flow300', status: 'closed', rel: { da: 7, hm: '19:48' }, decidedRel: { da: 6, hm: '08:30' }, code: 'E-94', what: 'Tekniskt fel direkt efter självtestet.', tried: ['Antecknat koden', 'Tagit pumpen ur drift'], outOfService: true, resolution: 'Pumpen hämtad för service. Lånepump utlämnad till avdelningen.' }
+    { id: 'r-vac-1', deviceId: 'vac20', status: 'new', urgency: 'acute', source: 'larm', rel: { da: 0, hm: '03:12' }, dept: 'Akutmottagning', serial: 'MT-08377', code: 'F5',
+      what: 'Röd lampa tändes och enheten slutade suga mitt under användning.', tried: ['Slagit upp larmkod F5 i Cleamu.', 'Stängt av enheten', 'Bytt till reservsug', 'Märkt enheten'], outOfService: true },
+    { id: 'r-aer-1', deviceId: 'aer5', status: 'new', urgency: 'today', source: 'nej', rel: { da: 0, hm: '01:40' }, dept: 'IVA', serial: 'MT-23104', code: 'V-215',
+      what: 'Larmet V-215 kommer tillbaka en kort stund efter byte av flödessensor.', tried: ['Slagit upp larmkod V-215 i Cleamu. Löste inte problemet.', 'Bytt flödessensor', 'Kontrollerat att sensorn sitter rätt'], outOfService: false },
+    { id: 'r-vista-3', deviceId: 'vistam5', status: 'new', urgency: 'later', source: 'knapp', rel: { da: 2, hm: '16:25' }, dept: 'IVA', serial: 'MT-20977', code: '',
+      what: 'Väggfästet till monitorn på sal 2 glappar. Monitorn sitter kvar men går att vicka på.', tried: [], outOfService: false },
+    { id: 'r-aer-2', deviceId: 'aer5', status: 'doing', urgency: 'acute', source: 'larm', rel: { da: 1, hm: '01:35' }, updatedRel: { da: 1, hm: '02:05' }, dept: 'IVA', serial: 'MT-23118', code: 'V-201',
+      what: 'Larm V-201, SYRGASTILLFÖRSEL LÅG, trots att syrgasslangen sitter fast. Gäller vägguttaget på sal 4.', tried: ['Slagit upp larmkod V-201 i Cleamu.', 'Kontrollerat syrgasslangen', 'Ringt MT-jouren', 'Bytt till reservventilator'], outOfService: true,
+      comments: { c1: { rel: { da: 1, hm: '01:52' }, status: 'doing' }, c2: { rel: { da: 1, hm: '02:05' }, text: 'MT-jouren på plats. Ventilatorn är utbytt. Vägguttaget på sal 4 kontrolleras tillsammans med fastighetsjouren.' } } },
+    { id: 'r-vista-1', deviceId: 'vistam5', status: 'doing', urgency: 'today', source: 'larm', rel: { da: 1, hm: '14:05' }, updatedRel: { da: 1, hm: '15:30' }, dept: 'IVA', serial: 'MT-20915', code: 'T-205',
+      what: 'Larmhögtalaren hörs inte vid larmtest. Monitorn visar T-205.', tried: ['Slagit upp larmkod T-205 i Cleamu.', 'Tagit monitorn ur drift', 'Bytt till reservmonitor'], outOfService: true,
+      comments: { c1: { rel: { da: 1, hm: '15:10' }, status: 'doing' }, c2: { rel: { da: 1, hm: '15:30' }, text: 'Hämtas av MT i eftermiddag. Reservmonitorn får stå kvar på IVA tills vidare.' } } },
+    { id: 'r-arc-1', deviceId: 'arc200', status: 'doing', urgency: 'later', source: 'larm', rel: { da: 4, hm: '10:20' }, updatedRel: { da: 3, hm: '09:45' }, dept: 'Operation', serial: 'MT-15260', code: 'ERR 45',
+      what: 'Fotpedalen till sal 3 slutar fungera ibland och ERR 45 visas. Kabeln ser sliten ut vid kontakten.', tried: ['Slagit upp larmkod ERR 45 i Cleamu.', 'Kopplat ur och in fotpedalen', 'Använder handtagets knappar i stället'], outOfService: false,
+      comments: { c1: { rel: { da: 3, hm: '09:40' }, status: 'doing' }, c2: { rel: { da: 3, hm: '09:45' }, text: 'Ny fotpedal är beställd från leverantören. Leverans om ungefär en vecka.' } } },
+    { id: 'r-flow-1', deviceId: 'flow300', status: 'done', urgency: 'today', source: 'larm', rel: { da: 7, hm: '19:48' }, updatedRel: { da: 6, hm: '08:30' }, dept: 'Avdelning 24', serial: 'MT-10482', code: 'E-94',
+      what: 'Tekniskt fel direkt efter självtestet.', tried: ['Antecknat koden', 'Tagit pumpen ur drift'], outOfService: true,
+      comments: { c1: { rel: { da: 6, hm: '08:30' }, status: 'done' }, c2: { rel: { da: 6, hm: '08:31' }, text: 'Pumpen hämtad för service. Lånepump utlämnad till avdelningen.' } } },
+    { id: 'r-flow-2', deviceId: 'flow300', status: 'done', urgency: 'today', source: 'nej', rel: { da: 12, hm: '02:50' }, updatedRel: { da: 11, hm: '13:15' }, dept: 'Avdelning 24', serial: 'MT-10519', code: 'E-24',
+      what: 'E-24 kommer tillbaka trots full behållare och öppen klämma.', tried: ['Slagit upp larmkod E-24 i Cleamu. Löste inte problemet.', 'Kontrollerat klämman ovanför pumpen', 'Bytt infusionsaggregat'], outOfService: true,
+      comments: { c1: { rel: { da: 11, hm: '09:05' }, status: 'doing' }, c2: { rel: { da: 11, hm: '13:10' }, text: 'Sensorn för uppströms tryck byttes. Pumpen är kontrollerad och åter i drift.' }, c3: { rel: { da: 11, hm: '13:15' }, status: 'done' } } },
+    { id: 'r-vac-2', deviceId: 'vac20', status: 'done', urgency: 'later', source: 'nej', rel: { da: 16, hm: '13:30' }, updatedRel: { da: 14, hm: '10:00' }, dept: 'Akutmottagning', serial: 'MT-08377', code: 'F2',
+      what: 'Filterlarmet F2 kommer även med nytt bakteriefilter.', tried: ['Läst i manualen, sida 6: "Hur byter jag bakteriefilter?". Löste inte problemet.', 'Bytt bakteriefilter', 'Kontrollerat slangen'], outOfService: false,
+      comments: { c1: { rel: { da: 15, hm: '08:20' }, text: 'Förrådet har levererat fel filtertyp. Rätt filter är beställt.' }, c2: { rel: { da: 14, hm: '10:00' }, status: 'done' } } },
+    { id: 'r-cardio-1', deviceId: 'cardio12', status: 'done', urgency: 'later', source: 'knapp', rel: { da: 23, hm: '11:05' }, updatedRel: { da: 20, hm: '14:40' }, dept: 'Akutmottagning', serial: 'MT-19033', code: '',
+      what: 'Skrivaren drar papperet snett, så att nederkanten av utskriften blir svår att läsa.', tried: ['Lagt i nytt papper'], outOfService: false,
+      comments: { c1: { rel: { da: 20, hm: '14:40' }, text: 'Pappersmatningen rengjord och justerad. Provutskrift är rak.' }, c2: { rel: { da: 20, hm: '14:41' }, status: 'done' } } }
   ];
 
   /* Apparatkörkort. Varje modul pekas ut med ett eller flera citat på samma sida och visas som manualens

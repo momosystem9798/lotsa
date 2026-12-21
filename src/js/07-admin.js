@@ -245,7 +245,7 @@ V.oversikt = {
 };
 ACT.dashDays = el => { DASH.days = Number(el.dataset.n); V.oversikt.render($('#view')); };
 
-/* ----- Granska: tips, flaggade svar, felanmälningar och kunskapsluckor ----- */
+/* ----- Granska: tips, flaggade svar och kunskapsluckor. Felanmälningarna har en egen kö, se 14-tickets.js. ----- */
 UI.revTab = 'tips';
 UI.gaps = null;
 function askNote({ title, label, placeholder = '', ok = 'Spara', required = false }) {
@@ -278,11 +278,11 @@ V.granska = {
     const body = $('#revBody');
     if (!body) return;
     const name = id => (deviceById(id) || {}).name || 'Okänd enhet';
-    const pend = tips().filter(t => t.status === 'pending'), fl = flags(), rp = reports();
-    const openF = fl.filter(f => f.status === 'open'), openR = rp.filter(r => r.status === 'open');
+    const pend = tips().filter(t => t.status === 'pending'), fl = flags();
+    const openF = fl.filter(f => f.status === 'open');
     const gaps = (UI.gaps || []).filter(q => !S.settings.gapsDone[q.key]).sort((a, b) => b.miss - a.miss);
-    const tabs = [['tips', 'Tips', pend.length], ['flags', 'Flaggade svar', openF.length], ['reports', 'Felanmälningar', openR.length], ['gaps', 'Kunskapsluckor', gaps.length]];
-    setHTML($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${UI.revTab === k}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
+    const tabs = [['tips', 'Tips', pend.length], ['flags', 'Flaggade svar', openF.length], ['gaps', 'Kunskapsluckor', gaps.length]];
+    setHTML($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${String(UI.revTab === k)}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
     let out;
     if (UI.revTab === 'tips') {
       const decided = tips().filter(t => t.status !== 'pending' && t.decidedAt).sort((a, b) => b.decidedAt - a.decidedAt).slice(0, 5);
@@ -295,12 +295,6 @@ V.granska = {
         ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}Markera som åtgärdat</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}Visa sidan i manualen</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">Svara med lokalt tips</button></div>` : ''}</div>`;
       out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>Inga flaggade svar väntar på granskning.</p></div>`}
         ${fl.some(f => f.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Åtgärdade</h2></div><div class="stack">${fl.filter(f => f.status !== 'open').slice(0, 4).map(flagTpl)}</div></section>` : ''}`;
-    } else if (UI.revTab === 'reports') {
-      const repTpl = r => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(r.deviceId)}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>${r.outOfService ? html`<span class="badge b-crit">Tagen ur drift</span>` : ''}<span class="badge ${r.status === 'open' ? 'b-warn' : 'b-ok'}">${r.status === 'open' ? 'Öppen' : 'Avslutad'}</span></div>
-        <dl class="kv"><dt>Anmält</dt><dd>${fmtWhen(r.createdAt)}</dd><dt>Beskrivning</dt><dd>${r.what}</dd>${r.tried && r.tried.length ? html`<dt>Provat</dt><dd>${r.tried.join('; ')}</dd>` : ''}${r.resolution ? html`<dt>Åtgärd</dt><dd>${r.resolution}</dd>` : ''}</dl>
-        <div class="rowflex">${r.status === 'open' ? html`<button class="btn btn-s btn-primary" data-act="reportClose" data-id="${r.id}">${icon('check', 'ic-s')}Avsluta felanmälan</button>` : ''}<button class="btn btn-s" data-act="reportCopy" data-id="${r.id}">${icon('copy', 'ic-s')}Kopiera sammanfattning</button></div></div>`;
-      out = html`${openR.length ? html`<div class="stack">${openR.map(repTpl)}</div>` : html`<div class="empty"><p>Inga öppna felanmälningar.</p></div>`}
-        ${rp.some(r => r.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Avslutade</h2></div><div class="stack">${rp.filter(r => r.status !== 'open').slice(0, 4).map(repTpl)}</div></section>` : ''}`;
     } else {
       out = UI.gaps === null ? html`<div class="skel"></div>` : gaps.length ? html`<div class="rows">${gaps.map(q => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${q.q}</strong><span class="row-sub">${name(q.d)}. Ställd ${q.miss} ${q.miss === 1 ? 'gång' : 'gånger'} utan att manualen gav svar.</span></div>
         <div class="row-meta"><button class="btn btn-s btn-primary" data-act="gapTip" data-dev="${q.d}" data-q="${q.q}" data-key="${q.key}">Svara med lokalt tips</button><button class="btn btn-s" data-act="gapDone" data-key="${q.key}">Avfärda</button></div></div>`)}</div>
@@ -319,16 +313,6 @@ ACT.flagResolve = async el => {
   audit('flag', f.deviceId, 'Flaggat svar åtgärdat av ansvarig.' + (note ? ' ' + note : ''));
   toast('Flaggan är åtgärdad.');
 };
-ACT.reportClose = async el => {
-  const note = await askNote({ title: 'Avsluta felanmälan', label: 'Åtgärd', placeholder: 'Till exempel: enheten hämtad för service, lånepump utlämnad.' });
-  if (note === null) return;
-  const r = reports().find(x => x.id === el.dataset.id);
-  if (!r) return;
-  await saveDoc('reports', r.id, { status: 'closed', resolution: note, decidedAt: Date.now(), decidedBy: S.uid || '' });
-  audit('report', r.deviceId, 'Felanmälan avslutad.' + (note ? ' ' + note : ''));
-  toast('Felanmälan är avslutad.');
-};
-ACT.reportCopy = el => { const r = reports().find(x => x.id === el.dataset.id), d = r && deviceById(r.deviceId); if (d) copyText(reportSummary(r, d), 'Sammanfattningen är kopierad'); };
 ACT.gapDone = async el => { await saveSettings({ gapsDone: { [el.dataset.key]: Date.now() } }); toast('Frågan är avfärdad.'); if (ROUTE.name === 'granska') V.granska.update(); };
 ACT.gapTip = async el => {
   const d = deviceById(el.dataset.dev);
@@ -439,6 +423,7 @@ V.installningar = {
           <div class="field"><label for="sUrl">Appens adress för QR-koder</label><input class="input" id="sUrl" name="baseUrl" value="${s.baseUrl || ARTIFACT_URL}" placeholder="https://..." inputmode="url"><span class="hint">Länken du delar till appen. QR-koderna pekar hit.</span></div></div></div>
         <div class="rowflex"><button class="btn btn-primary">Spara inställningarna</button></div>
       </form>
+      ${ticketSettingsTpl()}
       <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Exempeldata</h2><span class="badge b-demo">Fiktiv</span></div>
         <label class="switch"><input type="checkbox" data-change="demoMode" ${s.demoMode ? 'checked' : ''}><span>Visa exempelenheter, exempelmanualer och exempelstatistik</span></label>
         <p class="hint mt8">Stäng av när ni börjar med egna manualer. Exempeldatan ligger kvar och kan slås på igen.</p>

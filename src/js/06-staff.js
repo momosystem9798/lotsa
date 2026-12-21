@@ -7,7 +7,7 @@ function deviceTile(d) {
   return html`<div class="tile">
     ${devIcon(d)}
     <div><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="tile-sub">${makerLine(d) || 'Tillverkare saknas'}</span></div>
-    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${fav}">${icon('star')}</button>
+    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${String(fav)}">${icon('star')}</button>
     <div class="tile-meta"><span class="badge">${d.dept || 'Avdelning saknas'}</span>
       ${st.key !== 'ok' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}
       ${rep ? html`<span class="badge b-crit">${icon('warn')}Öppen felanmälan</span>` : ''}${demoBadge(d)}</div>
@@ -47,13 +47,13 @@ V.hem = {
       <button class="btn btn-quiet btn-icon intro-x" data-act="hideIntro" aria-label="Dölj rutan">${icon('x')}</button>
     </section>`);
     const devs = devices(), fav = favorites().map(deviceById).filter(Boolean), rec = recents().map(deviceById).filter(Boolean).filter(d => !fav.includes(d)).slice(0, 4);
-    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = reports().filter(r => r.status === 'open').length;
+    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = newTickets();
     const old = devs.filter(d => manualStatus(manualFor(d)).key !== 'ok').length;
     setHTML(body, html`
       ${isAdmin() ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Att göra som ansvarig</h2></div><div class="todo">
         <a href="#granska"><b class="num">${pend}</b><span>tips väntar på godkännande</span></a>
         <a href="#granska"><b class="num">${fl}</b><span>flaggade svar att granska</span></a>
-        <a href="#granska"><b class="num">${rp}</b><span>öppna felanmälningar</span></a>
+        <a href="#arenden"><b class="num">${rp}</b><span>nya felanmälningar</span></a>
         <a href="#manualer"><b class="num">${old}</b><span>manualer att se över</span></a>
         <a href="#kompetens"><b class="num">${courseTodo()}</b><span>kurser att granska</span></a></div></section>` : myCourseNotice()}
       ${!devs.length ? html`<section class="sect"><div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF.</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload">${icon('upload')}Lägg till enhet</button>` : html`<button class="btn" data-act="role" data-role="admin">Byt till ansvarig för att lägga till</button>`}</div></section>` : ''}
@@ -139,26 +139,27 @@ ACT.devTab = el => {
 };
 const noManualTpl = d => html`<div class="empty"><h3 class="h3">Ingen manual är uppladdad</h3><p>Utan tillverkarens bruksanvisning kan ${BRAND} inte svara på frågor om ${d.name}.</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload" data-id="${d.id}">${icon('upload')}Ladda upp manual</button>` : html`<p class="hint">Be en ansvarig ladda upp manualen, eller byt till ansvarig längst ned i menyn.</p>`}</div>`;
 function drawDevHead(d) {
-  const m = manualFor(d), st = manualStatus(m), rep = openReportFor(d.id), fav = favorites().includes(d.id), c = contactsOf(d);
+  const m = manualFor(d), st = manualStatus(m), reps = openReportsFor(d.id), rep = reps[0], fav = favorites().includes(d.id), c = contactsOf(d);
   setHTML($('#devHead'), html`
     <div class="dev-head" data-tour="devhead">${devIcon(d, 'lg')}
       <div><h1 class="h1">${d.name}</h1><p class="dev-sub">${makerLine(d)}</p></div>
       <div class="dev-actions">
-        <button class="star ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${fav}">${icon('star', 'ic-l')}</button>
+        <button class="star ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${String(fav)}">${icon('star', 'ic-l')}</button>
         ${c.mt.phone ? html`<a class="btn btn-s" href="${telHref(c.mt.phone)}">${icon('phone', 'ic-s')}MT-jour ${c.mt.phone}</a>` : ''}
         ${courseBtn(d)}
+        <button class="btn btn-s" data-act="ticketNew" data-id="${d.id}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>
         ${isAdmin() ? html`<button class="btn btn-s" data-act="editDevice" data-id="${d.id}">${icon('edit', 'ic-s')}Redigera</button>` : ''}
       </div>
       <div class="dev-facts"><span class="badge">${icon('pin')}${d.dept || 'Avdelning saknas'}</span>${d.inventoryNo ? html`<span class="badge">${d.inventoryNo}</span>` : ''}
         <span class="badge ${st.cls}" data-tour="version">${icon(st.ic)}${m ? 'Manual ' + verLine(m) : 'Manual saknas'}</span>${demoBadge(d)}</div>
     </div>
-    ${rep ? html`<div class="notice crit mt14">${icon('warn')}<div><strong>Öppen felanmälan sedan ${fmtWhen(rep.createdAt)}</strong>${rep.code ? 'Felkod ' + rep.code + '. ' : ''}${rep.what}${rep.outOfService ? ' Enheten är tagen ur drift.' : ''}</div></div>` : ''}
+    ${rep ? html`<div class="notice crit mt14">${icon('warn')}<div><strong>Öppen felanmälan sedan ${fmtWhen(rep.createdAt)}${reps.length > 1 ? ` och ${reps.length - 1} till` : ''}</strong>Status hos MT: ${TICKET_STATUS[ticketStatus(rep)]}. Brådska: ${URGENCY[urgencyOf(rep)].toLowerCase()}. ${rep.code ? 'Felkod ' + rep.code + '. ' : ''}${rep.what}${rep.outOfService ? ' Enheten är tagen ur drift.' : ''}</div></div>` : ''}
     ${st.key === 'stale' ? html`<div class="notice warn mt14">${icon('clock')}<div>Manualen är utgiven ${fmtDate(m.issued)} och är äldre än ${S.settings.staleMonths} månader. Kontrollera med MT att det är gällande version.</div></div>` : ''}`);
 }
 function drawDevTabs(d) {
   const tab = UI.devTab[d.id] || 'fraga';
   const nTips = tips().filter(t => t.deviceId === d.id && t.status === 'approved').length;
-  setHTML($('#devTabs'), DEV_TABS.map(([k, label, ic]) => html`<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" data-act="devTab" data-id="${d.id}" data-tab="${k}" data-tour="tab-${k}">${icon(ic, 'ic-s')}${label}${k === 'tips' && nTips ? html`<span class="count num">${nTips}</span>` : ''}</button>`));
+  setHTML($('#devTabs'), DEV_TABS.map(([k, label, ic]) => html`<button role="tab" aria-selected="${String(tab === k)}" class="${tab === k ? 'is-on' : ''}" data-act="devTab" data-id="${d.id}" data-tab="${k}" data-tour="tab-${k}">${icon(ic, 'ic-s')}${label}${k === 'tips' && nTips ? html`<span class="count num">${nTips}</span>` : ''}</button>`));
 }
 function drawDevPanel(d) {
   const tab = UI.devTab[d.id] || 'fraga', m = manualFor(d), el = $('#devPanel');
@@ -528,7 +529,7 @@ ACT.nGo = el => {
   const card = NIGHT.mode !== 'alarm' && m && m.card && $('#nOut > article.msg-a');
   if (card) {
     const ref = logQuestion({ d: d.id, q: SHORTCUTS[el.dataset.k].label, k: el.dataset.k, st: 'ok', m: 'natt' });
-    card.insertAdjacentHTML('beforeend', part(solvedTpl({ ctx: solvedCtx({ ref, deviceId: d.id }) })));
+    card.insertAdjacentHTML('beforeend', part(solvedTpl({ ctx: solvedCtx({ ref, deviceId: d.id, did: [`Läst snabbkortet "${SHORTCUTS[el.dataset.k].label}" i nattläget. Löste inte problemet.`] }) })));
   }
   const f = $('#nCode');
   if (f) f.focus();

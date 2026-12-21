@@ -73,6 +73,8 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **Apparatkörkortets frågor** formuleras av AI:n. Kontrollen ser att citatet står i manualen och att rätt svar inte säger emot det, men inte att frågan är bra eller att fel alternativ verkligen är fel. Det är granskarens uppgift.
 - **Kompetensintyg** sparas med det namn personen skriver. Det finns ingen inloggning, så vem som helst kan skriva vilket namn som helst.
 - **Fotoavläsningen** kan läsa fel, så personen ska jämföra fälten med apparaten. Matchning på enbart larmkod eller larmtext använder larmregistret. En uppladdad manual utan larmregister hittas bara på tillverkare och modell, eller genom att personen väljer själv. Personnummerspärren ser bara det som modellen svarar. Ett personnummer i bilden som modellen varken skriver av eller markerar upptäcks inte, och därför visas påminnelsen innan fotot tas.
+- **Felanmälan fristående:** varje dator har sin egen data, så en felanmälan som görs på en dator syns inte i ärendekön på en annan. Där behövs e-postutskicket, eller en egen backend.
+- **E-postutskicket** öppnar personens e-postprogram med ifylld text. Appen skickar inte mejlet och vet inte om det skickades. Vissa e-postprogram kortar mycket långa länkar.
 - **Värderapportens besparing** är en uppskattning. Den bygger på att personen själv svarar Ja eller Nej, och den antar att varje ja annars hade blivit ett ärende för MT. Många svarar inte alls, och då räknas frågan inte som löst.
 - **Lokal AI:** förvärmningen kan fördröja en fråga om samma manual (högst 3 minuter). Teckenbudgeten är en uppskattning, så servern kan ändå avvisa prompten. Då görs ett nytt försök med mindre urval och därefter visas sökning utan AI.
 - **Väntetider lokalt:** på en dator med 4 kärnor tar en fråga ungefär 15–25 sekunder när manualen redan är inläst, och första frågan upp till en minut.
@@ -98,7 +100,7 @@ Ett apparatkörkort är en kort kurs om en enhet, gjord ur enhetens bruksanvisni
 - i larmläget efter varje uppslag;
 - i nattläget efter snabbkortet.
 
-Den visas inte efter en avvisad patientfråga. Vid **Nej** erbjuds **Felanmälan till MT**, och enheten, larmkoden och manualens åtgärder (det personen har provat) följer med. Är enheten okänd väljer personen den i formuläret. **Ångra** tar bort svaret.
+Den visas inte efter en avvisad patientfråga. Vid **Nej** visas knappen **Anmäl till MT**, som öppnar en förifylld felanmälan (se "Felanmälan till MT" nedan). **Ångra** tar bort svaret.
 
 Svaret sparas anonymt i den befintliga frågeloggen (`logs/<dag>`), utan namn eller avdelning:
 - fältet `solved` är 1 för ja, −1 för nej och 0 när svaret har ångrats;
@@ -111,7 +113,7 @@ Svaret sparas anonymt i den befintliga frågeloggen (`logs/<dag>`), utan namn el
 - **Besvarade ur manualen:** svar med manualens egen text. "Det står inte i manualen", reservsökning och avvisade patientfrågor räknas inte.
 - **Lösta utan MT:** ja delat med alla svar på "Löste det problemet?" (ja + nej).
 - **Positiva omdömen:** tummar upp delat med alla tummar.
-- **Felanmälningar till MT:** skapade under perioden.
+- **Felanmälningar till MT:** ärenden som skapats under perioden, och hur många av dem som är nya, pågår och är klara i dag. Rutan länkar till ärendekön.
 - **Jämförelse:** antalet frågor och andelen lösta jämförs med lika lång period närmast före, när den perioden har minst 10 frågor respektive 10 svar.
 - **Utvecklingen:** staplade staplar, en per dag (upp till 31 dagar), vecka (upp till 200 dagar) eller månad. Varje stapel delas i ja, nej och inget svar. En ofullständig vecka eller månad är blekare.
 - **Tabeller:** vanligaste utrustningen och vanligaste larmkoderna med antal. Samma kod skriven på olika sätt (`E-23`, `e23`) räknas som en.
@@ -145,6 +147,43 @@ Personalen kan fotografera apparaten, typskylten eller displayen med ett larm (`
 **Utan kamera:** med exempeldata påslagen finns fyra påhittade exempelbilder i dialogen: en display med larm, en typskylt, en apparat som saknas i biblioteket och en display med Skatteverkets testpersonnummer. Avläsningen av dem är förberedd och går inte via AI:n, så flödet går att prova även utan AI. Kameraknappen visas när AI:n kan läsa bilder eller när exempeldatan är påslagen. Den lokala AI:n kan inte läsa bilder.
 
 I testerna styrs den simulerade AI:ns avläsning med `window.__MOCK_OPTS.photo` (`test/mock.js`).
+
+## Felanmälan till MT
+
+När svaret inte räcker gör personalen en felanmälan till MT (`src/js/14-tickets.js`). Formuläret öppnas från:
+- **Nej** på "Löste det problemet?" i chatten, larmläget och nattläget;
+- **"Det står inte i manualen"**, både i chatten och när en larmkod inte finns i manualen;
+- larmkort där larmregistret säger att utrustningen ska kontrolleras av tekniker;
+- knappen **Anmäl till MT** på enhetens sida.
+
+**Förifyllt:**
+- Enhet. Är den okänd, till exempel efter en fråga i alla manualer, väljer personen enhet i formuläret.
+- Serie- eller inventarienummer (fritext, från enhetens inventarienummer).
+- Avdelning: personens egen om den är inlagd, annars enhetens.
+- Larm- eller felkod och en kort beskrivning: personens fråga eller larmkoden.
+- **Vad har du redan provat?** Det personen redan har gjort i appen är förkryssat, en rad per svar i konversationen, till exempel `Läst i manualen, sida 5: "Hur länge räcker batteriet?". Löste inte problemet.` Avvisade patientfrågor och exempelfrågor tas aldrig med. Manualens åtgärder för larmet står under utan kryss, och personen kryssar själv i det som är gjort.
+
+**Brådska:** Kan vänta, Behövs idag (förvalt) eller Akut. Formuläret visar alltid telefonnumret till MT för akuta fel. Väljs Akut visas en röd ruta: ring nu, felanmälan i appen ersätter inte samtalet.
+
+**Inga patientuppgifter:** alla fält passerar samma personnummerspärr som chatten (`findPNR`) innan ärendet sparas. Det gäller också kommentarer och e-postadresser. Ärendet sparar inte vem som gjorde anmälan.
+
+**Ärendekön** (`#arenden`, menyn Ärenden) är bara för ansvariga:
+- Flikarna Öppna, Ny, Pågår, Klar och Alla visar antal. Antalet nya står också i menyn och på startsidan.
+- Filter för brådska, avdelning och enhet och en sökruta. Sökningen går igenom enhet, kod, beskrivning, ärendenummer, avdelning, det som har provats och kommentarerna.
+- Öppna ärenden står först, akuta överst och nyast först. Klara ärenden sorteras efter senaste ändring.
+- I ett ärende byter den ansvariga status (Ny, Pågår, Klar) och skriver kommentarer. Statusbyten och kommentarer står i en tidslinje.
+
+Enhetens sida visar öppna felanmälningar med status och brådska. Ärendenumret (`FA-` och sex siffror) räknas fram ur ärendets id.
+
+**Utskick:** under Inställningar, panelen Felanmälningar till MT, väljer den ansvariga:
+- **Bara i appen** (standard): ärendet finns i ärendekön.
+- **I appen och via e-post:** när ärendet är sparat visas knappen **Skicka som e-post till MT**. Den är en `mailto`-länk med färdig ämnesrad, till exempel `Felanmälan FA-123456: Infusionspump Flow 300 E-94, Avdelning 24, behövs idag`, och hela ärendet som text. Adressen väljs per avdelning, annars gäller standardadressen. Saknas adress sparas ärendet ändå, med en förklaring. Mejlet skickas från personens eget e-postprogram. I det här läget har också varje ärende i kön en e-postknapp.
+
+**Koppling till ett externt ärendesystem** finns inte ännu, men koden är förberedd. Utskick görs av kanalerna i `TICKET_CHANNELS`. En ny kanal har `on(inställningar)` och `send(ärende, enhet)` och kan skicka `ticketPayload(ärende, enhet)`, ärendet som strukturerad data, till systemets API. Inställningen `ticketMode` får då ett nytt värde. Ärendet finns alltid kvar i appen.
+
+**Lagring:** samlingen `reports` (namnet är kvar från tidigare versioner). Fälten beskrivs överst i `src/js/14-tickets.js`. Äldre felanmälningar med status `open` och `closed` visas som Ny och Klar. Inställningarna `ticketMode`, `ticketMailDefault` och `ticketMail` sparas i `settings/app`.
+
+**Exempeldata:** tio påhittade ärenden på sex enheter, tre nya, tre pågående och fyra klara, några med kommentarer (`reports` i `src/demo.js`).
 
 ## Lokal AI (prototyp för skrivbordsversionen)
 
@@ -203,21 +242,22 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | --- | --- |
 | `src/index.html` | Sidans skal, ikoner och logotyp |
 | `src/styles.css` | All stil, ljust och mörkt tema och nattläge |
-| `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, statistik med parametrar för ett års frågor, apparatkörkort, 15 anställda och kompetensintyg |
+| `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, tio felanmälningar, statistik med parametrar för ett års frågor, apparatkörkort, 15 anställda och kompetensintyg |
 | `src/js/00-standalone.js` | Fristående läge: lagring, AI, diktering och nedladdning utan Claude |
 | `src/js/01-util.js` | Hjälpfunktioner, säker HTML-mall, dialoger |
 | `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata, loggar |
 | `src/js/03-text.js` | Textsökning (BM25), citatkontroll, larmkoder, personnummerspärr |
 | `src/js/04-ai.js` | Alla AI-anrop: frågor, larm, snabbkort, OCR, fotoavläsning, röstinmatning |
-| `src/js/05-ui.js` | Chatt, källvisare, larmkort, felanmälan |
+| `src/js/05-ui.js` | Chatt, källvisare, larmkort och MT-kort med knappen Anmäl till MT |
 | `src/js/06-staff.js` | Vyer för personal: hem, bibliotek, enhet, larm, nattläge |
-| `src/js/07-admin.js` | Vyer för ansvariga: översikt, granska, manualer, logg, inställningar |
+| `src/js/07-admin.js` | Vyer för ansvariga: översikt, granska (tips, flaggade svar och kunskapsluckor), manualer, logg, inställningar |
 | `src/js/08-files.js` | PDF-uppladdning, OCR, QR-koder, PDF-utskrifter |
 | `src/js/09-about-tour.js` | Om tjänsten och rundturen |
 | `src/js/10-app.js` | Navigering, skal och rollbyte |
 | `src/js/11-courses.js` | Apparatkörkort: kurser ur manualen, prov, kompetensintyg (PDF), kompetensmatris och granskning |
 | `src/js/12-report.js` | Värderapport: "Löste det problemet?", rapport per period, diagram, besparing, PDF och ett års exempelhistorik |
 | `src/js/13-photo.js` | Fotografera displayen: kamera, avläsning, personnummerspärr, matchning mot biblioteket och exempelbilder |
+| `src/js/14-tickets.js` | Felanmälan till MT: förifyllt formulär, ärendekö med status och kommentarer, utskick via e-post och inställningar |
 | `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
 
 ## Namnet
@@ -233,13 +273,13 @@ Appen heter Cleamu. Allt som användaren ser använder namnet via konstanten `BR
 
 Appen använder artefaktens inbyggda funktioner via `window.claude.use(...)`:
 
-- `db` – lagring av manualer, tips, kurser, intyg och loggar
+- `db` – lagring av manualer, tips, felanmälningar, kurser, intyg och loggar
 - `sample` – AI-svaren, OCR och fotoavläsningen (bilder)
 - `dictation` – röstinmatning
 - `downloads` – nedladdning av PDF och CSV
 - `user` – vem som tittar
 
-Inför en riktig tjänst behöver de bytas mot egen backend: inloggning, databas (gärna i EU), egen AI-koppling och fillagring. Den mesta logiken i `03-text.js` och gränssnittet kan återanvändas.
+Inför en riktig tjänst behöver de bytas mot egen backend: inloggning, databas (gärna i EU), egen AI-koppling och fillagring. Felanmälningar kan då också skickas till sjukhusets ärendesystem, som en ny kanal i `TICKET_CHANNELS`. Den mesta logiken i `03-text.js` och gränssnittet kan återanvändas.
 
 ## Tester
 

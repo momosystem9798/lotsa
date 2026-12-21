@@ -76,12 +76,13 @@ function openSteps({ title, sub = '', steps }) {
   draw();
 }
 
-/* ----- Hänvisning till medicinteknik ----- */
+/* ----- Hänvisning till medicinteknik -----
+   Knappen Anmäl till MT öppnar ett förifyllt ärende (14-tickets.js). mid är chattsvaret som kortet hör till,
+   source varifrån anmälan kommer: saknas (det står inte i manualen) eller larm. */
 const REPORT_CTX = new Map();
-function mtCard(dev, { why = '', soft = false, code = '', tried = [] } = {}) {
-  const c = contactsOf(dev);
-  let ctx = '';
-  if (dev) { ctx = uid(); REPORT_CTX.set(ctx, { deviceId: dev.id, code, tried }); }
+function mtCard(dev, { why = '', soft = false, code = '', steps = [], mid = '', source = 'knapp', label = '', mt = false } = {}) {
+  const c = contactsOf(dev), ctx = uid();
+  REPORT_CTX.set(ctx, { deviceId: dev ? dev.id : '', code, steps, mid, source, label, mt });
   return html`<div class="mtcard ${soft ? 'soft' : ''}">
     <div class="mtcard-h">${icon('wrench')}Kontakta medicinteknik (MT)</div>
     ${why ? html`<p>${why}</p>` : ''}
@@ -89,13 +90,13 @@ function mtCard(dev, { why = '', soft = false, code = '', tried = [] } = {}) {
       ${c.mt.phone ? html`<div class="mtcard-row"><span>${c.mt.name || 'MT-jour'}</span><a class="tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>${c.mt.hours ? html`<span class="small muted">${c.mt.hours}</span>` : ''}</div>` : html`<p class="small">Inget nummer till MT är inlagt${dev ? ' för enheten' : ''}. Följ avdelningens rutin.</p>`}
       ${c.support.phone ? html`<div class="mtcard-row"><span>${c.support.name || 'Tillverkarens support'}</span><a class="tel" href="${telHref(c.support.phone)}">${c.support.phone}</a>${c.support.hours ? html`<span class="small muted">${c.support.hours}</span>` : ''}</div>` : ''}
     </div>
-    ${dev ? html`<div><button class="btn btn-s" data-act="report" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Gör felanmälan</button></div>` : ''}
+    <div><button class="btn btn-s" data-act="report" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Anmäl till MT</button></div>
   </div>`;
 }
 
 /* ----- Larmkort ----- */
 const ALARM_CTX = new Map();
-function alarmCard(r, { shown = '' } = {}) {
+function alarmCard(r, { shown = '', mid = '' } = {}) {
   const e = r.entry, pr = prioOf(e.prio), dev = r.device, m = r.manual, st = manualStatus(m);
   const code = e.range && shown ? shown : r.key;
   const ctx = uid();
@@ -107,14 +108,14 @@ function alarmCard(r, { shown = '' } = {}) {
         <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${dev.name}</span></div></div></div>
     ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">Ur manualen, sida ${b.page}, ordagrant</span>${b.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</div><div class="excerpt-text">${b.text}</div></div>`
       : html`<div class="notice warn">${icon('warn')}<div>Larmstycket hittades inte i manualtexten. Öppna manualen på sidan ${e.sida || '?'} och läs där.</div></div>`}
-    ${e.mt ? mtCard(dev, { why: 'Enligt larmregistret ska utrustningen tas ur drift eller kontrolleras av tekniker.', code, tried: steps }) : ''}
+    ${e.mt ? mtCard(dev, { why: 'Enligt larmregistret ska utrustningen tas ur drift eller kontrolleras av tekniker.', code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
     ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>Citatet kunde inte kontrolleras mot manualtexten. Läs sidan i manualen innan du agerar.</div></div>` : ''}
     <div class="alarm-foot">
       <button class="btn btn-s" data-act="alarmSrc" data-ctx="${ctx}">${icon('book', 'ic-s')}Läs i manualen, sida ${e.sida || '?'}</button>
       <span class="small muted">Kod, rubrik och prioritet ur larmregistret. ${m.version || ''}${st.key === 'stale' ? ', bör kontrolleras' : ''}${e.ai ? ', tolkad av AI och inte granskad' : ''}</span>
       <span class="sp"></span>
       ${steps.length > 1 ? html`<button class="btn btn-s btn-primary" data-act="alarmSteps" data-ctx="${ctx}">${icon('steps', 'ic-s')}Steg för steg</button>` : ''}
-      ${!e.mt ? html`<button class="btn btn-s" data-act="alarmReport" data-ctx="${ctx}" data-code="${code}">${icon('clipboard', 'ic-s')}Felanmälan</button>` : ''}
+      ${!e.mt ? html`<button class="btn btn-s" data-act="alarmReport" data-ctx="${ctx}" data-code="${code}" data-mid="${mid}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>` : ''}
     </div>
   </article>`;
 }
@@ -130,8 +131,14 @@ ACT.alarmSrc = async el => {
   openSource({ manualId: r.manual.id, page, range });
 };
 ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: `${r.device.name}, ur manualen sida ${r.block ? r.block.page : r.entry.sida}${r.block && r.block.ocr ? ' (OCR, maskinellt tolkad sida)' : ''}`, steps: r.block ? r.block.steps : [] }); };
-ACT.alarmReport = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openReport({ deviceId: r.device.id, code: el.dataset.code || r.key, tried: r.block ? r.block.steps : [] }); };
-function alarmResultTpl(res, { deviceId = null, code = '' } = {}) {
+ACT.alarmReport = el => {
+  const r = ALARM_CTX.get(el.dataset.ctx), m = el.dataset.mid ? findMsg(el.dataset.mid) : null;
+  if (!r) return;
+  const code = el.dataset.code || r.key;
+  openReport({ deviceId: r.device.id, code, steps: r.block ? r.block.steps : [], source: 'larm',
+    did: m ? chatTried(m.key, m) : [lookedUp(code)], what: alarmWhat(code, r.block ? r.block.head || r.entry.label || '' : r.entry.label || '', { source: 'larm' }) });
+};
+function alarmResultTpl(res, { deviceId = null, code = '', mid = '' } = {}) {
   const dev = deviceId ? deviceById(deviceId) : null;
   const hits = res.textHits || [];
   const textInner = hits.length ? html`<div class="notice">${icon('book')}<div><strong>Ur manualen${hits.some(h => h.pages.slice(0, 2).some(p => p.ocr)) ? ' (sidor märkta OCR är tolkade maskinellt)' : ', ordagrant'}</strong>Koden finns inte i larmregistret${res.results.length ? ' för ' + hits.map(h => h.device.name).join(' och ') : ''}, men nämns i manualen. Här är manualens egen text.</div></div>
@@ -141,11 +148,11 @@ function alarmResultTpl(res, { deviceId = null, code = '' } = {}) {
         return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${h.device.name}, sida ${p.n}${p.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
   /* Utan registerträff ramar anroparen in texten. Med registerträffar får texten en egen ruta. */
   const textPart = textInner && res.results.length ? html`<article class="msg-a">${textInner}</article>` : textInner;
-  if (res.results.length) return html`${res.results.map(r => alarmCard(r, { shown: code }))}${textPart}`;
+  if (res.results.length) return html`${res.results.map(r => alarmCard(r, { shown: code, mid }))}${textPart}`;
   if (hits.length) return textPart;
   return html`<div class="a-status saknas">${icon('search-x')}Det står inte i manualen</div>
     <p>Koden <span class="code">${code}</span> finns inte i ${dev ? 'manualen för ' + dev.name : 'någon av manualerna'}. Kontrollera att koden är rätt avläst.</p>
-    ${dev ? mtCard(dev, { soft: true, why: 'Stämmer koden: kontakta MT eller tillverkarens support.', code }) : ''}`;
+    ${mtCard(dev, { soft: true, why: 'Stämmer koden: kontakta MT eller tillverkarens support.', code, mid, source: 'saknas' })}`;
 }
 async function runAlarm(code, deviceId, out) {
   code = String(code || '').trim();
@@ -164,7 +171,8 @@ async function runAlarm(code, deviceId, out) {
   const ref = TOUR.on ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
   /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
   const r0 = res.results[0], devs = new Set(res.results.map(r => r.device.id));
-  const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [] });
+  const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
+    label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   setHTML(out, res.results.length ? html`${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}` : html`<article class="msg-a">${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}</article>`);
   if (deviceId) touchRecent(deviceId);
 }
@@ -180,58 +188,7 @@ ACT.codechip = el => {
   FORM.alarm(f);
 };
 
-/* ----- Felanmälan till MT ----- */
-function reportSummary(r, dev) {
-  return ['Felanmälan till medicinteknik', `Enhet: ${dev.name}${makerLine(dev) ? ' (' + makerLine(dev) + ')' : ''}`, dev.inventoryNo ? `Inventarienummer: ${dev.inventoryNo}` : '', `Avdelning: ${dev.dept || ''}`,
-    `Tid: ${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`, r.code ? `Larm- eller felkod: ${r.code}` : '', `Beskrivning: ${r.what}`, r.tried && r.tried.length ? `Provat: ${r.tried.join('; ')}` : '', `Tagen ur drift: ${r.outOfService ? 'Ja' : 'Nej'}`].filter(Boolean).join('\n');
-}
-/* Utan känd enhet (till exempel en fråga över alla enheter) väljer personen enhet i formuläret. */
-function openReport({ deviceId = '', code = '', tried = [] } = {}) {
-  const dev = deviceById(deviceId), devs = devices();
-  if (!dev && !devs.length) return;
-  modal(html`<form data-form="report" data-id="${dev ? dev.id : ''}">
-    <div class="modal-h"><h2 class="h2">Felanmälan till MT</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-    <div class="modal-b">
-      ${dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${[makerLine(dev), dev.inventoryNo ? 'inventarienummer ' + dev.inventoryNo : '', dev.dept].filter(Boolean).join(', ')}</div></div></div>`
-        : html`<div class="field"><label for="rpDev">Enhet</label><select class="select" id="rpDev" name="dev" required><option value="">Välj enhet</option>${devs.map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`}
-      <div class="formgrid">
-        <div class="field"><label for="rpCode">Larm- eller felkod</label><input class="input code" id="rpCode" name="code" value="${code}" autocomplete="off" autocapitalize="characters"></div>
-        <div class="field"><span class="label">Tagen ur drift</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>Enheten är märkt och undanställd</span></label></div>
-        <div class="field full"><label for="rpWhat">Vad hände?</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="Beskriv felet. Skriv inga patientuppgifter."></textarea></div>
-        ${tried.length ? html`<div class="field full"><span class="label">Vad har du provat?</span>${tried.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}</div>` : ''}
-        <div class="field full"><label for="rpMore">Annat du har provat</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
-      </div>
-      ${phiNote('Skriv aldrig namn, personnummer eller andra patientuppgifter.')}
-    </div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara felanmälan</button></div>
-  </form>`);
-}
-ACT.report = el => {
-  const c = REPORT_CTX.get(el.dataset.ctx) || { deviceId: el.dataset.id, code: el.dataset.code || '', tried: [] };
-  if (c.deviceId) openReport(c);
-};
-FORM.report = async f => {
-  const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
-  const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
-  if (!what || !dev) return;
-  if ([...fd.values()].some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det och försök igen.', 'crit'); return; }
-  const tried = fd.getAll('tried').map(String);
-  if (more) tried.push(more);
-  const r = { deviceId: dev.id, code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), status: 'open', createdAt: Date.now() };
-  try { await addDoc('reports', r); } catch (e) { toast('Felanmälan kunde inte sparas. Försök igen.', 'crit'); return; }
-  audit('report', dev.id, `Felanmälan skapad${r.code ? ', felkod ' + r.code : ''}.${r.outOfService ? ' Enheten tagen ur drift.' : ''}`);
-  ACT.closeOverlay();
-  const c = contactsOf(dev), text = reportSummary(r, dev);
-  const m = modal(html`
-    <div class="modal-h"><h2 class="h2">Felanmälan sparad</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-    <div class="modal-b">
-      <p>Anmälan syns nu på enhetens sida och hos ansvariga. Den här demon skickar inget till ert ärendesystem, så kopiera sammanfattningen dit om ni har ett.</p>
-      <textarea class="textarea" rows="8" readonly>${text}</textarea>
-      ${c.mt.phone ? html`<div class="notice">${icon('phone')}<div><strong>Är felet akut?</strong>Ring ${c.mt.name || 'MT-jour'}: <a class="code" href="${telHref(c.mt.phone)}">${c.mt.phone}</a></div></div>` : ''}
-    </div>
-    <div class="modal-f"><button class="btn" data-act="closeOverlay">Stäng</button><button class="btn btn-primary" data-x="copy">${icon('copy')}Kopiera sammanfattning</button></div>`);
-  m.body.addEventListener('click', e => { if (e.target.closest('[data-x="copy"]')) copyText(text, 'Sammanfattningen är kopierad'); });
-};
+/* Felanmälan till MT: formuläret, ärendekön och utskicken finns i 14-tickets.js. */
 
 /* ----- Chatt ----- */
 const CHATS = new Map();
@@ -327,12 +284,12 @@ function answerTpl(m) {
     ${r.status === 'besvarad' ? excerptTpl(r) : ''}
     ${staleRev(r) ? html`<div class="notice crit">${icon('warn')}<div><strong>Manualen har bytts ut sedan svaret gavs</strong>Utdraget kommer från en tidigare version. Ställ frågan igen innan du agerar.</div></div>` : ''}
     ${none && m.hits && m.hits.length ? html`<details class="hits-more"><summary>Sök själv i manualen (${m.hits.length} ${m.hits.length === 1 ? 'sida' : 'sidor'} med orden i frågan)</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
-    ${none && !r.noManual ? mtCard(dev, { soft: true, why: 'Läs i manualen eller kontakta MT eller tillverkarens support.' }) : ''}
+    ${none && !r.noManual ? mtCard(dev, { soft: true, why: 'Läs i manualen eller kontakta MT eller tillverkarens support.', mid: m.id, source: 'saknas' }) : ''}
     ${r.status === 'besvarad' && m.hits && m.hits.length ? html`<details class="hits-more"><summary>Fler sökträffar i manualen (${m.hits.length})</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
     <div class="a-meta">${usedLine(r)}${okTips ? html`<button class="linkbtn" data-act="devTab" data-id="${dev.id}" data-tab="tips">${okTips} ${okTips === 1 ? 'lokalt tips' : 'lokala tips'} finns för enheten</button>` : ''}</div>
     <div class="a-actions">
-      <button class="btn btn-s btn-icon ${m.fb === 1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="1" aria-label="Rätt avsnitt" aria-pressed="${m.fb === 1}">${icon('thumb-up', 'ic-s')}</button>
-      <button class="btn btn-s btn-icon ${m.fb === -1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="-1" aria-label="Fel avsnitt" aria-pressed="${m.fb === -1}">${icon('thumb-down', 'ic-s')}</button>
+      <button class="btn btn-s btn-icon ${m.fb === 1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="1" aria-label="Rätt avsnitt" aria-pressed="${String(m.fb === 1)}">${icon('thumb-up', 'ic-s')}</button>
+      <button class="btn btn-s btn-icon ${m.fb === -1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="-1" aria-label="Fel avsnitt" aria-pressed="${String(m.fb === -1)}">${icon('thumb-down', 'ic-s')}</button>
       <button class="btn btn-s ${m.flagged ? 'is-on' : ''}" data-act="flag" data-mid="${m.id}" ${m.flagged ? 'disabled' : ''}>${icon('flag', 'ic-s')}${m.flagged ? 'Flaggat' : 'Flagga fel'}</button>
       <span class="sp"></span>
       ${r.status === 'besvarad' ? html`<button class="btn btn-s btn-icon" data-act="copyMsg" data-mid="${m.id}" aria-label="Kopiera utdraget">${icon('copy', 'ic-s')}</button>` : ''}
@@ -345,7 +302,7 @@ function msgTpl(m) {
   const stop = html`<span class="sp"></span><button class="btn btn-s btn-quiet" data-act="stopAsk" data-key="${m.key}">Avbryt</button>`;
   if (m.state === 'wait') inner = html`<div class="typing">${dots()}<span>${m.note || 'Söker i manualen'}</span>${stop}</div>${m.hits && m.hits.length ? html`<div class="hits-live"><div class="sources-h">Sökträffar i manualen</div>${m.hits.map(hitTpl)}</div>` : ''}`;
   else if (m.state === 'blocked') inner = html`<div class="notice crit">${icon('shield')}<div><strong>Frågan skickades inte</strong>Texten ser ut att innehålla ett personnummer. Ta bort alla patientuppgifter och ställ frågan igen.</div></div>`;
-  else if (m.state === 'alarm') inner = alarmResultTpl(m.alarm, { deviceId: m.deviceId, code: m.code || m.q.toUpperCase() });
+  else if (m.state === 'alarm') inner = alarmResultTpl(m.alarm, { deviceId: m.deviceId, code: m.code || m.q.toUpperCase(), mid: m.id });
   else if (m.state === 'fallback') inner = html`<div class="notice warn">${icon('info')}<div><strong>Sökning utan AI</strong>${m.why || ''} ${m.hits.length ? 'Här är de sidor i manualen som matchar frågan bäst.' : ''}</div></div>
       ${m.hits.length ? m.hits.map(hitTpl) : html`<p>Inga sidor i manualen matchar frågan.</p>`}
       ${aiReady() ? html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">Försök igen</button></div>` : ''}`;

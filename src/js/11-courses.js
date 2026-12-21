@@ -452,7 +452,7 @@ function drawPlay(el) {
         <p class="kq" id="kHead" tabindex="-1">${q.q}</p>
         <div class="opts" role="group" aria-labelledby="kHead">${ord.map((k, j) => {
           const isRight = done && k === q.correct, mine = done && k === pick;
-          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${mine}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}Rätt svar</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}Ditt svar</span>` : ''}</button>`;
+          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}Rätt svar</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}Ditt svar</span>` : ''}</button>`;
         })}</div>
         <div aria-live="polite">${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb">${icon(right ? 'check' : 'x')}<div><strong>${right ? 'Rätt' : 'Fel'}</strong>${right ? '' : html`<span>Rätt svar är ${L[ord.indexOf(q.correct)]}: ${q.options[q.correct]}</span>`}
           <span class="small">Så står det i manualen, sida ${q.page}:</span><blockquote class="mquote">${q.quote}</blockquote><button class="linkbtn" data-act="kQuote" data-i="${i}">${icon('book', 'ic-s')}Visa i manualen</button></div></div>` : ''}</div>
@@ -607,7 +607,7 @@ V.kompetens = {
     const body = $('#kompBody');
     if (!body) return;
     const todo = courseTodo();
-    setHTML($('#kompTabs'), [['intyg', 'Intyg', 0], ['kurser', 'Kurser', todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${UI.kompTab === k}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
+    setHTML($('#kompTabs'), [['intyg', 'Intyg', 0], ['kurser', 'Kurser', todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
     setHTML(body, UI.kompTab === 'kurser' ? coursesAdminTpl() : matrixTpl());
   }
 };
@@ -617,7 +617,7 @@ function matrixTpl() {
   const { cols, rows } = matrixRows(UI.kompDept), ps = people(), ds = [...new Set(ps.map(p => p.dept))].sort((a, b) => a.localeCompare(b, 'sv'));
   const counts = {};
   rows.forEach(r => r.cells.forEach(s => { counts[s.key] = (counts[s.key] || 0) + 1; }));
-  const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${UI.kompDept === v}">${label} <span class="n">${n}</span></button>`;
+  const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${n}</span></button>`;
   return html`<div class="ktools">
       <div class="chips" role="group" aria-label="Filtrera på avdelning">${chip('', 'Alla', ps.length)}${ds.map(x => chip(x, x, ps.filter(p => p.dept === x).length))}</div>
       <div class="rowflex"><button class="btn btn-s" data-act="kompAdd">${icon('plus', 'ic-s')}Lägg till person</button><button class="btn btn-s" data-act="kompCsv">${icon('download', 'ic-s')}Hämta som CSV</button><button class="btn btn-s" data-act="kompPdf">${icon('download', 'ic-s')}Hämta som PDF</button></div></div>
