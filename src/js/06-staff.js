@@ -523,7 +523,12 @@ ACT.nGo = el => {
   const d = deviceById(NIGHT.deviceId), m = manualFor(d);
   $$('.nbtn').forEach(b => b.classList.toggle('is-on', b === el));
   drawNightOut();
-  if (NIGHT.mode !== 'alarm' && m && m.card) logQuestion({ d: d.id, q: SHORTCUTS[el.dataset.k].label, k: el.dataset.k, st: 'ok', m: 'natt' });
+  /* Snabbkortet loggas bara när det visas. Annars frågar nattläget manualen, och den frågan loggas av chatten. */
+  const card = NIGHT.mode !== 'alarm' && m && m.card && $('#nOut > article.msg-a');
+  if (card) {
+    const ref = logQuestion({ d: d.id, q: SHORTCUTS[el.dataset.k].label, k: el.dataset.k, st: 'ok', m: 'natt' });
+    card.insertAdjacentHTML('beforeend', part(solvedTpl({ ctx: solvedCtx({ ref, deviceId: d.id }) })));
+  }
   const f = $('#nCode');
   if (f) f.focus();
   const out = $('#nOut');

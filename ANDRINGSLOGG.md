@@ -23,6 +23,69 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-21 – Steg 3 av 5: värderapport och "Löste det problemet?"
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Ny fil `src/js/12-report.js` (tillagd i `FILES` i `build.mjs`). README har ett nytt avsnitt, "Värderapport och "Löste det problemet?"", med alla definitioner.
+- *"Löste det problemet?"* (Ja/Nej) visas:
+  - i chatten efter svar med manualens text, efter "Det står inte i manualen" och efter reservsökning, men inte efter avvisade patientfrågor;
+  - efter varje larmuppslag;
+  - efter snabbkortet i nattläget.
+- Vid Nej erbjuds Felanmälan till MT, och enheten, koden och manualens åtgärder följer med. Svaret kan ångras.
+- Svaret sparas anonymt i den befintliga frågeloggen:
+  - `solved` är 1 för ja, −1 för nej och 0 när svaret har ångrats;
+  - larmuppslag sparar också koden i det nya fältet `c` (`runAlarm` och larmet i chatten i `src/js/05-ui.js`).
+- `openReport` i `05-ui.js` tar emot enhet, kod och provade steg. När enheten är okänd visar formuläret en enhetsväljare.
+- *Värderapporten* (`#rapport`, nytt menyval för ansvariga, ny ikon `i-trend` i `src/index.html`) har:
+  - en period på 30, 90, 180 eller 365 dagar, eller en egen period;
+  - den uppskattade besparingen med formel och antaganden, som går att ändra direkt i rapporten (`mtMinutes` 20 och `hourCost` 450 i `DEFAULT_SETTINGS`, `src/js/02-store.js`);
+  - fem nyckeltal: frågor, besvarade ur manualen, lösta utan MT, positiva omdömen och felanmälningar;
+  - jämförelse med föregående period;
+  - ett staplat diagram per dag, vecka eller månad (ja, nej, inget svar) med tabellvy;
+  - de vanligaste enheterna och larmkoderna.
+- *PDF:* rapporten på en A4-sida, där nej är randigt så att det syns i svartvitt.
+- *Diagrammet* använder appens färgtokens i ljust och mörkt tema och i nattläge. Nattläget har fått egna `--viz-*`-tokens i `src/styles.css`. Ja och nej skiljs också med förklaring, ordning och etiketter vid staplarna, och staplarna går att nå med tangentbordet. Färgparen är kontrollerade med en kontrastvalidering mot alla tre bakgrunder.
+- *Exempeldata:* `DEMO.stats.history` i `src/demo.js` innehåller parametrar för ett år av påhittade frågor, som `demoHistory` bygger när appen startar.
+  - De senaste 30 dagarna stämmer med Översikten: 412 frågor, 388 besvarade, 187 tummar upp och 9 ned.
+  - Andelen lösta ökar långsamt över året.
+  - Alla larmkoder finns i manualernas larmregister.
+- Översikten länkar till Värderapporten, och Om-sidan listar funktionen.
+- *Rättat på vägen:* nattläget loggade snabbkortsknappen som en fråga även när enheten saknade snabbkort och nattläget i stället frågade manualen, en fråga som chatten redan loggade. Nu loggas knappen bara när kortet visas (`ACT.nGo` i `src/js/06-staff.js`).
+
+**Varför:** steg 3 i uppdraget "Cleamu-plattformen": att visa vad tjänsten ger, mätt i problem som personalen löser utan MT.
+**Testat:** `node build.mjs` och hela testsviten, där alla 42 tester gick igenom. De nya testerna i `test/run.mjs` är:
+- `rapportdata-enhet`:
+  - exempeldatan täcker ett år och blir likadan varje gång;
+  - 30 dagar ger samma siffror som Översikten;
+  - staplarna delas i dagar, veckor och månader, och summan stämmer;
+  - besparingen räknas rätt, och `E-23` och `e23` räknas som samma kod.
+- `rapport-ja-nej`:
+  - ja och nej sparas i loggen utan personuppgifter;
+  - ångra fungerar;
+  - felanmälan följer med från chatten, larmläget och fallet utan vald enhet;
+  - ingen fråga efter en avvisad patientfråga;
+  - nattkortet loggas en gång.
+- `rapport-siffror`: tio handgjorda loggrader ger exakt rätt nyckeltal, besparing, formel, larmkoder och tabellsumma för 30 dagar, 90 dagar och en egen period. Ändrade antaganden sparas.
+- `rapport-export`:
+  - 30 dagar stämmer med Översikten;
+  - 90 dagar ger 13 veckostaplar;
+  - PDF:en är en sida med besparing och antaganden och utan förbjudna ord;
+  - ingen sidledsrullning på mobil.
+- `namn-och-ordval` går nu också igenom `#rapport`.
+
+Skärmbilder är kontrollerade i ljust och mörkt tema, på mobil och i nattläge. PDF:en är kontrollerad som bild för 30, 90 och 365 dagar.
+**Antaganden:**
+- Besparingen räknar varje ja som ett ärende som MT annars hade fått.
+- "Lösta utan MT" är ja delat med ja och nej. Frågor utan svar räknas inte.
+- "Besvarade ur manualen" räknar inte reservsökning.
+- Exempelhistoriken skapas av kod med fasta parametrar i stället för att ligga som tusentals rader i `demo.js`.
+**Kvar att göra / att veta:**
+- Steg 4–5 görs på samma gren.
+- Felanmälningarna räknas tills vidare från samlingen `reports`. Steg 5 gör om dem till ärenden med status.
+- Om personen svarade ja går inte att kontrollera. Svarar få personer blir andelen osäker, och rapporten visar därför antalet svar bredvid.
+
+---
+
 ## 2026-12-21 – Steg 2 av 5: apparatkörkort och kompetensintyg
 **Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
 **Vad:**

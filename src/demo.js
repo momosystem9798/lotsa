@@ -979,6 +979,24 @@ Support: support@testura.example`)
     weekday: [0.78, 1.1, 1.14, 1.08, 1.12, 1.05, 0.73], /* sön, mån ... lör */
     hours: [14, 16, 19, 22, 15, 12, 17, 27, 24, 18, 15, 13, 11, 14, 19, 16, 13, 12, 14, 17, 19, 23, 22, 20],
     fbUp: 187, fbDown: 9, mtEscalated: 21,
+    /* Värderapportens frågelogg, ett år bakåt. Raderna skapas i 12-report.js med ett fast frö, så att
+       de blir likadana varje gång. De senaste 30 dagarna innehåller exakt frågorna ovan, så att
+       Värderapporten och Översikten visar samma antal frågor och tummar. Äldre dagar följer samma
+       mönster men med färre frågor ju längre bakåt, eftersom appen infördes successivt.
+       yes och no är andelen Ja och Nej på "Löste det problemet?". Andelen Ja ökar under året
+       (från första till andra talet) när fler manualer och lokala tips kommer på plats. */
+    history: {
+      days: 365, oldest: 0.4,
+      yes: [0.58, 0.7], no: 0.13, yesMissing: 0.08, noMissing: 0.6,
+      codeShare: 0.75,
+      codes: {
+        flow300: [['E-23', 10], ['E-12', 4], ['E-31', 3], ['E-07', 2], ['E-40', 1]],
+        vistam5: [['T-112', 8], ['T-120', 4], ['T-101', 2], ['T-205', 1]],
+        vac20: [['F5', 5], ['F1', 4], ['F2', 3], ['F3', 2]],
+        arc200: [['ERR 11', 5], ['ERR 22', 3], ['ERR 31', 1]],
+        aer5: [['V-215', 6], ['V-210', 3], ['V-231', 2]]
+      }
+    },
     recent: [
       { da: 0, hm: '03:14', d: 'vac20', k: 'alarm', st: 'ok', q: 'Vad betyder F5?', fb: 1, mt: 1 },
       { da: 0, hm: '02:41', d: 'flow300', k: 'alarm', st: 'ok', q: 'E-23', fb: 1 },

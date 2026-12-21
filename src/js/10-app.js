@@ -1,9 +1,9 @@
 /* ===== Cleamu: skal, navigering och start ===== */
 const ROUTE = { name: 'hem', id: '' };
-const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'granska', 'kompetens', 'manualer', 'logg', 'installningar', 'om'];
-const ADMIN_ROUTES = ['oversikt', 'granska', 'kompetens', 'kursadmin', 'manualer', 'logg', 'installningar'];
+const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'rapport', 'granska', 'kompetens', 'manualer', 'logg', 'installningar', 'om'];
+const ADMIN_ROUTES = ['oversikt', 'rapport', 'granska', 'kompetens', 'kursadmin', 'manualer', 'logg', 'installningar'];
 const NAV_STAFF = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga manualerna', 'chat'], ['larm', 'Larmkod', 'bell'], ['natt', 'Nattläge', 'moon'], ['korkort', 'Apparatkörkort', 'award']];
-const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['granska', 'Granska', 'inbox'], ['kompetens', 'Kompetens', 'award'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
+const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['rapport', 'Värderapport', 'trend'], ['granska', 'Granska', 'inbox'], ['kompetens', 'Kompetens', 'award'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
 /* Undersidor som markerar en annan sida i menyn: enhet-x hör till Utrustning och kursen till Apparatkörkort. */
 const NAV_PARENT = { enhet: 'enheter', kurs: 'korkort', kursadmin: 'kompetens' };
 let curView = null, entered = '';

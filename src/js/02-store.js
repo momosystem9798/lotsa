@@ -2,7 +2,9 @@
 const COLLS = ['devices', 'manuals', 'tips', 'flags', 'reports', 'courses', 'certs', 'staff'];
 const DEFAULT_SETTINGS = {
   orgName: 'Demosjukhuset', staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
-  baseUrl: '', mtName: 'MT-jour', mtPhone: '', mtHours: '', gapsDone: {}, certMonths: 12
+  baseUrl: '', mtName: 'MT-jour', mtPhone: '', mtHours: '', gapsDone: {}, certMonths: 12,
+  /* Värderapportens antaganden: tid och timkostnad för ett MT-ärende som personalen löste själv. */
+  mtMinutes: 20, hourCost: 450
 };
 const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },

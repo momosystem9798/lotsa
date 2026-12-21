@@ -161,9 +161,12 @@ async function runAlarm(code, deviceId, out) {
   try { res = await lookupAlarm(code, deviceId || null); }
   catch (e) { if (current()) setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${aiFail(e) || 'Uppslaget avbröts.'}</div></div>`); return; }
   if (!current()) return;
-  setHTML(out, res.results.length ? alarmResultTpl(res, { deviceId, code: shown }) : html`<article class="msg-a">${alarmResultTpl(res, { deviceId, code: shown })}</article>`);
+  const ref = TOUR.on ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
+  /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
+  const r0 = res.results[0], devs = new Set(res.results.map(r => r.device.id));
+  const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [] });
+  setHTML(out, res.results.length ? html`${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}` : html`<article class="msg-a">${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}</article>`);
   if (deviceId) touchRecent(deviceId);
-  if (!TOUR.on) logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
 }
 FORM.alarm = f => {
   const code = f.elements.code.value, scope = f.dataset.scope || (f.elements.scope ? f.elements.scope.value : '');
@@ -182,13 +185,15 @@ function reportSummary(r, dev) {
   return ['Felanmälan till medicinteknik', `Enhet: ${dev.name}${makerLine(dev) ? ' (' + makerLine(dev) + ')' : ''}`, dev.inventoryNo ? `Inventarienummer: ${dev.inventoryNo}` : '', `Avdelning: ${dev.dept || ''}`,
     `Tid: ${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`, r.code ? `Larm- eller felkod: ${r.code}` : '', `Beskrivning: ${r.what}`, r.tried && r.tried.length ? `Provat: ${r.tried.join('; ')}` : '', `Tagen ur drift: ${r.outOfService ? 'Ja' : 'Nej'}`].filter(Boolean).join('\n');
 }
-function openReport({ deviceId, code = '', tried = [] }) {
-  const dev = deviceById(deviceId);
-  if (!dev) return;
-  modal(html`<form data-form="report" data-id="${dev.id}">
+/* Utan känd enhet (till exempel en fråga över alla enheter) väljer personen enhet i formuläret. */
+function openReport({ deviceId = '', code = '', tried = [] } = {}) {
+  const dev = deviceById(deviceId), devs = devices();
+  if (!dev && !devs.length) return;
+  modal(html`<form data-form="report" data-id="${dev ? dev.id : ''}">
     <div class="modal-h"><h2 class="h2">Felanmälan till MT</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
     <div class="modal-b">
-      <div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${[makerLine(dev), dev.inventoryNo ? 'inventarienummer ' + dev.inventoryNo : '', dev.dept].filter(Boolean).join(', ')}</div></div></div>
+      ${dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${[makerLine(dev), dev.inventoryNo ? 'inventarienummer ' + dev.inventoryNo : '', dev.dept].filter(Boolean).join(', ')}</div></div></div>`
+        : html`<div class="field"><label for="rpDev">Enhet</label><select class="select" id="rpDev" name="dev" required><option value="">Välj enhet</option>${devs.map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`}
       <div class="formgrid">
         <div class="field"><label for="rpCode">Larm- eller felkod</label><input class="input code" id="rpCode" name="code" value="${code}" autocomplete="off" autocapitalize="characters"></div>
         <div class="field"><span class="label">Tagen ur drift</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>Enheten är märkt och undanställd</span></label></div>
@@ -206,7 +211,7 @@ ACT.report = el => {
   if (c.deviceId) openReport(c);
 };
 FORM.report = async f => {
-  const fd = new FormData(f), dev = deviceById(f.dataset.id);
+  const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
   const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
   if (!what || !dev) return;
   if ([...fd.values()].some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det och försök igen.', 'crit'); return; }
@@ -345,7 +350,7 @@ function msgTpl(m) {
       ${aiReady() ? html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">Försök igen</button></div>` : ''}`;
   else if (m.state === 'error') inner = html`<p class="muted">${m.err || 'Något gick fel.'}</p>${m.cancelled ? '' : html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">Försök igen</button></div>`}`;
   else inner = answerTpl(m);
-  return html`<article class="msg-a ${m.state === 'alarm' && m.alarm.results.length ? 'bare' : ''}" id="m-${m.id}">${inner}</article>`;
+  return html`<article class="msg-a ${m.state === 'alarm' && m.alarm.results.length ? 'bare' : ''}" id="m-${m.id}">${inner}${solvedOk(m) ? solvedTpl({ mid: m.id, v: m.solved || 0 }) : ''}</article>`;
 }
 function renderLog(key) {
   const c = chatOf(key), el = document.getElementById('log-' + key);
@@ -419,7 +424,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
       const res = await lookupAlarm(code, deviceId, { signal: ctl.signal, evidence });
       live();
       m.alarm = res; m.state = 'alarm';
-      m.logP = logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: m.code, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
+      m.logP = logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: m.code, c: m.code, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
     } else if (!aiReady()) {
       await askFallback(m, S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.');
       live();

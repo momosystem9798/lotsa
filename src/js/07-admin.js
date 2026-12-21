@@ -168,7 +168,7 @@ ACT.vizTable = el => {
   t.hidden = !on; b.hidden = on;
   el.setAttribute('aria-pressed', String(on));
   el.textContent = on ? 'Diagram' : 'Tabell';
-  if (!on) { $$('[data-chart]', fig).forEach(c => { c.dataset.w = ''; }); drawCharts(); }
+  if (!on) { $$('[data-chart],[data-rchart]', fig).forEach(c => { c.dataset.w = ''; }); drawCharts(); drawRepChart(); }
 };
 function chartCard({ title, sub = '', body, table = '', cls = '', tour = '' }) {
   return html`<figure class="chart ${cls}" ${tour ? raw(`data-tour="${tour}"`) : ''}>
@@ -222,7 +222,7 @@ function dashTpl(st) {
       <div class="panel w5"><div class="panel-h"><h2 class="h3">Flaggade svar</h2><a href="#granska" data-act="revTab" data-tab="flags">Granska</a></div>
         ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${f.reason.toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">Inga flaggade svar väntar.</p>`}</div>
     </div>
-    <p class="assume">${st.demo ? 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen. ' : ''}Sparad tid är en uppskattning: antal besvarade frågor gånger ${S.settings.minutesPerAnswer} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar.</p>`;
+    <p class="assume">${st.demo ? 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen. ' : ''}Sparad tid är en uppskattning: antal besvarade frågor gånger ${S.settings.minutesPerAnswer} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar. Lösta ärenden och uppskattad besparing för MT finns i <a href="#rapport">Värderapporten</a>.</p>`;
 }
 V.oversikt = {
   title: 'Översikt',

@@ -72,6 +72,7 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **Larmuppslag:** byter man enhet i väljaren eller ändrar koden utan att söka på nytt står det gamla resultatet kvar. Enhetens namn står i kortet.
 - **Apparatkörkortets frågor** formuleras av AI:n. Kontrollen ser att citatet står i manualen och att rätt svar inte säger emot det, men inte att frågan är bra eller att fel alternativ verkligen är fel. Det är granskarens uppgift.
 - **Kompetensintyg** sparas med det namn personen skriver. Det finns ingen inloggning, så vem som helst kan skriva vilket namn som helst.
+- **Värderapportens besparing** är en uppskattning. Den bygger på att personen själv svarar Ja eller Nej, och den antar att varje ja annars hade blivit ett ärende för MT. Många svarar inte alls, och då räknas frågan inte som löst.
 - **Lokal AI:** förvärmningen kan fördröja en fråga om samma manual (högst 3 minuter). Teckenbudgeten är en uppskattning, så servern kan ändå avvisa prompten. Då görs ett nytt försök med mindre urval och därefter visas sökning utan AI.
 - **Väntetider lokalt:** på en dator med 4 kärnor tar en fråga ungefär 15–25 sekunder när manualen redan är inläst, och första frågan upp till en minut.
 
@@ -88,6 +89,37 @@ Ett apparatkörkort är en kort kurs om en enhet, gjord ur enhetens bruksanvisni
 - **Status i matrisen:** Giltigt, Går ut inom 30 dagar, Utgånget, Ogiltigt efter ny manual, Saknas (kursen krävs för avdelningen men intyg saknas) och streck (krävs inte). Matrisen filtreras per avdelning och kan hämtas som CSV och PDF.
 - **Personal:** matrisen visar alla med ett intyg och alla som lagts till med **Lägg till person**. "Mina intyg" kommer ihåg namn och avdelning i webbläsaren (`prefs.me`). Rollbytet och namnfältet är demolägen: i en skarp tjänst kommer namnet från inloggningen.
 - **Lagring:** samlingarna `courses`, `certs` och `staff` i samma databas som resten av appen. Exempeldatan (`courses`, `certs`, `staff` i `src/demo.js`) innehåller fyra godkända kurser, ett utkast, 15 påhittade anställda på tre avdelningar och intyg med alla statusar. Exempelkursernas moduler och citat byggs ur manualtexten när appen startar (`hydrateCourseDemo`).
+
+## Värderapport och "Löste det problemet?"
+
+**Efter varje svar** frågar Cleamu "Löste det problemet?" med knapparna Ja och Nej (`src/js/12-report.js`). Frågan visas:
+- i chatten efter svar med manualens text, efter "Det står inte i manualen" och efter reservsökningen;
+- i larmläget efter varje uppslag;
+- i nattläget efter snabbkortet.
+
+Den visas inte efter en avvisad patientfråga. Vid **Nej** erbjuds **Felanmälan till MT**, och enheten, larmkoden och manualens åtgärder (det personen har provat) följer med. Är enheten okänd väljer personen den i formuläret. **Ångra** tar bort svaret.
+
+Svaret sparas anonymt i den befintliga frågeloggen (`logs/<dag>`), utan namn eller avdelning:
+- fältet `solved` är 1 för ja, −1 för nej och 0 när svaret har ångrats;
+- larmuppslag sparar också koden i fältet `c`.
+
+**Värderapporten** (`#rapport`, menyn Värderapport) är bara för ansvariga. Den visar vad Cleamu har gett under en vald period: 30, 90, 180 eller 365 dagar, eller en egen period. Siffrorna är:
+
+- **Uppskattad besparing:** antal ja × minuter per MT-ärende × timkostnad. Antagandena (som standard 20 minuter och 450 kr/h) står bredvid formeln. Den ansvariga ändrar dem direkt i rapporten, och de sparas i inställningarna (`mtMinutes`, `hourCost`). Besparingen förutsätter att varje löst problem annars hade blivit ett ärende för MT.
+- **Frågor:** alla frågor och larmuppslag i chatten, larmläget och nattläget, även avvisade.
+- **Besvarade ur manualen:** svar med manualens egen text. "Det står inte i manualen", reservsökning och avvisade patientfrågor räknas inte.
+- **Lösta utan MT:** ja delat med alla svar på "Löste det problemet?" (ja + nej).
+- **Positiva omdömen:** tummar upp delat med alla tummar.
+- **Felanmälningar till MT:** skapade under perioden.
+- **Jämförelse:** antalet frågor och andelen lösta jämförs med lika lång period närmast före, när den perioden har minst 10 frågor respektive 10 svar.
+- **Utvecklingen:** staplade staplar, en per dag (upp till 31 dagar), vecka (upp till 200 dagar) eller månad. Varje stapel delas i ja, nej och inget svar. En ofullständig vecka eller månad är blekare.
+- **Tabeller:** vanligaste utrustningen och vanligaste larmkoderna med antal. Samma kod skriven på olika sätt (`E-23`, `e23`) räknas som en.
+
+Diagrammet följer appens färgtokens i ljust och mörkt tema och i nattläge. Ja och nej skiljs inte bara med färg utan också med ordning, förklaring och etiketter vid staplarna. Knappen **Tabell** visar samma siffror som tabell, och varje stapel kan nås med tangentbordet och har en beskrivning för skärmläsare.
+
+**PDF:** knappen Ladda ner PDF ger rapporten på en A4-sida (jsPDF): besparingen med formel och antaganden, nyckeltalen, diagrammet (nej är randigt så att det syns i svartvitt), de två tabellerna och hur siffrorna räknas.
+
+**Exempeldata:** med exempeldatan påslagen visar rapporten ett år av påhittade frågor. De skapas när appen startar (`demoHistory`) av parametrar i `DEMO.stats.history` i `src/demo.js`. De senaste 30 dagarna har samma antal frågor, besvarade och tummar som Översikten. Raderna blir likadana varje gång samma dag. Frågor som ställs i appen läggs till.
 
 ## Lokal AI (prototyp för skrivbordsversionen)
 
@@ -146,7 +178,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | --- | --- |
 | `src/index.html` | Sidans skal, ikoner och logotyp |
 | `src/styles.css` | All stil, ljust och mörkt tema och nattläge |
-| `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, statistik, apparatkörkort, 15 anställda och kompetensintyg |
+| `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, statistik med parametrar för ett års frågor, apparatkörkort, 15 anställda och kompetensintyg |
 | `src/js/00-standalone.js` | Fristående läge: lagring, AI, diktering och nedladdning utan Claude |
 | `src/js/01-util.js` | Hjälpfunktioner, säker HTML-mall, dialoger |
 | `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata, loggar |
@@ -159,6 +191,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | `src/js/09-about-tour.js` | Om tjänsten och rundturen |
 | `src/js/10-app.js` | Navigering, skal och rollbyte |
 | `src/js/11-courses.js` | Apparatkörkort: kurser ur manualen, prov, kompetensintyg (PDF), kompetensmatris och granskning |
+| `src/js/12-report.js` | Värderapport: "Löste det problemet?", rapport per period, diagram, besparing, PDF och ett års exempelhistorik |
 | `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
 
 ## Namnet
