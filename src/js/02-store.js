@@ -12,6 +12,7 @@ const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },
   ready: false, live: false, readOnly: false, canWrite: null, slow: false,
   uid: null, isOwner: false,
+  images: false, /* kan AI:n ta emot bilder i den här visningen? */
   settings: { ...DEFAULT_SETTINGS },
   prefs: { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null },
   aiOff: false, aiNote: ''
@@ -68,10 +69,28 @@ async function freshDoc(path) {
   if (S.live && S.caps.db) { const s = await S.caps.db.doc(path).get(); return s.exists ? s.data() : null; }
   return store.get(path);
 }
+/* Manualen, färskt läst. En exempelmanual utan sparade ändringar finns bara i exempeldatan. */
+async function freshManual(m) {
+  const o = await freshDoc(`manuals/${m.id}`), base = m.demo ? DEMO.manuals.find(x => x.id === m.id) : null;
+  if (!o) return base || null;
+  return base && o.bundled !== false ? { ...base, ...o } : o;
+}
+/* En skrivning i taget per dokument, i den ordning de görs. Annars kan två snabba ändringar av samma dokument,
+   till exempel en kommentar och ett statusbyte, skriva över varandra. */
+const writing = new Map();
+function inTurn(path, fn) {
+  const prev = writing.get(path), p = prev ? prev.then(fn, fn) : fn();
+  writing.set(path, p);
+  const done = () => { if (writing.get(path) === p) writing.delete(path); };
+  p.then(done, done);
+  return p;
+}
 const store = {
   useLive() { return S.live && !S.readOnly; },
-  async set(path, data) {
-    data = clone(data);
+  set(path, data) { data = clone(data); return inTurn(path, () => this.setNow(path, data)); },
+  update(path, data) { data = clone(data); return inTurn(path, () => this.updateNow(path, data)); },
+  del(path) { return inTurn(path, () => this.delNow(path)); },
+  async setNow(path, data) {
     if (this.useLive()) {
       try { await S.caps.db.doc(path).set(data); return; }
       catch (e) { if (!demote(e)) throw e; }
@@ -79,8 +98,7 @@ const store = {
     MEM.set(path, data); emit();
   },
   /* Sammanfogar fält. Skapar dokumentet om det saknas. */
-  async update(path, data) {
-    data = clone(data);
+  async updateNow(path, data) {
     if (this.useLive()) {
       try { await S.caps.db.doc(path).update(data); return; }
       catch (e) {
@@ -97,7 +115,7 @@ const store = {
     const cur = MEM.has(path) && MEM.get(path) !== TOMB ? MEM.get(path) : await this.get(path);
     MEM.set(path, deepMerge(cur || {}, data)); emit();
   },
-  async del(path) {
+  async delNow(path) {
     if (this.useLive()) {
       try { await S.caps.db.doc(path).delete(); return; }
       catch (e) { if (!demote(e)) throw e; }
@@ -127,7 +145,17 @@ const store = {
   }
 };
 
+/* Var det som sparas hamnar: shared (databasen som alla i artefakten delar), browser (fristående läge, bara i den
+   här webbläsaren) eller memory (visningen kan inte spara, så det finns bara tills sidan stängs). Fråga efter att
+   något har sparats: först då syns det om visningen är skrivskyddad. */
+const savedWhere = () => (!store.useLive() ? 'memory' : STANDALONE ? 'browser' : 'shared');
+
 /* ----- Start: hämta funktionerna från värden och börja lyssna ----- */
+/* Bilder kan bara skickas när värden säger det (limits().images). En artefakt måste ha deklarerat det. */
+async function checkImages() {
+  const s = S.caps.sample, lim = s && s.limits ? await s.limits().catch(() => null) : null;
+  S.images = !!(lim && lim.images && lim.images.maxCount !== 0);
+}
 async function initCaps() {
   const c = window.claude;
   const use = n => (c && typeof c.use === 'function') ? Promise.resolve().then(() => c.use(n)).catch(() => null) : Promise.resolve(null);
@@ -141,6 +169,7 @@ async function initCaps() {
       S.canWrite = await S.caps.user.can('data.write');
     } catch (e) { /* läsningar ska aldrig avvisas, men appen klarar sig utan */ }
   }
+  await checkImages();
   S.live = !!S.caps.db;
   if (S.live && S.canWrite === false) S.readOnly = true;
 }
@@ -185,6 +214,7 @@ function hydrateDemo() {
   for (const c of COLLS) DEMO_IDS[c] = new Set(DEMO[c].map(x => x.id));
   DEMO.manuals.forEach(m => {
     m.uploadedAt = relToMs(m.uploadedRel);
+    m.rev = 1 + parseInt(hashKey(JSON.stringify([m.version, m.pages])).slice(1), 36); /* se manRev */
     if (m.card) { m.card.madeAt = relToMs(m.card.madeRel); if (m.card.approvedRel) m.card.approvedAt = relToMs(m.card.approvedRel); m.card = verbatimCard(m); }
     (m.history || []).forEach(h => { h.replacedAt = relToMs(h.replacedRel); });
   });
@@ -341,8 +371,10 @@ async function loadLogs() {
   logsCache = { at: Date.now(), rows };
   return rows;
 }
-async function audit(type, d, text) {
-  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', text, by: S.uid || '' } } }); } catch (err) { console.warn('Händelselogg:', err); }
+/* by är vem som gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas
+   utan person: skicka då by som tom sträng. */
+async function audit(type, d, text, by = S.uid || '') {
+  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', text, by } } }); } catch (err) { console.warn('Händelselogg:', err); }
 }
 async function loadAudit() {
   const m = await store.list('audit');
@@ -353,7 +385,17 @@ async function loadAudit() {
 }
 
 /* ----- Ändringar ----- */
-const saveDoc = (coll, id, patch) => store.update(`${coll}/${id}`, patch);
+/* Exempeldatans tider räknas om från i dag (hydrateDemo). När någon ändrar ett exempel sparas tiderna som visas nu,
+   annars hamnar ändringen i morgon före händelser som den kom efter. */
+function demoTimes(coll, id) {
+  if (!['tips', 'flags', 'reports'].includes(coll) || !DEMO_IDS[coll].has(id)) return {};
+  const b = DEMO[coll].find(x => x.id === id), o = mergedColl(coll).get(id) || {}, out = {};
+  for (const k of ['createdAt', 'updatedAt', 'decidedAt']) if (b[k] && o[k] === undefined) out[k] = b[k];
+  const notes = Object.entries(b.comments || {}).filter(([k]) => !(o.comments || {})[k]);
+  if (notes.length) out.comments = Object.fromEntries(notes.map(([k, { rel, ...n }]) => [k, n]));
+  return out;
+}
+const saveDoc = (coll, id, patch) => store.update(`${coll}/${id}`, deepMerge(demoTimes(coll, id), patch));
 async function addDoc(coll, data, id = uid()) { await store.set(`${coll}/${id}`, { ...data, createdAt: data.createdAt || Date.now() }); return id; }
 async function removeDevice(id) {
   const m = manuals().find(x => x.deviceId === id);

@@ -2495,6 +2495,22 @@ function deepMerge(a, b) {
 }
 const hashKey = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'k' + h.toString(36); };
 const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+/* Samma innehåll ger samma text, oavsett i vilken ordning fälten står. */
+const canon = v => JSON.stringify(v, (k, x) => (isObj(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x));
+
+/* ----- Manualens utgåva -----
+   Kurser, kompetensintyg, snabbkort och svar hör till en viss uppladdning av manualen. En uppladdad manual
+   känns igen på när den laddades upp. Exempelmanualernas uppladdningstid räknas om från i dag (hydrateDemo),
+   så de har i stället ett fast tal, rev, räknat ur texten. Annars skulle allt som gjorts ur en exempelmanual
+   se ut att höra till en gammal manual dagen efter. */
+const manRev = m => (m ? m.rev || m.uploadedAt || 0 : 0);
+/* Tidigare sparades exempelmanualens uppladdningstid som utgåva. Den känns igen på klockslaget. */
+function sameRev(rev, m) {
+  if (!m) return false;
+  rev = Number(rev) || 0;
+  if (rev === manRev(m)) return true;
+  return !!m.rev && !!m.uploadedRel && rev > 1e12 && rev % 60000 === 0 && fmtTime(rev) === m.uploadedRel.hm;
+}
 
 const scripts = new Map();
 function loadScript(src) {
@@ -2526,8 +2542,15 @@ function overlayTabStops(node) {
       el.getClientRects().length && getComputedStyle(el).visibility === 'visible')
     .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
 }
+/* Väljare som hittar samma knapp eller fält igen när listan runt det har ritats om. */
+function focusSel(el) {
+  if (!el || !el.dataset) return '';
+  if (el.id) return '#' + CSS.escape(el.id);
+  if (!el.dataset.act) return '';
+  return Object.entries(el.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(v)}"]`).join('');
+}
 function openOverlay(node, { onClose } = {}) {
-  const prev = document.activeElement;
+  const prev = document.activeElement, sel = focusSel(prev);
   $('#overlays').append(node);
   const o = {
     node,
@@ -2537,7 +2560,9 @@ function openOverlay(node, { onClose } = {}) {
       const i = overlays.indexOf(o);
       if (i >= 0) overlays.splice(i, 1);
       if (onClose) onClose();
-      if (prev && prev.isConnected && prev.focus) prev.focus();
+      /* Fokus går tillbaka dit personen var, även om listan har ritats om medan rutan var öppen. */
+      const back = prev && prev.isConnected ? prev : sel && $(sel);
+      if (back && back.focus) back.focus();
     }
   };
   overlays.push(o);
@@ -2629,6 +2654,12 @@ document.addEventListener('change', e => {
   if (el && CHANGE[el.dataset.change]) CHANGE[el.dataset.change](el, e);
 });
 ACT.closeOverlay = () => { if (overlays.length) overlays[overlays.length - 1].close(); };
+/* Formulär som skapar något: ett dubbelklick skapar inte två. */
+const once = fn => async (f, e) => {
+  if (f.dataset.busy) return;
+  f.dataset.busy = '1';
+  try { await fn(f, e); } finally { delete f.dataset.busy; }
+};
 const formData = f => Object.fromEntries([...new FormData(f).entries()].map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]));
 
 /* ===== Cleamu: tillstånd, lagring och exempeldata ===== */
@@ -2645,6 +2676,7 @@ const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },
   ready: false, live: false, readOnly: false, canWrite: null, slow: false,
   uid: null, isOwner: false,
+  images: false, /* kan AI:n ta emot bilder i den här visningen? */
   settings: { ...DEFAULT_SETTINGS },
   prefs: { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null },
   aiOff: false, aiNote: ''
@@ -2701,10 +2733,28 @@ async function freshDoc(path) {
   if (S.live && S.caps.db) { const s = await S.caps.db.doc(path).get(); return s.exists ? s.data() : null; }
   return store.get(path);
 }
+/* Manualen, färskt läst. En exempelmanual utan sparade ändringar finns bara i exempeldatan. */
+async function freshManual(m) {
+  const o = await freshDoc(`manuals/${m.id}`), base = m.demo ? DEMO.manuals.find(x => x.id === m.id) : null;
+  if (!o) return base || null;
+  return base && o.bundled !== false ? { ...base, ...o } : o;
+}
+/* En skrivning i taget per dokument, i den ordning de görs. Annars kan två snabba ändringar av samma dokument,
+   till exempel en kommentar och ett statusbyte, skriva över varandra. */
+const writing = new Map();
+function inTurn(path, fn) {
+  const prev = writing.get(path), p = prev ? prev.then(fn, fn) : fn();
+  writing.set(path, p);
+  const done = () => { if (writing.get(path) === p) writing.delete(path); };
+  p.then(done, done);
+  return p;
+}
 const store = {
   useLive() { return S.live && !S.readOnly; },
-  async set(path, data) {
-    data = clone(data);
+  set(path, data) { data = clone(data); return inTurn(path, () => this.setNow(path, data)); },
+  update(path, data) { data = clone(data); return inTurn(path, () => this.updateNow(path, data)); },
+  del(path) { return inTurn(path, () => this.delNow(path)); },
+  async setNow(path, data) {
     if (this.useLive()) {
       try { await S.caps.db.doc(path).set(data); return; }
       catch (e) { if (!demote(e)) throw e; }
@@ -2712,8 +2762,7 @@ const store = {
     MEM.set(path, data); emit();
   },
   /* Sammanfogar fält. Skapar dokumentet om det saknas. */
-  async update(path, data) {
-    data = clone(data);
+  async updateNow(path, data) {
     if (this.useLive()) {
       try { await S.caps.db.doc(path).update(data); return; }
       catch (e) {
@@ -2730,7 +2779,7 @@ const store = {
     const cur = MEM.has(path) && MEM.get(path) !== TOMB ? MEM.get(path) : await this.get(path);
     MEM.set(path, deepMerge(cur || {}, data)); emit();
   },
-  async del(path) {
+  async delNow(path) {
     if (this.useLive()) {
       try { await S.caps.db.doc(path).delete(); return; }
       catch (e) { if (!demote(e)) throw e; }
@@ -2760,7 +2809,17 @@ const store = {
   }
 };
 
+/* Var det som sparas hamnar: shared (databasen som alla i artefakten delar), browser (fristående läge, bara i den
+   här webbläsaren) eller memory (visningen kan inte spara, så det finns bara tills sidan stängs). Fråga efter att
+   något har sparats: först då syns det om visningen är skrivskyddad. */
+const savedWhere = () => (!store.useLive() ? 'memory' : STANDALONE ? 'browser' : 'shared');
+
 /* ----- Start: hämta funktionerna från värden och börja lyssna ----- */
+/* Bilder kan bara skickas när värden säger det (limits().images). En artefakt måste ha deklarerat det. */
+async function checkImages() {
+  const s = S.caps.sample, lim = s && s.limits ? await s.limits().catch(() => null) : null;
+  S.images = !!(lim && lim.images && lim.images.maxCount !== 0);
+}
 async function initCaps() {
   const c = window.claude;
   const use = n => (c && typeof c.use === 'function') ? Promise.resolve().then(() => c.use(n)).catch(() => null) : Promise.resolve(null);
@@ -2774,6 +2833,7 @@ async function initCaps() {
       S.canWrite = await S.caps.user.can('data.write');
     } catch (e) { /* läsningar ska aldrig avvisas, men appen klarar sig utan */ }
   }
+  await checkImages();
   S.live = !!S.caps.db;
   if (S.live && S.canWrite === false) S.readOnly = true;
 }
@@ -2818,6 +2878,7 @@ function hydrateDemo() {
   for (const c of COLLS) DEMO_IDS[c] = new Set(DEMO[c].map(x => x.id));
   DEMO.manuals.forEach(m => {
     m.uploadedAt = relToMs(m.uploadedRel);
+    m.rev = 1 + parseInt(hashKey(JSON.stringify([m.version, m.pages])).slice(1), 36); /* se manRev */
     if (m.card) { m.card.madeAt = relToMs(m.card.madeRel); if (m.card.approvedRel) m.card.approvedAt = relToMs(m.card.approvedRel); m.card = verbatimCard(m); }
     (m.history || []).forEach(h => { h.replacedAt = relToMs(h.replacedRel); });
   });
@@ -2974,8 +3035,10 @@ async function loadLogs() {
   logsCache = { at: Date.now(), rows };
   return rows;
 }
-async function audit(type, d, text) {
-  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', text, by: S.uid || '' } } }); } catch (err) { console.warn('Händelselogg:', err); }
+/* by är vem som gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas
+   utan person: skicka då by som tom sträng. */
+async function audit(type, d, text, by = S.uid || '') {
+  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', text, by } } }); } catch (err) { console.warn('Händelselogg:', err); }
 }
 async function loadAudit() {
   const m = await store.list('audit');
@@ -2986,7 +3049,17 @@ async function loadAudit() {
 }
 
 /* ----- Ändringar ----- */
-const saveDoc = (coll, id, patch) => store.update(`${coll}/${id}`, patch);
+/* Exempeldatans tider räknas om från i dag (hydrateDemo). När någon ändrar ett exempel sparas tiderna som visas nu,
+   annars hamnar ändringen i morgon före händelser som den kom efter. */
+function demoTimes(coll, id) {
+  if (!['tips', 'flags', 'reports'].includes(coll) || !DEMO_IDS[coll].has(id)) return {};
+  const b = DEMO[coll].find(x => x.id === id), o = mergedColl(coll).get(id) || {}, out = {};
+  for (const k of ['createdAt', 'updatedAt', 'decidedAt']) if (b[k] && o[k] === undefined) out[k] = b[k];
+  const notes = Object.entries(b.comments || {}).filter(([k]) => !(o.comments || {})[k]);
+  if (notes.length) out.comments = Object.fromEntries(notes.map(([k, { rel, ...n }]) => [k, n]));
+  return out;
+}
+const saveDoc = (coll, id, patch) => store.update(`${coll}/${id}`, deepMerge(demoTimes(coll, id), patch));
 async function addDoc(coll, data, id = uid()) { await store.set(`${coll}/${id}`, { ...data, createdAt: data.createdAt || Date.now() }); return id; }
 async function removeDevice(id) {
   const m = manuals().find(x => x.deviceId === id);
@@ -3672,7 +3745,7 @@ function yieldWarm(devs) {
   if (!(keys.length === 1 && keys[0] === warmJob.key)) warmJob.ctl.abort();
 }
 /* Ett snabbkort hör till en viss uppladdning av manualen. Samma versionsnamn räcker inte. */
-const cardStale = (card, m) => !!card && !!m && ((card.rev != null && card.rev !== (m.uploadedAt || 0)) || !!(card.version && m.version && card.version !== m.version));
+const cardStale = (card, m) => !!card && !!m && ((card.rev != null && !sameRev(card.rev, m)) || !!(card.version && m.version && card.version !== m.version));
 const alarmsOf = m => {
   const a = (m && m.alarms) || {};
   return Object.fromEntries(Object.entries(a).filter(([, e]) => !(e && e.ai && !e.reviewed)));
@@ -3754,7 +3827,7 @@ async function askExcerpt({ question, deviceId, history, signal, t0, tier }) {
     /* Modellen bedömer inte MT-kontakt i lokalt läge: den bedömningen är inte kontrollerad. */
     mt: false, mtWhy: '', typ: '', unverified: false, excerpt: true,
     partial: !ctx.full,
-    used: ctx.picked.map(s => ({ manualId: s.m.id, deviceId: s.d.id, title: s.m.title || '', version: s.m.version || '', issued: s.m.issued || '', rev: s.m.uploadedAt || 0 }))
+    used: ctx.picked.map(s => ({ manualId: s.m.id, deviceId: s.d.id, title: s.m.title || '', version: s.m.version || '', issued: s.m.issued || '', rev: manRev(s.m) }))
   };
   out.ms = Math.round(performance.now() - t0);
   out.tier = localAi() ? 'local' : (tier || 'quick');
@@ -3774,7 +3847,7 @@ function excerptFromQuote(dev, m, page, quote) {
     status: 'besvarad', excerpt: true, svar: c.text, varningar: [], mt: false, partial: false, tier: 'exempel', ms: 0,
     utdrag: [{ id: 'U1', manualId: m.id, deviceId: dev.id, device: dev.name, page: c.page, section: c.section, text: c.text, ocr: !!pages.find(p => p.n === c.page).ocr, marks: [{ start: v.range.start - c.start, end: v.range.end - c.start }], warnMarks: unitsOf(c, text).filter(u => u.warn).map(u => ({ start: u.start - c.start, end: u.end - c.start })) }],
     kallor: [{ n: 1, manualId: m.id, deviceId: dev.id, page: c.page, section: c.section, quote: v.text, ok: true, range: v.range, utdrag: 'U1' }],
-    used: [{ manualId: m.id, deviceId: dev.id, title: m.title || '', version: m.version || '', issued: m.issued || '', rev: m.uploadedAt || 0 }]
+    used: [{ manualId: m.id, deviceId: dev.id, title: m.title || '', version: m.version || '', issued: m.issued || '', rev: manRev(m) }]
   };
 }
 /* Huvudflödet: modellen pekar ut manualens rader, Cleamu visar manualens text. Samma i molnet och lokalt. */
@@ -3905,7 +3978,7 @@ async function generateCard(dev, m, signal) {
     if (larm.length < 4) larm.push(cardAlarm(pages, u.chunk.page, line));
   }
   return {
-    status: 'draft', version: m.version || '', rev: m.uploadedAt || 0, madeAt: Date.now(), verbatim: true, ocr: pages.some(p => p.ocr),
+    status: 'draft', version: m.version || '', rev: manRev(m), madeAt: Date.now(), verbatim: true, ocr: pages.some(p => p.ocr),
     uppstart: cardBlock(asLines(pick.uppstart)), rengoring: cardBlock(asLines(pick.rengoring)), larm,
     viktigt: cardWarnings(m, pages, [...new Set([...pick.uppstart, ...pick.rengoring].map(u => u.chunk))])
   };
@@ -3990,7 +4063,7 @@ Svara med enbart JSON: {"tillverkare":"","modell":"","kod":"","larmtext":"","pat
 async function readDevicePhoto(blob, signal) {
   /* Den lokala AI:n och visningar utan bildstöd kan inte läsa bilder. */
   const lim = S.caps.sample.limits ? await S.caps.sample.limits().catch(() => null) : null, im = lim && lim.images;
-  if (localAi() || (im && (!im.maxCount || (im.mediaTypes && !im.mediaTypes.includes(blob.type)) || (im.maxInputBytes && blob.size > im.maxInputBytes)))) throw localErr('images_unavailable');
+  if (localAi() || !im || im.maxCount === 0 || (im.mediaTypes && !im.mediaTypes.includes(blob.type)) || (im.maxInputBytes && blob.size > im.maxInputBytes)) throw localErr('images_unavailable');
   return S.caps.sample.json(PHOTO_PROMPT, { images: [blob], modelTier: 'quick', cache: false, signal });
 }
 
@@ -4057,7 +4130,7 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
   const m = manualById(manualId);
   if (!m) { toast('Manualen finns inte längre.'); return; }
   /* Svaret byggde på en tidigare uppladdning av manualen: samma teckenposition kan vara en annan text nu. */
-  const moved = rev != null && rev !== '' && Number(rev) !== (m.uploadedAt || 0);
+  const moved = rev != null && rev !== '' && !sameRev(rev, m);
   if (moved) range = null;
   const pages = await pagesOf(m);
   if (!pages.length) { toast('Manualens text kunde inte läsas in.'); return; }
@@ -4287,7 +4360,7 @@ function usedLine(r) {
   const cited = [...new Set(r.kallor.map(k => k.manualId))].map(manualById).filter(Boolean);
   const show = cited.length ? cited : (ms.length === 1 ? ms : []);
   /* Versionen som svaret byggde på, inte den som gäller nu (de skiljer sig om manualen bytts ut). */
-  const ver = m => { const u = r.used.find(x => x.manualId === m.id); return u && u.rev != null && u.rev !== (m.uploadedAt || 0) ? (u.version || 'tidigare version') + ' (ersatt)' : verLine(m); };
+  const ver = m => { const u = r.used.find(x => x.manualId === m.id); return u && u.rev != null && !sameRev(u.rev, m) ? (u.version || 'tidigare version') + ' (ersatt)' : verLine(m); };
   return html`<span>${show.length ? 'Bygger på ' + show.map(m => `${m.title || 'bruksanvisning'}, ${ver(m)}`).join(' och ') : `Sökte i ${ms.length} ${ms.length === 1 ? 'manual' : 'manualer'}`}</span>
     ${show.some(m => stale.includes(m)) ? html`<span class="badge b-warn">${icon('clock')}Manualen är äldre än ${S.settings.staleMonths} månader</span>` : ''}`;
 }
@@ -4295,7 +4368,7 @@ function usedLine(r) {
    Ett klick öppnar sidan i manualen. */
 const revOf = (r, manualId) => { const u = (r.used || []).find(x => x.manualId === manualId); return u && u.rev != null ? u.rev : ''; };
 /* Har någon manual som svaret byggde på laddats upp på nytt sedan dess? */
-const staleRev = r => (r.used || []).some(u => u.rev != null && manualById(u.manualId) && (manualById(u.manualId).uploadedAt || 0) !== u.rev);
+const staleRev = r => (r.used || []).some(u => u.rev != null && manualById(u.manualId) && !sameRev(u.rev, manualById(u.manualId)));
 function excerptTpl(r) {
   if (!r.utdrag || !r.utdrag.length) return r.svar ? html`<p>${r.svar}</p>` : '';
   return html`<div class="excerpts">${r.utdrag.map(u => {
@@ -4338,7 +4411,7 @@ function answerTpl(m) {
       ${r.status === 'besvarad' ? html`<button class="btn btn-s btn-icon" data-act="copyMsg" data-mid="${m.id}" aria-label="Kopiera utdraget">${icon('copy', 'ic-s')}</button>` : ''}
     </div>`;
 }
-const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${h.m.uploadedAt || 0}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${h.d.name}, sida ${h.n}${h.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(h.text, h.range, 240)}</span></button>`;
+const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${h.d.name}, sida ${h.n}${h.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(h.text, h.range, 240)}</span></button>`;
 function msgTpl(m) {
   if (m.role === 'q') return html`<div class="msg-q">${m.text}</div>`;
   let inner;
@@ -4524,7 +4597,7 @@ ACT.flag = el => {
     <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Flagga svaret</button></div>
   </form>`);
 };
-FORM.flag = async f => {
+FORM.flag = once(async f => {
   const m = findMsg(f.dataset.mid), fd = formData(f);
   if (!m) return;
   if (findPNR(fd.note).length) { toast('Kommentaren ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
@@ -4536,11 +4609,11 @@ FORM.flag = async f => {
   } catch (e) { toast('Flaggningen kunde inte sparas. Försök igen.', 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });
-  audit('flag', deviceId, 'Svar flaggat: ' + fd.reason + '.');
+  audit('flag', deviceId, 'Svar flaggat: ' + fd.reason + '.', '');
   ACT.closeOverlay();
   updateMsg(m);
   toast('Tack. Svaret är flaggat för granskning.');
-};
+});
 ACT.fav = el => { toggleFav(el.dataset.id); emit(); };
 
 /* ===== Cleamu: vyer för personalen ===== */
@@ -4811,8 +4884,8 @@ ACT.cardMake = async el => {
   try {
     const card = await generateCard(d, m);
     /* Byttes manualen ut medan kortet skapades sparas inget: utkastet hör till den gamla versionen. */
-    const now = await freshDoc(`manuals/${m.id}`); /* färsk läsning, inte bara den lokala kopian */
-    if (!now || (now.uploadedAt || 0) !== (m.uploadedAt || 0)) toast('Manualen byttes ut medan snabbkortet skapades. Skapa kortet igen.', 'crit');
+    const now = await freshManual(m); /* färsk läsning, inte bara den lokala kopian */
+    if (!now || manRev(now) !== manRev(m)) toast('Manualen byttes ut medan snabbkortet skapades. Skapa kortet igen.', 'crit');
     else if (!card.uppstart.steg.length && !card.larm.length && !card.rengoring.steg.length) { toast('Manualen innehöll inget som passar ett snabbkort.', 'crit'); }
     else {
       await saveDoc('manuals', m.id, { card });
@@ -4827,7 +4900,7 @@ ACT.cardApprove = async el => {
   if (!m || !m.card) return;
   /* Ett kort från en tidigare uppladdning av manualen får inte godkännas på den nya. */
   let now;
-  try { now = await freshDoc(`manuals/${m.id}`); } catch (e) { toast('Manualen kunde inte kontrolleras just nu. Försök igen.', 'crit'); return; }
+  try { now = await freshManual(m); } catch (e) { toast('Manualen kunde inte kontrolleras just nu. Försök igen.', 'crit'); return; }
   if (!now || !now.card || !now.card.verbatim || cardStale(now.card, now) || now.card.madeAt !== m.card.madeAt) { toast('Manualen eller kortet har ändrats. Skapa kortet igen innan det godkänns.', 'crit'); return; }
   await saveDoc('manuals', m.id, { card: { ...m.card, status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '' } });
   audit('card', d.id, 'Snabbkort godkänt för utskrift.');
@@ -4869,7 +4942,7 @@ function tipsPanel(d) {
       <form class="stack" data-form="tip" data-id="${d.id}"><textarea class="textarea" name="text" id="tip-${d.id}" required maxlength="400" placeholder="Till exempel var reservdelar finns eller en lokal rutin. Inga patientuppgifter." aria-label="Ditt tips"></textarea>
         <div class="rowflex">${micBtn('tip-' + d.id)}<button class="btn btn-primary">${isAdmin() ? 'Lägg till tipset' : 'Skicka för godkännande'}</button></div></form></section>`;
 }
-FORM.tip = async f => {
+FORM.tip = once(async f => {
   const text = f.elements.text.value.trim();
   if (!text) return;
   if (findPNR(text).length) { toast('Tipset ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
@@ -4881,7 +4954,7 @@ FORM.tip = async f => {
   if (admin) audit('tip', f.dataset.id, 'Lokalt tips tillagt av ansvarig.');
   toast(admin ? 'Tipset är tillagt.' : 'Tack. Tipset visas när en ansvarig har godkänt det.');
   if (ROUTE.name === 'enhet') drawDevPanel(deviceById(ROUTE.id));
-};
+});
 ACT.tipDecide = async el => {
   const t = tips().find(x => x.id === el.dataset.id);
   if (!t) return;
@@ -5960,6 +6033,36 @@ async function newPdf(format, orientation) {
   await loadLib('jspdf');
   return new window.jspdf.jsPDF({ unit: 'mm', format, orientation });
 }
+/* Skriver text ur appens data, till exempel namn. max är bredden i mm och lines det högsta antalet rader. Tecken som
+   PDF-typsnittet saknar, som ş, ł och č, ritas som bild med webbläsarens typsnitt, så att namnet blir rätt stavat.
+   mid centrerar flera rader kring raden y, för tabeller. Svarar med antalet rader. */
+function pdfPut(doc, s, x, y, { size, bold = false, color = [13, 43, 51], max = 170, lines = 1, mid = false }) {
+  const up1 = n => (mid ? (n - 1) * size * 0.3528 * 1.15 / 2 : 0);
+  doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...color);
+  if (!pdfLossy(s)) {
+    const rows = doc.splitTextToSize(pdfText(s), max).slice(0, lines);
+    doc.text(rows, x, y - up1(rows.length));
+    return rows.length;
+  }
+  const PX = 12, em = size * 0.3528 * PX, lh = em * 1.15, up = em * 1.1; /* 12 bildpunkter per mm, cirka 300 dpi */
+  const c = document.createElement('canvas'), font = `${bold ? 700 : 400} ${em}px Helvetica, Arial, sans-serif`;
+  let g = c.getContext('2d');
+  g.font = font;
+  const rows = [];
+  for (const w of String(s).trim().split(' ')) {
+    const cur = rows[rows.length - 1];
+    if (cur !== undefined && g.measureText(cur + ' ' + w).width <= max * PX) rows[rows.length - 1] = cur + ' ' + w;
+    else rows.push(w);
+  }
+  rows.length = Math.min(rows.length, lines);
+  c.width = Math.ceil(Math.min(max * PX, Math.max(...rows.map(r => g.measureText(r).width)))) + 2;
+  c.height = Math.ceil(up + lh * (rows.length - 1) + em * 0.4);
+  g = c.getContext('2d'); /* storleken nollställer ritytan */
+  g.font = font; g.fillStyle = `rgb(${color.join()})`;
+  rows.forEach((r, i) => g.fillText(r, 0, up + i * lh, max * PX));
+  doc.addImage(c.toDataURL('image/png'), 'PNG', x, y - up1(rows.length) - up / PX, c.width / PX, c.height / PX, undefined, 'FAST');
+  return rows.length;
+}
 function pdfQR(doc, q, x, y, size) {
   const k = size / (q.n + 4);
   doc.setFillColor(255, 255, 255); doc.rect(x, y, size, size, 'F');
@@ -5987,45 +6090,71 @@ ACT.cardPdf = async el => {
   el.disabled = true;
   try {
     const q = url ? await qrMatrix(url) : null;
-    const W = 148, H = 210, M = 10, CW = W - 2 * M, FOOT = 34;
-    const build = async fs => {
-      const doc = await newPdf('a5', 'portrait'), lh = fs * 0.44;
-      doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 24, 'F');
-      pdfLogo(doc, M, 6.5, 11);
-      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-      doc.text(doc.splitTextToSize(T(d.name), CW - 46)[0], M + 15, 13);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
-      doc.text(T([makerLine(d), d.dept, d.inventoryNo].filter(Boolean).join('   ')), M + 15, 18.5);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('SNABBKORT', W - M, 13, { align: 'right' });
-      if (card.status !== 'approved') { doc.setFillColor(240, 173, 46); doc.roundedRect(W - M - 36, 15.2, 36, 5.6, 1.2, 1.2, 'F'); doc.setTextColor(27, 18, 3); doc.setFontSize(7.2); doc.text('UTKAST, EJ GRANSKAT', W - M - 18, 19.1, { align: 'center' }); }
+    const W = 148, H = 210, M = 10, CW = W - 2 * M, FOOT = 34, fy = H - FOOT, WHITE = [255, 255, 255];
+    /* Raderna är manualens egna, ordagrant. in är indraget efter siffran eller strecket. */
+    const steg = b => b.steg.map((s, i) => [`${i + 1}.`, s]), ocr = b => (b.ocr ? ' (OCR)' : '');
+    const parts = [
+      { title: 'Starta' + ocr(card.uppstart), rows: steg(card.uppstart), in: 7, gap: 1.2, after: 3 },
+      { title: 'Vanliga larm', rows: card.larm.map(a => ['', a.betyder + (a.sida ? `  (sida ${a.sida}${a.ocr ? ', OCR' : ''})` : '')]), in: 0, gap: 1.6, after: 2.4 },
+      { title: 'Rengöring' + ocr(card.rengoring), rows: steg(card.rengoring), in: 7, gap: 1.2, after: 3 },
+      { title: 'Viktigt', rows: (card.viktigt || []).map(s => ['-', s]), in: 5, gap: 1.2, after: 0 }
+    ].filter(p => p.rows.length);
+    /* En sida om kortet får plats, med mindre text vid behov. Långa kort fortsätter på fler sidor (many) med läsbar text. */
+    const build = async (fs, many) => {
+      const doc = await newPdf('a5', 'portrait'), lh = fs * 0.44, end = fy - 2, TOP = 22;
+      const tall = lines => (lines.length - 1) * lh, page = end - TOP - lh - 3.4; /* page: högsta stycket som får plats under en rubrik */
       let y = 33;
-      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(T(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; doc.setFontSize(fs); };
-      const steps = arr => { arr.forEach((s, i) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); const lines = doc.splitTextToSize(T(s), CW - 7); doc.setFont('helvetica', 'bold'); doc.text(`${i + 1}.`, M, y); doc.setFont('helvetica', 'normal'); doc.text(lines, M + 7, y); y += lines.length * lh + 1.2; }); y += 3; };
-      if (card.uppstart.steg.length) { section('Starta' + (card.uppstart.ocr ? ' (OCR)' : '')); steps(card.uppstart.steg); }
-      if (card.larm.length) {
-        section('Vanliga larm');
-        card.larm.forEach(a => {
-          /* Larmstycket ordagrant ur manualen, med sidan. */
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); const l1 = doc.splitTextToSize(T(a.betyder + (a.sida ? `  (sida ${a.sida}${a.ocr ? ', OCR' : ''})` : '')), CW); doc.text(l1, M, y); y += l1.length * lh + 1.6;
+      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(T(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; };
+      const next = () => { doc.addPage(); y = TOP; };
+      for (const p of parts) {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
+        const rows = p.rows.map(([mark, s]) => [mark, doc.splitTextToSize(T(s), CW - p.in)]);
+        /* Rubriken står aldrig ensam längst ner på en sida. */
+        if (many && y > 33 && y + lh + 3.4 + Math.min(tall(rows[0][1]), page) > end) next();
+        section(p.title);
+        rows.forEach(([mark, lines]) => {
+          if (many && y + tall(lines) > end && tall(lines) <= page) { next(); section(p.title + ', forts.'); }
+          doc.setFontSize(fs); doc.setTextColor(13, 43, 51);
+          if (mark) { doc.setFont('helvetica', mark === '-' ? 'normal' : 'bold'); doc.text(mark, M, y); }
+          doc.setFont('helvetica', 'normal');
+          /* Ett stycke som är längre än en hel sida delas mellan raderna. */
+          while (many && y + tall(lines) > end) {
+            const fit = Math.max(1, Math.floor((end - y) / lh) + 1);
+            doc.text(lines.slice(0, fit), M + p.in, y); lines = lines.slice(fit);
+            next(); section(p.title + ', forts.'); doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
+          }
+          doc.text(lines, M + p.in, y); y += lines.length * lh + p.gap;
         });
-        y += 2.4;
+        y += p.after;
       }
-      if (card.rengoring.steg.length) { section('Rengöring' + (card.rengoring.ocr ? ' (OCR)' : '')); steps(card.rengoring.steg); }
-      if ((card.viktigt || []).length) { section('Viktigt'); card.viktigt.forEach(s => { doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); const lines = doc.splitTextToSize(T(s), CW - 5); doc.text('-', M, y); doc.text(lines, M + 5, y); y += lines.length * lh + 1.2; }); }
       return { doc, y };
     };
     let out = null;
-    for (const fs of [10.5, 9.6, 8.8, 8, 7.2]) { out = await build(fs); if (out.y <= H - FOOT - 2) break; }
-    if (out.y > H - FOOT - 2) { toast('Kortet ryms inte på en sida i PDF:en utan att text klipps bort. Skriv ut kortet från webbläsaren i stället.', 'crit'); el.disabled = false; return; }
-    const doc = out.doc, fy = H - FOOT;
-    doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.2); doc.line(M, fy, W - M, fy);
-    if (q) pdfQR(doc, q, W - M - 26, fy + 3, 26);
-    doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-    if (c.mt.phone) doc.text(T(`Vid fel: ${c.mt.name || 'MT-jour'} ${c.mt.phone}`), M, fy + 7);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(62, 89, 98);
-    const foot = doc.splitTextToSize(T(`Raderna är tagna ordagrant ur ${m.title || 'bruksanvisningen'}, ${verLine(m)}. ${card.status === 'approved' ? 'Granskat av ansvarig ' + fmtDate(card.approvedAt || Date.now()) + '.' : 'Utkast som inte är granskat.'} Snabbkortet ersätter inte bruksanvisningen. Kontrollera alltid mot gällande manual.${q ? ' Skanna koden för hela manualen, larmkoder och frågor.' : ''}`), CW - 32);
-    doc.text(foot, M, fy + 12.5);
-    doc.setFontSize(7); doc.text(T(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
+    for (const fs of [10.5, 9.6, 8.8, 8, 7.2]) { out = await build(fs); if (out.y <= fy - 2) break; }
+    if (out.y > fy - 2) out = await build(9.6, true);
+    const doc = out.doc, pages = doc.getNumberOfPages();
+    /* Huvud och fot på varje sida, så att varje utskrivet blad går att förstå för sig. */
+    for (let i = 1; i <= pages; i++) {
+      doc.setPage(i);
+      doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, i === 1 ? 24 : 14, 'F');
+      const of = pages > 1 ? `SIDA ${i} AV ${pages}` : '';
+      if (i === 1) {
+        pdfLogo(doc, M, 6.5, 11);
+        pdfPut(doc, d.name, M + 15, 13, { size: 15, bold: true, color: WHITE, max: CW - 46 });
+        pdfPut(doc, [makerLine(d), d.dept, d.inventoryNo].filter(Boolean).join('   '), M + 15, 18.5, { size: 8.5, color: WHITE, max: CW - 15 - (of ? 24 : 0) });
+        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('SNABBKORT', W - M, 13, { align: 'right' });
+        if (of) { doc.setFontSize(8); doc.text(of, W - M, 18.5, { align: 'right' }); }
+      } else {
+        pdfPut(doc, d.name, M, 9, { size: 11, bold: true, color: WHITE, max: CW - 52 });
+        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('SNABBKORT, ' + of, W - M, 9, { align: 'right' });
+      }
+      doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.2); doc.line(M, fy, W - M, fy);
+      if (q) pdfQR(doc, q, W - M - 26, fy + 3, 26);
+      if (c.mt.phone) pdfPut(doc, `Vid fel: ${c.mt.name || 'MT-jour'} ${c.mt.phone}`, M, fy + 7, { size: 9, bold: true, max: CW - 32 });
+      pdfPut(doc, `Raderna är tagna ordagrant ur ${m.title || 'bruksanvisningen'}, ${verLine(m)}. Granskat av ansvarig ${fmtDate(card.approvedAt || Date.now())}. Snabbkortet ersätter inte bruksanvisningen. Kontrollera alltid mot gällande manual.${q ? ' Skanna koden för hela manualen, larmkoder och frågor.' : ''}`, M, fy + 12.5, { size: 7.4, color: [62, 89, 98], max: CW - 32, lines: 5 });
+      doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(T(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
+      if (i < pages) { doc.setFont('helvetica', 'bold'); doc.text(`Fortsätter på sida ${i + 1}`, M + 45, H - 6); }
+    }
     await saveFile(`Snabbkort ${slug(d.name)}.pdf`, doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
   el.disabled = false;
@@ -6313,9 +6442,10 @@ ACT.apiKey = () => {
     <div class="modal-f">${has ? html`<button type="button" class="btn btn-danger" data-act="apiKeyClear">Ta bort nyckeln</button>` : ''}<button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara</button></div>
   </form>`);
 };
-function applyKey() {
+async function applyKey() {
   S.caps.sample = STANDALONE.activeSample();
   S.aiOff = false; S.aiNote = '';
+  await checkImages(); /* kameraknappen beror på om AI:n kan ta emot bilder */
   closeAllOverlays(); render();
 }
 FORM.apiKey = f => {
@@ -6414,8 +6544,9 @@ const passMark = n => Math.ceil(n * COURSE.pass - 1e-9);
 const courses = () => forDevices('courses');
 const courseFor = deviceId => courses().find(c => c.deviceId === deviceId) || null;
 const certs = () => memo('certs', () => forDevices('certs').slice().sort((a, b) => (b.at || 0) - (a.at || 0)));
-/* Kursen hör till en viss uppladdning av manualen, precis som snabbkorten. Samma versionsnamn räcker inte. */
-const courseStale = (c, m) => !m || (c.rev || 0) !== (m.uploadedAt || 0);
+/* Kursen hör till en viss uppladdning av manualen, precis som snabbkorten (manRev i 01-util.js). Samma versionsnamn
+   räcker inte. */
+const courseStale = (c, m) => !sameRev(c.rev, m);
 const courseLive = c => !!c && c.status === 'approved' && !courseStale(c, manualFor(deviceById(c.deviceId)));
 const courseMonths = c => Number(c && c.months) || Number(S.settings.certMonths) || 12;
 const courseMinutes = c => Math.max(5, Math.round(c.modules.length * 1.5 + c.questions.length * 0.6));
@@ -6423,13 +6554,8 @@ const courseTodo = () => courses().filter(c => c.status !== 'approved' || course
 /* Alla fält skrivs varje gång: exempelkurserna slås ihop fält för fält med det som sparats. */
 const COURSE_DEF = { deviceId: '', manualId: '', version: '', rev: 0, status: 'draft', madeAt: 0, approvedAt: 0, approvedBy: '', editedAt: 0, depts: [], months: 0, modules: [], questions: [], verbatim: true, createdAt: 0 };
 const courseDoc = c => Object.fromEntries(Object.keys(COURSE_DEF).map(k => [k, clone(c[k] === undefined || c[k] === null ? COURSE_DEF[k] : c[k])]));
-/* Färsk läsning före beslut (godkännande och intyg). En exempelmanual eller exempelkurs utan sparade
+/* Färsk läsning före beslut (godkännande och intyg), som freshManual i 02-store.js. En exempelkurs utan sparade
    ändringar finns bara i exempeldatan. */
-async function freshManual(m) {
-  const o = await freshDoc(`manuals/${m.id}`), base = m.demo ? DEMO.manuals.find(x => x.id === m.id) : null;
-  if (!o) return base || null;
-  return base && o.bundled !== false ? { ...base, ...o } : o;
-}
 async function freshCourse(c) {
   const o = await freshDoc(`courses/${c.id}`), base = c.demo ? DEMO.courses.find(x => x.id === c.id) : null;
   if (!o) return base || null;
@@ -6446,13 +6572,13 @@ const CERT_ST = {
   none: { key: 'none', label: 'Krävs inte', short: '-', cls: '', ic: '' }
 };
 function certStatus(z, m, now = Date.now()) {
-  if (!m || (z.rev || 0) !== (m.uploadedAt || 0)) return CERT_ST.invalid;
+  if (!sameRev(z.rev, m)) return CERT_ST.invalid;
   if ((z.validUntil || 0) <= now) return CERT_ST.expired;
   if (z.validUntil - now <= 30 * 864e5) return CERT_ST.soon;
   return CERT_ST.ok;
 }
 /* Intyg som en ny uppladdning av manualen gör ogiltiga (räknas före uppladdningen). */
-const certsLostBy = m => certs().filter(z => z.deviceId === m.deviceId && (z.rev || 0) === (m.uploadedAt || 0) && certStatus(z, m).key !== 'expired').length;
+const certsLostBy = m => certs().filter(z => z.deviceId === m.deviceId && sameRev(z.rev, m) && certStatus(z, m).key !== 'expired').length;
 
 /* ----- Personal: bara namn och avdelning ----- */
 const normKey = s => kstr(s).toLocaleLowerCase('sv');
@@ -6476,6 +6602,8 @@ function cellStatus(p, c) {
   return requiredFor(c, p.dept) ? CERT_ST.missing : CERT_ST.none;
 }
 const allDepts = () => memo('allDepts', () => [...new Set([...depts(), ...people().map(p => p.dept), ...courses().flatMap(c => c.depts || [])].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv')));
+/* En känd avdelning skriven med annan skiftläge får den stavning som redan används, så att den inte blir två. */
+const knownDept = (s, list = allDepts()) => { const k = normKey(s); return list.find(x => normKey(x) === k) || kstr(s); };
 const meKey = () => (S.prefs.me && S.prefs.me.name ? personKey(S.prefs.me.name, S.prefs.me.dept) : '');
 /* Den inloggades kurser: de som krävs för avdelningen och de som personen har intyg för. */
 function myStatuses() {
@@ -6663,7 +6791,7 @@ async function generateCourse(d, m, onStep, signal) {
 }
 function newCourseDoc(d, m, gen, prev) {
   return courseDoc({
-    deviceId: d.id, manualId: m.id, version: m.version || '', rev: m.uploadedAt || 0, status: 'draft',
+    deviceId: d.id, manualId: m.id, version: m.version || '', rev: manRev(m), status: 'draft',
     madeAt: Date.now(), depts: prev && (prev.depts || []).length ? prev.depts : [d.dept].filter(Boolean), months: prev ? prev.months || 0 : 0,
     modules: gen.modules, questions: gen.questions, verbatim: true, createdAt: (prev && prev.createdAt) || Date.now()
   });
@@ -6673,7 +6801,7 @@ function newCourseDoc(d, m, gen, prev) {
 function hydrateCourseDemo() {
   for (const c of DEMO.courses) {
     const m = DEMO.manuals.find(x => x.deviceId === c.deviceId), pages = (m && m.pages) || [];
-    Object.assign(c, { manualId: m ? m.id : '', version: m ? m.version || '' : '', rev: m ? m.uploadedAt || 0 : 0, madeAt: relToMs(c.madeRel), approvedAt: c.approvedRel ? relToMs(c.approvedRel) : 0, approvedBy: '', editedAt: 0, verbatim: true });
+    Object.assign(c, { manualId: m ? m.id : '', version: m ? m.version || '' : '', rev: manRev(m), madeAt: relToMs(c.madeRel), approvedAt: c.approvedRel ? relToMs(c.approvedRel) : 0, approvedBy: '', editedAt: 0, verbatim: true });
     c.createdAt = c.madeAt;
     c.modules = c.modules.map(x => (x.citat ? moduleFromQuotes(m, pages, x.tema, x.sida, x.citat) : x)).filter(Boolean);
     c.questions = c.questions.map((x, i) => {
@@ -6687,7 +6815,7 @@ function hydrateCourseDemo() {
     z.at = relToMs(z.rel); z.createdAt = z.at; z.months = 12; z.validUntil = addMonths(z.at, 12);
     z.courseId = 'c-' + z.deviceId; z.manualTitle = m ? m.title || '' : '';
     /* Intyg för en äldre manualversion hör till en tidigare uppladdning och gäller inte längre. */
-    z.rev = m && z.version === m.version ? m.uploadedAt || 0 : 0;
+    z.rev = m && z.version === m.version ? manRev(m) : 0;
   }
 }
 
@@ -6742,7 +6870,7 @@ function courseListTpl() {
   })}</div>`;
 }
 FORM.me = f => {
-  const fd = formData(f), name = kstr(fd.name), dept = kstr(fd.dept), bad = personIssue(name, dept);
+  const fd = formData(f), name = kstr(fd.name), dept = knownDept(fd.dept), bad = personIssue(name, dept);
   if (bad) { toast(bad, 'crit'); return; }
   S.prefs.me = { name, dept }; savePrefs(); emit();
 };
@@ -6830,10 +6958,10 @@ function drawPlay(el) {
           const isRight = done && k === q.correct, mine = done && k === pick;
           return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}Rätt svar</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}Ditt svar</span>` : ''}</button>`;
         })}</div>
-        <div aria-live="polite">${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb">${icon(right ? 'check' : 'x')}<div><strong>${right ? 'Rätt' : 'Fel'}</strong>${right ? '' : html`<span>Rätt svar är ${L[ord.indexOf(q.correct)]}: ${q.options[q.correct]}</span>`}
+        <div aria-live="polite">${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb" id="kFb">${icon(right ? 'check' : 'x')}<div><strong>${right ? 'Rätt' : 'Fel'}</strong>${right ? '' : html`<span>Rätt svar är ${L[ord.indexOf(q.correct)]}: ${q.options[q.correct]}</span>`}
           <span class="small">Så står det i manualen, sida ${q.page}:</span><blockquote class="mquote">${q.quote}</blockquote><button class="linkbtn" data-act="kQuote" data-i="${i}">${icon('book', 'ic-s')}Visa i manualen</button></div></div>` : ''}</div>
       </section>
-      <div class="knav">${done ? html`<button class="btn btn-primary" data-act="kNextQ">${i === n - 1 ? 'Se resultatet' : 'Nästa fråga'}${icon('right', 'ic-s')}</button>` : html`<span class="hint">Välj ett svar.</span>`}</div>`);
+      <div class="knav">${done ? html`<button class="btn btn-primary" data-act="kNextQ" aria-describedby="kFb">${i === n - 1 ? 'Se resultatet' : 'Nästa fråga'}${icon('right', 'ic-s')}</button>` : html`<span class="hint">Välj ett svar.</span>`}</div>`);
     return;
   }
   if (PLAY.step === 'result') {
@@ -6854,12 +6982,14 @@ function drawPlay(el) {
       </section>`);
     return;
   }
-  const z = PLAY.saved;
+  /* Bekräftelsen säger var intyget finns. En visning som inte kan spara får inte se ut att ha gjort det. */
+  const z = PLAY.saved, lost = z.where === 'memory';
   setHTML(el, html`${playHead('Klart')}
-    <div class="notice ok" id="kHead" tabindex="-1">${icon('award')}<div><strong>Kompetensintyget är sparat</strong>${z.name}, ${z.dept}. Giltigt till ${fmtDate(z.validUntil)}. Intyget slutar gälla tidigare om en ny version av manualen laddas upp.</div></div>
+    <div class="notice ${lost ? 'warn' : 'ok'}" id="kHead" tabindex="-1">${icon(lost ? 'warn' : 'award')}<div><strong>${lost ? 'Du är godkänd, men intyget är inte sparat' : 'Kompetensintyget är sparat'}</strong>${z.name}, ${z.dept}. Giltigt till ${fmtDate(z.validUntil)}. Intyget slutar gälla tidigare om en ny version av manualen laddas upp.${lost ? ' Den här visningen kan inte spara, så intyget försvinner när sidan stängs och syns inte för den som är ansvarig. Ladda ner det nu.' : z.where === 'browser' ? ' Det finns i den här webbläsaren. Den som är ansvarig ser det inte från en annan dator, så ladda ner det och lämna in det.' : ''}</div></div>
     <div class="knav"><button class="btn btn-primary" data-act="certPdf" data-id="${z.id}">${icon('download')}Ladda ner intyget (PDF)</button><a class="btn" href="#korkort">Till apparatkörkort</a></div>`);
 }
-/* Efter varje steg: överst på sidan och fokus på rubriken, så att skärmläsare läser det nya steget. */
+/* Efter varje steg: överst på sidan och fokus på rubriken, så att skärmläsare läser det nya steget. Efter ett
+   svar flyttas fokus till knappen för nästa fråga, som beskrivs av rutan med rätt svar (aria-describedby). */
 function playGo() { drawPlay($('#view')); kTop(); const h = $('#kHead'); if (h) h.focus({ preventScroll: true }); }
 const freshOrder = () => PLAY.c.questions.map(() => shuffle([0, 1, 2, 3]));
 ACT.kStart = async el => {
@@ -6887,7 +7017,7 @@ ACT.kSrc = el => { const x = PLAY.c && PLAY.c.modules[Number(el.dataset.i)]; if 
 ACT.kQuote = el => { const q = PLAY.c && PLAY.c.questions[Number(el.dataset.i)]; if (q) openSource({ manualId: PLAY.m.id, page: q.page, range: q.range || null, rev: PLAY.c.rev }); };
 FORM.kCert = async f => {
   if (PLAY.busy || PLAY.step !== 'result' || PLAY.preview) return;
-  const fd = formData(f), name = kstr(fd.name), dept = kstr(fd.dept), bad = personIssue(name, dept);
+  const fd = formData(f), name = kstr(fd.name), dept = knownDept(fd.dept), bad = personIssue(name, dept);
   if (bad) { toast(bad, 'crit'); return; }
   const C = PLAY.c, n = C.questions.length;
   if (C.questions.filter((q, i) => PLAY.picks[i] === q.correct).length < passMark(n)) return;
@@ -6897,15 +7027,15 @@ FORM.kCert = async f => {
   const stop = msg => { toast(msg, 'crit'); PLAY.busy = false; if (btn) btn.disabled = false; };
   let fm, fc;
   try { fm = await freshManual(PLAY.m); fc = await freshCourse(C); } catch (e) { stop('Kursen kunde inte kontrolleras just nu. Försök igen.'); return; }
-  if (!fm || (fm.uploadedAt || 0) !== (C.rev || 0)) { stop('Manualen har bytts ut medan du gjorde kursen. Gör om kursen när den nya versionen är godkänd.'); return; }
+  if (!sameRev(C.rev, fm)) { stop('Manualen har bytts ut medan du gjorde kursen. Gör om kursen när den nya versionen är godkänd.'); return; }
   if (!fc || fc.status !== 'approved' || (fc.approvedAt || 0) !== (C.approvedAt || 0)) { stop('Kursen har ändrats medan du gjorde den. Gör om kursen.'); return; }
   try {
     const now = Date.now(), months = courseMonths(fc);
-    const z = { name, dept, deviceId: C.deviceId, courseId: C.id, version: C.version || '', rev: C.rev || 0, manualTitle: PLAY.m.title || '', at: now, validUntil: addMonths(now, months), months, createdAt: now };
+    const z = { name, dept, deviceId: C.deviceId, courseId: C.id, version: C.version || '', rev: manRev(fm), manualTitle: PLAY.m.title || '', at: now, validUntil: addMonths(now, months), months, createdAt: now };
     const id = await addDoc('certs', z);
     S.prefs.me = { name, dept }; savePrefs();
-    audit('cert', C.deviceId, `Kompetensintyg utfärdat efter godkänt prov (${C.version || 'manualen'}).`);
-    PLAY.saved = { ...z, id }; PLAY.step = 'done';
+    audit('cert', C.deviceId, `Kompetensintyg utfärdat efter godkänt prov (${C.version || 'manualen'}).`, '');
+    PLAY.saved = { ...z, id, where: savedWhere() }; PLAY.step = 'done';
   } catch (e) { console.warn('Intyg:', e); stop('Intyget kunde inte sparas. Försök igen.'); return; }
   PLAY.busy = false;
   playGo();
@@ -6922,33 +7052,31 @@ ACT.certPdf = async el => {
   el.disabled = false;
 };
 async function certPdf(z, d) {
-  const T = pdfText, org = S.settings.orgName || '';
-  if ([z.name, z.dept, d.name, makerLine(d), z.manualTitle, z.version, org].some(pdfLossy)) { toast('Namnet eller enheten innehåller tecken som inte kan skrivas i PDF:en. Intyget finns sparat i appen.', 'crit'); return; }
+  const T = pdfText, org = S.settings.orgName || '', INK = [13, 43, 51], INK2 = [62, 89, 98];
   const doc = await newPdf('a4', 'portrait'), W = 210, H = 297, M = 22, CW = W - 2 * M;
+  /* Texten som kommer från appens data skrivs med pdfPut, som klarar alla bokstäver. */
+  const put = (s, size, bold, color, lh, lines = 1) => { y += pdfPut(doc, s, M, y, { size, bold, color, max: CW, lines }) * lh; };
   doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 36, 'F');
   pdfLogo(doc, M, 11, 14);
   doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(BRAND, M + 19, 19.5);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); if (org) doc.text(T(org), M + 19, 25.5);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('KOMPETENSINTYG', W - M, 19.5, { align: 'right' });
+  if (org) pdfPut(doc, org, M + 19, 25.5, { size: 9.5, color: [255, 255, 255], max: 90 });
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('KOMPETENSINTYG', W - M, 19.5, { align: 'right' });
   let y = 60;
   doc.setTextColor(18, 112, 122); doc.setFontSize(11); doc.text(T('APPARATKÖRKORT'), M, y);
-  y += 11; doc.setTextColor(13, 43, 51); doc.setFontSize(23);
-  const title = doc.splitTextToSize(T(d.name), CW).slice(0, 2); doc.text(title, M, y); y += title.length * 9;
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(62, 89, 98);
-  if (makerLine(d)) { doc.text(T(makerLine(d)), M, y); y += 14; } else y += 8;
-  doc.setFontSize(11.5); doc.text('Intyget visar att', M, y); y += 11;
-  doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(21);
-  const nm = doc.splitTextToSize(T(z.name), CW).slice(0, 2); doc.text(nm, M, y); y += nm.length * 8.5;
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(12.5); doc.text(T(z.dept), M, y); y += 11;
-  doc.setFontSize(11.5); doc.setTextColor(62, 89, 98);
+  y += 11; put(d.name, 23, true, INK, 9, 2);
+  if (makerLine(d)) put(makerLine(d), 11, false, INK2, 14); else y += 8;
+  doc.setFont('helvetica', 'normal'); doc.setTextColor(...INK2); doc.setFontSize(11.5); doc.text('Intyget visar att', M, y); y += 11;
+  put(z.name, 21, true, INK, 8.5, 2);
+  put(z.dept, 12.5, false, INK, 11);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(11.5); doc.setTextColor(...INK2);
   const lead = doc.splitTextToSize(T(`har läst kursens avsnitt ur tillverkarens bruksanvisning och klarat kunskapsprovet med minst 80 procent rätt svar.`), CW);
   doc.text(lead, M, y); y += lead.length * 5.6 + 8;
   const facts = [['Bruksanvisning', z.manualTitle || 'Tillverkarens bruksanvisning'], ['Manualversion', z.version || 'Okänd'], ['Godkänt', fmtDate(z.at)], ['Giltigt till', `${fmtDate(z.validUntil)} (${z.months || 12} månader)`]];
   doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, facts.length * 9 + 6, 2, 2, 'S');
   let fy = y + 9.5;
   for (const [k, v] of facts) {
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(62, 89, 98); doc.text(T(k), M + 6, fy);
-    doc.setFont('helvetica', 'bold'); doc.setTextColor(13, 43, 51); doc.text(doc.splitTextToSize(T(v), CW - 52)[0], M + 48, fy);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...INK2); doc.text(T(k), M + 6, fy);
+    pdfPut(doc, v, M + 48, fy, { size: 10, bold: true, color: INK, max: CW - 52 });
     fy += 9;
   }
   y += facts.length * 9 + 18;
@@ -7016,15 +7144,15 @@ ACT.kompAdd = () => {
     <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Lägg till</button></div></form>`);
   return m;
 };
-FORM.kompAdd = async f => {
-  const fd = formData(f), name = kstr(fd.name), dept = kstr(fd.dept), bad = personIssue(name, dept);
+FORM.kompAdd = once(async f => {
+  const fd = formData(f), name = kstr(fd.name), dept = knownDept(fd.dept), bad = personIssue(name, dept);
   if (bad) { toast(bad, 'crit'); return; }
   if (people().some(p => p.key === personKey(name, dept))) { toast('Personen finns redan.'); return; }
   try { await addDoc('staff', { name, dept }); } catch (e) { toast('Personen kunde inte sparas.', 'crit'); return; }
   ACT.closeOverlay();
   audit('staff', '', `Person tillagd på ${dept}.`);
   toast(`${name} är tillagd.`);
-};
+});
 /* Tar bort personen och personens intyg ur appen. Exempeldata döljs i stället för att raderas. */
 ACT.kompRemove = async el => {
   const p = people().find(x => x.key === el.dataset.key);
@@ -7049,7 +7177,6 @@ ACT.kompCsv = () => {
 ACT.kompPdf = async el => {
   const { cols, rows } = matrixRows(UI.kompDept), T = pdfText;
   if (!rows.length || !cols.length) { toast('Det finns inget att skriva ut.'); return; }
-  if ([...rows.flatMap(r => [r.p.name, r.p.dept]), ...cols.map(x => x.d.name), S.settings.orgName || ''].some(pdfLossy)) { toast('Några namn innehåller tecken som inte kan skrivas i PDF:en. Hämta tabellen som CSV i stället.', 'crit'); return; }
   el.disabled = true;
   try {
     const doc = await newPdf('a4', 'landscape'), W = 297, H = 210, M = 12, nameW = 50, deptW = 34;
@@ -7062,27 +7189,26 @@ ACT.kompPdf = async el => {
       doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 21, 'F');
       pdfLogo(doc, M, 5, 11);
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(T('Kompetensintyg, apparatkörkort'), M + 15, 11.8);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(T([S.settings.orgName, UI.kompDept || 'Alla avdelningar', 'Utskrivet ' + dayKey()].filter(Boolean).join('   ')), M + 15, 16.6);
-      doc.text('Sida ' + pageNo, W - M, 11.8, { align: 'right' });
+      pdfPut(doc, [S.settings.orgName, UI.kompDept || 'Alla avdelningar', 'Utskrivet ' + dayKey()].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text('Sida ' + pageNo, W - M, 11.8, { align: 'right' });
       y = 31;
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2);
       doc.text('Namn', M, y); doc.text('Avdelning', M + nameW, y);
-      cols.forEach((x, i) => doc.text(doc.splitTextToSize(T(x.d.name), colW - 2).slice(0, 2), M + nameW + deptW + i * colW, y - 3.4));
+      cols.forEach((x, i) => pdfPut(doc, x.d.name, M + nameW + deptW + i * colW, y - 3.4, { size: 8.2, bold: true, color: [62, 89, 98], max: colW - 2, lines: 2 }));
       y += 2.6; doc.setDrawColor(150, 168, 170); doc.setLineWidth(0.35); doc.line(M, y, W - M, y); y += 5.4;
     };
     head();
     for (const r of rows) {
       if (y > H - 30) { doc.addPage('a4', 'landscape'); head(); }
-      doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-      doc.text(doc.splitTextToSize(T(r.p.name), nameW - 3)[0], M, y);
-      doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(T(r.p.dept), deptW - 3)[0], M + nameW, y);
+      pdfPut(doc, r.p.name, M, y, { size: 9, bold: true, max: nameW - 3, lines: 2, mid: true });
+      pdfPut(doc, r.p.dept, M + nameW, y, { size: 9, max: deptW - 3, lines: 2, mid: true });
       r.cells.forEach((s, i) => {
         const x = M + nameW + deptW + i * colW;
         /* Status i text, aldrig bara färg. Ogiltiga och saknade markeras dessutom med en grå ruta. */
         if (s.key !== 'ok' && s.key !== 'none') { doc.setFillColor(236, 240, 240); doc.rect(x - 1.2, y - 4, colW - 1.6, 7.6, 'F'); }
         doc.setTextColor(13, 43, 51); doc.setFont('helvetica', s.key === 'ok' || s.key === 'none' ? 'normal' : 'bold'); doc.setFontSize(8.4);
         doc.text(T(s.short), x, y);
-        if (s.z) { doc.setFont('helvetica', 'normal'); doc.setFontSize(6.8); doc.setTextColor(62, 89, 98); doc.text(T(s.key === 'invalid' ? s.z.version || '' : 'till ' + dayKey(new Date(s.z.validUntil))), x, y + 3); }
+        if (s.z) pdfPut(doc, s.key === 'invalid' ? s.z.version || '' : 'till ' + dayKey(new Date(s.z.validUntil)), x, y + 3, { size: 6.8, color: [62, 89, 98], max: colW - 2 });
       });
       y += rowH;
       doc.setDrawColor(214, 222, 222); doc.setLineWidth(0.2); doc.line(M, y - 5.6, W - M, y - 5.6);
@@ -7116,7 +7242,9 @@ function coursesAdminTpl() {
 }
 
 /* ----- Granska och redigera en kurs ----- */
-const ED = { id: '', c: null, dirty: false, pages: [] };
+const ED = { id: '', c: null, dirty: false, busy: false, pages: [], sig: '' };
+/* Allt som redigeraren visar. Är värdet oförändrat behöver den inte ritas om, och fokus stannar där det är. */
+const edSig = (c, m) => canon([c && courseDoc(c), manRev(m), m && [m.title, verLine(m)], S.settings.certMonths, allDepts(), aiReady()]);
 const GEN = { id: '', busy: false, text: '', prog: 0, ctl: null };
 V.kursadmin = {
   title: 'Apparatkörkort',
@@ -7134,18 +7262,21 @@ V.kursadmin = {
     if (!$('#view') || ROUTE.name !== 'kursadmin') return;
     if (GEN.busy && GEN.id === ROUTE.id) { if (!$('#kaGen')) this.render($('#view'), ROUTE); else drawGen(); return; }
     const a = document.activeElement, typing = a && $('#view').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
-    if (ED.dirty || typing) return;
+    if (ED.dirty || ED.busy || typing) return;
+    const d = deviceById(ROUTE.id), m = d && manualFor(d);
+    if (m && ED.id === d.id && $('#kaState') && edSig(courseFor(d.id), m) === ED.sig) return;
     this.render($('#view'), ROUTE);
   }
 };
 function drawEditor(el, d, m) {
-  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}Kompetens</a><div class="page-head"><h1 class="h1">Apparatkörkort: ${d.name}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? 'Osparade ändringar' : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
+  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}Kompetens</a><div class="page-head"><h1 class="h1">Apparatkörkort: ${d.name}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? 'Osparade ändringar' : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
   if (GEN.busy && GEN.id === d.id) { setHTML(el, html`${head}<div id="kaGen"></div>`); drawGen(); return; }
   if (!c) {
     setHTML(el, html`${head}<div class="empty"><h3 class="h3">Ingen kurs än</h3><p>${BRAND} kan skapa en kurs ur manualen: ${COURSE.minMod} till ${COURSE.maxMod} korta moduler med manualens egen text och ${COURSE.minQ} till ${COURSE.maxQ} kunskapsfrågor. Du granskar och godkänner kursen innan personalen ser den.</p>
       ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}Skapa kursen ur manualen</button>` : html`<p class="hint">${S.aiNote || 'AI är inte tillgänglig i den här visningen.'}</p>`}</div>`);
     return;
   }
+  ED.sig = edSig(c, m);
   const stale = courseStale(c, m), issues = stale ? [] : courseIssues(c, m, ED.pages), live = c.status === 'approved' && !stale;
   const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort((a, b) => a.localeCompare(b, 'sv'));
   setHTML(el, html`${head}
@@ -7221,8 +7352,26 @@ ACT.kaQ = el => {
   else ED.c.questions.splice(Number(el.dataset.i), 1);
   ED.dirty = true; redrawEditor();
 };
+/* Sparar kursen och visar sedan det som sparades. Under tiden går inget att ändra, och redigeraren ritas inte om av
+   ändringar utifrån: i artefakten kommer den egna ändringen tillbaka redan innan sparandet är klart. */
+async function edStore(doc) {
+  const id = ED.id, f = $('form[data-form="courseSave"]');
+  ED.busy = true;
+  if (f) f.inert = true;
+  try { await store.set(`courses/${ED.c.id}`, doc); }
+  catch (e) { ED.busy = false; if (f) f.inert = false; return false; }
+  ED.busy = false;
+  if (ED.id !== id) { V.kursadmin.update(); return true; }
+  Object.assign(ED, { c: { ...ED.c, ...doc }, dirty: false });
+  redrawEditor();
+  /* Fokus på nästa steg: att godkänna, eller läget överst när kursen redan är godkänd. */
+  const next = ROUTE.name === 'kursadmin' && ($('[data-act="courseApprove"]:not(:disabled)') || $('#kaState'));
+  if (next) next.focus({ preventScroll: true });
+  return true;
+}
 async function saveCourseReq() {
-  const c = ED.c;
+  const c = ED.c, d = deviceById(ED.id);
+  if (!ED.dirty) ED.sig = edSig(c, manualFor(d)); /* formuläret visar redan det som sparas */
   try {
     await store.update(`courses/${c.id}`, { depts: c.depts, months: c.months });
     audit('course', c.deviceId, `Krav för apparatkörkortet ändrade: ${c.depts.length ? c.depts.join(', ') : 'inga avdelningar'}, giltighet ${c.months ? c.months + ' månader' : 'enligt inställningarna'}.`);
@@ -7237,10 +7386,8 @@ FORM.courseSave = async f => {
   if (!ED.dirty) { await saveCourseReq(); return; }
   if (ED.c.status === 'approved' && !await confirmBox({ title: 'Spara ändringarna?', text: 'Kursen blir ett utkast igen. Personalen kan inte göra den förrän du har godkänt den på nytt. Intyg som redan är utfärdade påverkas inte.', ok: 'Spara som utkast' })) return;
   normalizeQuestions(ED.c, ED.pages);
-  try { await store.set(`courses/${ED.c.id}`, courseDoc({ ...ED.c, status: 'draft', approvedAt: 0, approvedBy: '', editedAt: Date.now() })); }
-  catch (e) { toast('Ändringarna kunde inte sparas.', 'crit'); return; }
+  if (!await edStore(courseDoc({ ...ED.c, status: 'draft', approvedAt: 0, approvedBy: '', editedAt: Date.now() }))) { toast('Ändringarna kunde inte sparas.', 'crit'); return; }
   audit('course', d.id, 'Apparatkörkortet redigerat. Väntar på granskning.');
-  ED.dirty = false;
   toast('Ändringarna är sparade. Kursen är ett utkast tills du godkänner den.');
 };
 ACT.courseApprove = async el => {
@@ -7250,13 +7397,12 @@ ACT.courseApprove = async el => {
   el.disabled = true;
   let fm;
   try { fm = await freshManual(m); } catch (e) { toast('Manualen kunde inte kontrolleras just nu. Försök igen.', 'crit'); el.disabled = false; return; }
-  if (!fm || (fm.uploadedAt || 0) !== (ED.c.rev || 0)) { toast('Manualen har bytts ut. Skapa om kursen ur den nya manualen innan den godkänns.', 'crit'); el.disabled = false; return; }
+  if (!sameRev(ED.c.rev, fm)) { toast('Manualen har bytts ut. Skapa om kursen ur den nya manualen innan den godkänns.', 'crit'); el.disabled = false; return; }
   normalizeQuestions(ED.c, ED.pages);
   if (courseIssues(ED.c, m, ED.pages).length) { toast('Kursen kan inte godkännas än. Se listan överst.', 'crit'); redrawEditor(); return; }
-  try { await store.set(`courses/${ED.c.id}`, courseDoc({ ...ED.c, status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '', editedAt: ED.dirty ? Date.now() : ED.c.editedAt || 0 })); }
-  catch (e) { toast('Kursen kunde inte sparas.', 'crit'); el.disabled = false; return; }
-  audit('course', d.id, `Apparatkörkort godkänt och publicerat: ${ED.c.modules.length} moduler och ${ED.c.questions.length} frågor ur ${ED.c.version || 'manualen'}.`);
-  ED.dirty = false;
+  const c = courseDoc({ ...ED.c, rev: manRev(fm), status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '', editedAt: ED.dirty ? Date.now() : ED.c.editedAt || 0 });
+  if (!await edStore(c)) { toast('Kursen kunde inte sparas.', 'crit'); el.disabled = false; return; }
+  audit('course', d.id, `Apparatkörkort godkänt och publicerat: ${c.modules.length} moduler och ${c.questions.length} frågor ur ${c.version || 'manualen'}.`);
   toast('Kursen är godkänd. Personalen kan nu göra den.');
 };
 function drawGen() {
@@ -7281,7 +7427,7 @@ async function runCourseGen(d, m) {
     const gen = await generateCourse(d, m, (i, n, label) => { GEN.prog = Math.round(i / n * 100); GEN.text = `Läser manualen: ${label} (${i + 1} av ${n})`; drawGen(); }, GEN.ctl.signal);
     let fm = null;
     try { fm = await freshManual(m); } catch (e) { fm = null; }
-    if (!fm || (fm.uploadedAt || 0) !== (m.uploadedAt || 0)) toast('Manualen byttes ut medan kursen skapades. Skapa kursen igen.', 'crit');
+    if (!fm || manRev(fm) !== manRev(m)) toast('Manualen byttes ut medan kursen skapades. Skapa kursen igen.', 'crit');
     else if (!gen.modules.length) toast('Manualen innehöll inget som passar en kurs.', 'crit');
     else {
       await store.set(`courses/c-${d.id}`, newCourseDoc(d, m, gen, courseFor(d.id)));
@@ -7517,7 +7663,7 @@ function trendSvg(W, bk, unit) {
     g += `<text class="val" x="${(L + band * (n - 0.5)).toFixed(1)}" y="${(y(b.n) - 7).toFixed(1)}" text-anchor="middle">${nf(b.n)}</text>`;
   }
   const tot = sum(bk.map(b => b.n)), yes = sum(bk.map(b => b.yes)), no = sum(bk.map(b => b.no));
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Frågor per ${unit}, ${n} staplar. Totalt ${tot} frågor, ${yes} lösta utan MT och ${no} inte lösta.">${g}</svg>`);
+  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Frågor per ${unit}, ${n} staplar. Totalt ${tot} frågor, ${yes} lösta utan MT och ${no} inte lösta.">${g}</svg>`);
 }
 function drawRepChart() {
   const st = REP.st;
@@ -7767,7 +7913,8 @@ async function reportPdf(st, prev) {
 const PHOTO_MAX = 1568; /* längsta sidan i pixlar: räcker för att läsa en display och håller bilden liten */
 const PHOTO = { o: null, blob: null, canvas: null, ctl: null, read: null, demo: '', pick: '', manual: false };
 const PHOTO_EMPTY = { maker: '', model: '', code: '', text: '' };
-const photoCanRead = () => aiReady() && !localAi();
+/* S.images säger om visningen kan skicka bilder till AI:n (checkImages i 02-store.js). */
+const photoCanRead = () => aiReady() && !localAi() && S.images;
 /* Kameraknappen visas när AI:n kan läsa bilder, eller med exempeldata (exempelbilderna kräver ingen AI). */
 const photoOn = () => photoCanRead() || !!S.settings.demoMode;
 const photoBtn = (from, cls = 'btn-quiet') => (photoOn() ? html`<button type="button" class="btn btn-icon ${cls}" data-act="photo" data-from="${from}" aria-label="Fotografera apparaten eller displayen" title="Fotografera apparaten eller displayen">${icon('camera')}</button>` : '');
@@ -7836,7 +7983,7 @@ function photoTpl(state, msg) {
             <label class="btn btn-primary btn-lg"><input type="file" id="phCam" class="sr" accept="image/*" capture="environment" data-change="photoFile">${icon('camera')}Ta foto</label>
             <label class="btn btn-lg"><input type="file" id="phFile" class="sr" accept="image/jpeg,image/png,image/webp" data-change="photoFile">${icon('upload')}Välj bild</label>
           </div>`
-          : html`<div class="notice">${icon('info')}<div>${S.aiOff || !S.caps.sample ? 'Avläsning av egna bilder kräver AI, som inte finns i den här visningen.' : 'Den lokala AI:n kan inte läsa bilder.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
+          : html`<div class="notice">${icon('info')}<div>${S.aiOff || !S.caps.sample ? 'Avläsning av egna bilder kräver AI, som inte finns i den här visningen.' : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
         ${S.settings.demoMode ? html`<div><h3 class="h3">Prova utan kamera</h3><p class="small muted">Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.</p>
           <div class="photo-demos">${PHOTO_DEMOS.map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
         <p><button type="button" class="linkbtn" data-act="photoManual">Välj apparat själv i stället</button></p>
@@ -7896,10 +8043,16 @@ CHANGE.photoFile = async el => {
   el.value = '';
   if (!file || !PHOTO.o) return;
   if (file.type && !/^image\//.test(file.type)) { drawPhoto('error', 'Filen är ingen bild. Ta ett foto eller välj en bild i JPEG- eller PNG-format.'); return; }
+  /* Avbryter personen, eller stänger dialogen, medan bilden förbereds släpps bilden utan att visas. */
+  if (PHOTO.ctl) PHOTO.ctl.abort();
+  const ctl = PHOTO.ctl = new AbortController(), gone = () => ctl.signal.aborted || PHOTO.ctl !== ctl || !PHOTO.o;
   drawPhoto('busy', 'Förbereder bilden');
-  try { Object.assign(PHOTO, await shrinkPhoto(file), { demo: '' }); }
-  catch (e) { drawPhoto('error', 'Bilden gick inte att öppna. Ta en ny bild eller välj en bild i JPEG- eller PNG-format.'); return; }
-  if (PHOTO.o) drawPhoto('preview');
+  let shot;
+  try { shot = await shrinkPhoto(file); }
+  catch (e) { if (!gone()) { PHOTO.ctl = null; drawPhoto('error', 'Bilden gick inte att öppna. Ta en ny bild eller välj en bild i JPEG- eller PNG-format.'); } return; }
+  if (gone()) return;
+  Object.assign(PHOTO, shot, { ctl: null, demo: '' });
+  drawPhoto('preview');
 };
 async function shrinkPhoto(file) {
   const bmp = await createImageBitmap(file);
@@ -8105,7 +8258,8 @@ function openAlarmWith(code, dev) {
      urgency (later, today eller acute), status (new, doing eller done, se 02-store.js),
      source (nej, saknas, larm eller knapp), comments ({ id: { t, text } } och statusbyten { t, status }),
      createdAt och updatedAt.
-   Ärendet innehåller inga patientuppgifter: alla fält passerar samma personnummerspärr som chatten.
+   Ärenden ska inte innehålla patientuppgifter. Formuläret säger det, och alla fält passerar samma
+   personnummerspärr som chatten. Spärren känner igen personnummer men inte namn.
    Ärendet sparas alltid i appen. Utskick utöver appen sköts av kanalerna i TICKET_CHANNELS. */
 const URGENCY = { later: 'Kan vänta', today: 'Behövs idag', acute: 'Akut' };
 const URGENCY_RANK = { acute: 0, today: 1, later: 2 };
@@ -8227,7 +8381,7 @@ CHANGE.rpDev = el => {
   }
   CHANGE.rpUrg($('.tk-urg', f));
 };
-FORM.report = async f => {
+FORM.report = once(async f => {
   const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
   const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
   if (!what || !dev) return;
@@ -8235,14 +8389,14 @@ FORM.report = async f => {
   const tried = fd.getAll('tried').map(String);
   if (more) tried.push(more);
   const urgency = URGENCY[fd.get('urgency')] ? String(fd.get('urgency')) : 'today', now = Date.now();
-  const t = { deviceId: dev.id, serial: String(fd.get('serial') || '').trim(), dept: String(fd.get('dept') || '').trim() || dev.dept || '',
+  const t = { deviceId: dev.id, serial: String(fd.get('serial') || '').trim(), dept: knownDept(String(fd.get('dept') || ''), [...allDepts(), ...reports().map(ticketDept)]) || dev.dept || '',
     code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), urgency,
     source: TICKET_SOURCE[f.dataset.source] ? f.dataset.source : 'knapp', status: 'new', createdAt: now, updatedAt: now };
   try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast('Felanmälan kunde inte sparas. Försök igen.', 'crit'); return; }
-  audit('report', dev.id, `Felanmälan ${ticketRef(t)} skapad, ${URGENCY[urgency].toLowerCase()}${t.code ? ', felkod ' + t.code : ''}.${t.outOfService ? ' Enheten tagen ur drift.' : ''}`);
+  audit('report', dev.id, `Felanmälan ${ticketRef(t)} skapad, ${URGENCY[urgency].toLowerCase()}${t.code ? ', felkod ' + t.code : ''}.${t.outOfService ? ' Enheten tagen ur drift.' : ''}`, '');
   ACT.closeOverlay();
   ticketSent(t, dev);
-};
+});
 
 /* ----- Var formuläret öppnas -----
    Nej på "Löste det problemet?" (12-report.js), "Det står inte i manualen" och larmkort (mtCard och
@@ -8255,7 +8409,13 @@ ACT.report = el => {
     did: m ? chatTried(m.key, m) : c.code ? [lookedUp(c.code)] : [],
     what: c.code ? alarmWhat(c.code, c.label, { source: c.source, mt: c.mt }) : m ? msgWhat(m, c.source) : '' });
 };
-ACT.ticketNew = el => openReport({ deviceId: el.dataset.id, did: chatTried(el.dataset.id), source: 'knapp' });
+/* Knappen på enhetens sida: den senaste frågan eller larmkoden i chatten fylls i, om den inte redan är löst. En fråga
+   som fick svar ur manualen fylls bara i när personen har svarat Nej, annars är den inget fel att anmäla. */
+ACT.ticketNew = el => {
+  const id = el.dataset.id, c = CHATS.get(id), m = c && [...c.msgs].reverse().find(a => triedLine(a));
+  const open = m && m.solved !== 1 && (m.state !== 'done' || m.solved === -1 || m.res.status === 'saknas');
+  openReport(open ? { ...ticketFromMsg(m, m.solved === -1 ? 'nej' : 'knapp'), deviceId: id, source: 'knapp' } : { deviceId: id, did: chatTried(id), source: 'knapp' });
+};
 
 /* ----- Utskick utöver appen -----
    Varje kanal har id, name, on(inställningar), som avgör om kanalen används, och send(ärende, enhet), som
@@ -8265,18 +8425,31 @@ ACT.ticketNew = el => openReport({ deviceId: el.dataset.id, did: chatTried(el.da
    värde. Ärendet finns alltid kvar i appen, även om ett utskick misslyckas. */
 const MAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 function mailFor(dept) {
-  const s = S.settings, hit = (s.ticketMail || []).find(x => x && x.dept === dept && x.to);
+  const s = S.settings, hit = (s.ticketMail || []).find(x => x && x.to && normKey(x.dept) === normKey(dept));
   return String(hit ? hit.to : s.ticketMailDefault || '').trim();
 }
 const mailSubject = (r, dev) => `Felanmälan ${ticketRef(r)}: ${dev.name}${r.code ? ' ' + r.code : ''}, ${ticketDept(r) || 'avdelning saknas'}, ${URGENCY[urgencyOf(r)].toLowerCase()}`;
 /* mailto med ämnesrad och text. Radbrytningar som CRLF enligt RFC 6068. */
-const mailtoHref = (r, dev, to) => 'mailto:' + to.split(',').map(x => encodeURIComponent(x.trim()).replace(/%40/g, '@')).join(',') +
-  '?subject=' + encodeURIComponent(mailSubject(r, dev)) + '&body=' + encodeURIComponent(ticketSummary(r, dev).replace(/\n/g, '\r\n'));
+const mailtoHref = (r, dev, to, end = '') => 'mailto:' + to.split(',').map(x => encodeURIComponent(x.trim()).replace(/%40/g, '@')).join(',') +
+  '?subject=' + encodeURIComponent(mailSubject(r, dev)) + '&body=' + encodeURIComponent((ticketSummary(r, dev) + end).replace(/\n/g, '\r\n'));
+/* Windows öppnar inte länkar till e-postprogrammet som är längre än 2 048 tecken, och säger inget om det. Då kortas
+   mejlet: först det som redan har provats, från början (personens egna ord står sist), sedan beskrivningen.
+   Mejlet hänvisar till appen bara när MT kan se ärendet där (savedWhere). */
+const MAIL_MAX = 2000;
+function mailLink(r, dev, to) {
+  let href = mailtoHref(r, dev, to), what = r.what;
+  if (href.length <= MAIL_MAX) return { href, cut: false };
+  const tried = [...(r.tried || [])], end = `\nTexten är förkortad.${savedWhere() === 'shared' ? ` Hela ärendet finns i ${BRAND}.` : ''}`;
+  const make = () => { href = mailtoHref({ ...r, what, tried }, dev, to, end); return href.length > MAIL_MAX; };
+  while (make() && tried.length) tried.shift();
+  while (make() && what.length > 40) what = trunc(r.what, what.length - 20);
+  return { href, cut: true };
+}
 const TICKET_CHANNELS = [
   { id: 'mail', name: 'E-post', on: s => s.ticketMode === 'mail',
     send(r, dev) {
       const to = mailFor(ticketDept(r));
-      return to ? { to, href: mailtoHref(r, dev, to) } : { missing: `Ingen e-postadress till MT är inlagd för ${ticketDept(r) || 'avdelningen'}.` };
+      return to ? { to, ...mailLink(r, dev, to) } : { missing: `Ingen e-postadress till MT är inlagd för ${ticketDept(r) || 'avdelningen'}.` };
     } }
 ];
 /* Ärendet som strukturerad data, för en framtida kanal till ett externt ärendesystem. */
@@ -8292,20 +8465,23 @@ function ticketSummary(r, dev) {
     `Avdelning: ${ticketDept(r) || 'ej angiven'}`, `Anmäld: ${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`,
     r.code ? `Larm- eller felkod: ${r.code}` : '', `Tagen ur drift: ${r.outOfService ? 'Ja' : 'Nej'}`].filter(Boolean);
   const tried = r.tried && r.tried.length ? ['', 'Redan provat:', ...r.tried.map(t => '- ' + t)] : [];
-  return [...head, '', 'Beskrivning:', r.what, ...tried, '', `Skapad i ${BRAND}. Innehåller inga patientuppgifter.`].join('\n');
+  return [...head, '', 'Beskrivning:', r.what, ...tried, '', `Skapad i ${BRAND}. Ärenden ska inte innehålla patientuppgifter.`].join('\n');
 }
+/* Bekräftelsen säger var ärendet finns. Når det inte MT:s ärendekö får det inte se ut så. */
 function ticketSent(t, dev) {
   const text = ticketSummary(t, dev), c = contactsOf(dev), acute = t.urgency === 'acute', name = c.mt.name || 'MT-jour';
   const tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
   const sent = TICKET_CHANNELS.filter(ch => ch.on(S.settings)).map(ch => ({ id: ch.id, ...ch.send(t, dev) }));
-  const mail = sent.find(x => x.id === 'mail');
+  const mail = sent.find(x => x.id === 'mail'), where = savedWhere(), lost = where === 'memory', other = `${mail && mail.href ? 'Skicka den som e-post' : 'Kopiera sammanfattningen och skicka den'} till MT, eller ring.`;
   const m = modal(html`
-    <div class="modal-h"><h2 class="h2">Felanmälan sparad</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${lost ? 'Felanmälan är inte sparad' : 'Felanmälan sparad'}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
     <div class="modal-b">
       ${acute ? html`<div class="notice crit">${icon('phone')}<div><strong>Akut: ring ${name} nu${tel ? html`, ${tel}` : ''}</strong>Ärendet i appen ersätter inte samtalet.</div></div>` : ''}
-      <p>Ärende <strong class="num">${ticketRef(t)}</strong> finns nu i MT:s ärendekö och på enhetens sida.</p>
-      ${mail ? (mail.href ? html`<div class="tk-mail"><a class="btn btn-primary" href="${mail.href}" target="_blank" rel="noopener" id="tkMailLink">${icon('mail')}Skicka som e-post till MT</a><span class="hint">Till ${mail.to}. E-postprogrammet öppnas med ämnesrad och text ifyllda. Skicka mejlet därifrån.</span></div>`
-        : html`<div class="notice warn">${icon('info')}<div>${mail.missing} Ärendet finns ändå i appen.</div></div>`) : ''}
+      ${where === 'shared' ? html`<p>Ärende <strong class="num">${ticketRef(t)}</strong> finns nu i MT:s ärendekö och på enhetens sida.</p>`
+        : lost ? html`<div class="notice warn" role="alert">${icon('warn')}<div><strong>MT ser inte ärende ${ticketRef(t)}.</strong>Den här visningen kan inte spara, så ärendet försvinner när sidan stängs. ${other}</div></div>`
+        : html`<div class="notice warn">${icon('info')}<div><strong>Ärende ${ticketRef(t)} finns bara i den här webbläsaren.</strong>MT ser det inte från en annan dator. ${other}</div></div>`}
+      ${mail ? (mail.href ? html`<div class="tk-mail"><a class="btn btn-primary" href="${mail.href}" target="_blank" rel="noopener" id="tkMailLink">${icon('mail')}Skicka som e-post till MT</a><span class="hint">Till ${mail.to}. E-postprogrammet öppnas med ämnesrad och text ifyllda. Skicka mejlet därifrån.${mail.cut ? ' Texten är förkortad för att få plats. Ska allt med: kopiera sammanfattningen och klistra in den i mejlet.' : ''}</span></div>`
+        : html`<div class="notice warn">${icon('info')}<div>${mail.missing}${where === 'shared' ? ' Ärendet finns ändå i appen.' : ''}</div></div>`) : ''}
       <textarea class="textarea" rows="9" readonly aria-label="Sammanfattning av felanmälan">${text}</textarea>
       ${!acute && c.mt.phone ? html`<div class="notice">${icon('phone')}<div><strong>Är felet akut?</strong>Ring ${name}: ${tel}</div></div>` : ''}
     </div>
@@ -8341,7 +8517,9 @@ function tkRow(r) {
       <span class="row-sub">${[ticketDept(r), ticketRef(r), 'anmäld ' + fmtWhen(r.createdAt), n ? `${n} ${n === 1 ? 'kommentar' : 'kommentarer'}` : ''].filter(Boolean).join(', ')}</span></span>
     <span class="row-meta">${r.outOfService ? html`<span class="badge">Ur drift</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
 }
-const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a>`;
+/* I fristående läge har varje webbläsare sin egen kö. Det ska synas där MT läser den. */
+const ownQueue = () => (savedWhere() === 'browser' ? 'Appen körs fristående, så kön finns bara i den här webbläsaren. Ärenden från andra datorer syns inte här.' : '');
+const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a> ${ownQueue()}`;
 V.arenden = {
   title: 'Ärenden',
   render(el) {
@@ -8391,11 +8569,11 @@ document.addEventListener('lotsa:route', () => { if (tkFocus && ROUTE.name === '
 /* ----- Ett ärende: status, kommentarer och sammanfattning ----- */
 const TK = { o: null, id: '', sig: '' };
 function ticketLog(r) {
-  const notes = Object.values(ticketComments(r)), out = [{ t: r.createdAt, text: 'Felanmälan skapad.', sys: true }, ...notes];
+  const notes = Object.values(ticketComments(r)), out = [...notes];
   /* Äldre anmälningar avslutades med en åtgärd i fältet resolution. */
   if (r.resolution) out.push({ t: r.decidedAt || ticketDone(r), text: r.resolution });
   if (r.status === 'closed' && !notes.some(c => c.status)) out.push({ t: r.decidedAt || ticketDone(r), status: 'done' });
-  return out.sort((a, b) => (a.t || 0) - (b.t || 0));
+  return [{ t: r.createdAt, text: 'Felanmälan skapad.', sys: true }, ...out.sort((a, b) => (a.t || 0) - (b.t || 0))];
 }
 function ticketTpl(r) {
   const d = deviceById(r.deviceId), st = ticketStatus(r), to = S.settings.ticketMode === 'mail' && d ? mailFor(ticketDept(r)) : '';
@@ -8423,7 +8601,7 @@ function ticketTpl(r) {
   </div>
   <div class="modal-f">
     ${d ? html`<a class="btn" href="#enhet-${d.id}">Visa enheten</a>` : ''}
-    ${to ? html`<a class="btn" href="${mailtoHref(r, d, to)}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}E-post</a>` : ''}
+    ${to ? html`<a class="btn" href="${mailLink(r, d, to).href}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}E-post</a>` : ''}
     <button type="button" class="btn" data-act="ticketCopy" data-id="${r.id}">${icon('copy')}Kopiera sammanfattning</button>
   </div>`;
 }
@@ -8431,7 +8609,9 @@ ACT.ticketOpen = el => {
   const r = reports().find(x => x.id === el.dataset.id);
   if (!r) return;
   Object.assign(TK, { id: r.id, sig: JSON.stringify(r) });
-  TK.o = modal(ticketTpl(r), { wide: true, onClose: () => { TK.o = null; TK.id = ''; } });
+  /* Har ärendet lämnat listan, till exempel när det blev klart, går fokus till fliken i stället för att försvinna. */
+  const back = () => { const tab = document.activeElement === document.body && $('#tkTabs .is-on'); if (tab) tab.focus(); };
+  TK.o = modal(ticketTpl(r), { wide: true, onClose: () => { TK.o = null; TK.id = ''; queueMicrotask(back); } });
 };
 /* Ritar om det öppna ärendet när det har ändrats, här eller av någon annan. Påbörjad kommentar och fokus behålls. */
 function redrawTicket() {
@@ -8453,12 +8633,15 @@ function ticketFocus(sel) {
   const el = TK.o && $(sel, TK.o.body);
   if (el) el.focus();
 }
+let tkSaving = ''; /* statusbytet som sparas just nu, så att ett dubbelklick inte ger två händelser */
 ACT.ticketSet = async el => {
-  const r = reports().find(x => x.id === el.dataset.id), v = el.dataset.v;
-  if (!r || !TICKET_STATUS[v] || ticketStatus(r) === v) return;
+  const r = reports().find(x => x.id === el.dataset.id), v = el.dataset.v, key = el.dataset.id + ':' + v;
+  if (!r || !TICKET_STATUS[v] || ticketStatus(r) === v || tkSaving === key) return;
   const now = Date.now();
+  tkSaving = key;
   try { await saveDoc('reports', r.id, { status: v, updatedAt: now, comments: { [uid()]: { t: now, status: v, by: S.uid || '' } } }); }
   catch (e) { toast('Statusen kunde inte sparas. Försök igen.', 'crit'); return; }
+  finally { if (tkSaving === key) tkSaving = ''; }
   audit('report', r.deviceId, `Ärende ${ticketRef(r)}: status ${TICKET_STATUS[v]}.`);
   toast(`Ärendet har status ${TICKET_STATUS[v]}.`);
   ticketFocus(`[data-act="ticketSet"][data-v="${v}"]`);
@@ -8486,7 +8669,7 @@ function ticketSettingsTpl() {
   return html`<form class="panel mt20" id="tkSettings" data-form="ticketSettings" style="max-width:820px">
     <div class="panel-h"><h2 class="h3">Felanmälningar till MT</h2></div>
     <fieldset class="tk-mode"><legend class="label">Hur ärenden skickas</legend>
-      <label class="check"><input type="radio" name="ticketMode" value="app" ${mode === 'app' ? 'checked' : ''}><span><strong>Bara i appen</strong><span class="hint">Ärendet hamnar i ärendekön under Ärenden.</span></span></label>
+      <label class="check"><input type="radio" name="ticketMode" value="app" ${mode === 'app' ? 'checked' : ''}><span><strong>Bara i appen</strong><span class="hint">Ärendet hamnar i ärendekön under Ärenden. ${ownQueue()}</span></span></label>
       <label class="check"><input type="radio" name="ticketMode" value="mail" ${mode === 'mail' ? 'checked' : ''}><span><strong>I appen och via e-post</strong><span class="hint">När ärendet är sparat får personen ett färdigt mejl med ämnesrad och text till avdelningens adress. Det skickas från personens eget e-postprogram.</span></span></label>
     </fieldset>
     <div class="formgrid mt14">

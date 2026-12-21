@@ -1,4 +1,7 @@
 // Simulerad Claude-miljö för lokala tester: databas i minnet, AI med förutsägbara svar.
+// Databasen beter sig som artefaktens: datan i en läsning är fryst, och en egen skrivning syns i lyssnarna innan
+// den är bekräftad (skrivningens löfte löses efter opts.ack millisekunder, 40 om inget anges).
+// opts.noImages: visningen kan inte ta emot bilder (artefakten har inte deklarerat det).
 (() => {
   const opts = window.__MOCK_OPTS || {};
   const docs = new Map(); // path -> data
@@ -7,9 +10,11 @@
   const collOf = p => p.split('/').slice(0, -1).join('/');
   const idOf = p => p.split('/').pop();
   const clone = v => JSON.parse(JSON.stringify(v));
+  const freeze = v => { if (v && typeof v === 'object') { Object.values(v).forEach(freeze); Object.freeze(v); } return v; };
+  const ack = () => new Promise(r => setTimeout(r, opts.ack === undefined ? 40 : opts.ack));
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   const merge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b)) o[k] = isObj(b[k]) && isObj(a[k]) ? merge(a[k], b[k]) : clone(b[k]); return o; };
-  const snapOf = coll => ({ docs: [...docs].filter(([p]) => collOf(p) === coll).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([p, d]) => ({ id: idOf(p), exists: true, data: () => clone(d) })), metadata: { fromCache: false, hasPendingWrites: false } });
+  const snapOf = coll => ({ docs: [...docs].filter(([p]) => collOf(p) === coll).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([p, d]) => ({ id: idOf(p), exists: true, data: () => freeze(clone(d)) })), metadata: { fromCache: false, hasPendingWrites: false } });
   const notify = coll => listeners.forEach(l => { if (l.coll === coll) setTimeout(() => l.cb(snapOf(l.coll)), 0); });
   const check = path => { if (path.split('/').length % 2) throw new TypeError('bad doc path ' + path); };
   const denied = () => Promise.reject({ code: 'invalid_argument', message: 'no write' });
@@ -18,10 +23,10 @@
       check(path);
       return {
         id: idOf(path), path,
-        async get() { const d = docs.get(path); return { id: idOf(path), exists: !!d, data: () => (d ? clone(d) : undefined) }; },
-        async set(data) { if (opts.readOnly) return denied(); if (JSON.stringify(data).length > 262144) throw { code: 'invalid_argument', message: 'too large' }; docs.set(path, clone(data)); notify(collOf(path)); },
-        async update(data) { if (opts.readOnly) return denied(); if (!docs.has(path)) throw { code: 'invalid_argument', message: 'missing' }; docs.set(path, merge(docs.get(path), data)); notify(collOf(path)); },
-        async delete() { if (opts.readOnly) return denied(); docs.delete(path); notify(collOf(path)); }
+        async get() { const d = docs.get(path); return { id: idOf(path), exists: !!d, data: () => (d ? freeze(clone(d)) : undefined) }; },
+        async set(data) { if (opts.readOnly) return denied(); if (JSON.stringify(data).length > 262144) throw { code: 'invalid_argument', message: 'too large' }; docs.set(path, clone(data)); notify(collOf(path)); await ack(); },
+        async update(data) { if (opts.readOnly) return denied(); if (!docs.has(path)) throw { code: 'invalid_argument', message: 'missing' }; docs.set(path, merge(docs.get(path), data)); notify(collOf(path)); await ack(); },
+        async delete() { if (opts.readOnly) return denied(); docs.delete(path); notify(collOf(path)); await ack(); }
       };
     },
     collection(coll) {
@@ -131,7 +136,7 @@
   };
   const sample = (input, o) => run(input, o, false);
   sample.json = (input, o) => run(input, o, true);
-  sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 2e7, mediaTypes: ['image/jpeg', 'image/png'] } });
+  sample.limits = async () => ({ maxPromptBytes: 262144, ...(opts.noImages ? {} : { images: { maxCount: 4, maxInputBytes: 2e7, mediaTypes: ['image/jpeg', 'image/png'] } }) });
   const downloads = { save: async ({ filename, data }) => { const buf = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new TextEncoder().encode(String(data)); let bin = ''; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192)); await window.__saveFile(filename, btoa(bin)); return { status: 'saved' }; } };
   const caps = { db, user, sample: opts.noAI ? null : sample, downloads, dictation: null };
   window.claude = { use: name => new Promise(r => setTimeout(() => r(caps[name] || null), 10)) };

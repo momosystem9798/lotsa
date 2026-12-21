@@ -9,6 +9,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-11-21, till alla:** Från och med nu utgår alla från `main`. Skapa en ny gren från `main` för varje ändring och slå ihop den via en pull request. Där syns konflikter i loggen innan de hamnar på `main`.
 - **2026-11-21, till alla:** AI-anropen i fristående läge är bara testade mot ett simulerat API. Den som först testar med en riktig nyckel på GitHub Pages: skriv här om det fungerade.
 - **2026-11-21, till alla:** I fristående läge delas ingen data mellan datorer. Om kollegor ska se samma manualer och tips behövs en gemensam backend. Det är inte beslutat hur.
+- **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
 
 ## Mall för en ny post
 
@@ -20,6 +21,68 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 **Testat:** vilka tester som körts och resultatet. Säg ärligt vad som inte är testat.
 **Kvar att göra / att veta:** öppna punkter, risker, beslut som behövs.
 ```
+
+---
+
+## 2026-12-21 – Dubbelkontroll av steg 1–5: fel rättade
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** all kod från steg 1–5 är läst igen och provad mot uppdraget. Felen nedan är rättade. Inget i arbetsflödena har ändrats i övrigt.
+
+*Allvarligast:*
+- **Felanmälan såg ut att nå MT fast den inte gjorde det.** I fristående läge, och i en visning som inte kan spara, stod det "finns nu i MT:s ärendekö". Bekräftelsen säger nu var ärendet finns och vad personen ska göra (`savedWhere` i `src/js/02-store.js`, `ticketSent` i `src/js/14-tickets.js`). Kompetensintyget säger det också, och ärendekön säger till i fristående läge (`ownQueue`).
+- **Intyg och kurser på exempelenheterna blev ogiltiga nästa dag.** Exempelmanualernas uppladdningstid räknas om från dagens datum, och den användes som `rev`. Nu används `manRev` och `sameRev` (`src/js/01-util.js`) för kurser, intyg, snabbkort, svar och källvisaren. Intyg som redan har sparats med det gamla värdet känns igen och gäller fortfarande.
+- **Händelseloggen sparade användarens id** vid felanmälningar, intyg och flaggade svar, fast posten om steg 5 säger att det inte sparas vem som gjorde anmälan. `audit` sparar nu ingen person för sådant som personalen gör. Rader som redan finns i en databas ändras inte.
+
+*Felanmälan (`src/js/14-tickets.js`):*
+- Dubbelklick skapade två ärenden. `once` i `01-util.js` hindrar det, också för tips, flaggade svar och Lägg till person.
+- Två snabba ändringar av samma ärende kunde skriva över varandra. `inTurn` i `02-store.js` gör en skrivning i taget per dokument, vilket också är databasens egen regel.
+- Exempelärendenas tidslinje hamnade i fel ordning dagen efter en ändring (`demoTimes` i `02-store.js`, `ticketLog`).
+- En avdelning skriven med andra stora och små bokstäver fick ingen e-postadress och blev två val i filtret (`knownDept` i `11-courses.js`, `mailFor`).
+- Knappen Anmäl till MT på enhetens sida fyllde inte i larmkoden eller frågan från chatten (`ACT.ticketNew`).
+- Windows öppnar inte e-postlänkar som är längre än 2 048 tecken. Mejlet kortas nu till 2 000 tecken och säger till (`mailLink`). Det hänvisar till appen bara när MT kan se ärendet där.
+- Sammanfattningen lovade "Innehåller inga patientuppgifter", vilket appen inte kan veta. Den säger nu "Ärenden ska inte innehålla patientuppgifter".
+- Tangentbordsfokus försvann när ett ärende stängdes (`focusSel` och `openOverlay` i `01-util.js`).
+
+*Apparatkörkort (`src/js/11-courses.js`):*
+- Kursredigeraren visade fel läge efter att en kurs hade sparats eller godkänts i artefakten (`edStore`, `edSig`).
+- Namn med bokstäver som PDF-typsnittet saknar (ş, ł, č) gick inte att skriva ut på intyget eller i matrisen. `pdfPut` i `src/js/08-files.js` ritar dem som bild.
+- Skärmläsare fick inte höra rätt svar efter en fråga i provet.
+
+*Foto (`src/js/13-photo.js`):*
+- Avbryt stoppade inte en bild som höll på att förberedas.
+- Kameran erbjöds fast visningen inte kan skicka bilder till AI:n (`S.images` och `checkImages` i `02-store.js`).
+
+*Värderapport (`src/js/12-report.js`):* skärmläsare nådde inte diagrammets staplar.
+
+*Fel från version 2 och 3 som hittades på vägen:*
+- Snabbkortets PDF gick inte att ladda ner för någon av de fyra exempelenheterna med kort. Texten är längre sedan korten blev ordagranna, och appen vägrade när den inte rymdes på en sida. PDF:en får nu fler sidor när det behövs (`ACT.cardPdf` i `08-files.js`).
+- Snabbkort gick inte att skapa eller godkänna på exempelenheterna, eftersom kontrollen före sparning letade efter exempelmanualen i databasen (`freshManual`, nu i `02-store.js`, används av `ACT.cardMake` och `ACT.cardApprove` i `src/js/06-staff.js`).
+
+*Tester:*
+- Elva nya tester (se nedan). `test/mock.js` beter sig nu som artefaktens databas: hämtad data är låst, och egna ändringar syns innan sparandet är klart.
+- Ett test som kontrollerar en nedladdad fil använder `savedFile(namn)`, som bara ser filer från samma test.
+- `DEL=1/4 node run.mjs` kör en del av sviten, så att delarna kan köras samtidigt.
+- `test/validate-demo.js` har kraschat sedan fristående läget kom den 21 november. Det är lagat och körs nu av testet `exempeldata-enhet`.
+
+README är uppdaterad: hur `rev` fungerar, bekräftelserna, kortade mejl, fler namn under "Namnet", vad som gäller när appen publiceras som artefakt, och hur testerna delas upp.
+
+**Varför:** repots ägare bad om en dubbelkontroll av allt som gjordes i steg 1–5.
+**Testat:** `node build.mjs`, `npm install` och hela testsviten i en ren kopia av grenen, där alla 61 tester gick igenom. De nya testerna är:
+- `nasta-dag`: intyg, kurser, snabbkort och ärendenas tidslinje stämmer 1 och 45 dagar senare.
+- `dubbelklick`: ett ärende, ett tips, en flaggning, en person och ett statusbyte per dubbelklick.
+- `kurs-redigera`: läget och fokus stämmer efter att en kurs har sparats och godkänts.
+- `intyg-bokstaver`: intyg, matris och snabbkort där namnen har bokstäver som ş och Ł.
+- `foto-avbryt`: Avbryt under förberedelsen, och en visning utan bildstöd.
+- `felanmalan-ur-chatten`, `felanmalan-i-foljd` och `felanmalan-mejllank`: förifyllningen från enhetens sida, ändringar i snabb följd och långa mejl.
+- `sparat-var` och `fristaende-sparas`: bekräftelserna i en skrivskyddad visning och i fristående läge, och att allt finns kvar när appen öppnas igen.
+- `exempeldata-enhet`: exempeldatan mot manualtexten.
+
+Dessutom har 24 fel lagts tillbaka ett i taget i en kopia, och varje fel fångas av minst ett test. PDF:erna och diagrammet i ljust, mörkt och nattläge är granskade som bilder. Fristående lägets bildanrop är jämfört med Anthropics dokumentation.
+
+Inte testat: appen som riktig artefakt, en riktig kamera, avläsning och kurser med en riktig modell, och e-postlänken i ett riktigt e-postprogram.
+**Kvar att göra / att veta:**
+- Artefakten måste publiceras med `capabilities: {sample: {images: true}}` för att kameran och OCR ska fungera. Se "Inför en skarp tjänst" i README, som också beskriver vem som kan se att någon har öppnat artefakten och hur stora loggarna får bli.
+- Pull requesten mot `main` väntar på ägarens beslut.
 
 ---
 
@@ -69,7 +132,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
   - `namn-och-ordval` går också igenom `#arenden`.
 
 **Varför:** steg 5 i uppdraget "Cleamu-plattformen": när svaret inte räcker ska personalen kunna göra en förifylld felanmälan utan patientuppgifter, och MT ska kunna följa ärendet.
-**Testat:** `node build.mjs` och hela testsviten, där alla 50 tester gick igenom. De nya testerna är:
+**Testat:** `node build.mjs` och hela testsviten, där alla 50 tester gick igenom. *Rättelse vid dubbelkontrollen:* det var 49 av 50. Testet `snabbkort-qr-pdf` blev grönt bara för att en PDF från en tidigare körning låg kvar i `test/shots`. De nya testerna är:
 - `felanmalan-enhet`:
   - äldre status och ärendenummer, också för nya ärenden;
   - de tio exempelärendena: alla statusar, inga personnummer;
@@ -108,7 +171,7 @@ Skärmbilder är kontrollerade i ljust och mörkt tema och i mobilen. De nya tes
 - Ärendenumret räknas fram ur ärendets id i stället för att räknas upp, eftersom databasen inte kan dela ut löpnummer säkert.
 - E-postlänken öppnas i ett nytt fönster, och sammanfattningen går också att kopiera.
 - Kommentarerna är MT:s egna och syns bara i kön, inte för personalen.
-- Vem som gjorde anmälan sparas inte. Det finns ingen inloggning, och färre personuppgifter är bättre.
+- Vem som gjorde anmälan sparas inte. Det finns ingen inloggning, och färre personuppgifter är bättre. *Rättelse vid dubbelkontrollen:* händelseloggen sparade användarens id. Det är rättat, se posten ovanför.
 - Standard är bara i appen.
 **Kvar att göra / att veta:**
 - I fristående läge har varje dator sin egen kö. Där når ärendet MT bara via e-post, tills det finns en gemensam backend.
@@ -313,6 +376,7 @@ Mörkt tema och mobilvy är kontrollerade på skärmbilder, och intyget och matr
 - `lotsa:apiKey`, `lotsa:uid`, `lotsa:localAi` och `lotsa-prefs` i webblagringen, och IndexedDB-databasen `lotsa`. Byts namnen hittar appen inte längre sparade API-nycklar, manualer, tips och val. Kommentarer i `00-standalone.js` och `02-store.js` förklarar detta.
 - `window.LOTSA_DEMO`, händelsen `lotsa:route` och `window.__lotsaEval`. De är interna och används av `demo.js`, testerna och `local/eval.mjs`. De har också kommentarer.
 - Det interna minnesmärket `__lotsa_deleted__` i `02-store.js`, som aldrig sparas.
+- Miljövariabeln `LOTSA_MODEL` i `local/start.mjs`. Den som redan har satt den ska inte behöva ändra. *Tillagt vid dubbelkontrollen: den saknades i listan.*
 - Repot `momosystem9798/lotsa`, adressen `https://momosystem9798.github.io/lotsa/` och mappen `C:\lotsa-ai`. Mappen byts inte, annars laddas AI-modellen (2,7 GB) ner igen.
 - Historiska dokument skrevs när appen hette Lotsa och ändras inte: `research_notes/`, `reports/`, `local/resultat/`, `local/granskning-2026-11-22.md` och äldre poster i den här loggen.
 - Namnet Clarevo förekom inte någonstans i repot.

@@ -409,7 +409,7 @@ function yieldWarm(devs) {
   if (!(keys.length === 1 && keys[0] === warmJob.key)) warmJob.ctl.abort();
 }
 /* Ett snabbkort hör till en viss uppladdning av manualen. Samma versionsnamn räcker inte. */
-const cardStale = (card, m) => !!card && !!m && ((card.rev != null && card.rev !== (m.uploadedAt || 0)) || !!(card.version && m.version && card.version !== m.version));
+const cardStale = (card, m) => !!card && !!m && ((card.rev != null && !sameRev(card.rev, m)) || !!(card.version && m.version && card.version !== m.version));
 const alarmsOf = m => {
   const a = (m && m.alarms) || {};
   return Object.fromEntries(Object.entries(a).filter(([, e]) => !(e && e.ai && !e.reviewed)));
@@ -491,7 +491,7 @@ async function askExcerpt({ question, deviceId, history, signal, t0, tier }) {
     /* Modellen bedömer inte MT-kontakt i lokalt läge: den bedömningen är inte kontrollerad. */
     mt: false, mtWhy: '', typ: '', unverified: false, excerpt: true,
     partial: !ctx.full,
-    used: ctx.picked.map(s => ({ manualId: s.m.id, deviceId: s.d.id, title: s.m.title || '', version: s.m.version || '', issued: s.m.issued || '', rev: s.m.uploadedAt || 0 }))
+    used: ctx.picked.map(s => ({ manualId: s.m.id, deviceId: s.d.id, title: s.m.title || '', version: s.m.version || '', issued: s.m.issued || '', rev: manRev(s.m) }))
   };
   out.ms = Math.round(performance.now() - t0);
   out.tier = localAi() ? 'local' : (tier || 'quick');
@@ -511,7 +511,7 @@ function excerptFromQuote(dev, m, page, quote) {
     status: 'besvarad', excerpt: true, svar: c.text, varningar: [], mt: false, partial: false, tier: 'exempel', ms: 0,
     utdrag: [{ id: 'U1', manualId: m.id, deviceId: dev.id, device: dev.name, page: c.page, section: c.section, text: c.text, ocr: !!pages.find(p => p.n === c.page).ocr, marks: [{ start: v.range.start - c.start, end: v.range.end - c.start }], warnMarks: unitsOf(c, text).filter(u => u.warn).map(u => ({ start: u.start - c.start, end: u.end - c.start })) }],
     kallor: [{ n: 1, manualId: m.id, deviceId: dev.id, page: c.page, section: c.section, quote: v.text, ok: true, range: v.range, utdrag: 'U1' }],
-    used: [{ manualId: m.id, deviceId: dev.id, title: m.title || '', version: m.version || '', issued: m.issued || '', rev: m.uploadedAt || 0 }]
+    used: [{ manualId: m.id, deviceId: dev.id, title: m.title || '', version: m.version || '', issued: m.issued || '', rev: manRev(m) }]
   };
 }
 /* Huvudflödet: modellen pekar ut manualens rader, Cleamu visar manualens text. Samma i molnet och lokalt. */
@@ -642,7 +642,7 @@ async function generateCard(dev, m, signal) {
     if (larm.length < 4) larm.push(cardAlarm(pages, u.chunk.page, line));
   }
   return {
-    status: 'draft', version: m.version || '', rev: m.uploadedAt || 0, madeAt: Date.now(), verbatim: true, ocr: pages.some(p => p.ocr),
+    status: 'draft', version: m.version || '', rev: manRev(m), madeAt: Date.now(), verbatim: true, ocr: pages.some(p => p.ocr),
     uppstart: cardBlock(asLines(pick.uppstart)), rengoring: cardBlock(asLines(pick.rengoring)), larm,
     viktigt: cardWarnings(m, pages, [...new Set([...pick.uppstart, ...pick.rengoring].map(u => u.chunk))])
   };
@@ -727,7 +727,7 @@ Svara med enbart JSON: {"tillverkare":"","modell":"","kod":"","larmtext":"","pat
 async function readDevicePhoto(blob, signal) {
   /* Den lokala AI:n och visningar utan bildstöd kan inte läsa bilder. */
   const lim = S.caps.sample.limits ? await S.caps.sample.limits().catch(() => null) : null, im = lim && lim.images;
-  if (localAi() || (im && (!im.maxCount || (im.mediaTypes && !im.mediaTypes.includes(blob.type)) || (im.maxInputBytes && blob.size > im.maxInputBytes)))) throw localErr('images_unavailable');
+  if (localAi() || !im || im.maxCount === 0 || (im.mediaTypes && !im.mediaTypes.includes(blob.type)) || (im.maxInputBytes && blob.size > im.maxInputBytes)) throw localErr('images_unavailable');
   return S.caps.sample.json(PHOTO_PROMPT, { images: [blob], modelTier: 'quick', cache: false, signal });
 }
 

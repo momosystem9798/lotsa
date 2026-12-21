@@ -353,6 +353,36 @@ async function newPdf(format, orientation) {
   await loadLib('jspdf');
   return new window.jspdf.jsPDF({ unit: 'mm', format, orientation });
 }
+/* Skriver text ur appens data, till exempel namn. max är bredden i mm och lines det högsta antalet rader. Tecken som
+   PDF-typsnittet saknar, som ş, ł och č, ritas som bild med webbläsarens typsnitt, så att namnet blir rätt stavat.
+   mid centrerar flera rader kring raden y, för tabeller. Svarar med antalet rader. */
+function pdfPut(doc, s, x, y, { size, bold = false, color = [13, 43, 51], max = 170, lines = 1, mid = false }) {
+  const up1 = n => (mid ? (n - 1) * size * 0.3528 * 1.15 / 2 : 0);
+  doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...color);
+  if (!pdfLossy(s)) {
+    const rows = doc.splitTextToSize(pdfText(s), max).slice(0, lines);
+    doc.text(rows, x, y - up1(rows.length));
+    return rows.length;
+  }
+  const PX = 12, em = size * 0.3528 * PX, lh = em * 1.15, up = em * 1.1; /* 12 bildpunkter per mm, cirka 300 dpi */
+  const c = document.createElement('canvas'), font = `${bold ? 700 : 400} ${em}px Helvetica, Arial, sans-serif`;
+  let g = c.getContext('2d');
+  g.font = font;
+  const rows = [];
+  for (const w of String(s).trim().split(' ')) {
+    const cur = rows[rows.length - 1];
+    if (cur !== undefined && g.measureText(cur + ' ' + w).width <= max * PX) rows[rows.length - 1] = cur + ' ' + w;
+    else rows.push(w);
+  }
+  rows.length = Math.min(rows.length, lines);
+  c.width = Math.ceil(Math.min(max * PX, Math.max(...rows.map(r => g.measureText(r).width)))) + 2;
+  c.height = Math.ceil(up + lh * (rows.length - 1) + em * 0.4);
+  g = c.getContext('2d'); /* storleken nollställer ritytan */
+  g.font = font; g.fillStyle = `rgb(${color.join()})`;
+  rows.forEach((r, i) => g.fillText(r, 0, up + i * lh, max * PX));
+  doc.addImage(c.toDataURL('image/png'), 'PNG', x, y - up1(rows.length) - up / PX, c.width / PX, c.height / PX, undefined, 'FAST');
+  return rows.length;
+}
 function pdfQR(doc, q, x, y, size) {
   const k = size / (q.n + 4);
   doc.setFillColor(255, 255, 255); doc.rect(x, y, size, size, 'F');
@@ -380,45 +410,71 @@ ACT.cardPdf = async el => {
   el.disabled = true;
   try {
     const q = url ? await qrMatrix(url) : null;
-    const W = 148, H = 210, M = 10, CW = W - 2 * M, FOOT = 34;
-    const build = async fs => {
-      const doc = await newPdf('a5', 'portrait'), lh = fs * 0.44;
-      doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 24, 'F');
-      pdfLogo(doc, M, 6.5, 11);
-      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-      doc.text(doc.splitTextToSize(T(d.name), CW - 46)[0], M + 15, 13);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
-      doc.text(T([makerLine(d), d.dept, d.inventoryNo].filter(Boolean).join('   ')), M + 15, 18.5);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('SNABBKORT', W - M, 13, { align: 'right' });
-      if (card.status !== 'approved') { doc.setFillColor(240, 173, 46); doc.roundedRect(W - M - 36, 15.2, 36, 5.6, 1.2, 1.2, 'F'); doc.setTextColor(27, 18, 3); doc.setFontSize(7.2); doc.text('UTKAST, EJ GRANSKAT', W - M - 18, 19.1, { align: 'center' }); }
+    const W = 148, H = 210, M = 10, CW = W - 2 * M, FOOT = 34, fy = H - FOOT, WHITE = [255, 255, 255];
+    /* Raderna är manualens egna, ordagrant. in är indraget efter siffran eller strecket. */
+    const steg = b => b.steg.map((s, i) => [`${i + 1}.`, s]), ocr = b => (b.ocr ? ' (OCR)' : '');
+    const parts = [
+      { title: 'Starta' + ocr(card.uppstart), rows: steg(card.uppstart), in: 7, gap: 1.2, after: 3 },
+      { title: 'Vanliga larm', rows: card.larm.map(a => ['', a.betyder + (a.sida ? `  (sida ${a.sida}${a.ocr ? ', OCR' : ''})` : '')]), in: 0, gap: 1.6, after: 2.4 },
+      { title: 'Rengöring' + ocr(card.rengoring), rows: steg(card.rengoring), in: 7, gap: 1.2, after: 3 },
+      { title: 'Viktigt', rows: (card.viktigt || []).map(s => ['-', s]), in: 5, gap: 1.2, after: 0 }
+    ].filter(p => p.rows.length);
+    /* En sida om kortet får plats, med mindre text vid behov. Långa kort fortsätter på fler sidor (many) med läsbar text. */
+    const build = async (fs, many) => {
+      const doc = await newPdf('a5', 'portrait'), lh = fs * 0.44, end = fy - 2, TOP = 22;
+      const tall = lines => (lines.length - 1) * lh, page = end - TOP - lh - 3.4; /* page: högsta stycket som får plats under en rubrik */
       let y = 33;
-      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(T(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; doc.setFontSize(fs); };
-      const steps = arr => { arr.forEach((s, i) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); const lines = doc.splitTextToSize(T(s), CW - 7); doc.setFont('helvetica', 'bold'); doc.text(`${i + 1}.`, M, y); doc.setFont('helvetica', 'normal'); doc.text(lines, M + 7, y); y += lines.length * lh + 1.2; }); y += 3; };
-      if (card.uppstart.steg.length) { section('Starta' + (card.uppstart.ocr ? ' (OCR)' : '')); steps(card.uppstart.steg); }
-      if (card.larm.length) {
-        section('Vanliga larm');
-        card.larm.forEach(a => {
-          /* Larmstycket ordagrant ur manualen, med sidan. */
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); const l1 = doc.splitTextToSize(T(a.betyder + (a.sida ? `  (sida ${a.sida}${a.ocr ? ', OCR' : ''})` : '')), CW); doc.text(l1, M, y); y += l1.length * lh + 1.6;
+      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(T(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; };
+      const next = () => { doc.addPage(); y = TOP; };
+      for (const p of parts) {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
+        const rows = p.rows.map(([mark, s]) => [mark, doc.splitTextToSize(T(s), CW - p.in)]);
+        /* Rubriken står aldrig ensam längst ner på en sida. */
+        if (many && y > 33 && y + lh + 3.4 + Math.min(tall(rows[0][1]), page) > end) next();
+        section(p.title);
+        rows.forEach(([mark, lines]) => {
+          if (many && y + tall(lines) > end && tall(lines) <= page) { next(); section(p.title + ', forts.'); }
+          doc.setFontSize(fs); doc.setTextColor(13, 43, 51);
+          if (mark) { doc.setFont('helvetica', mark === '-' ? 'normal' : 'bold'); doc.text(mark, M, y); }
+          doc.setFont('helvetica', 'normal');
+          /* Ett stycke som är längre än en hel sida delas mellan raderna. */
+          while (many && y + tall(lines) > end) {
+            const fit = Math.max(1, Math.floor((end - y) / lh) + 1);
+            doc.text(lines.slice(0, fit), M + p.in, y); lines = lines.slice(fit);
+            next(); section(p.title + ', forts.'); doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
+          }
+          doc.text(lines, M + p.in, y); y += lines.length * lh + p.gap;
         });
-        y += 2.4;
+        y += p.after;
       }
-      if (card.rengoring.steg.length) { section('Rengöring' + (card.rengoring.ocr ? ' (OCR)' : '')); steps(card.rengoring.steg); }
-      if ((card.viktigt || []).length) { section('Viktigt'); card.viktigt.forEach(s => { doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); const lines = doc.splitTextToSize(T(s), CW - 5); doc.text('-', M, y); doc.text(lines, M + 5, y); y += lines.length * lh + 1.2; }); }
       return { doc, y };
     };
     let out = null;
-    for (const fs of [10.5, 9.6, 8.8, 8, 7.2]) { out = await build(fs); if (out.y <= H - FOOT - 2) break; }
-    if (out.y > H - FOOT - 2) { toast('Kortet ryms inte på en sida i PDF:en utan att text klipps bort. Skriv ut kortet från webbläsaren i stället.', 'crit'); el.disabled = false; return; }
-    const doc = out.doc, fy = H - FOOT;
-    doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.2); doc.line(M, fy, W - M, fy);
-    if (q) pdfQR(doc, q, W - M - 26, fy + 3, 26);
-    doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-    if (c.mt.phone) doc.text(T(`Vid fel: ${c.mt.name || 'MT-jour'} ${c.mt.phone}`), M, fy + 7);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(62, 89, 98);
-    const foot = doc.splitTextToSize(T(`Raderna är tagna ordagrant ur ${m.title || 'bruksanvisningen'}, ${verLine(m)}. ${card.status === 'approved' ? 'Granskat av ansvarig ' + fmtDate(card.approvedAt || Date.now()) + '.' : 'Utkast som inte är granskat.'} Snabbkortet ersätter inte bruksanvisningen. Kontrollera alltid mot gällande manual.${q ? ' Skanna koden för hela manualen, larmkoder och frågor.' : ''}`), CW - 32);
-    doc.text(foot, M, fy + 12.5);
-    doc.setFontSize(7); doc.text(T(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
+    for (const fs of [10.5, 9.6, 8.8, 8, 7.2]) { out = await build(fs); if (out.y <= fy - 2) break; }
+    if (out.y > fy - 2) out = await build(9.6, true);
+    const doc = out.doc, pages = doc.getNumberOfPages();
+    /* Huvud och fot på varje sida, så att varje utskrivet blad går att förstå för sig. */
+    for (let i = 1; i <= pages; i++) {
+      doc.setPage(i);
+      doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, i === 1 ? 24 : 14, 'F');
+      const of = pages > 1 ? `SIDA ${i} AV ${pages}` : '';
+      if (i === 1) {
+        pdfLogo(doc, M, 6.5, 11);
+        pdfPut(doc, d.name, M + 15, 13, { size: 15, bold: true, color: WHITE, max: CW - 46 });
+        pdfPut(doc, [makerLine(d), d.dept, d.inventoryNo].filter(Boolean).join('   '), M + 15, 18.5, { size: 8.5, color: WHITE, max: CW - 15 - (of ? 24 : 0) });
+        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('SNABBKORT', W - M, 13, { align: 'right' });
+        if (of) { doc.setFontSize(8); doc.text(of, W - M, 18.5, { align: 'right' }); }
+      } else {
+        pdfPut(doc, d.name, M, 9, { size: 11, bold: true, color: WHITE, max: CW - 52 });
+        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('SNABBKORT, ' + of, W - M, 9, { align: 'right' });
+      }
+      doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.2); doc.line(M, fy, W - M, fy);
+      if (q) pdfQR(doc, q, W - M - 26, fy + 3, 26);
+      if (c.mt.phone) pdfPut(doc, `Vid fel: ${c.mt.name || 'MT-jour'} ${c.mt.phone}`, M, fy + 7, { size: 9, bold: true, max: CW - 32 });
+      pdfPut(doc, `Raderna är tagna ordagrant ur ${m.title || 'bruksanvisningen'}, ${verLine(m)}. Granskat av ansvarig ${fmtDate(card.approvedAt || Date.now())}. Snabbkortet ersätter inte bruksanvisningen. Kontrollera alltid mot gällande manual.${q ? ' Skanna koden för hela manualen, larmkoder och frågor.' : ''}`, M, fy + 12.5, { size: 7.4, color: [62, 89, 98], max: CW - 32, lines: 5 });
+      doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(T(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
+      if (i < pages) { doc.setFont('helvetica', 'bold'); doc.text(`Fortsätter på sida ${i + 1}`, M + 45, H - 6); }
+    }
     await saveFile(`Snabbkort ${slug(d.name)}.pdf`, doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
   el.disabled = false;

@@ -53,7 +53,7 @@ AI:n skriver aldrig någon egen text till personalen, varken i molnet eller loka
 - Ryms en enhets manual skickas hela manualen (molnet upp till 60 000 tecken, lokalt efter serverns kontext). Annars skickas de stycken som matchar frågan bäst.
 - Svaret minns vilken uppladdning av manualen det byggde på. Har manualen bytts ut visas en varning och utdraget markeras inte i källvisaren.
 - Personnummer spärras i frågor och formulär och tas bort ur uppladdad manualtext (`maskPNR`) innan texten skickas eller sparas.
-- Snabbkort byggs på samma sätt: AI:n väljer rader för uppstart, rengöring och larm (`generateCard` med `selectLines`), och kortet visar manualens rader ordagrant. Larm visas som manualens hela larmstycke (`alarmBlock`), och "Viktigt" är manualens egna varningar. Kort är utkast tills en ansvarig har kontrollerat urvalet. Kort från en tidigare version med egna formuleringar (utan `verbatim`) visas inte och måste skapas om. Exempelkorten görs om till manualens rader när appen startar (`verbatimCard`).
+- Snabbkort byggs på samma sätt: AI:n väljer rader för uppstart, rengöring och larm (`generateCard` med `selectLines`), och kortet visar manualens rader ordagrant. Larm visas som manualens hela larmstycke (`alarmBlock`), och "Viktigt" är manualens egna varningar. Kort är utkast tills en ansvarig har kontrollerat urvalet. Kort från en tidigare version med egna formuleringar (utan `verbatim`) visas inte och måste skapas om. Exempelkorten görs om till manualens rader när appen startar (`verbatimCard`). PDF:en är en A5-sida när kortet ryms där. Annars fortsätter det på fler sidor, med enhetens namn och sidnummer överst och MT:s telefonnummer nederst på varje sida.
 
 ### Kända begränsningar i prototypen
 
@@ -73,8 +73,9 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **Apparatkörkortets frågor** formuleras av AI:n. Kontrollen ser att citatet står i manualen och att rätt svar inte säger emot det, men inte att frågan är bra eller att fel alternativ verkligen är fel. Det är granskarens uppgift.
 - **Kompetensintyg** sparas med det namn personen skriver. Det finns ingen inloggning, så vem som helst kan skriva vilket namn som helst.
 - **Fotoavläsningen** kan läsa fel, så personen ska jämföra fälten med apparaten. Matchning på enbart larmkod eller larmtext använder larmregistret. En uppladdad manual utan larmregister hittas bara på tillverkare och modell, eller genom att personen väljer själv. Personnummerspärren ser bara det som modellen svarar. Ett personnummer i bilden som modellen varken skriver av eller markerar upptäcks inte, och därför visas påminnelsen innan fotot tas.
-- **Felanmälan fristående:** varje dator har sin egen data, så en felanmälan som görs på en dator syns inte i ärendekön på en annan. Där behövs e-postutskicket, eller en egen backend.
-- **E-postutskicket** öppnar personens e-postprogram med ifylld text. Appen skickar inte mejlet och vet inte om det skickades. Vissa e-postprogram kortar mycket långa länkar.
+- **Felanmälan fristående:** varje dator har sin egen data, så en felanmälan som görs på en dator syns inte i ärendekön på en annan. Där behövs e-postutskicket, eller en egen backend. Bekräftelsen säger det till personen, och ärendekön säger det till den ansvariga.
+- **Personnummerspärren** känner igen personnummer men inte namn eller andra patientuppgifter. Därför påminner chatten och formulären om att inte skriva patientuppgifter.
+- **E-postutskicket** öppnar personens e-postprogram med ifylld text. Appen skickar inte mejlet och vet inte om det skickades. Windows öppnar inte länkar som är längre än 2 048 tecken, så appen kortar mejlet när det behövs och säger till. Andra program kan ha lägre gränser.
 - **Värderapportens besparing** är en uppskattning. Den bygger på att personen själv svarar Ja eller Nej, och den antar att varje ja annars hade blivit ett ärende för MT. Många svarar inte alls, och då räknas frågan inte som löst.
 - **Lokal AI:** förvärmningen kan fördröja en fråga om samma manual (högst 3 minuter). Teckenbudgeten är en uppskattning, så servern kan ändå avvisa prompten. Då görs ett nytt försök med mindre urval och därefter visas sökning utan AI.
 - **Väntetider lokalt:** på en dator med 4 kärnor tar en fråga ungefär 15–25 sekunder när manualen redan är inläst, och första frågan upp till en minut.
@@ -87,8 +88,8 @@ Ett apparatkörkort är en kort kurs om en enhet, gjord ur enhetens bruksanvisni
 - **Frågor (6 till 8)** med fyra svarsalternativ skrivs av AI:n. Varje fråga har sida och ett citat ur manualen som visar rätt svar. Citatet kontrolleras med `strictQuote` och måste stå ordagrant på sidan, rätt svar får inte säga emot citatet (`claimConflicts`: nekande eller tal som inte stämmer) och frågor om patienter, doser, läkemedel och kliniska bedömningar stoppas (`checkQuestion`). Förklaringen som personalen ser är manualens hela meningar, aldrig AI-text.
 - **Granskning:** en ny kurs är ett utkast. Den ansvariga kan ändra frågor, alternativ, rätt svar och citat, flytta och ta bort moduler och välja vilka avdelningar som ska ha körkortet. Kursen kan bara godkännas när alla kontroller är gröna. Ändringar i en godkänd kurs gör den till ett utkast igen.
 - **Provet** kräver minst 80 % rätt (`passMark`, avrundat uppåt: 7 av 8). Efter varje svar visas rätt alternativ och citatet ur manualen. Kursen fungerar i mobilen och i mörkt läge.
-- **Kompetensintyget** sparar bara namn, avdelning, enhet, manualversion, datum och giltighetstid, inte provresultatet. Det kan hämtas som PDF (jsPDF). Giltighetstiden är 12 månader och ställs in under Inställningar, eller per kurs.
-- **Ny manualversion:** kursen och intygen hör till en viss uppladdning av manualen (`rev` = manualens `uploadedAt`). När en ny version laddas upp blir intygen "Ogiltigt efter ny manual", kursen döljs för personalen tills den har skapats om och godkänts, och uppladdningen visar hur många intyg som slutade gälla. Personalen ser det under Mina intyg och på startsidan.
+- **Kompetensintyget** sparar bara namn, avdelning, enhet, manualversion, datum och giltighetstid, inte provresultatet. Det kan hämtas som PDF (jsPDF), också när namnet har bokstäver som PDF-typsnittet saknar, till exempel ş, ł och č (`pdfPut` i `src/js/08-files.js` ritar dem som bild). Händelseloggen sparar att ett intyg har utfärdats, men inte för vem. Kan visningen inte spara säger appen det, och i fristående läge säger den att intyget bara finns i den här webbläsaren. Giltighetstiden är 12 månader och ställs in under Inställningar, eller per kurs.
+- **Ny manualversion:** kursen och intygen hör till en viss uppladdning av manualen (`rev`, från `manRev` i `src/js/01-util.js`). För en uppladdad manual är det uppladdningstiden. Exempelmanualerna har i stället ett fast tal som räknas ur texten, eftersom deras uppladdningstid räknas om från dagens datum varje gång appen startar. Snabbkort och svar använder samma `rev`. När en ny version laddas upp blir intygen "Ogiltigt efter ny manual", kursen döljs för personalen tills den har skapats om och godkänts, och uppladdningen visar hur många intyg som slutade gälla. Personalen ser det under Mina intyg och på startsidan.
 - **Status i matrisen:** Giltigt, Går ut inom 30 dagar, Utgånget, Ogiltigt efter ny manual, Saknas (kursen krävs för avdelningen men intyg saknas) och streck (krävs inte). Matrisen filtreras per avdelning och kan hämtas som CSV och PDF.
 - **Personal:** matrisen visar alla med ett intyg och alla som lagts till med **Lägg till person**. "Mina intyg" kommer ihåg namn och avdelning i webbläsaren (`prefs.me`). Rollbytet och namnfältet är demolägen: i en skarp tjänst kommer namnet från inloggningen.
 - **Lagring:** samlingarna `courses`, `certs` och `staff` i samma databas som resten av appen. Exempeldatan (`courses`, `certs`, `staff` i `src/demo.js`) innehåller fyra godkända kurser, ett utkast, 15 påhittade anställda på tre avdelningar och intyg med alla statusar. Exempelkursernas moduler och citat byggs ur manualtexten när appen startar (`hydrateCourseDemo`).
@@ -144,7 +145,7 @@ Personalen kan fotografera apparaten, typskylten eller displayen med ett larm (`
 
 **Integritet:** bilden sparas aldrig. Den finns bara i minnet medan dialogen är öppen och glöms när den stängs. Avläsningen sparas inte heller. Larmuppslaget som följer loggas som vanligt, anonymt. Bilden lämnar ändå enheten: den skickas till AI-tjänsten för avläsning.
 
-**Utan kamera:** med exempeldata påslagen finns fyra påhittade exempelbilder i dialogen: en display med larm, en typskylt, en apparat som saknas i biblioteket och en display med Skatteverkets testpersonnummer. Avläsningen av dem är förberedd och går inte via AI:n, så flödet går att prova även utan AI. Kameraknappen visas när AI:n kan läsa bilder eller när exempeldatan är påslagen. Den lokala AI:n kan inte läsa bilder.
+**Utan kamera:** med exempeldata påslagen finns fyra påhittade exempelbilder i dialogen: en display med larm, en typskylt, en apparat som saknas i biblioteket och en display med Skatteverkets testpersonnummer. Avläsningen av dem är förberedd och går inte via AI:n, så flödet går att prova även utan AI. Kameraknappen visas när AI:n kan läsa bilder eller när exempeldatan är påslagen. Den lokala AI:n kan inte läsa bilder. I en artefakt måste bilder vara påslagna när den publiceras, se "Inför en skarp tjänst".
 
 I testerna styrs den simulerade AI:ns avläsning med `window.__MOCK_OPTS.photo` (`test/mock.js`).
 
@@ -160,12 +161,17 @@ När svaret inte räcker gör personalen en felanmälan till MT (`src/js/14-tick
 - Enhet. Är den okänd, till exempel efter en fråga i alla manualer, väljer personen enhet i formuläret.
 - Serie- eller inventarienummer (fritext, från enhetens inventarienummer).
 - Avdelning: personens egen om den är inlagd, annars enhetens.
-- Larm- eller felkod och en kort beskrivning: personens fråga eller larmkoden.
+- Larm- eller felkod och en kort beskrivning: personens fråga eller larmkoden. Knappen på enhetens sida hämtar dem ur den senaste larmkoden eller frågan i enhetens chatt, om den inte är löst. En fråga som fick svar ur manualen tas bara med när personen har svarat Nej.
 - **Vad har du redan provat?** Det personen redan har gjort i appen är förkryssat, en rad per svar i konversationen, till exempel `Läst i manualen, sida 5: "Hur länge räcker batteriet?". Löste inte problemet.` Avvisade patientfrågor och exempelfrågor tas aldrig med. Manualens åtgärder för larmet står under utan kryss, och personen kryssar själv i det som är gjort.
 
 **Brådska:** Kan vänta, Behövs idag (förvalt) eller Akut. Formuläret visar alltid telefonnumret till MT för akuta fel. Väljs Akut visas en röd ruta: ring nu, felanmälan i appen ersätter inte samtalet.
 
-**Inga patientuppgifter:** alla fält passerar samma personnummerspärr som chatten (`findPNR`) innan ärendet sparas. Det gäller också kommentarer och e-postadresser. Ärendet sparar inte vem som gjorde anmälan.
+**Inga patientuppgifter:** alla fält passerar samma personnummerspärr som chatten (`findPNR`) innan ärendet sparas. Det gäller också kommentarer och e-postadresser. Varken ärendet eller händelseloggen sparar vem som gjorde anmälan.
+
+**Bekräftelsen** säger var ärendet finns (`savedWhere` i `src/js/02-store.js`):
+- I artefakten finns det i MT:s ärendekö.
+- I fristående läge finns det bara i den här webbläsaren, och personen uppmanas att skicka det till MT eller ringa.
+- Kan visningen inte spara, till exempel för den som bara har läsbehörighet, står det tydligt att MT inte ser ärendet.
 
 **Ärendekön** (`#arenden`, menyn Ärenden) är bara för ansvariga:
 - Flikarna Öppna, Ny, Pågår, Klar och Alla visar antal. Antalet nya står också i menyn och på startsidan.
@@ -177,7 +183,7 @@ Enhetens sida visar öppna felanmälningar med status och brådska. Ärendenumre
 
 **Utskick:** under Inställningar, panelen Felanmälningar till MT, väljer den ansvariga:
 - **Bara i appen** (standard): ärendet finns i ärendekön.
-- **I appen och via e-post:** när ärendet är sparat visas knappen **Skicka som e-post till MT**. Den är en `mailto`-länk med färdig ämnesrad, till exempel `Felanmälan FA-123456: Infusionspump Flow 300 E-94, Avdelning 24, behövs idag`, och hela ärendet som text. Adressen väljs per avdelning, annars gäller standardadressen. Saknas adress sparas ärendet ändå, med en förklaring. Mejlet skickas från personens eget e-postprogram. I det här läget har också varje ärende i kön en e-postknapp.
+- **I appen och via e-post:** när ärendet är sparat visas knappen **Skicka som e-post till MT**. Den är en `mailto`-länk med färdig ämnesrad, till exempel `Felanmälan FA-123456: Infusionspump Flow 300 E-94, Avdelning 24, behövs idag`, och hela ärendet som text. Adressen väljs per avdelning, annars gäller standardadressen. Saknas adress sparas ärendet ändå, med en förklaring. Mejlet skickas från personens eget e-postprogram. I det här läget har också varje ärende i kön en e-postknapp. Blir länken längre än 2 000 tecken kortas mejlet (`mailLink`): först det som redan har provats, sedan beskrivningen. Bekräftelsen säger då till, och hela texten går att kopiera.
 
 **Koppling till ett externt ärendesystem** finns inte ännu, men koden är förberedd. Utskick görs av kanalerna i `TICKET_CHANNELS`. En ny kanal har `on(inställningar)` och `send(ärende, enhet)` och kan skicka `ticketPayload(ärende, enhet)`, ärendet som strukturerad data, till systemets API. Inställningen `ticketMode` får då ett nytt värde. Ärendet finns alltid kvar i appen.
 
@@ -265,7 +271,8 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 Appen heter Cleamu. Allt som användaren ser använder namnet via konstanten `BRAND` i `src/js/01-util.js`. Följande heter fortfarande `lotsa`, eftersom ett namnbyte skulle göra att sparad data inte hittas eller att länkar slutar fungera:
 
 - nycklarna i webblagringen `lotsa:apiKey`, `lotsa:uid`, `lotsa:localAi` och `lotsa-prefs`, och IndexedDB-databasen `lotsa` (fristående läge)
-- `window.LOTSA_DEMO` (exempeldatan), händelsen `lotsa:route` och `window.__lotsaEval` (används av `local/eval.mjs`)
+- `window.LOTSA_DEMO` (exempeldatan), händelsen `lotsa:route`, `window.__lotsaEval` (används av `local/eval.mjs`) och det interna märket `__lotsa_deleted__`, som aldrig sparas
+- miljövariabeln `LOTSA_MODEL`, som kan peka ut modellfilen för `local/start.mjs`
 - repot `momosystem9798/lotsa`, adressen `https://<användare>.github.io/lotsa/` och mappen `C:\lotsa-ai` för den lokala AI:n
 - historiska dokument: `research_notes/`, `reports/`, `local/resultat/`, `local/granskning-2026-11-22.md` och äldre poster i `ANDRINGSLOGG.md`
 
@@ -279,6 +286,12 @@ Appen använder artefaktens inbyggda funktioner via `window.claude.use(...)`:
 - `downloads` – nedladdning av PDF och CSV
 - `user` – vem som tittar
 
+Att tänka på när appen publiceras som artefakt:
+
+- **Bilder måste slås på.** Kameran och OCR av skannade sidor fungerar bara om artefakten publiceras med `capabilities: {sample: {images: true}}`. Annars säger fotodialogen att visningen inte kan skicka bilder till AI:n, och bara exempelbilderna fungerar.
+- **"Utan namn" är inte alltid anonymt.** I en organisation kan artefaktens ägare och redaktörer oftast se vilka kollegor som har öppnat den och när. Med få användare kan en rad i loggen därför kopplas till en person genom tiden.
+- **Loggarna har ett tak.** Ett dokument i databasen rymmer högst 256 KiB. Frågeloggen har ett dokument per dag (cirka 1 700 frågor) och händelseloggen ett per månad (cirka 2 000 händelser). När dokumentet är fullt sparas inga fler rader i det. Vid större användning behöver loggarna delas upp.
+
 Inför en riktig tjänst behöver de bytas mot egen backend: inloggning, databas (gärna i EU), egen AI-koppling och fillagring. Felanmälningar kan då också skickas till sjukhusets ärendesystem, som en ny kanal i `TICKET_CHANNELS`. Den mesta logiken i `03-text.js` och gränssnittet kan återanvändas.
 
 ## Tester
@@ -290,6 +303,12 @@ cd test
 npm install
 node run.mjs
 ```
+
+- `node run.mjs <namn>` kör testerna vars namn innehåller texten, till exempel `node run.mjs felanmalan`.
+- `node run.mjs --enhet` kör bara testerna som inte behöver en webbläsare. Det tar någon sekund.
+- `DEL=1/4 node run.mjs` kör en fjärdedel av testerna. Kör `DEL=1/4` till `DEL=4/4` samtidigt i var sitt fönster så blir sviten klar snabbare. I PowerShell: `$env:DEL='1/4'; node run.mjs`.
+
+Den simulerade databasen (`test/mock.js`) beter sig som artefaktens: hämtad data går inte att ändra på plats, och en egen ändring syns i appen redan innan sparandet är klart. Filer som appen laddar ner hamnar i `test/shots`, där också filer från tidigare körningar ligger kvar. Ett test som kontrollerar en nedladdning ska därför hämta filen med `savedFile(namn)`, som bara ser filer från det test som körs.
 
 På en egen dator (Windows, Mac eller Linux) där Playwright inte finns installerat: kör först `npm install playwright` och `npx playwright install chromium` i `test/`.
 

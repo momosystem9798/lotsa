@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
@@ -9,12 +9,14 @@ const DIST = pathToFileURL(join(ROOT, 'dist/index.html')).href;
 const SHOTS = join(TEST, 'shots');
 mkdirSync(SHOTS, { recursive: true });
 const nm = p => join(TEST, 'node_modules', p);
+/* Skriver klart filen under ett eget namn först, så att delar som körs samtidigt (DEL) aldrig läser en halv fil. */
+const whole = async (file, write) => { const tmp = `${file}.${process.pid}`; await write(tmp); renameSync(tmp, file); };
 /* Anthropic-SDK:n hämtas från jsDelivr i webbläsaren. I testerna buntas samma version lokalt. */
 const SDK_BUNDLE = nm('.cache/anthropic-sdk.mjs');
 /* esbuild anropas via sitt JavaScript-gränssnitt, så att det fungerar på Windows, Mac och Linux. */
 if (!existsSync(SDK_BUNDLE)) {
   const esbuild = await import('esbuild');
-  await esbuild.build({ entryPoints: [nm('@anthropic-ai/sdk/index.mjs')], bundle: true, format: 'esm', platform: 'browser', logLevel: 'warning', outfile: SDK_BUNDLE });
+  await whole(SDK_BUNDLE, outfile => esbuild.build({ entryPoints: [nm('@anthropic-ai/sdk/index.mjs')], bundle: true, format: 'esm', platform: 'browser', logLevel: 'warning', outfile }));
 }
 const LIB = [
   [/jsdelivr.*@anthropic-ai\/sdk/, SDK_BUNDLE],
@@ -25,8 +27,21 @@ const LIB = [
   [/jsQR/i, nm('jsqr/dist/jsQR.js')]
 ];
 const only = process.argv[2] || '';
+/* DEL=2/4 kör vart fjärde test med början på det andra, så att sviten kan delas upp på samtidiga körningar. */
+const [part, parts] = (process.env.DEL || '1/1').split('/').map(Number);
+if (!(parts >= 1 && part >= 1 && part <= parts)) { console.error('DEL ska skrivas som 1/4, 2/4 och så vidare.'); process.exit(1); }
 const results = [];
-let errors = [];
+let errors = [], count = 0;
+/* Filer som appen har sparat under det test som körs nu. Mappen shots har kvar filer från tidigare körningar, så att
+   en fil ligger där säger inget om att testet lyckades. */
+const saved = new Map();
+const savedFile = async name => {
+  for (let i = 0; i < 80 && !saved.has(name); i++) await new Promise(r => setTimeout(r, 100));
+  if (!saved.has(name)) throw new Error(`Förväntan: ${name} sparas. Sparade filer: ${[...saved.keys()].join(', ') || 'inga'}`);
+  return saved.get(name);
+};
+/* All text i en PDF från appen, i den ordning den ritades och utan mellanrum. */
+const pdfWords = buf => [...buf.toString('latin1').matchAll(/\(((?:\\.|[^\\()])*)\) Tj/g)].map(m => m[1].replace(/\\(.)/g, '$1')).join('').replace(/\s+/g, '');
 
 async function makePdf() {
   const doc = await PDFDocument.create(), font = await doc.embedFont(StandardFonts.Helvetica);
@@ -42,10 +57,11 @@ async function makePdf() {
     lines.forEach((t, i) => page.drawText(t, { x: 40, y: 540 - i * 26, size: i === 0 ? 18 : 11, font }));
   }
   const bytes = await doc.save();
-  writeFileSync(join(TEST, 'testpump.pdf'), bytes);
+  await whole(join(TEST, 'testpump.pdf'), f => writeFileSync(f, bytes));
 }
 
-async function open(browser, { mock = {}, noClaude = false, viewport = { width: 1280, height: 860 }, theme = '', hash = '', api = null, ctx: given = null } = {}) {
+/* days flyttar webbläsarens klocka framåt, för att se appen en annan dag. */
+async function open(browser, { mock = {}, noClaude = false, viewport = { width: 1280, height: 860 }, theme = '', hash = '', api = null, ctx: given = null, days = 0 } = {}) {
   const ctx = given || await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: theme === 'dark' ? 'dark' : 'light' });
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -57,7 +73,12 @@ async function open(browser, { mock = {}, noClaude = false, viewport = { width: 
     if (/fonts\.googleapis/.test(url)) return route.fulfill({ body: '', contentType: 'text/css' });
     return route.abort();
   });
-  await page.exposeFunction('__saveFile', (name, b64) => { writeFileSync(SHOTS + '/' + name.replace(/[^\w.-]+/g, '_'), Buffer.from(b64, 'base64')); return true; });
+  await page.exposeFunction('__saveFile', (name, b64) => {
+    const file = name.replace(/[^\w.-]+/g, '_'), buf = Buffer.from(b64, 'base64');
+    saved.set(file, buf); writeFileSync(join(SHOTS, file), buf);
+    return true;
+  });
+  if (days) await page.addInitScript(ms => { const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + ms); } static now() { return D.now() + ms; } }; }, days * 864e5);
   if (!noClaude) { await page.addInitScript(o => { window.__MOCK_OPTS = o; }, mock); await page.addInitScript({ path: join(TEST, 'mock.js') }); }
   await page.goto(DIST + hash);
   await page.waitForFunction(() => !document.querySelector('#view > .skel'), null, { timeout: 15000 });
@@ -66,7 +87,8 @@ async function open(browser, { mock = {}, noClaude = false, viewport = { width: 
 }
 async function test(name, fn) {
   if (only === '--enhet' ? !name.endsWith('-enhet') : only && !name.includes(only)) return;
-  errors = [];
+  if (count++ % parts !== part - 1) return;
+  errors = []; saved.clear();
   const t0 = Date.now();
   try { await fn(); results.push([errors.length ? 'ERRORS' : 'ok', name, Date.now() - t0, errors.slice()]); }
   catch (e) { results.push(['FAIL', name, Date.now() - t0, [String(e && e.stack || e).split('\n').slice(0, 6).join('\n'), ...errors]]); }
@@ -74,6 +96,9 @@ async function test(name, fn) {
 const expect = (cond, msg) => { if (!cond) throw new Error('Förväntan: ' + msg); };
 const txt = async (page, sel) => (await page.locator(sel).first().innerText()).trim();
 const go = async (page, hash) => { await page.evaluate(h => { location.hash = h; }, hash); await page.waitForTimeout(120); };
+/* Allt som har sparats i den simulerade databasen, och händelseloggens rader av en viss typ. */
+const allDocs = page => page.evaluate(() => Object.fromEntries([...window.__mockDocs]));
+const auditOf = async (page, type) => Object.entries(await allDocs(page)).filter(([k]) => k.startsWith('audit/')).flatMap(([, v]) => Object.values(v.entries)).filter(e => e.type === type);
 
 /* Enhetens skiftläge räknas: "mA" i manualen godtas inte som "MA" i citatet, och tvärtom. */
 await test('lokal-enhet', async () => {
@@ -147,6 +172,14 @@ await test('a456-enhet', async () => {
   expect(csvCell('Text;"citat"') === '"Text;""citat"""', 'CSV behåller avgränsare och citattecken i samma cell');
 });
 
+/* Exempeldatans larmregister, snabbkort, statistik och hänvisningar stämmer mot manualtexten. Kontrollen ligger
+   i ett eget skript, som också går att köra för sig. */
+await test('exempeldata-enhet', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(TEST, 'validate-demo.js')], { encoding: 'utf8' });
+  expect(r.status === 0 && r.stdout.includes('Exempeldatan är konsekvent'), 'exempeldatan är konsekvent: ' + (r.stdout + r.stderr).split('\n').filter(l => /^FEL|Error/.test(l)).join(' | '));
+});
+
 /* Apparatkörkortets exempeldata och kontroller: varje modul är manualens egen text, varje fråga har ett
    citat som står ordagrant i manualen, och intygen har alla statusar. */
 await test('kursdata-enhet', async () => {
@@ -159,7 +192,7 @@ await test('kursdata-enhet', async () => {
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
   for (const file of ['01-util', '02-store', '03-text', '04-ai', '11-courses']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
-  const K = vm.runInContext('({ DEMO, hydrateDemo, checkQuestion, courseIssues, certStatus, CERT_ST, matrixRows, addMonths, passMark, moduleMarks, personIssue })', box);
+  const K = vm.runInContext('({ DEMO, hydrateDemo, checkQuestion, courseIssues, certStatus, CERT_ST, matrixRows, addMonths, passMark, moduleMarks, personIssue, manRev, sameRev, knownDept })', box);
   K.hydrateDemo();
   const correct = [];
   for (const c of K.DEMO.courses) {
@@ -197,6 +230,15 @@ await test('kursdata-enhet', async () => {
   expect(K.matrixRows('IVA').rows.length === 5, 'fem personer på IVA');
   const z = { rev: vac.uploadedAt, validUntil: Date.now() + 40 * 864e5 };
   expect(K.certStatus(z, vac).key === 'ok' && K.certStatus({ ...z, validUntil: Date.now() + 10 * 864e5 }, vac).key === 'soon' && K.certStatus({ ...z, validUntil: Date.now() - 1 }, vac).key === 'expired' && K.certStatus({ ...z, rev: 1 }, vac).key === 'invalid', 'status räknas ut rätt');
+  /* Manualens utgåva. En exempelmanual har ett fast tal. Intyg från äldre versioner har klockslaget från dagen då
+     de sparades och ska fortsätta gälla. En uppladdad manual känns bara igen på exakt när den laddades upp. */
+  const before = new Date(vac.uploadedAt); before.setDate(before.getDate() - 9);
+  expect(K.manRev(vac) === vac.rev && vac.rev > 0 && vac.rev !== vac.uploadedAt && new Set(K.DEMO.manuals.map(K.manRev)).size === K.DEMO.manuals.length, 'varje exempelmanual har ett eget fast tal');
+  expect(K.sameRev(vac.rev, vac) && K.sameRev(before.getTime(), vac), 'utgåvan känns igen, även sparad som ett tidigare klockslag');
+  expect(![0, undefined, 1, before.getTime() + 60000, before.getTime() + 1].some(x => K.sameRev(x, vac)) && !K.sameRev(vac.rev, null), 'en annan utgåva känns inte igen');
+  const own = { uploadedAt: before.getTime() };
+  expect(K.sameRev(own.uploadedAt, own) && !K.sameRev(vac.uploadedAt, own) && !K.sameRev(vac.rev, own), 'en uppladdad manual måste stämma exakt');
+  expect(K.knownDept('  avdelning  24 ') === 'Avdelning 24' && K.knownDept('Rehab') === 'Rehab' && K.knownDept('') === '', 'en känd avdelning får den stavning som redan används');
 });
 
 /* Värderapportens beräkningar: exempeldatan, perioder, staplar, larmkoder och besparing. */
@@ -307,7 +349,7 @@ await test('felanmalan-enhet', async () => {
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
   for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '11-courses', '14-tickets']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
   const K = vm.runInContext(`({ hydrateDemo, S, reports, deviceById, openReportsFor, ticketStatus, ticketRef, ticketDone, mailFor, mailtoHref, ticketSummary,
-    ticketPayload, triedLine, alarmWhat, tkSort, tkSub, tkCounts, findPNR, newTicketId, URGENCY, URGENCY_RANK, TICKET_CHANNELS })`, box);
+    ticketPayload, triedLine, alarmWhat, tkSort, tkSub, tkCounts, findPNR, newTicketId, URGENCY, URGENCY_RANK, TICKET_CHANNELS, mailLink, savedWhere })`, box);
   K.hydrateDemo();
   /* Äldre felanmälningar hade status open och closed. */
   expect(['open', 'new', undefined, 'okänd'].every(s => K.ticketStatus({ status: s }) === 'new') && K.ticketStatus({ status: 'closed' }) === 'done' && K.ticketStatus({ status: 'doing' }) === 'doing', 'open blir Ny och closed blir Klar');
@@ -339,7 +381,19 @@ await test('felanmalan-enhet', async () => {
   expect(!/[\s]/.test(query) && /^subject=[^&]+&body=[^&]+$/.test(query), 'ämnesrad och text är kodade');
   const subject = decodeURIComponent(query.match(/subject=([^&]+)/)[1]), body = decodeURIComponent(query.match(/body=([^&]+)/)[1]);
   expect(subject === `Felanmälan ${K.ticketRef(r)}: Ventilator Aer 5 V-215, IVA, behövs idag`, 'ämnesraden: ' + subject);
-  expect(body.includes('\r\n') && !/[^\r]\n/.test(body) && body.includes('Larm- eller felkod: V-215') && body.includes('Serie- eller inventarienummer: MT-23104') && body.includes('- Bytt flödessensor') && body.endsWith('Innehåller inga patientuppgifter.'), 'texten har CRLF, koden och det som redan har provats');
+  expect(body.includes('\r\n') && !/[^\r]\n/.test(body) && body.includes('Larm- eller felkod: V-215') && body.includes('Serie- eller inventarienummer: MT-23104') && body.includes('- Bytt flödessensor') && body.endsWith('Ärenden ska inte innehålla patientuppgifter.'), 'texten har CRLF, koden och det som redan har provats');
+  /* Långa ärenden: länken kortas till det som Windows klarar, det senast provade och beskrivningens början behålls. */
+  const mailText = x => decodeURIComponent(x.href.match(/body=([^&]+)/)[1]);
+  const plain = K.mailLink(r, d, 'mt@demo.example');
+  expect(!plain.cut && mailText(plain).includes('- Bytt flödessensor') && !mailText(plain).includes('förkortad'), 'ett vanligt ärende skickas helt');
+  const lot = { ...r, tried: Array.from({ length: 30 }, (x, i) => `Åtgärd nummer ${i + 1} ur manualen`) };
+  expect(K.savedWhere() === 'memory' && mailText(K.mailLink(lot, d, 'mt@demo.example')).endsWith('Texten är förkortad.'), 'finns ärendet inte i den gemensamma databasen hänvisar mejlet inte till appen');
+  K.S.live = true;
+  const many = K.mailLink(lot, d, 'mt@demo.example');
+  expect(many.cut && many.href.length <= 2000 && mailText(many).includes(r.what) && mailText(many).includes('Åtgärd nummer 30 ur manualen') && !mailText(many).includes('Åtgärd nummer 1 ur') && mailText(many).endsWith('Texten är förkortad. Hela ärendet finns i Cleamu.'), 'de äldsta åtgärderna tas bort först: ' + many.href.length);
+  const long = K.mailLink({ ...r, what: 'Pumpen står på golvet. ' + 'å'.repeat(1500) }, d, 'mt@demo.example');
+  expect(long.cut && long.href.length <= 2000 && mailText(long).includes('Beskrivning:\r\nPumpen står på golvet. å') && !mailText(long).includes('Redan provat'), 'sedan kortas beskrivningen från slutet: ' + long.href.length);
+  K.S.live = false;
   /* Kanalerna: bara i appen ger inget utskick, e-post ger en länk eller en förklaring. */
   K.S.settings.ticketMode = 'app';
   expect(!K.TICKET_CHANNELS.some(ch => ch.on(K.S.settings)), 'bara i appen: inga utskick');
@@ -546,9 +600,12 @@ await test('snabbkort-qr-pdf', async () => {
   /* Exempelkortet består av manualens egna rader. */
   const qt = await txt(page, '.qcard');
   expect(qt.includes('Anslut nätkabeln och kontrollera att nätlampan lyser.') && !qt.includes('Nätlampan ska lysa.'), 'exempelkortet är ordagrant: ' + qt.slice(0, 200));
+  /* PDF:en har kortets alla rader, också när kortet behöver fler än en sida. */
   await page.click('[data-act="cardPdf"]');
-  await page.waitForTimeout(1500);
-  expect(existsSync(SHOTS + '/Snabbkort_infusionspump-flow-300.pdf'), 'snabbkort-PDF sparad');
+  const cardPdf = await savedFile('Snabbkort_infusionspump-flow-300.pdf'), words = pdfWords(cardPdf), sheets = (await PDFDocument.load(cardPdf)).getPageCount();
+  const rows = await page.$$eval('.qcard ol li, .qcard ul:not(.qlarm) li, .qcard .qlarm li p', l => l.map(x => x.innerText.replace(/\s+/g, '').replace(/[–—−‑]/g, '-')));
+  expect(rows.length > 10 && rows.every(r => words.includes(r)), 'alla rader på kortet finns i PDF:en, saknas: ' + rows.filter(r => !words.includes(r)).join(' | '));
+  expect(sheets === 2 && words.includes('SIDA1AV2') && words.includes('SIDA2AV2') && words.includes('Fortsätterpåsida2') && words.split('Vidfel:').length === 3, 'två sidor med sidnummer och telefonnummer på båda: ' + sheets);
   await page.click('[data-act="cardSrc"] >> nth=0');
   await page.waitForSelector('.drawer .paper mark');
   await page.waitForTimeout(350);
@@ -568,7 +625,7 @@ await test('snabbkort-qr-pdf', async () => {
   writeFileSync(SHOTS + '/qr-test.png', Buffer.from(png.split(',')[1], 'base64'));
   await page.click('[data-act="labelPdf"]');
   await page.waitForTimeout(1200);
-  expect(existsSync(SHOTS + '/QR-etikett_infusionspump-flow-300.pdf'), 'etikett-PDF sparad');
+  expect(pdfWords(await savedFile('QR-etikett_infusionspump-flow-300.pdf')).includes('InfusionspumpFlow300'), 'etiketten som PDF har apparatens namn');
   await go(page, '#hem');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-act="scanQR"]')]);
   await chooser.setFiles(SHOTS + '/qr-test.png');
@@ -645,7 +702,7 @@ await test('admin-vyer', async () => {
   await page.screenshot({ path: SHOTS + '/19-logg.png' });
   await page.click('[data-act="logCsv"]');
   await page.waitForTimeout(300);
-  expect(existsSync(SHOTS + '/cleamu-fragelogg.csv'), 'CSV sparad');
+  expect((await savedFile('cleamu-fragelogg.csv')).length > 1000, 'CSV sparad');
   await page.click('[data-act="logTab"][data-tab="a"]');
   await page.waitForSelector('#logBody table');
   await go(page, '#installningar');
@@ -1444,6 +1501,7 @@ async function takeCourse(page, courseId, right, shot = '') {
   await page.waitForSelector('.mtext mark');
   if (shot) await page.screenshot({ path: SHOTS + '/' + shot });
   while (await page.locator('[data-act="kNext"]').count()) { await page.click('[data-act="kNext"]'); await page.waitForTimeout(60); }
+  const next = page.locator('[data-act="kNextQ"]');
   const qs = await page.evaluate(id => window.LOTSA_DEMO.courses.find(c => c.id === id).questions.map(q => ({ q: q.q, options: q.options, correct: q.correct })), courseId);
   for (let i = 0; i < qs.length; i++) {
     const shown = await txt(page, '.kq'), q = qs.find(x => x.q === shown);
@@ -1453,6 +1511,7 @@ async function takeCourse(page, courseId, right, shot = '') {
     await page.waitForSelector('.kfb');
     const fb = await txt(page, '.kfb');
     expect(fb.startsWith(right(i) ? 'Rätt' : 'Fel') && fb.includes('Så står det i manualen'), 'återkoppling med manualens citat: ' + fb.slice(0, 80));
+    expect(await next.evaluate(b => document.activeElement === b && document.getElementById(b.getAttribute('aria-describedby')) === document.querySelector('.kfb')), 'fokus går till nästa knapp, som beskrivs av återkopplingen');
     await page.click('[data-act="kNextQ"]');
   }
   await page.waitForSelector('.kscore');
@@ -1472,7 +1531,7 @@ await test('kurs-generera', async () => {
   const man = await page.evaluate(() => window.LOTSA_DEMO.manuals.find(m => m.deviceId === 'flow300'));
   expect(doc.modules.length >= 3 && doc.modules.length <= 6, 'tre till sex moduler: ' + doc.modules.length);
   expect(doc.questions.length >= 6 && doc.questions.length <= 8, 'sex till åtta frågor: ' + doc.questions.length);
-  expect(doc.rev === man.uploadedAt && doc.version === man.version && doc.verbatim === true, 'kursen hör till manualens uppladdning');
+  expect(doc.rev === man.rev && doc.rev > 0 && doc.version === man.version && doc.verbatim === true, 'kursen hör till manualens utgåva');
   for (const x of doc.modules) expect(man.pages.find(p => p.n === x.page).text.slice(x.start, x.end) === x.text, 'modulen är manualens egen text: ' + x.tema);
   for (const q of doc.questions) {
     const pg = man.pages.find(p => p.n === q.page);
@@ -1556,11 +1615,10 @@ await test('kurs-genomfora-intyg', async () => {
   const keys = Object.keys(certDocs[0]).sort().join(',');
   expect(keys === 'at,courseId,createdAt,dept,deviceId,manualTitle,months,name,rev,validUntil,version', 'bara namn, avdelning och intygsuppgifter sparas: ' + keys);
   expect(certDocs[0].name === 'Testa Testsson' && certDocs[0].dept === 'IVA' && certDocs[0].months === 12, 'namn, avdelning och giltighet');
+  await page.waitForFunction(() => [...window.__mockDocs].some(([k, v]) => k.startsWith('audit/') && Object.values(v.entries).some(e => e.type === 'cert')));
+  expect((await auditOf(page, 'cert')).every(e => e.by === '' && !/Testa/.test(e.text)), 'händelseloggen säger inte vem som fick intyget');
   await page.click('[data-act="certPdf"]');
-  const pdf = SHOTS + '/Kompetensintyg_infusionspump-flow-300_testa-testsson.pdf';
-  for (let i = 0; i < 30 && !existsSync(pdf); i++) await page.waitForTimeout(100);
-  expect(existsSync(pdf), 'intyget sparat som PDF');
-  const raw = readFileSync(pdf, 'latin1');
+  const raw = (await savedFile('Kompetensintyg_infusionspump-flow-300_testa-testsson.pdf')).toString('latin1');
   expect(raw.includes('Testa Testsson') && raw.includes('KOMPETENSINTYG') && raw.includes('Rev D'), 'PDF:en har namn, rubrik och manualversion');
   /* Mina intyg visar det nya intyget. */
   await go(page, '#korkort');
@@ -1618,12 +1676,11 @@ await test('kompetens-matris', async () => {
   await page.click('[data-act="kompDept"][data-dept="IVA"]');
   expect(await page.locator('.kmatrix tbody tr').count() === 5, 'fem personer på IVA');
   await page.click('[data-act="kompCsv"]');
-  await page.waitForTimeout(500);
-  const csv = readFileSync(SHOTS + '/cleamu-kompetensintyg.csv', 'utf8');
+  const csv = (await savedFile('cleamu-kompetensintyg.csv')).toString('utf8');
   expect(csv.includes('Sara Lindqvist') && csv.includes('Saknas') && !csv.includes('Karin Nyström'), 'CSV med IVA:s intyg: ' + csv.slice(0, 200));
   await page.click('[data-act="kompPdf"]');
-  await page.waitForTimeout(1200);
-  expect(existsSync(SHOTS + '/cleamu-kompetensintyg.pdf'), 'matrisen som PDF');
+  const matrix = pdfWords(await savedFile('cleamu-kompetensintyg.pdf'));
+  expect(matrix.includes('SaraLindqvist') && matrix.includes('Saknas') && !matrix.includes('KarinNyström'), 'matrisen som PDF, bara IVA');
   /* Lägg till och ta bort en person. */
   await page.click('[data-act="kompAdd"]');
   await page.fill('#kaName', 'Per 19121212-1212');
@@ -1772,6 +1829,9 @@ await test('rapport-siffror', async () => {
   const devs = await txt(page, '[data-k="devs"]');
   expect(/Testpump X1\s*5[\s\S]*Testsug S2\s*3/.test(devs), 'frågor per enhet: ' + devs);
   await page.screenshot({ path: SHOTS + '/52-rapport.png' });
+  /* Diagrammet är en grupp, så att varje stapel kan läsas upp för sig. */
+  const bars = page.getByRole('group', { name: 'Frågor per dag, 30 staplar. Totalt 8 frågor, 4 lösta utan MT och 2 inte lösta.' }).getByRole('img');
+  expect(await bars.count() === 30, 'varje stapel har en egen text för skärmläsare: ' + await bars.count());
   /* Tabellvyn summerar till samma antal. */
   await page.click('.chart:has([data-rchart]) [data-act="vizTable"]');
   const tot = await page.$$eval('.chart:has([data-rchart]) .chart-table tbody tr', trs => trs.reduce((a, tr) => a + Number(tr.children[1].textContent), 0));
@@ -1819,13 +1879,11 @@ await test('rapport-export', async () => {
   await page.screenshot({ path: SHOTS + '/53-rapport-90.png', fullPage: true });
   /* PDF på en sida med besparingen och antagandena. */
   const saving = (await txt(page, '.rep-big')).replace(/\D/g, '');
-  const isRep = f => /rderapport.*\.pdf$/.test(f);
-  readdirSync(SHOTS).filter(isRep).forEach(f => rmSync(join(SHOTS, f)));
   await page.click('[data-act="repPdf"]');
-  let file = '';
-  for (let i = 0; i < 50 && !file; i++) { await page.waitForTimeout(100); file = readdirSync(SHOTS).find(isRep) || ''; }
-  expect(file, 'PDF:en sparas');
-  const bytes = readFileSync(join(SHOTS, file)), pdf = await PDFDocument.load(bytes), text = bytes.toString('latin1');
+  for (let i = 0; i < 80 && !saved.size; i++) await page.waitForTimeout(100);
+  const [file, bytes] = [...saved][0] || [];
+  expect(/rderapport.*\.pdf$/.test(file || ''), 'PDF:en sparas: ' + file);
+  const pdf = await PDFDocument.load(bytes), text = bytes.toString('latin1');
   expect(pdf.getPageCount() === 1, 'PDF:en är en sida: ' + pdf.getPageCount());
   expect(text.includes('Uppskattad besparing') && text.replace(/\s/g, '').includes(saving + 'kr') && text.includes('20 minuter per MT-') && text.includes('450 kr per timme'), 'PDF:en har besparingen och antagandena');
   expect(!/diagnos|behandling|beslutsstöd/i.test(text), 'inga förbjudna ord i PDF:en');
@@ -2111,7 +2169,8 @@ await test('felanmalan-ko', async () => {
   await page.fill('#tkNote', 'Fästet dras åt i morgon förmiddag.');
   await page.click('.tk-add .btn');
   await page.waitForFunction(() => document.querySelector('.modal .tk-log').innerText.includes('Fästet dras åt'));
-  expect(await page.inputValue('#tkNote') === '' && await page.evaluate(() => document.activeElement.id) === 'tkNote', 'fältet töms och behåller fokus');
+  await page.waitForFunction(() => document.activeElement.id === 'tkNote'); /* fokus går tillbaka när kommentaren är sparad */
+  expect(await page.inputValue('#tkNote') === '', 'fältet töms');
   await page.click('.modal [data-act="ticketSet"][data-v="done"]');
   await page.waitForSelector('.modal [data-act="ticketSet"][data-v="done"][aria-pressed="true"]');
   const log = await page.$$eval('.modal .tk-log li', l => l.map(x => x.innerText.replace(/\s+/g, ' ')));
@@ -2183,7 +2242,7 @@ await test('felanmalan-epost', async () => {
   expect(href.startsWith('mailto:') && to === 'mt.avd24@demosjukhuset.example' && await page.getAttribute('#tkMailLink', 'target') === '_blank', 'länk till avdelningens adress: ' + to);
   expect(part('subject') === `Felanmälan ${ref}: Infusionspump Flow 300 E-94, Avdelning 24, behövs idag`, 'ämnesraden: ' + part('subject'));
   const body = part('body');
-  expect(body.startsWith(`Felanmälan till MT, ärende ${ref}\r\n`) && body.includes('\r\nBeskrivning:\r\nDisplayen flimrar efter självtestet.\r\n') && body.includes('Avdelning: Avdelning 24') && body.endsWith('Innehåller inga patientuppgifter.'), 'texten: ' + JSON.stringify(body.slice(0, 160)));
+  expect(body.startsWith(`Felanmälan till MT, ärende ${ref}\r\n`) && body.includes('\r\nBeskrivning:\r\nDisplayen flimrar efter självtestet.\r\n') && body.includes('Avdelning: Avdelning 24') && body.endsWith('Ärenden ska inte innehålla patientuppgifter.'), 'texten: ' + JSON.stringify(body.slice(0, 160)));
   await cleanShot(page, '64-felanmalan-epost.png');
   await page.keyboard.press('Escape');
   /* Avdelning utan adress och utan standardadress: ärendet sparas ändå, med en förklaring. */
@@ -2215,6 +2274,369 @@ await test('felanmalan-epost', async () => {
   await page.click('.tk-row[data-id="r-vac-1"]');
   await page.waitForSelector('.modal .tk-status');
   expect(!(await page.locator('#tkMailOut').count()), 'bara i appen: ingen e-postknapp i ärendet');
+  await ctx.close();
+});
+
+/* ----- Fel som hittades vid dubbelkollen av steg 1 till 5. Ett test för varje fel. ----- */
+const focusOn = page => page.evaluate(() => { const a = document.activeElement; return a.id || a.dataset.act || a.dataset.id || a.tagName; });
+/* Fyller i felanmälan på enhetens sida. */
+const newTicket = async (page, dev, fields) => {
+  await go(page, '#enhet-' + dev);
+  await page.click('#devHead [data-act="ticketNew"]');
+  await page.waitForSelector('[data-form="report"]');
+  for (const [k, v] of Object.entries(fields)) await page.fill('#' + k, v);
+};
+
+/* Exempeldatans tider räknas om från i dag. Det som har gjorts med exempelapparaterna ska ändå gälla en annan dag. */
+await test('nasta-dag', async () => {
+  const { ctx, page } = await open(browser, { hash: '#kurs-flow300' });
+  await takeCourse(page, 'c-flow300', () => true);
+  await page.fill('#kcName', 'Testa Testsson');
+  await page.fill('#kcDept', 'iva');
+  await page.click('[data-form="kCert"] .btn-primary');
+  await page.waitForSelector('[data-act="certPdf"]');
+  expect((await txt(page, '#kHead')).startsWith('Kompetensintyget är sparat') && (await txt(page, '#kHead')).includes('Testa Testsson, IVA.'), 'intyget är sparat, och avdelningen får den stavning som redan används: ' + await txt(page, '#kHead'));
+  /* Snabbkortet för en exempelapparat kan skapas om och godkännas. */
+  await asAdmin(page);
+  await go(page, '#enhet-vac20');
+  await page.click('[data-tab="kort"]');
+  await page.click('[data-act="cardMake"]');
+  await page.waitForSelector('[data-act="cardApprove"]', { timeout: 8000 });
+  await page.click('[data-act="cardApprove"]');
+  await page.waitForFunction(() => (((window.__mockDocs.get('manuals/m-vac20') || {}).card) || {}).status === 'approved');
+  await go(page, '#kursadmin-arc200');
+  await page.click('.kactions [data-act="courseApprove"]');
+  await page.waitForFunction(() => (window.__mockDocs.get('courses/c-arc200') || {}).status === 'approved');
+  /* Ett exempelärende från i natt får en kommentar och blir klart. */
+  await go(page, '#arenden');
+  await page.click('.tk-row[data-id="r-vac-1"]');
+  await page.fill('#tkNote', 'Fläkten är bytt.');
+  await page.click('.tk-add .btn');
+  await page.click('.modal [data-act="ticketSet"][data-v="done"]');
+  await page.waitForSelector('.modal [data-act="ticketSet"][data-v="done"][aria-pressed="true"]');
+  const log = p => p.$$eval('.modal .tk-log li', l => l.map(x => x.lastElementChild.innerText));
+  const want = ['Felanmälan skapad.', 'Fläkten är bytt.', 'Status ändrad till Klar.'].join();
+  expect((await log(page)).join() === want, 'tidslinjen samma dag: ' + await log(page));
+  /* Ett exempelärende som redan har händelser: de ska stå kvar före den nya. */
+  await closeModal(page);
+  await page.click('[data-act="tkTab"][data-tab="doing"]');
+  await page.click('.tk-row[data-id="r-aer-2"]');
+  await page.click('.modal [data-act="ticketSet"][data-v="done"]');
+  await page.waitForSelector('.modal [data-act="ticketSet"][data-v="done"][aria-pressed="true"]');
+  const older = await log(page);
+  expect(older.length === 4 && older[0] === 'Felanmälan skapad.' && older[1] === 'Status ändrad till Pågår.' && older[3] === 'Status ändrad till Klar.', 'tidslinjen med äldre händelser: ' + older);
+  const seed = await allDocs(page);
+  await ctx.close();
+  for (const days of [1, 45]) {
+    const { ctx: c2, page: p } = await open(browser, { hash: '#korkort', mock: { seed }, days });
+    await asStaff(p);
+    const mine = (await txt(p, '#kkMe')).replace(/\s+/g, ' ');
+    expect(/Infusionspump Flow 300 Godkänd [^.]+, Rev D\. Giltigt till [^.]+\. Giltigt/.test(mine), `efter ${days} dagar gäller intyget: ${mine}`);
+    await go(p, '#kurs-arc200');
+    expect(await p.locator('[data-act="kStart"]').count() === 1, `efter ${days} dagar går den godkända kursen att göra`);
+    await go(p, '#enhet-vac20');
+    await p.click('[data-tab="kort"]');
+    expect(await p.locator('[data-act="cardPdf"]:not(:disabled)').count() === 1 && !(await txt(p, '#devPanel')).includes('äldre manual'), `efter ${days} dagar gäller snabbkortet`);
+    await asAdmin(p);
+    await go(p, '#kompetens');
+    await p.click('[data-act="kompTab"][data-tab="kurser"]');
+    expect(!(await txt(p, '#kompBody')).includes('Ny manual'), `efter ${days} dagar är ingen kurs inaktuell`);
+    await go(p, '#arenden');
+    await p.click('[data-act="tkTab"][data-tab="done"]');
+    await p.click('.tk-row[data-id="r-vac-1"]');
+    expect((await log(p)).join() === want, `efter ${days} dagar står tidslinjen i rätt ordning: ${await log(p)}`);
+    await closeModal(p);
+    await p.click('.tk-row[data-id="r-aer-2"]');
+    expect((await log(p)).join() === older.join(), `efter ${days} dagar står äldre händelser före den nya: ${await log(p)}`);
+    await c2.close();
+  }
+});
+
+/* Skrivningarna tar en stund, så att det andra klicket hinner komma före svaret. */
+await test('dubbelklick', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem', mock: { ack: 250 } });
+  const n = async pre => Object.keys(await allDocs(page)).filter(k => k.startsWith(pre)).length;
+  await newTicket(page, 'flow300', { rpWhat: 'Displayen är svart.' });
+  await page.dblclick('[data-form="report"] .btn-primary');
+  await page.waitForSelector('.modal textarea[readonly]');
+  await page.waitForTimeout(400);
+  expect(await n('reports/') === 1 && await page.locator('.modal').count() === 1, 'ett ärende: ' + await n('reports/'));
+  await page.keyboard.press('Escape');
+  await page.click('[data-tab="tips"]');
+  await page.fill('textarea[name="text"]', 'Reservslangar ligger i förrådet.');
+  await page.dblclick('form[data-form="tip"] .btn-primary');
+  await page.waitForTimeout(500);
+  expect(await n('tips/') === 1, 'ett tips: ' + await n('tips/'));
+  await page.click('[data-tab="fraga"]');
+  await page.fill('.composer textarea', 'Hur länge räcker batteriet?');
+  await page.keyboard.press('Enter');
+  await page.click('.msg-a [data-act="flag"]');
+  await page.dblclick('[data-form="flag"] .btn-primary');
+  await page.waitForTimeout(500);
+  expect(await n('flags/') === 1, 'en flaggning: ' + await n('flags/'));
+  /* Det personalen gör loggas utan person, och ärendet säger inte vem som anmälde. */
+  const own = [...await auditOf(page, 'report'), ...await auditOf(page, 'flag')], [t] = await savedTickets(page);
+  expect(own.length === 2 && own.every(e => e.by === ''), 'händelseloggen är utan person: ' + JSON.stringify(own));
+  expect(Object.keys(t).sort().join() === 'code,createdAt,deviceId,dept,id,outOfService,serial,source,status,tried,updatedAt,urgency,what'.split(',').sort().join(), 'ärendet har inget fält för personen: ' + Object.keys(t).sort());
+  await asAdmin(page);
+  await go(page, '#kompetens');
+  await page.click('[data-act="kompAdd"]');
+  await page.fill('#kaName', 'Per Persson');
+  await page.fill('#kaDept', 'IVA');
+  await page.dblclick('[data-form="kompAdd"] .btn-primary');
+  await page.waitForTimeout(500);
+  expect(await n('staff/') === 1, 'en person: ' + await n('staff/'));
+  await go(page, '#arenden');
+  await page.click(`.tk-row[data-id="${t.id}"]`);
+  await page.dblclick('.modal [data-act="ticketSet"][data-v="doing"]');
+  await page.waitForTimeout(500);
+  const marks = Object.values((await savedTickets(page))[0].comments);
+  expect(marks.length === 1 && marks[0].status === 'doing' && marks[0].by === 'u_test1', 'ett statusbyte, med den ansvariga: ' + JSON.stringify(marks));
+  await ctx.close();
+});
+
+/* Kursredigeraren visar det som är sparat, också när ändringen syns i databasen innan den är bekräftad. */
+await test('kurs-redigera', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem', mock: { ack: 200 } });
+  const state = () => txt(page, '#kaState');
+  await asAdmin(page);
+  await go(page, '#kursadmin-arc200');
+  await page.fill('#kq0', 'Vad säger manualen om det här?');
+  expect(await state() === 'Osparade ändringar', 'ändringen är inte sparad');
+  await page.press('#kp0', 'Enter');
+  await page.waitForFunction(() => document.querySelector('#kaState').textContent.includes('Utkast'));
+  expect((await courseDoc(page, 'c-arc200')).questions[0].q === 'Vad säger manualen om det här?' && await page.inputValue('#kq0') === 'Vad säger manualen om det här?', 'Enter sparar ändringen');
+  expect((await txt(page, '[data-act="courseApprove"]')) === 'Godkänn och publicera' && await focusOn(page) === 'courseApprove', 'nästa steg är att godkänna, och fokus står där: ' + await focusOn(page));
+  /* Godkänn med en osparad ändring. */
+  await page.fill('#kq0', 'Vad står det i manualen här?');
+  await page.click('[data-act="courseApprove"]');
+  await page.waitForFunction(() => document.querySelector('#kaState').textContent.includes('Publicerad'));
+  const doc = await courseDoc(page, 'c-arc200');
+  expect(doc.status === 'approved' && doc.questions[0].q === 'Vad står det i manualen här?' && await focusOn(page) === 'kaState', 'publicerad med ändringen: ' + await focusOn(page));
+  /* En ändring i en publicerad kurs gör den till ett utkast igen. */
+  await page.fill('#kq0', 'Vad står det i manualen på den här sidan?');
+  await page.click('.kactions button:has-text("Spara ändringar")');
+  await page.click('[data-x="yes"]');
+  await page.waitForFunction(() => document.querySelector('#kaState').textContent.includes('Utkast'));
+  expect((await courseDoc(page, 'c-arc200')).status === 'draft' && await page.locator('[data-act="courseApprove"]:not(:disabled)').count() === 1, 'kursen är ett utkast och går att godkänna igen');
+  /* Någon annan ändrar kursen: redigeraren visar det nya. */
+  await page.evaluate(async () => { const db = await window.claude.use('db'); await db.doc('courses/c-arc200').update({ validMonths: 6, depts: ['IVA'] }); });
+  await page.waitForFunction(() => [...document.querySelectorAll('input[name="dept"], [data-form="courseSave"] input[type="checkbox"]')].some(i => i.checked && /IVA/.test(i.value + i.parentElement.textContent)), null, { timeout: 4000 });
+  await ctx.close();
+});
+
+/* Namn med bokstäver som PDF-typsnittet saknar ritas som bild, i stället för att bokstäverna försvinner. */
+await test('intyg-bokstaver', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem' });
+  await page.evaluate(async () => {
+    const db = await window.claude.use('db'), now = Date.now(), rev = window.LOTSA_DEMO.manuals.find(m => m.deviceId === 'flow300').rev;
+    await db.doc('certs/t1').set({ name: 'Ayşe Łukasiewicz', dept: 'IVA', deviceId: 'flow300', courseId: 'c-flow300', version: 'Rev D', rev, manualTitle: 'Demovia Flow 300, bruksanvisning', at: now, validUntil: now + 300 * 864e5, months: 12, createdAt: now });
+  });
+  await go(page, '#korkort');
+  await page.fill('#meName', 'Ayşe Łukasiewicz');
+  await page.fill('#meDept', 'IVA');
+  await page.click('[data-form="me"] .btn-primary');
+  await page.click('[data-act="certPdf"]');
+  for (let i = 0; i < 80 && !saved.size; i++) await page.waitForTimeout(100);
+  const images = buf => (buf.toString('latin1').match(/\/Subtype \/Image/g) || []).length;
+  const [cert] = [...saved.values()], w = pdfWords(cert);
+  expect(images(cert) >= 1 && w.includes('IVA') && w.includes('RevD') && !w.includes('ukasiewicz'), 'namnet ritas som bild på intyget: ' + w.slice(0, 200));
+  await asAdmin(page);
+  await go(page, '#kompetens');
+  await page.click('[data-act="kompPdf"]');
+  const m = await savedFile('cleamu-kompetensintyg.pdf');
+  expect(images(m) >= 1 && pdfWords(m).includes('SaraLindqvist') && !pdfWords(m).includes('ukasiewicz'), 'namnet ritas som bild i matrisen');
+  /* MT-kontaktens namn längst ner på snabbkortet. */
+  await page.evaluate(async () => { const db = await window.claude.use('db'); await db.doc('devices/flow300').set({ contacts: { mt: { name: 'Şükrü Łuczak', phone: '08-465 004 10' } } }); });
+  await go(page, '#enhet-flow300');
+  await page.click('[data-tab="kort"]');
+  await page.click('[data-act="cardPdf"]');
+  const k = await savedFile('Snabbkort_infusionspump-flow-300.pdf');
+  expect(images(k) >= 1 && pdfWords(k).includes('SNABBKORT') && !pdfWords(k).includes('Vidfel:'), 'MT-kontakten ritas som bild på snabbkortet');
+  await ctx.close();
+});
+
+await test('foto-avbryt', async () => {
+  const { ctx, page } = await open(browser, { hash: '#larm' });
+  const png = await photoPng(page), pick = () => page.setInputFiles('#phFile', { name: 'foto.png', mimeType: 'image/png', buffer: png });
+  /* Bilden förbereds först när testet säger till, och testet väntar sedan tills den verkligen är klar. */
+  await page.evaluate(() => {
+    const make = window.createImageBitmap.bind(window), toBlob = HTMLCanvasElement.prototype.toBlob;
+    window.__shots = 0;
+    window.createImageBitmap = async (...a) => { await new Promise(r => { window.__go = r; }); return make(...a); };
+    HTMLCanvasElement.prototype.toBlob = function (cb, ...a) { toBlob.call(this, b => { cb(b); window.__shots++; }, ...a); };
+  });
+  const ready = async n => { await page.evaluate(() => window.__go()); await page.waitForFunction(x => window.__shots === x, n); await page.waitForTimeout(100); };
+  await page.click('#view [data-act="photo"]');
+  await pick();
+  await page.waitForSelector('.modal .typing');
+  await page.click('[data-act="photoAgain"]');
+  await page.waitForSelector('.photo-remind');
+  await ready(1);
+  expect(await page.locator('.photo-remind').count() === 1 && !(await page.locator('[data-frame]').count()), 'Avbryt stoppar bilden som förbereds');
+  await pick();
+  await page.waitForSelector('.modal .typing');
+  await page.keyboard.press('Escape');
+  await ready(2);
+  expect(!(await page.locator('.modal').count()) && !(await page.locator('canvas').count()) && !(await page.evaluate(() => window.__aiCalls.length)), 'stängd dialog: ingen bild visas eller skickas');
+  await page.click('#view [data-act="photo"]');
+  await pick();
+  await page.waitForSelector('.modal .typing');
+  await ready(3);
+  await page.click('[data-act="photoRead"]');
+  await page.waitForSelector('[data-ph-match] .filecard');
+  await ctx.close();
+  /* Visningen kan inte skicka bilder: det sägs innan personen tar ett foto. */
+  const b = await open(browser, { hash: '#larm', mock: { noImages: true } });
+  await b.page.click('#view [data-act="photo"]');
+  await b.page.waitForSelector('.photo-remind');
+  expect(!(await b.page.locator('#phCam').count()) && (await txt(b.page, '.modal')).includes('kan inte skicka bilder till AI:n') && await b.page.locator('[data-act="photoDemo"]').count() === 4, 'utan bildstöd: förklaring och exempelbilder');
+  await b.ctx.close();
+  const c = await open(browser, { hash: '#larm', mock: { noImages: true, seed: { 'settings/app': { demoMode: false } } } });
+  expect(!(await c.page.locator('[data-act="photo"]').count()), 'ingen kameraknapp utan bildstöd och exempeldata');
+  await c.ctx.close();
+});
+
+/* Knappen på enhetens sida fyller i den senaste larmkoden eller frågan ur chatten. */
+await test('felanmalan-ur-chatten', async () => {
+  const { ctx, page } = await open(browser, { hash: '#enhet-flow300' });
+  const form = async () => { await page.click('#devHead [data-act="ticketNew"]'); await page.waitForSelector('[data-form="report"]'); const v = { code: await page.inputValue('#rpCode'), what: await page.inputValue('#rpWhat'), tried: await tickedTried(page) }; await closeModal(page); return v; };
+  await page.fill('.composer textarea', 'E-23');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.msg-a .solved [data-v="1"]');
+  let v = await form();
+  expect(v.code === 'E-23' && /^Larm E-23, OCKLUSION NEDSTRÖMS/.test(v.what) && v.tried[0] === '+ Slagit upp larmkod E-23 i Cleamu.' && v.tried.some(t => t.startsWith('- ')), 'larmkoden, beskrivningen och manualens åtgärder: ' + JSON.stringify(v));
+  await page.click('.msg-a .solved [data-v="-1"]');
+  v = await form();
+  expect(v.code === 'E-23' && v.what.endsWith('Manualens åtgärder löste inte problemet.') && v.tried[0].endsWith('Löste inte problemet.'), 'efter Nej: ' + JSON.stringify(v));
+  await page.click('.msg-a .solved [data-v="0"]');
+  await page.click('.msg-a .solved [data-v="1"]');
+  v = await form();
+  expect(v.code === '' && v.what === '', 'ett löst larm fylls inte i: ' + JSON.stringify(v));
+  /* En fråga som fick svar är inget fel. En fråga som manualen inte besvarar fylls i. */
+  await page.fill('.composer textarea', 'Hur länge räcker batteriet?');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => { const l = document.querySelectorAll('.msg-a'); return l.length === 2 && l[1].querySelector('.solved'); });
+  v = await form();
+  expect(v.code === '' && v.what === '' && v.tried.length === 2, 'besvarad fråga: ' + JSON.stringify(v));
+  await page.fill('.composer textarea', 'Hur byter jag säkring?');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.a-status.saknas');
+  v = await form();
+  expect(v.what === 'Hur byter jag säkring?' && v.tried.length === 3, 'fråga utan svar i manualen: ' + JSON.stringify(v));
+  await ctx.close();
+});
+
+/* Två snabba ändringar av samma ärende, och fokus när ärendet stängs. */
+await test('felanmalan-i-foljd', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem', mock: { ack: 200 } });
+  await asAdmin(page);
+  await go(page, '#arenden');
+  await page.locator('.tk-row[data-id="r-vista-3"]').focus();
+  await page.keyboard.press('Enter');
+  await page.fill('#tkNote', 'Hämtas i eftermiddag.');
+  await page.evaluate(() => { document.querySelector('.tk-add .btn').click(); document.querySelector('.modal [data-act="ticketSet"][data-v="doing"]').click(); });
+  await page.waitForTimeout(800);
+  const doc = (await allDocs(page))['reports/r-vista-3'], cs = Object.values(doc.comments);
+  expect(doc.status === 'doing' && cs.some(c => c.text === 'Hämtas i eftermiddag.') && cs.some(c => c.status === 'doing'), 'både kommentaren och statusbytet sparas: ' + JSON.stringify(cs));
+  const log = Object.values((await allDocs(page))[Object.keys(await allDocs(page)).find(k => k.startsWith('audit/'))].entries).map(e => e.text);
+  expect(log.length === 2, 'båda händelserna finns i händelseloggen: ' + log.join(' | '));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  expect(await focusOn(page) === 'ticketOpen' && await page.evaluate(() => document.activeElement.dataset.id) === 'r-vista-3', 'fokus går tillbaka till raden i listan: ' + await focusOn(page));
+  await page.keyboard.press('Enter');
+  await page.click('.modal [data-act="ticketSet"][data-v="done"]');
+  await page.waitForSelector('.modal [data-act="ticketSet"][data-v="done"][aria-pressed="true"]');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  expect(await focusOn(page) === 'tkTab', 'raden har lämnat listan: fokus går till fliken: ' + await focusOn(page));
+  await ctx.close();
+});
+
+/* Avdelningens stavning och långa mejl: Windows öppnar inte e-postlänkar över 2 048 tecken. */
+await test('felanmalan-mejllank', async () => {
+  const seed = { 'settings/app': { ticketMode: 'mail', ticketMail: [{ dept: 'Avdelning 24', to: 'mt.avd24@demosjukhuset.example' }] } };
+  const { ctx, page } = await open(browser, { hash: '#hem', mock: { seed } });
+  await newTicket(page, 'flow300', { rpWhat: 'Pumpen piper.', rpDept: ' avdelning  24 ' });
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForSelector('#tkMailLink');
+  expect((await savedTickets(page))[0].dept === 'Avdelning 24' && (await page.getAttribute('#tkMailLink', 'href')).startsWith('mailto:mt.avd24@demosjukhuset.example?'), 'avdelningen skriven med små bokstäver är samma avdelning');
+  expect(!(await txt(page, '.modal')).includes('förkortad'), 'ett kort mejl förkortas inte');
+  await page.keyboard.press('Escape');
+  /* Ett långt ärende: mejlet kortas, men det personen själv skrev att hen provat är kvar. Ärendet sparas helt. */
+  for (const q of ['Hur länge räcker batteriet?', 'Hur startar jag pumpen?', 'Hur rengör jag pumpen?']) {
+    await page.fill('.composer textarea', q);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(350);
+  }
+  const what = 'Pumpen stängdes av två gånger under natten, fast den var ansluten till vägguttaget. '.repeat(8).trim();
+  await newTicket(page, 'flow300', { rpWhat: what, rpMore: 'Bytt nätkabel och vägguttag' });
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForSelector('#tkMailLink');
+  const href = await page.getAttribute('#tkMailLink', 'href'), body = decodeURIComponent(href.split('&body=')[1]);
+  expect(href.length <= 2000, 'länken får plats i Windows: ' + href.length);
+  expect(body.includes('Texten är förkortad. Hela ärendet finns i Cleamu.') && body.includes('Beskrivning:\r\nPumpen stängdes av två gånger') && body.includes('Avdelning: Avdelning 24'), 'mejlet säger att det är förkortat: ' + body);
+  const full = await page.inputValue('.modal textarea[readonly]'), t = (await savedTickets(page)).find(x => x.what === what);
+  expect(full.includes(what) && full.includes('- Bytt nätkabel och vägguttag') && !full.includes('förkortad') && t && t.tried.length === 4, 'sammanfattningen och ärendet har hela texten');
+  expect((await txt(page, '.tk-mail')).includes('kopiera sammanfattningen och klistra in den i mejlet'), 'bekräftelsen säger hur allt kommer med');
+  await ctx.close();
+});
+
+/* Bekräftelserna säger var uppgifterna hamnar. I en visning som inte kan spara når ärendet inte MT. */
+await test('sparat-var', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem', mock: { readOnly: true } });
+  await newTicket(page, 'flow300', { rpWhat: 'Displayen är svart.' });
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForSelector('.modal textarea[readonly]');
+  let t = (await txt(page, '.modal')).replace(/\s+/g, ' ');
+  expect(t.startsWith('Felanmälan är inte sparad') && /MT ser inte ärende FA-\d{6}\./.test(t) && t.includes('försvinner när sidan stängs') && !t.includes('finns nu i MT:s ärendekö'), 'skrivskyddat: ' + t);
+  await page.keyboard.press('Escape');
+  await go(page, '#kurs-flow300');
+  await takeCourse(page, 'c-flow300', () => true);
+  await page.fill('#kcName', 'Testa Testsson');
+  await page.fill('#kcDept', 'IVA');
+  await page.click('[data-form="kCert"] .btn-primary');
+  await page.waitForSelector('[data-act="certPdf"]');
+  t = await txt(page, '#kHead');
+  expect(t.startsWith('Du är godkänd, men intyget är inte sparat') && t.includes('Ladda ner det nu.'), 'skrivskyddat intyg: ' + t);
+  await ctx.close();
+});
+
+/* Fristående läge: ärendet, intyget och inställningarna finns kvar i webbläsaren, och appen säger att de bara finns där. */
+await test('fristaende-sparas', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
+  const one = await open(browser, { noClaude: true, hash: '#installningar', ctx }), page = one.page;
+  await asAdmin(page);
+  await page.check('#tkSettings input[name="ticketMode"][value="mail"]');
+  await page.fill('#tkMailDef', 'mt@demosjukhuset.example');
+  await page.click('#tkSettings .btn-primary');
+  await page.locator('.toast', { hasText: 'Utskicket är sparat.' }).waitFor();
+  await asStaff(page);
+  await newTicket(page, 'flow300', { rpCode: 'E-94', rpWhat: 'Displayen är svart.' });
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForSelector('.modal textarea[readonly]');
+  let t = (await txt(page, '.modal')).replace(/\s+/g, ' ');
+  expect(t.startsWith('Felanmälan sparad') && /Ärende FA-\d{6} finns bara i den här webbläsaren\./.test(t) && t.includes('MT ser det inte från en annan dator. Skicka den som e-post till MT, eller ring.') && !t.includes('MT:s ärendekö'), 'fristående: ' + t);
+  await page.keyboard.press('Escape');
+  await go(page, '#kurs-flow300');
+  await takeCourse(page, 'c-flow300', () => true);
+  await page.fill('#kcName', 'Testa Testsson');
+  await page.fill('#kcDept', 'IVA');
+  await page.click('[data-form="kCert"] .btn-primary');
+  await page.waitForSelector('[data-act="certPdf"]');
+  t = await txt(page, '#kHead');
+  expect(t.startsWith('Kompetensintyget är sparat') && t.includes('Det finns i den här webbläsaren.') && t.includes('ladda ner det och lämna in det'), 'fristående intyg: ' + t);
+  await page.waitForFunction(() => (localStorage.getItem('lotsa-prefs') || '').includes('Testa Testsson')); /* namnet sparas efter en knapp sekund */
+  await page.close();
+  /* Appen öppnas igen i samma webbläsare. */
+  const { page: p } = await open(browser, { noClaude: true, hash: '#korkort', ctx });
+  expect((await txt(p, '#kkMe')).includes('Testa Testsson, IVA') && /Flow 300[\s\S]*Giltigt/.test(await txt(p, '#kkMe')), 'intyget finns kvar: ' + await txt(p, '#kkMe'));
+  await asAdmin(p);
+  await go(p, '#arenden');
+  await p.waitForSelector('.tk-row');
+  expect(await p.locator('.tk-row', { hasText: 'Displayen är svart.' }).count() === 1 && await p.locator('.tk-row').count() === 7, 'ärendet finns kvar i kön');
+  expect((await txt(p, '#tkMode')).includes('i appen och via e-post') && (await txt(p, '#tkMode')).includes('kön finns bara i den här webbläsaren'), 'inställningen finns kvar, och kön säger att den är lokal: ' + await txt(p, '#tkMode'));
   await ctx.close();
 });
 

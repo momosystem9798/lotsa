@@ -56,9 +56,10 @@ ACT.apiKey = () => {
     <div class="modal-f">${has ? html`<button type="button" class="btn btn-danger" data-act="apiKeyClear">Ta bort nyckeln</button>` : ''}<button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara</button></div>
   </form>`);
 };
-function applyKey() {
+async function applyKey() {
   S.caps.sample = STANDALONE.activeSample();
   S.aiOff = false; S.aiNote = '';
+  await checkImages(); /* kameraknappen beror på om AI:n kan ta emot bilder */
   closeAllOverlays(); render();
 }
 FORM.apiKey = f => {

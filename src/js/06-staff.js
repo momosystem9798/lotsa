@@ -266,8 +266,8 @@ ACT.cardMake = async el => {
   try {
     const card = await generateCard(d, m);
     /* Byttes manualen ut medan kortet skapades sparas inget: utkastet hör till den gamla versionen. */
-    const now = await freshDoc(`manuals/${m.id}`); /* färsk läsning, inte bara den lokala kopian */
-    if (!now || (now.uploadedAt || 0) !== (m.uploadedAt || 0)) toast('Manualen byttes ut medan snabbkortet skapades. Skapa kortet igen.', 'crit');
+    const now = await freshManual(m); /* färsk läsning, inte bara den lokala kopian */
+    if (!now || manRev(now) !== manRev(m)) toast('Manualen byttes ut medan snabbkortet skapades. Skapa kortet igen.', 'crit');
     else if (!card.uppstart.steg.length && !card.larm.length && !card.rengoring.steg.length) { toast('Manualen innehöll inget som passar ett snabbkort.', 'crit'); }
     else {
       await saveDoc('manuals', m.id, { card });
@@ -282,7 +282,7 @@ ACT.cardApprove = async el => {
   if (!m || !m.card) return;
   /* Ett kort från en tidigare uppladdning av manualen får inte godkännas på den nya. */
   let now;
-  try { now = await freshDoc(`manuals/${m.id}`); } catch (e) { toast('Manualen kunde inte kontrolleras just nu. Försök igen.', 'crit'); return; }
+  try { now = await freshManual(m); } catch (e) { toast('Manualen kunde inte kontrolleras just nu. Försök igen.', 'crit'); return; }
   if (!now || !now.card || !now.card.verbatim || cardStale(now.card, now) || now.card.madeAt !== m.card.madeAt) { toast('Manualen eller kortet har ändrats. Skapa kortet igen innan det godkänns.', 'crit'); return; }
   await saveDoc('manuals', m.id, { card: { ...m.card, status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '' } });
   audit('card', d.id, 'Snabbkort godkänt för utskrift.');
@@ -324,7 +324,7 @@ function tipsPanel(d) {
       <form class="stack" data-form="tip" data-id="${d.id}"><textarea class="textarea" name="text" id="tip-${d.id}" required maxlength="400" placeholder="Till exempel var reservdelar finns eller en lokal rutin. Inga patientuppgifter." aria-label="Ditt tips"></textarea>
         <div class="rowflex">${micBtn('tip-' + d.id)}<button class="btn btn-primary">${isAdmin() ? 'Lägg till tipset' : 'Skicka för godkännande'}</button></div></form></section>`;
 }
-FORM.tip = async f => {
+FORM.tip = once(async f => {
   const text = f.elements.text.value.trim();
   if (!text) return;
   if (findPNR(text).length) { toast('Tipset ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
@@ -336,7 +336,7 @@ FORM.tip = async f => {
   if (admin) audit('tip', f.dataset.id, 'Lokalt tips tillagt av ansvarig.');
   toast(admin ? 'Tipset är tillagt.' : 'Tack. Tipset visas när en ansvarig har godkänt det.');
   if (ROUTE.name === 'enhet') drawDevPanel(deviceById(ROUTE.id));
-};
+});
 ACT.tipDecide = async el => {
   const t = tips().find(x => x.id === el.dataset.id);
   if (!t) return;

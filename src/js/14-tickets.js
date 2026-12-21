@@ -8,7 +8,8 @@
      urgency (later, today eller acute), status (new, doing eller done, se 02-store.js),
      source (nej, saknas, larm eller knapp), comments ({ id: { t, text } } och statusbyten { t, status }),
      createdAt och updatedAt.
-   Ärendet innehåller inga patientuppgifter: alla fält passerar samma personnummerspärr som chatten.
+   Ärenden ska inte innehålla patientuppgifter. Formuläret säger det, och alla fält passerar samma
+   personnummerspärr som chatten. Spärren känner igen personnummer men inte namn.
    Ärendet sparas alltid i appen. Utskick utöver appen sköts av kanalerna i TICKET_CHANNELS. */
 const URGENCY = { later: 'Kan vänta', today: 'Behövs idag', acute: 'Akut' };
 const URGENCY_RANK = { acute: 0, today: 1, later: 2 };
@@ -130,7 +131,7 @@ CHANGE.rpDev = el => {
   }
   CHANGE.rpUrg($('.tk-urg', f));
 };
-FORM.report = async f => {
+FORM.report = once(async f => {
   const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
   const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
   if (!what || !dev) return;
@@ -138,14 +139,14 @@ FORM.report = async f => {
   const tried = fd.getAll('tried').map(String);
   if (more) tried.push(more);
   const urgency = URGENCY[fd.get('urgency')] ? String(fd.get('urgency')) : 'today', now = Date.now();
-  const t = { deviceId: dev.id, serial: String(fd.get('serial') || '').trim(), dept: String(fd.get('dept') || '').trim() || dev.dept || '',
+  const t = { deviceId: dev.id, serial: String(fd.get('serial') || '').trim(), dept: knownDept(String(fd.get('dept') || ''), [...allDepts(), ...reports().map(ticketDept)]) || dev.dept || '',
     code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), urgency,
     source: TICKET_SOURCE[f.dataset.source] ? f.dataset.source : 'knapp', status: 'new', createdAt: now, updatedAt: now };
   try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast('Felanmälan kunde inte sparas. Försök igen.', 'crit'); return; }
-  audit('report', dev.id, `Felanmälan ${ticketRef(t)} skapad, ${URGENCY[urgency].toLowerCase()}${t.code ? ', felkod ' + t.code : ''}.${t.outOfService ? ' Enheten tagen ur drift.' : ''}`);
+  audit('report', dev.id, `Felanmälan ${ticketRef(t)} skapad, ${URGENCY[urgency].toLowerCase()}${t.code ? ', felkod ' + t.code : ''}.${t.outOfService ? ' Enheten tagen ur drift.' : ''}`, '');
   ACT.closeOverlay();
   ticketSent(t, dev);
-};
+});
 
 /* ----- Var formuläret öppnas -----
    Nej på "Löste det problemet?" (12-report.js), "Det står inte i manualen" och larmkort (mtCard och
@@ -158,7 +159,13 @@ ACT.report = el => {
     did: m ? chatTried(m.key, m) : c.code ? [lookedUp(c.code)] : [],
     what: c.code ? alarmWhat(c.code, c.label, { source: c.source, mt: c.mt }) : m ? msgWhat(m, c.source) : '' });
 };
-ACT.ticketNew = el => openReport({ deviceId: el.dataset.id, did: chatTried(el.dataset.id), source: 'knapp' });
+/* Knappen på enhetens sida: den senaste frågan eller larmkoden i chatten fylls i, om den inte redan är löst. En fråga
+   som fick svar ur manualen fylls bara i när personen har svarat Nej, annars är den inget fel att anmäla. */
+ACT.ticketNew = el => {
+  const id = el.dataset.id, c = CHATS.get(id), m = c && [...c.msgs].reverse().find(a => triedLine(a));
+  const open = m && m.solved !== 1 && (m.state !== 'done' || m.solved === -1 || m.res.status === 'saknas');
+  openReport(open ? { ...ticketFromMsg(m, m.solved === -1 ? 'nej' : 'knapp'), deviceId: id, source: 'knapp' } : { deviceId: id, did: chatTried(id), source: 'knapp' });
+};
 
 /* ----- Utskick utöver appen -----
    Varje kanal har id, name, on(inställningar), som avgör om kanalen används, och send(ärende, enhet), som
@@ -168,18 +175,31 @@ ACT.ticketNew = el => openReport({ deviceId: el.dataset.id, did: chatTried(el.da
    värde. Ärendet finns alltid kvar i appen, även om ett utskick misslyckas. */
 const MAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 function mailFor(dept) {
-  const s = S.settings, hit = (s.ticketMail || []).find(x => x && x.dept === dept && x.to);
+  const s = S.settings, hit = (s.ticketMail || []).find(x => x && x.to && normKey(x.dept) === normKey(dept));
   return String(hit ? hit.to : s.ticketMailDefault || '').trim();
 }
 const mailSubject = (r, dev) => `Felanmälan ${ticketRef(r)}: ${dev.name}${r.code ? ' ' + r.code : ''}, ${ticketDept(r) || 'avdelning saknas'}, ${URGENCY[urgencyOf(r)].toLowerCase()}`;
 /* mailto med ämnesrad och text. Radbrytningar som CRLF enligt RFC 6068. */
-const mailtoHref = (r, dev, to) => 'mailto:' + to.split(',').map(x => encodeURIComponent(x.trim()).replace(/%40/g, '@')).join(',') +
-  '?subject=' + encodeURIComponent(mailSubject(r, dev)) + '&body=' + encodeURIComponent(ticketSummary(r, dev).replace(/\n/g, '\r\n'));
+const mailtoHref = (r, dev, to, end = '') => 'mailto:' + to.split(',').map(x => encodeURIComponent(x.trim()).replace(/%40/g, '@')).join(',') +
+  '?subject=' + encodeURIComponent(mailSubject(r, dev)) + '&body=' + encodeURIComponent((ticketSummary(r, dev) + end).replace(/\n/g, '\r\n'));
+/* Windows öppnar inte länkar till e-postprogrammet som är längre än 2 048 tecken, och säger inget om det. Då kortas
+   mejlet: först det som redan har provats, från början (personens egna ord står sist), sedan beskrivningen.
+   Mejlet hänvisar till appen bara när MT kan se ärendet där (savedWhere). */
+const MAIL_MAX = 2000;
+function mailLink(r, dev, to) {
+  let href = mailtoHref(r, dev, to), what = r.what;
+  if (href.length <= MAIL_MAX) return { href, cut: false };
+  const tried = [...(r.tried || [])], end = `\nTexten är förkortad.${savedWhere() === 'shared' ? ` Hela ärendet finns i ${BRAND}.` : ''}`;
+  const make = () => { href = mailtoHref({ ...r, what, tried }, dev, to, end); return href.length > MAIL_MAX; };
+  while (make() && tried.length) tried.shift();
+  while (make() && what.length > 40) what = trunc(r.what, what.length - 20);
+  return { href, cut: true };
+}
 const TICKET_CHANNELS = [
   { id: 'mail', name: 'E-post', on: s => s.ticketMode === 'mail',
     send(r, dev) {
       const to = mailFor(ticketDept(r));
-      return to ? { to, href: mailtoHref(r, dev, to) } : { missing: `Ingen e-postadress till MT är inlagd för ${ticketDept(r) || 'avdelningen'}.` };
+      return to ? { to, ...mailLink(r, dev, to) } : { missing: `Ingen e-postadress till MT är inlagd för ${ticketDept(r) || 'avdelningen'}.` };
     } }
 ];
 /* Ärendet som strukturerad data, för en framtida kanal till ett externt ärendesystem. */
@@ -195,20 +215,23 @@ function ticketSummary(r, dev) {
     `Avdelning: ${ticketDept(r) || 'ej angiven'}`, `Anmäld: ${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`,
     r.code ? `Larm- eller felkod: ${r.code}` : '', `Tagen ur drift: ${r.outOfService ? 'Ja' : 'Nej'}`].filter(Boolean);
   const tried = r.tried && r.tried.length ? ['', 'Redan provat:', ...r.tried.map(t => '- ' + t)] : [];
-  return [...head, '', 'Beskrivning:', r.what, ...tried, '', `Skapad i ${BRAND}. Innehåller inga patientuppgifter.`].join('\n');
+  return [...head, '', 'Beskrivning:', r.what, ...tried, '', `Skapad i ${BRAND}. Ärenden ska inte innehålla patientuppgifter.`].join('\n');
 }
+/* Bekräftelsen säger var ärendet finns. Når det inte MT:s ärendekö får det inte se ut så. */
 function ticketSent(t, dev) {
   const text = ticketSummary(t, dev), c = contactsOf(dev), acute = t.urgency === 'acute', name = c.mt.name || 'MT-jour';
   const tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
   const sent = TICKET_CHANNELS.filter(ch => ch.on(S.settings)).map(ch => ({ id: ch.id, ...ch.send(t, dev) }));
-  const mail = sent.find(x => x.id === 'mail');
+  const mail = sent.find(x => x.id === 'mail'), where = savedWhere(), lost = where === 'memory', other = `${mail && mail.href ? 'Skicka den som e-post' : 'Kopiera sammanfattningen och skicka den'} till MT, eller ring.`;
   const m = modal(html`
-    <div class="modal-h"><h2 class="h2">Felanmälan sparad</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${lost ? 'Felanmälan är inte sparad' : 'Felanmälan sparad'}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
     <div class="modal-b">
       ${acute ? html`<div class="notice crit">${icon('phone')}<div><strong>Akut: ring ${name} nu${tel ? html`, ${tel}` : ''}</strong>Ärendet i appen ersätter inte samtalet.</div></div>` : ''}
-      <p>Ärende <strong class="num">${ticketRef(t)}</strong> finns nu i MT:s ärendekö och på enhetens sida.</p>
-      ${mail ? (mail.href ? html`<div class="tk-mail"><a class="btn btn-primary" href="${mail.href}" target="_blank" rel="noopener" id="tkMailLink">${icon('mail')}Skicka som e-post till MT</a><span class="hint">Till ${mail.to}. E-postprogrammet öppnas med ämnesrad och text ifyllda. Skicka mejlet därifrån.</span></div>`
-        : html`<div class="notice warn">${icon('info')}<div>${mail.missing} Ärendet finns ändå i appen.</div></div>`) : ''}
+      ${where === 'shared' ? html`<p>Ärende <strong class="num">${ticketRef(t)}</strong> finns nu i MT:s ärendekö och på enhetens sida.</p>`
+        : lost ? html`<div class="notice warn" role="alert">${icon('warn')}<div><strong>MT ser inte ärende ${ticketRef(t)}.</strong>Den här visningen kan inte spara, så ärendet försvinner när sidan stängs. ${other}</div></div>`
+        : html`<div class="notice warn">${icon('info')}<div><strong>Ärende ${ticketRef(t)} finns bara i den här webbläsaren.</strong>MT ser det inte från en annan dator. ${other}</div></div>`}
+      ${mail ? (mail.href ? html`<div class="tk-mail"><a class="btn btn-primary" href="${mail.href}" target="_blank" rel="noopener" id="tkMailLink">${icon('mail')}Skicka som e-post till MT</a><span class="hint">Till ${mail.to}. E-postprogrammet öppnas med ämnesrad och text ifyllda. Skicka mejlet därifrån.${mail.cut ? ' Texten är förkortad för att få plats. Ska allt med: kopiera sammanfattningen och klistra in den i mejlet.' : ''}</span></div>`
+        : html`<div class="notice warn">${icon('info')}<div>${mail.missing}${where === 'shared' ? ' Ärendet finns ändå i appen.' : ''}</div></div>`) : ''}
       <textarea class="textarea" rows="9" readonly aria-label="Sammanfattning av felanmälan">${text}</textarea>
       ${!acute && c.mt.phone ? html`<div class="notice">${icon('phone')}<div><strong>Är felet akut?</strong>Ring ${name}: ${tel}</div></div>` : ''}
     </div>
@@ -244,7 +267,9 @@ function tkRow(r) {
       <span class="row-sub">${[ticketDept(r), ticketRef(r), 'anmäld ' + fmtWhen(r.createdAt), n ? `${n} ${n === 1 ? 'kommentar' : 'kommentarer'}` : ''].filter(Boolean).join(', ')}</span></span>
     <span class="row-meta">${r.outOfService ? html`<span class="badge">Ur drift</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
 }
-const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a>`;
+/* I fristående läge har varje webbläsare sin egen kö. Det ska synas där MT läser den. */
+const ownQueue = () => (savedWhere() === 'browser' ? 'Appen körs fristående, så kön finns bara i den här webbläsaren. Ärenden från andra datorer syns inte här.' : '');
+const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a> ${ownQueue()}`;
 V.arenden = {
   title: 'Ärenden',
   render(el) {
@@ -294,11 +319,11 @@ document.addEventListener('lotsa:route', () => { if (tkFocus && ROUTE.name === '
 /* ----- Ett ärende: status, kommentarer och sammanfattning ----- */
 const TK = { o: null, id: '', sig: '' };
 function ticketLog(r) {
-  const notes = Object.values(ticketComments(r)), out = [{ t: r.createdAt, text: 'Felanmälan skapad.', sys: true }, ...notes];
+  const notes = Object.values(ticketComments(r)), out = [...notes];
   /* Äldre anmälningar avslutades med en åtgärd i fältet resolution. */
   if (r.resolution) out.push({ t: r.decidedAt || ticketDone(r), text: r.resolution });
   if (r.status === 'closed' && !notes.some(c => c.status)) out.push({ t: r.decidedAt || ticketDone(r), status: 'done' });
-  return out.sort((a, b) => (a.t || 0) - (b.t || 0));
+  return [{ t: r.createdAt, text: 'Felanmälan skapad.', sys: true }, ...out.sort((a, b) => (a.t || 0) - (b.t || 0))];
 }
 function ticketTpl(r) {
   const d = deviceById(r.deviceId), st = ticketStatus(r), to = S.settings.ticketMode === 'mail' && d ? mailFor(ticketDept(r)) : '';
@@ -326,7 +351,7 @@ function ticketTpl(r) {
   </div>
   <div class="modal-f">
     ${d ? html`<a class="btn" href="#enhet-${d.id}">Visa enheten</a>` : ''}
-    ${to ? html`<a class="btn" href="${mailtoHref(r, d, to)}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}E-post</a>` : ''}
+    ${to ? html`<a class="btn" href="${mailLink(r, d, to).href}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}E-post</a>` : ''}
     <button type="button" class="btn" data-act="ticketCopy" data-id="${r.id}">${icon('copy')}Kopiera sammanfattning</button>
   </div>`;
 }
@@ -334,7 +359,9 @@ ACT.ticketOpen = el => {
   const r = reports().find(x => x.id === el.dataset.id);
   if (!r) return;
   Object.assign(TK, { id: r.id, sig: JSON.stringify(r) });
-  TK.o = modal(ticketTpl(r), { wide: true, onClose: () => { TK.o = null; TK.id = ''; } });
+  /* Har ärendet lämnat listan, till exempel när det blev klart, går fokus till fliken i stället för att försvinna. */
+  const back = () => { const tab = document.activeElement === document.body && $('#tkTabs .is-on'); if (tab) tab.focus(); };
+  TK.o = modal(ticketTpl(r), { wide: true, onClose: () => { TK.o = null; TK.id = ''; queueMicrotask(back); } });
 };
 /* Ritar om det öppna ärendet när det har ändrats, här eller av någon annan. Påbörjad kommentar och fokus behålls. */
 function redrawTicket() {
@@ -356,12 +383,15 @@ function ticketFocus(sel) {
   const el = TK.o && $(sel, TK.o.body);
   if (el) el.focus();
 }
+let tkSaving = ''; /* statusbytet som sparas just nu, så att ett dubbelklick inte ger två händelser */
 ACT.ticketSet = async el => {
-  const r = reports().find(x => x.id === el.dataset.id), v = el.dataset.v;
-  if (!r || !TICKET_STATUS[v] || ticketStatus(r) === v) return;
+  const r = reports().find(x => x.id === el.dataset.id), v = el.dataset.v, key = el.dataset.id + ':' + v;
+  if (!r || !TICKET_STATUS[v] || ticketStatus(r) === v || tkSaving === key) return;
   const now = Date.now();
+  tkSaving = key;
   try { await saveDoc('reports', r.id, { status: v, updatedAt: now, comments: { [uid()]: { t: now, status: v, by: S.uid || '' } } }); }
   catch (e) { toast('Statusen kunde inte sparas. Försök igen.', 'crit'); return; }
+  finally { if (tkSaving === key) tkSaving = ''; }
   audit('report', r.deviceId, `Ärende ${ticketRef(r)}: status ${TICKET_STATUS[v]}.`);
   toast(`Ärendet har status ${TICKET_STATUS[v]}.`);
   ticketFocus(`[data-act="ticketSet"][data-v="${v}"]`);
@@ -389,7 +419,7 @@ function ticketSettingsTpl() {
   return html`<form class="panel mt20" id="tkSettings" data-form="ticketSettings" style="max-width:820px">
     <div class="panel-h"><h2 class="h3">Felanmälningar till MT</h2></div>
     <fieldset class="tk-mode"><legend class="label">Hur ärenden skickas</legend>
-      <label class="check"><input type="radio" name="ticketMode" value="app" ${mode === 'app' ? 'checked' : ''}><span><strong>Bara i appen</strong><span class="hint">Ärendet hamnar i ärendekön under Ärenden.</span></span></label>
+      <label class="check"><input type="radio" name="ticketMode" value="app" ${mode === 'app' ? 'checked' : ''}><span><strong>Bara i appen</strong><span class="hint">Ärendet hamnar i ärendekön under Ärenden. ${ownQueue()}</span></span></label>
       <label class="check"><input type="radio" name="ticketMode" value="mail" ${mode === 'mail' ? 'checked' : ''}><span><strong>I appen och via e-post</strong><span class="hint">När ärendet är sparat får personen ett färdigt mejl med ämnesrad och text till avdelningens adress. Det skickas från personens eget e-postprogram.</span></span></label>
     </fieldset>
     <div class="formgrid mt14">

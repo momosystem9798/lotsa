@@ -218,7 +218,7 @@ function trendSvg(W, bk, unit) {
     g += `<text class="val" x="${(L + band * (n - 0.5)).toFixed(1)}" y="${(y(b.n) - 7).toFixed(1)}" text-anchor="middle">${nf(b.n)}</text>`;
   }
   const tot = sum(bk.map(b => b.n)), yes = sum(bk.map(b => b.yes)), no = sum(bk.map(b => b.no));
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Frågor per ${unit}, ${n} staplar. Totalt ${tot} frågor, ${yes} lösta utan MT och ${no} inte lösta.">${g}</svg>`);
+  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Frågor per ${unit}, ${n} staplar. Totalt ${tot} frågor, ${yes} lösta utan MT och ${no} inte lösta.">${g}</svg>`);
 }
 function drawRepChart() {
   const st = REP.st;

@@ -14,7 +14,7 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
   const m = manualById(manualId);
   if (!m) { toast('Manualen finns inte längre.'); return; }
   /* Svaret byggde på en tidigare uppladdning av manualen: samma teckenposition kan vara en annan text nu. */
-  const moved = rev != null && rev !== '' && Number(rev) !== (m.uploadedAt || 0);
+  const moved = rev != null && rev !== '' && !sameRev(rev, m);
   if (moved) range = null;
   const pages = await pagesOf(m);
   if (!pages.length) { toast('Manualens text kunde inte läsas in.'); return; }
@@ -244,7 +244,7 @@ function usedLine(r) {
   const cited = [...new Set(r.kallor.map(k => k.manualId))].map(manualById).filter(Boolean);
   const show = cited.length ? cited : (ms.length === 1 ? ms : []);
   /* Versionen som svaret byggde på, inte den som gäller nu (de skiljer sig om manualen bytts ut). */
-  const ver = m => { const u = r.used.find(x => x.manualId === m.id); return u && u.rev != null && u.rev !== (m.uploadedAt || 0) ? (u.version || 'tidigare version') + ' (ersatt)' : verLine(m); };
+  const ver = m => { const u = r.used.find(x => x.manualId === m.id); return u && u.rev != null && !sameRev(u.rev, m) ? (u.version || 'tidigare version') + ' (ersatt)' : verLine(m); };
   return html`<span>${show.length ? 'Bygger på ' + show.map(m => `${m.title || 'bruksanvisning'}, ${ver(m)}`).join(' och ') : `Sökte i ${ms.length} ${ms.length === 1 ? 'manual' : 'manualer'}`}</span>
     ${show.some(m => stale.includes(m)) ? html`<span class="badge b-warn">${icon('clock')}Manualen är äldre än ${S.settings.staleMonths} månader</span>` : ''}`;
 }
@@ -252,7 +252,7 @@ function usedLine(r) {
    Ett klick öppnar sidan i manualen. */
 const revOf = (r, manualId) => { const u = (r.used || []).find(x => x.manualId === manualId); return u && u.rev != null ? u.rev : ''; };
 /* Har någon manual som svaret byggde på laddats upp på nytt sedan dess? */
-const staleRev = r => (r.used || []).some(u => u.rev != null && manualById(u.manualId) && (manualById(u.manualId).uploadedAt || 0) !== u.rev);
+const staleRev = r => (r.used || []).some(u => u.rev != null && manualById(u.manualId) && !sameRev(u.rev, manualById(u.manualId)));
 function excerptTpl(r) {
   if (!r.utdrag || !r.utdrag.length) return r.svar ? html`<p>${r.svar}</p>` : '';
   return html`<div class="excerpts">${r.utdrag.map(u => {
@@ -295,7 +295,7 @@ function answerTpl(m) {
       ${r.status === 'besvarad' ? html`<button class="btn btn-s btn-icon" data-act="copyMsg" data-mid="${m.id}" aria-label="Kopiera utdraget">${icon('copy', 'ic-s')}</button>` : ''}
     </div>`;
 }
-const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${h.m.uploadedAt || 0}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${h.d.name}, sida ${h.n}${h.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(h.text, h.range, 240)}</span></button>`;
+const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${h.d.name}, sida ${h.n}${h.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(h.text, h.range, 240)}</span></button>`;
 function msgTpl(m) {
   if (m.role === 'q') return html`<div class="msg-q">${m.text}</div>`;
   let inner;
@@ -481,7 +481,7 @@ ACT.flag = el => {
     <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Flagga svaret</button></div>
   </form>`);
 };
-FORM.flag = async f => {
+FORM.flag = once(async f => {
   const m = findMsg(f.dataset.mid), fd = formData(f);
   if (!m) return;
   if (findPNR(fd.note).length) { toast('Kommentaren ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
@@ -493,9 +493,9 @@ FORM.flag = async f => {
   } catch (e) { toast('Flaggningen kunde inte sparas. Försök igen.', 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });
-  audit('flag', deviceId, 'Svar flaggat: ' + fd.reason + '.');
+  audit('flag', deviceId, 'Svar flaggat: ' + fd.reason + '.', '');
   ACT.closeOverlay();
   updateMsg(m);
   toast('Tack. Svaret är flaggat för granskning.');
-};
+});
 ACT.fav = el => { toggleFav(el.dataset.id); emit(); };

@@ -7,7 +7,8 @@
 const PHOTO_MAX = 1568; /* längsta sidan i pixlar: räcker för att läsa en display och håller bilden liten */
 const PHOTO = { o: null, blob: null, canvas: null, ctl: null, read: null, demo: '', pick: '', manual: false };
 const PHOTO_EMPTY = { maker: '', model: '', code: '', text: '' };
-const photoCanRead = () => aiReady() && !localAi();
+/* S.images säger om visningen kan skicka bilder till AI:n (checkImages i 02-store.js). */
+const photoCanRead = () => aiReady() && !localAi() && S.images;
 /* Kameraknappen visas när AI:n kan läsa bilder, eller med exempeldata (exempelbilderna kräver ingen AI). */
 const photoOn = () => photoCanRead() || !!S.settings.demoMode;
 const photoBtn = (from, cls = 'btn-quiet') => (photoOn() ? html`<button type="button" class="btn btn-icon ${cls}" data-act="photo" data-from="${from}" aria-label="Fotografera apparaten eller displayen" title="Fotografera apparaten eller displayen">${icon('camera')}</button>` : '');
@@ -76,7 +77,7 @@ function photoTpl(state, msg) {
             <label class="btn btn-primary btn-lg"><input type="file" id="phCam" class="sr" accept="image/*" capture="environment" data-change="photoFile">${icon('camera')}Ta foto</label>
             <label class="btn btn-lg"><input type="file" id="phFile" class="sr" accept="image/jpeg,image/png,image/webp" data-change="photoFile">${icon('upload')}Välj bild</label>
           </div>`
-          : html`<div class="notice">${icon('info')}<div>${S.aiOff || !S.caps.sample ? 'Avläsning av egna bilder kräver AI, som inte finns i den här visningen.' : 'Den lokala AI:n kan inte läsa bilder.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
+          : html`<div class="notice">${icon('info')}<div>${S.aiOff || !S.caps.sample ? 'Avläsning av egna bilder kräver AI, som inte finns i den här visningen.' : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
         ${S.settings.demoMode ? html`<div><h3 class="h3">Prova utan kamera</h3><p class="small muted">Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.</p>
           <div class="photo-demos">${PHOTO_DEMOS.map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
         <p><button type="button" class="linkbtn" data-act="photoManual">Välj apparat själv i stället</button></p>
@@ -136,10 +137,16 @@ CHANGE.photoFile = async el => {
   el.value = '';
   if (!file || !PHOTO.o) return;
   if (file.type && !/^image\//.test(file.type)) { drawPhoto('error', 'Filen är ingen bild. Ta ett foto eller välj en bild i JPEG- eller PNG-format.'); return; }
+  /* Avbryter personen, eller stänger dialogen, medan bilden förbereds släpps bilden utan att visas. */
+  if (PHOTO.ctl) PHOTO.ctl.abort();
+  const ctl = PHOTO.ctl = new AbortController(), gone = () => ctl.signal.aborted || PHOTO.ctl !== ctl || !PHOTO.o;
   drawPhoto('busy', 'Förbereder bilden');
-  try { Object.assign(PHOTO, await shrinkPhoto(file), { demo: '' }); }
-  catch (e) { drawPhoto('error', 'Bilden gick inte att öppna. Ta en ny bild eller välj en bild i JPEG- eller PNG-format.'); return; }
-  if (PHOTO.o) drawPhoto('preview');
+  let shot;
+  try { shot = await shrinkPhoto(file); }
+  catch (e) { if (!gone()) { PHOTO.ctl = null; drawPhoto('error', 'Bilden gick inte att öppna. Ta en ny bild eller välj en bild i JPEG- eller PNG-format.'); } return; }
+  if (gone()) return;
+  Object.assign(PHOTO, shot, { ctl: null, demo: '' });
+  drawPhoto('preview');
 };
 async function shrinkPhoto(file) {
   const bmp = await createImageBitmap(file);
