@@ -149,6 +149,8 @@ const store = {
    här webbläsaren) eller memory (visningen kan inte spara, så det finns bara tills sidan stängs). Fråga efter att
    något har sparats: först då syns det om visningen är skrivskyddad. */
 const savedWhere = () => (!store.useLive() ? 'memory' : STANDALONE ? 'browser' : 'shared');
+/* Fristående delas ingen data. Vyer som sammanställer personalens arbete säger det, annars ser de ut att gälla alla. */
+const onlyHere = (what, things) => (STANDALONE ? `Appen körs fristående, så ${what} i den här webbläsaren. ${things} från andra datorer syns inte här.` : '');
 
 /* ----- Start: hämta funktionerna från värden och börja lyssna ----- */
 /* Bilder kan bara skickas när värden säger det (limits().images). En artefakt måste ha deklarerat det. */

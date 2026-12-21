@@ -32,7 +32,7 @@ Om `window.claude` saknas startar `src/js/00-standalone.js` och ersätter artefa
 | Röstinmatning | Artefaktens diktering | Webbläsarens taligenkänning där den finns (Chrome, Edge, Safari) |
 | Nedladdning | Artefaktens nedladdning | Vanlig nedladdning i webbläsaren |
 
-Utan nyckel fungerar allt utom AI-svaren: bibliotek, larmkoder, snabbkort, källvisare och sökning i manualerna.
+Utan nyckel fungerar bibliotek, larmkoder, färdiga snabbkort och kurser, källvisare, sökning i manualerna, kompetensintyg, felanmälan och Värderapport. Det som kräver AI är svaren i chatten, avläsning av egna foton, OCR och att skapa snabbkort och kurser. På de ställena står det varför det inte går, med en länk för att lägga in nyckeln (`aiWhy` och `aiWhyBtn` i `src/js/04-ai.js`).
 
 Om API-nyckeln:
 
@@ -74,6 +74,7 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **Kompetensintyg** sparas med det namn personen skriver. Det finns ingen inloggning, så vem som helst kan skriva vilket namn som helst.
 - **Fotoavläsningen** kan läsa fel, så personen ska jämföra fälten med apparaten. Matchning på enbart larmkod eller larmtext använder larmregistret. En uppladdad manual utan larmregister hittas bara på tillverkare och modell, eller genom att personen väljer själv. Personnummerspärren ser bara det som modellen svarar. Ett personnummer i bilden som modellen varken skriver av eller markerar upptäcks inte, och därför visas påminnelsen innan fotot tas.
 - **Felanmälan fristående:** varje dator har sin egen data, så en felanmälan som görs på en dator syns inte i ärendekön på en annan. Där behövs e-postutskicket, eller en egen backend. Bekräftelsen säger det till personen, och ärendekön säger det till den ansvariga.
+- **Kompetensmatrisen och Värderapporten fristående** räknar av samma skäl bara det som har gjorts i den egna webbläsaren. Det står på sidorna och i PDF:erna (`onlyHere` i `src/js/02-store.js`), men inte i matrisens CSV-fil.
 - **Personnummerspärren** känner igen personnummer men inte namn eller andra patientuppgifter. Därför påminner chatten och formulären om att inte skriva patientuppgifter.
 - **E-postutskicket** öppnar personens e-postprogram med ifylld text. Appen skickar inte mejlet och vet inte om det skickades. Windows öppnar inte länkar som är längre än 2 048 tecken, så appen kortar mejlet när det behövs och säger till. Andra program kan ha lägre gränser.
 - **Värderapportens besparing** är en uppskattning. Den bygger på att personen själv svarar Ja eller Nej, och den antar att varje ja annars hade blivit ett ärende för MT. Många svarar inte alls, och då räknas frågan inte som löst.

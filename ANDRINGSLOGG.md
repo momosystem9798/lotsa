@@ -24,6 +24,19 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-21 – Fristående läge: tydligt när en nyckel eller delad data saknas
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** två fel till från dubbelkontrollen, båda i fristående läge.
+- **Utan API-nyckel** stod det att AI "inte är tillgänglig i den här visningen", fast det räcker att lägga in en nyckel. Det gällde chatten, fotodialogen, snabbkortet, kursredigeraren och OCR vid uppladdning. I kurslistan saknades knappen Skapa kurs utan förklaring. Nu står orsaken på alla ställen, med länken Lägg in nyckel (`needsKey`, `aiWhy` och `aiWhyBtn` i `src/js/04-ai.js`). Uppladdningen har bara texten, eftersom dialogen stängs när en nyckel sparas och den valda filen då försvinner.
+- **Kompetensmatrisen och Värderapporten** såg ut att gälla hela verksamheten, fast de bara räknar det som har gjorts i den egna webbläsaren. Det står nu på sidorna och i PDF:erna. Texten kommer från `onlyHere` i `src/js/02-store.js`, som också ärendekön använder. Rapportens PDF är fortfarande en sida.
+
+Ingenting ändras i artefakten. README är uppdaterad ("Fristående läge" och "Kända begränsningar i prototypen").
+**Varför:** ägaren provar appen fristående, och rapporten är tänkt att visas för verksamhetschefer.
+**Testat:** `node build.mjs`, `npm install` och hela testsviten i en ren kopia av grenen, där alla 62 tester gick igenom. Nytt test: `fristaende-utan-nyckel`. `fristaende-sparas` kontrollerar nu också matrisen, rapporten och deras PDF:er. Båda misslyckas i den förra versionen, som de ska. PDF:erna för 30, 90, 180 och 365 dagar är en sida var, och rapporten och matrisen är granskade som bilder.
+**Kvar att göra / att veta:** matrisens CSV säger inte att den bara gäller en dator, eftersom en extra rad skulle störa importen i till exempel Excel.
+
+---
+
 ## 2026-12-21 – Dubbelkontroll av steg 1–5: fel rättade
 **Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
 **Vad:** all kod från steg 1–5 är läst igen och provad mot uppdraget. Felen nedan är rättade. Inget i arbetsflödena har ändrats i övrigt.

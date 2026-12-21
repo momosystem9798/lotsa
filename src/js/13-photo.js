@@ -77,7 +77,7 @@ function photoTpl(state, msg) {
             <label class="btn btn-primary btn-lg"><input type="file" id="phCam" class="sr" accept="image/*" capture="environment" data-change="photoFile">${icon('camera')}Ta foto</label>
             <label class="btn btn-lg"><input type="file" id="phFile" class="sr" accept="image/jpeg,image/png,image/webp" data-change="photoFile">${icon('upload')}Välj bild</label>
           </div>`
-          : html`<div class="notice">${icon('info')}<div>${S.aiOff || !S.caps.sample ? 'Avläsning av egna bilder kräver AI, som inte finns i den här visningen.' : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
+          : html`<div class="notice">${icon('info')}<div>${!aiReady() ? html`Det krävs AI för att läsa av egna bilder. ${aiWhyBtn()}` : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
         ${S.settings.demoMode ? html`<div><h3 class="h3">Prova utan kamera</h3><p class="small muted">Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.</p>
           <div class="photo-demos">${PHOTO_DEMOS.map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
         <p><button type="button" class="linkbtn" data-act="photoManual">Välj apparat själv i stället</button></p>

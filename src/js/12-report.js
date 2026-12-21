@@ -288,7 +288,7 @@ V.rapport = {
     if (adminGate(el)) return;
     if (!REP.from) { const now = Date.now(); REP.to = dayKey(new Date(now)); REP.from = dayKey(new Date(addDays(dayStart(now), -89))); }
     setHTML(el, html`<div class="page-head"><h1 class="h1">Värderapport</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}Ladda ner PDF</button></div>
-      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen.</p>
+      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen. ${onlyHere('siffrorna gäller bara det som har gjorts', 'Frågor och ärenden')}</p>
       <div class="rep-period">
         <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
         ${REP.days === 0 ? html`<form class="rep-range" data-form="repRange">
@@ -359,7 +359,7 @@ async function reportPdf(st, prev) {
   font(8.5, false, [255, 255, 255]); doc.text(T(`Utskriven ${fmtDate(Date.now())}`), W - M, 19, { align: 'right' });
   let y = 38;
   font(19, true); doc.text(T('Värderapport'), M, y);
-  font(10.5, false, INK2); doc.text(T(`${fmtDate(st.from)} – ${fmtDate(st.to - 1)}, ${st.per.days} dagar${st.demo ? '. Innehåller exempeldata.' : ''}`), M, y + 6.5);
+  font(10.5, false, INK2); doc.text(T(`${fmtDate(st.from)} – ${fmtDate(st.to - 1)}, ${[st.per.days + ' dagar', st.demo && 'Innehåller exempeldata', STANDALONE && 'Bara data från en dator'].filter(Boolean).join('. ')}.`), M, y + 6.5);
   y += 12;
   /* Besparingen och hur den räknas */
   doc.setFillColor(226, 242, 244); doc.roundedRect(M, y, CW, 30, 2, 2, 'F');
@@ -452,8 +452,9 @@ async function reportPdf(st, prev) {
   for (const p of [
     'Frågor: alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen: svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor.',
     'Lösta utan MT: andelen ja av alla svar på frågan "Löste det problemet?", som ställs efter varje svar. Felanmälningar: ärenden till MT som skapades under perioden, med den status de har när rapporten tas fram.',
-    `Uppskattad besparing: antal ja gånger ${nf(st.minutes)} minuter per MT-ärende gånger ${nf(st.cost)} kr per timme. Antagandena anges av ansvarig. Besparingen är en uppskattning, inte en uppmätt kostnad, och förutsätter att varje löst problem annars hade blivit ett ärende för MT.`
-  ]) { const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
+    `Uppskattad besparing: antal ja gånger ${nf(st.minutes)} minuter per MT-ärende gånger ${nf(st.cost)} kr per timme. Antagandena anges av ansvarig. Besparingen är en uppskattning, inte en uppmätt kostnad, och förutsätter att varje löst problem annars hade blivit ett ärende för MT.`,
+    STANDALONE && 'Appen kördes fristående. Då delas ingen data, så siffrorna gäller bara det som har gjorts i en webbläsare, inte hela verksamheten.'
+  ].filter(Boolean)) { const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
   font(7, false, INK2);
   doc.text(T(`${BRAND} är ett tekniskt användarstöd. Rapporten bygger på den anonyma frågeloggen och innehåller inga patientuppgifter.`), M, H - 10);
   await saveFile(`Värderapport ${dayKey(new Date(st.from))} till ${dayKey(new Date(st.to - 1))}.pdf`, doc.output('blob'));

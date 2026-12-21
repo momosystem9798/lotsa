@@ -597,7 +597,7 @@ V.kompetens = {
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Kompetens</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}</div>
-      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a></p>
+      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a> ${onlyHere('kurserna och intygen finns bara', 'Intyg')}</p>
       <div class="tabs" role="tablist" id="kompTabs"></div><div id="kompBody"></div>`);
     this.update();
   },
@@ -683,7 +683,7 @@ ACT.kompPdf = async el => {
       doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 21, 'F');
       pdfLogo(doc, M, 5, 11);
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(T('Kompetensintyg, apparatkörkort'), M + 15, 11.8);
-      pdfPut(doc, [S.settings.orgName, UI.kompDept || 'Alla avdelningar', 'Utskrivet ' + dayKey()].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
+      pdfPut(doc, [S.settings.orgName, UI.kompDept || 'Alla avdelningar', 'Utskrivet ' + dayKey(), STANDALONE && 'Bara intyg från en dator'].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text('Sida ' + pageNo, W - M, 11.8, { align: 'right' });
       y = 31;
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2);
@@ -711,7 +711,7 @@ ACT.kompPdf = async el => {
     doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
     const sumLine = ['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => `${CERT_ST[k].label}: ${counts[k] || 0}`).join('   ');
     doc.text(T(sumLine), M, H - 17);
-    doc.text(doc.splitTextToSize(T(`"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. ${BRAND} sparar bara namn och avdelning.`), W - 2 * M), M, H - 12);
+    doc.text(doc.splitTextToSize(T(`"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. ${BRAND} sparar bara namn och avdelning.${STANDALONE ? ' Appen kördes fristående, så intyg från andra datorer är inte med.' : ''}`), W - 2 * M), M, H - 12);
     await saveFile('cleamu-kompetensintyg.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
   el.disabled = false;
@@ -732,7 +732,7 @@ function coursesAdminTpl() {
       <div class="row-meta"><span class="badge ${st.cls}">${st.ic ? icon(st.ic) : ''}${st.label}</span>${demoBadge(c)}
         ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? 'Visa' : 'Granska'}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa kurs</button>` : ''}</div></div>`;
   })}</div>
-  <p class="hint mt8">AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.</p>`;
+  <p class="hint mt8">AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.${aiReady() ? '' : html` ${aiWhyBtn()}`}</p>`;
 }
 
 /* ----- Granska och redigera en kurs ----- */
@@ -767,7 +767,7 @@ function drawEditor(el, d, m) {
   if (GEN.busy && GEN.id === d.id) { setHTML(el, html`${head}<div id="kaGen"></div>`); drawGen(); return; }
   if (!c) {
     setHTML(el, html`${head}<div class="empty"><h3 class="h3">Ingen kurs än</h3><p>${BRAND} kan skapa en kurs ur manualen: ${COURSE.minMod} till ${COURSE.maxMod} korta moduler med manualens egen text och ${COURSE.minQ} till ${COURSE.maxQ} kunskapsfrågor. Du granskar och godkänner kursen innan personalen ser den.</p>
-      ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}Skapa kursen ur manualen</button>` : html`<p class="hint">${S.aiNote || 'AI är inte tillgänglig i den här visningen.'}</p>`}</div>`);
+      ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}Skapa kursen ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`);
     return;
   }
   ED.sig = edSig(c, m);
@@ -775,7 +775,7 @@ function drawEditor(el, d, m) {
   const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort((a, b) => a.localeCompare(b, 'sv'));
   setHTML(el, html`${head}
     <div class="stack"><p class="page-sub">Skapad ${fmtDate(c.madeAt)} ur ${m.title || 'bruksanvisningen'}, ${c.version || 'okänd version'}.${c.status === 'approved' && c.approvedAt ? ' Godkänd ' + fmtDate(c.approvedAt) + '.' : ''} Modulerna är manualens egen text. Frågorna är formulerade av AI och kontrolleras mot manualen: citatet ska stå ordagrant och rätt svar får inte säga emot det.</p>
-    ${stale ? html`<div class="notice crit">${icon('warn')}<div><strong>Kursen bygger på en äldre manual</strong>Kursen gjordes ur ${c.version || 'en tidigare version'}. Manualen är nu ${m.version || 'utbytt'}. Intygen för den gamla versionen gäller inte längre. Skapa om kursen ur den nya manualen och godkänn den.${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa om ur manualen</button>` : ''}</div></div>` : ''}
+    ${stale ? html`<div class="notice crit">${icon('warn')}<div><strong>Kursen bygger på en äldre manual</strong>Kursen gjordes ur ${c.version || 'en tidigare version'}. Manualen är nu ${m.version || 'utbytt'}. Intygen för den gamla versionen gäller inte längre. Skapa om kursen ur den nya manualen och godkänn den.${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa om ur manualen</button>` : html` ${aiWhyBtn()}`}</div></div>` : ''}
     ${issues.length ? html`<div class="notice warn">${icon('warn')}<div><strong>Det här behöver åtgärdas innan kursen kan godkännas</strong><ul class="kissues">${issues.map(x => html`<li>${x}</li>`)}</ul></div></div>` : ''}
     ${!stale && !issues.length && !live ? html`<div class="notice">${icon('info')}<div><strong>Utkast som väntar på granskning</strong>Kontrollera att modulerna tar upp det viktigaste och att frågorna och svaren stämmer med manualen. Godkänn sedan kursen, så kan personalen göra den.</div></div>` : ''}
     <form class="stack kedit" data-form="courseSave" data-input="kaDirty" data-change="kaDirty">
@@ -910,7 +910,7 @@ ACT.genStop = () => { if (GEN.ctl) GEN.ctl.abort(); };
 ACT.courseMake = async el => {
   const d = deviceById(el.dataset.id), m = d && manualFor(d);
   if (!d || !m || GEN.busy || !isAdmin()) return;
-  if (!aiReady()) { toast(S.aiNote || 'AI är inte tillgänglig i den här visningen.', 'crit'); return; }
+  if (!aiReady()) { toast(aiWhy(), 'crit'); return; }
   if (courseFor(d.id) && !await confirmBox({ title: 'Skapa om kursen ur manualen?', text: 'Modulerna och frågorna ersätts av ett nytt utkast. Personalen kan inte göra kursen förrän du har godkänt det. Intyg som redan är utfärdade påverkas inte.', ok: 'Skapa om' })) return;
   runCourseGen(d, m);
 };

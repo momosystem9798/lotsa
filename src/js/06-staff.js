@@ -219,21 +219,21 @@ function cardPanel(d, m) {
   const card = m.card;
   if (!card) {
     return html`<div class="empty"><h3 class="h3">Inget snabbkort än</h3><p>${BRAND} sammanfattar uppstart, vanliga larm och rengöring ur manualen på ett kort som kan skrivas ut och sättas på enheten. En ansvarig granskar kortet först.</p>
-      ${aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa snabbkort ur manualen</button>` : html`<p class="hint">${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'}</p>`}</div>`;
+      ${aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa snabbkort ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`;
   }
   const old = cardStale(card, m);
   /* Ett kort från en tidigare version av appen (då Lotsa) kan ha egna formuleringar. Det visas inte för
      personalen och måste skapas om, så att kortet bara består av manualens rader. */
   if (!card.verbatim) {
     return html`<div class="empty"><h3 class="h3">Snabbkortet behöver skapas om</h3><p>Kortet är gjort med en tidigare version av ${BRAND} och innehåller formuleringar som inte är manualens egna. ${isAdmin() ? 'Skapa om kortet, så består det bara av rader ur manualen.' : 'En ansvarig behöver skapa om det. Fråga manualen under fliken Fråga under tiden.'}</p>
-      ${isAdmin() && aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa om ur manualen</button>` : ''}</div>`;
+      ${!isAdmin() ? '' : aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa om ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`;
   }
   /* Utkast har ingen granskat. Personalen ser dem inte. */
   if (card.status !== 'approved' && !isAdmin()) {
     return html`<div class="empty"><h3 class="h3">Snabbkortet granskas</h3><p>Kortet visas när en ansvarig har granskat det mot manualen. Fråga manualen under fliken Fråga under tiden.</p></div>`;
   }
   return html`
-    ${old ? html`<div class="notice warn" style="margin-bottom:14px">${icon('clock')}<div><strong>Kortet bygger på en äldre manual</strong>Kortet gjordes från ${card.version}. Manualen är nu ${m.version}. Skapa om kortet.</div></div>` : ''}
+    ${old ? html`<div class="notice warn" style="margin-bottom:14px">${icon('clock')}<div><strong>Kortet bygger på en äldre manual</strong>Kortet gjordes från ${card.version}. Manualen är nu ${m.version}. Skapa om kortet.${aiReady() ? '' : html` ${aiWhyBtn()}`}</div></div>` : ''}
     ${card.status !== 'approved' ? html`<div class="notice" style="margin-bottom:14px">${icon('info')}<div><strong>Utkast som väntar på granskning</strong>Kortet består av rader ur manualen, ordagrant. AI har bara valt ut vilka rader som kommer med. MT eller en ansvarig ska kontrollera att urvalet är rätt och komplett innan kortet sätts upp eller används steg för steg.${isAdmin() ? html`<br><button class="btn btn-s btn-primary" data-act="cardApprove" data-id="${d.id}">${icon('check', 'ic-s')}Godkänn för utskrift</button>` : ''}</div></div>` : ''}
     ${cardTpl(d, m, card)}
     <div class="rowflex mt14">

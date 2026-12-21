@@ -2813,6 +2813,8 @@ const store = {
    här webbläsaren) eller memory (visningen kan inte spara, så det finns bara tills sidan stängs). Fråga efter att
    något har sparats: först då syns det om visningen är skrivskyddad. */
 const savedWhere = () => (!store.useLive() ? 'memory' : STANDALONE ? 'browser' : 'shared');
+/* Fristående delas ingen data. Vyer som sammanställer personalens arbete säger det, annars ser de ut att gälla alla. */
+const onlyHere = (what, things) => (STANDALONE ? `Appen körs fristående, så ${what} i den här webbläsaren. ${things} från andra datorer syns inte här.` : '');
 
 /* ----- Start: hämta funktionerna från värden och börja lyssna ----- */
 /* Bilder kan bara skickas när värden säger det (limits().images). En artefakt måste ha deklarerat det. */
@@ -3339,6 +3341,10 @@ const FULL_BUDGET = 52000; /* ryms manualerna inom detta antal tecken skickas de
 const TOP_BUDGET = 34000;  /* annars skickas de sidor som matchar frågan bäst */
 
 const aiReady = () => !!S.caps.sample && !S.aiOff;
+/* Varför AI:n inte kan användas. Fristående räcker det att lägga in en nyckel, och då står det så, med en knapp. */
+const needsKey = () => !!STANDALONE && !STANDALONE.isLocal() && !STANDALONE.hasKey();
+const aiWhy = () => S.aiNote || (needsKey() ? 'AI-svar är avstängda tills en API-nyckel för Claude läggs in.' : 'AI-svar är inte tillgängliga i den här visningen.');
+const aiWhyBtn = () => html`${aiWhy()}${needsKey() ? html` <button type="button" class="linkbtn" data-act="apiKey">Lägg in nyckel</button>.` : ''}`;
 const AI_OFF_CODES = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
 function aiFail(e) {
   const code = e && e.code;
@@ -4343,14 +4349,14 @@ function chatEmptyTpl(key) {
     return html`<div class="chat-empty">
       <p class="lead">Fråga om ${dev.name}. ${BRAND} visar avsnittet ur bruksanvisningen som besvarar frågan, med sidhänvisning. Det ersätter inte klinisk bedömning.</p>
       <div class="shortcuts" data-tour="shortcuts">${Object.entries(SHORTCUTS).map(([k, s]) => html`<button class="shortcut" data-act="shortcut" data-key="${key}" data-k="${k}">${icon(s.ic)}${s.label}</button>`)}</div>
-      ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'} Du får i stället de sidor i manualen som matchar frågan bäst, och du kan slå upp larmkoder.</div></div>` : ''}
+      ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${aiWhyBtn()} Du får i stället de sidor i manualen som matchar frågan bäst, och du kan slå upp larmkoder.</div></div>` : ''}
     </div>`;
   }
   const ex = S.settings.demoMode ? ['Hur rengör jag patientmonitorn mellan patienter?', 'Sugen når inte fullt vakuum, vad kontrollerar jag?', 'Hur gör jag kontroll före användning på ventilatorn?'] : [];
   return html`<div class="chat-empty">
     <p class="lead">Ställ en fråga så söker ${BRAND} i ${manuals().length === 1 ? 'manualen' : 'alla ' + manuals().length + ' manualer'}. Nämn gärna vilken utrustning det gäller.</p>
     ${ex.length ? html`<div class="stack">${ex.map(q => html`<button class="shortcut" data-act="exampleQ" data-q="${q}">${icon('chat')}${q}</button>`)}</div>` : ''}
-    ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'} Du får i stället de sidor i manualerna som matchar frågan bäst.</div></div>` : ''}
+    ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${aiWhyBtn()} Du får i stället de sidor i manualerna som matchar frågan bäst.</div></div>` : ''}
   </div>`;
 }
 function usedLine(r) {
@@ -4500,7 +4506,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
       m.alarm = res; m.state = 'alarm';
       m.logP = logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: m.code, c: m.code, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
     } else if (!aiReady()) {
-      await askFallback(m, S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.');
+      await askFallback(m, aiWhy());
       live();
     } else {
       /* Sökträffarna visas direkt, så att man kan börja läsa medan AI:n arbetar. */
@@ -4837,21 +4843,21 @@ function cardPanel(d, m) {
   const card = m.card;
   if (!card) {
     return html`<div class="empty"><h3 class="h3">Inget snabbkort än</h3><p>${BRAND} sammanfattar uppstart, vanliga larm och rengöring ur manualen på ett kort som kan skrivas ut och sättas på enheten. En ansvarig granskar kortet först.</p>
-      ${aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa snabbkort ur manualen</button>` : html`<p class="hint">${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'}</p>`}</div>`;
+      ${aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa snabbkort ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`;
   }
   const old = cardStale(card, m);
   /* Ett kort från en tidigare version av appen (då Lotsa) kan ha egna formuleringar. Det visas inte för
      personalen och måste skapas om, så att kortet bara består av manualens rader. */
   if (!card.verbatim) {
     return html`<div class="empty"><h3 class="h3">Snabbkortet behöver skapas om</h3><p>Kortet är gjort med en tidigare version av ${BRAND} och innehåller formuleringar som inte är manualens egna. ${isAdmin() ? 'Skapa om kortet, så består det bara av rader ur manualen.' : 'En ansvarig behöver skapa om det. Fråga manualen under fliken Fråga under tiden.'}</p>
-      ${isAdmin() && aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa om ur manualen</button>` : ''}</div>`;
+      ${!isAdmin() ? '' : aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa om ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`;
   }
   /* Utkast har ingen granskat. Personalen ser dem inte. */
   if (card.status !== 'approved' && !isAdmin()) {
     return html`<div class="empty"><h3 class="h3">Snabbkortet granskas</h3><p>Kortet visas när en ansvarig har granskat det mot manualen. Fråga manualen under fliken Fråga under tiden.</p></div>`;
   }
   return html`
-    ${old ? html`<div class="notice warn" style="margin-bottom:14px">${icon('clock')}<div><strong>Kortet bygger på en äldre manual</strong>Kortet gjordes från ${card.version}. Manualen är nu ${m.version}. Skapa om kortet.</div></div>` : ''}
+    ${old ? html`<div class="notice warn" style="margin-bottom:14px">${icon('clock')}<div><strong>Kortet bygger på en äldre manual</strong>Kortet gjordes från ${card.version}. Manualen är nu ${m.version}. Skapa om kortet.${aiReady() ? '' : html` ${aiWhyBtn()}`}</div></div>` : ''}
     ${card.status !== 'approved' ? html`<div class="notice" style="margin-bottom:14px">${icon('info')}<div><strong>Utkast som väntar på granskning</strong>Kortet består av rader ur manualen, ordagrant. AI har bara valt ut vilka rader som kommer med. MT eller en ansvarig ska kontrollera att urvalet är rätt och komplett innan kortet sätts upp eller används steg för steg.${isAdmin() ? html`<br><button class="btn btn-s btn-primary" data-act="cardApprove" data-id="${d.id}">${icon('check', 'ic-s')}Godkänn för utskrift</button>` : ''}</div></div>` : ''}
     ${cardTpl(d, m, card)}
     <div class="rowflex mt14">
@@ -5798,7 +5804,7 @@ function openUpload(deviceId) {
         ${st.err ? html`<div class="notice crit">${icon('warn')}<div>${st.err}</div></div>` : ''}
         ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${st.pages.length} ${st.pages.length === 1 ? 'sida' : 'sidor'}, ${nf(chars)} tecken text, ${LANG[st.meta.lang || '']}</div></div><button class="btn btn-s" data-u="reset">Byt fil</button></div>
           ${st.masked && st.masked.length ? html`<div class="notice crit">${icon('shield')}<div><strong>Personnummer togs bort ur texten</strong>Något som ser ut som ett personnummer fanns på ${st.masked.length === 1 ? 'sidan' : 'sidorna'} ${st.masked.join(', ')} och har ersatts med [borttaget] innan texten används. En bruksanvisning ska inte innehålla patientuppgifter. Kontrollera filen.</div></div>` : ''}
-          ${st.scanned.length ? html`<div class="notice warn">${icon('info')}<div><strong>${st.scanned.length} ${st.scanned.length === 1 ? 'sida saknar' : 'sidor saknar'} sökbar text</strong>Sidorna ser ut att vara skannade bilder. ${localAi() ? 'OCR finns inte i den lokala versionen än. Välj en PDF med textlager.' : aiReady() ? 'OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ' + (STANDALONE ? 'din API-nyckel' : 'ditt Claude-konto') + '.' : 'OCR kräver AI, som inte är tillgänglig i den här visningen.'}
+          ${st.scanned.length ? html`<div class="notice warn">${icon('info')}<div><strong>${st.scanned.length} ${st.scanned.length === 1 ? 'sida saknar' : 'sidor saknar'} sökbar text</strong>Sidorna ser ut att vara skannade bilder. ${localAi() ? 'OCR finns inte i den lokala versionen än. Välj en PDF med textlager.' : aiReady() ? 'OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ' + (STANDALONE ? 'din API-nyckel' : 'ditt Claude-konto') + '.' : 'Det krävs AI för OCR. ' + aiWhy()}
             ${aiReady() && !localAi() ? html`<br><button class="btn btn-s btn-primary" data-u="ocr">Tolka ${Math.min(30, st.scanned.length)} ${st.scanned.length > 30 ? 'sidor nu' : (st.scanned.length === 1 ? 'sida' : 'sidor')} med OCR</button>` : ''}</div></div>` : ''}
           ${textN ? html`<div class="notice ok">${icon('check')}<div>${st.pages.length === 1 ? 'Sidan' : textN + ' av ' + st.pages.length + ' sidor'} har text som går att söka i${st.pages.some(p => p.ocr) ? ', varav ' + st.pages.filter(p => p.ocr).length + ' tolkade med OCR' : ''}.</div></div>` : html`<div class="notice crit">${icon('warn')}<div>Ingen sökbar text hittades. Kör OCR eller välj en annan fil.</div></div>`}` : ''}
         </div><div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary" data-u="next" ${st.pages && !st.busy && textN ? '' : 'disabled'}>Fortsätt</button></div>`);
@@ -6423,8 +6429,8 @@ function drawShell() {
     else if (!S.live) b = 'Den här visningen har ingen lagring. Det du lägger till finns kvar tills sidan stängs.';
     else if (S.readOnly) b = 'Skrivskyddad visning. Det du lägger till finns kvar tills sidan stängs.';
   }
-  const keyBtn = STANDALONE && S.ready && !b && !STANDALONE.isLocal() && !STANDALONE.hasKey() && !S.prefs.keyBannerHidden;
-  if (keyBtn) b = 'AI-svar är avstängda tills en API-nyckel för Claude läggs in. Manualer, larmkoder och snabbkort fungerar ändå.';
+  const keyBtn = S.ready && !b && needsKey() && !S.prefs.keyBannerHidden;
+  if (keyBtn) b = aiWhy() + ' Manualer, larmkoder och snabbkort fungerar ändå.';
   setHTML($('#banner'), b ? html`<div class="banner" role="status">${icon('info')}<span>${b}</span>${keyBtn ? html`<button class="btn btn-s" data-act="apiKey">Lägg in nyckel</button><button class="btn btn-s btn-quiet" data-act="hideKeyBanner">Inte nu</button>` : ''}</div>` : '');
 }
 
@@ -7103,7 +7109,7 @@ V.kompetens = {
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Kompetens</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}</div>
-      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a></p>
+      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a> ${onlyHere('kurserna och intygen finns bara', 'Intyg')}</p>
       <div class="tabs" role="tablist" id="kompTabs"></div><div id="kompBody"></div>`);
     this.update();
   },
@@ -7189,7 +7195,7 @@ ACT.kompPdf = async el => {
       doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 21, 'F');
       pdfLogo(doc, M, 5, 11);
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(T('Kompetensintyg, apparatkörkort'), M + 15, 11.8);
-      pdfPut(doc, [S.settings.orgName, UI.kompDept || 'Alla avdelningar', 'Utskrivet ' + dayKey()].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
+      pdfPut(doc, [S.settings.orgName, UI.kompDept || 'Alla avdelningar', 'Utskrivet ' + dayKey(), STANDALONE && 'Bara intyg från en dator'].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text('Sida ' + pageNo, W - M, 11.8, { align: 'right' });
       y = 31;
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2);
@@ -7217,7 +7223,7 @@ ACT.kompPdf = async el => {
     doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
     const sumLine = ['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => `${CERT_ST[k].label}: ${counts[k] || 0}`).join('   ');
     doc.text(T(sumLine), M, H - 17);
-    doc.text(doc.splitTextToSize(T(`"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. ${BRAND} sparar bara namn och avdelning.`), W - 2 * M), M, H - 12);
+    doc.text(doc.splitTextToSize(T(`"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. ${BRAND} sparar bara namn och avdelning.${STANDALONE ? ' Appen kördes fristående, så intyg från andra datorer är inte med.' : ''}`), W - 2 * M), M, H - 12);
     await saveFile('cleamu-kompetensintyg.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
   el.disabled = false;
@@ -7238,7 +7244,7 @@ function coursesAdminTpl() {
       <div class="row-meta"><span class="badge ${st.cls}">${st.ic ? icon(st.ic) : ''}${st.label}</span>${demoBadge(c)}
         ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? 'Visa' : 'Granska'}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa kurs</button>` : ''}</div></div>`;
   })}</div>
-  <p class="hint mt8">AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.</p>`;
+  <p class="hint mt8">AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.${aiReady() ? '' : html` ${aiWhyBtn()}`}</p>`;
 }
 
 /* ----- Granska och redigera en kurs ----- */
@@ -7273,7 +7279,7 @@ function drawEditor(el, d, m) {
   if (GEN.busy && GEN.id === d.id) { setHTML(el, html`${head}<div id="kaGen"></div>`); drawGen(); return; }
   if (!c) {
     setHTML(el, html`${head}<div class="empty"><h3 class="h3">Ingen kurs än</h3><p>${BRAND} kan skapa en kurs ur manualen: ${COURSE.minMod} till ${COURSE.maxMod} korta moduler med manualens egen text och ${COURSE.minQ} till ${COURSE.maxQ} kunskapsfrågor. Du granskar och godkänner kursen innan personalen ser den.</p>
-      ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}Skapa kursen ur manualen</button>` : html`<p class="hint">${S.aiNote || 'AI är inte tillgänglig i den här visningen.'}</p>`}</div>`);
+      ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}Skapa kursen ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`);
     return;
   }
   ED.sig = edSig(c, m);
@@ -7281,7 +7287,7 @@ function drawEditor(el, d, m) {
   const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort((a, b) => a.localeCompare(b, 'sv'));
   setHTML(el, html`${head}
     <div class="stack"><p class="page-sub">Skapad ${fmtDate(c.madeAt)} ur ${m.title || 'bruksanvisningen'}, ${c.version || 'okänd version'}.${c.status === 'approved' && c.approvedAt ? ' Godkänd ' + fmtDate(c.approvedAt) + '.' : ''} Modulerna är manualens egen text. Frågorna är formulerade av AI och kontrolleras mot manualen: citatet ska stå ordagrant och rätt svar får inte säga emot det.</p>
-    ${stale ? html`<div class="notice crit">${icon('warn')}<div><strong>Kursen bygger på en äldre manual</strong>Kursen gjordes ur ${c.version || 'en tidigare version'}. Manualen är nu ${m.version || 'utbytt'}. Intygen för den gamla versionen gäller inte längre. Skapa om kursen ur den nya manualen och godkänn den.${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa om ur manualen</button>` : ''}</div></div>` : ''}
+    ${stale ? html`<div class="notice crit">${icon('warn')}<div><strong>Kursen bygger på en äldre manual</strong>Kursen gjordes ur ${c.version || 'en tidigare version'}. Manualen är nu ${m.version || 'utbytt'}. Intygen för den gamla versionen gäller inte längre. Skapa om kursen ur den nya manualen och godkänn den.${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa om ur manualen</button>` : html` ${aiWhyBtn()}`}</div></div>` : ''}
     ${issues.length ? html`<div class="notice warn">${icon('warn')}<div><strong>Det här behöver åtgärdas innan kursen kan godkännas</strong><ul class="kissues">${issues.map(x => html`<li>${x}</li>`)}</ul></div></div>` : ''}
     ${!stale && !issues.length && !live ? html`<div class="notice">${icon('info')}<div><strong>Utkast som väntar på granskning</strong>Kontrollera att modulerna tar upp det viktigaste och att frågorna och svaren stämmer med manualen. Godkänn sedan kursen, så kan personalen göra den.</div></div>` : ''}
     <form class="stack kedit" data-form="courseSave" data-input="kaDirty" data-change="kaDirty">
@@ -7416,7 +7422,7 @@ ACT.genStop = () => { if (GEN.ctl) GEN.ctl.abort(); };
 ACT.courseMake = async el => {
   const d = deviceById(el.dataset.id), m = d && manualFor(d);
   if (!d || !m || GEN.busy || !isAdmin()) return;
-  if (!aiReady()) { toast(S.aiNote || 'AI är inte tillgänglig i den här visningen.', 'crit'); return; }
+  if (!aiReady()) { toast(aiWhy(), 'crit'); return; }
   if (courseFor(d.id) && !await confirmBox({ title: 'Skapa om kursen ur manualen?', text: 'Modulerna och frågorna ersätts av ett nytt utkast. Personalen kan inte göra kursen förrän du har godkänt det. Intyg som redan är utfärdade påverkas inte.', ok: 'Skapa om' })) return;
   runCourseGen(d, m);
 };
@@ -7733,7 +7739,7 @@ V.rapport = {
     if (adminGate(el)) return;
     if (!REP.from) { const now = Date.now(); REP.to = dayKey(new Date(now)); REP.from = dayKey(new Date(addDays(dayStart(now), -89))); }
     setHTML(el, html`<div class="page-head"><h1 class="h1">Värderapport</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}Ladda ner PDF</button></div>
-      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen.</p>
+      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen. ${onlyHere('siffrorna gäller bara det som har gjorts', 'Frågor och ärenden')}</p>
       <div class="rep-period">
         <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
         ${REP.days === 0 ? html`<form class="rep-range" data-form="repRange">
@@ -7804,7 +7810,7 @@ async function reportPdf(st, prev) {
   font(8.5, false, [255, 255, 255]); doc.text(T(`Utskriven ${fmtDate(Date.now())}`), W - M, 19, { align: 'right' });
   let y = 38;
   font(19, true); doc.text(T('Värderapport'), M, y);
-  font(10.5, false, INK2); doc.text(T(`${fmtDate(st.from)} – ${fmtDate(st.to - 1)}, ${st.per.days} dagar${st.demo ? '. Innehåller exempeldata.' : ''}`), M, y + 6.5);
+  font(10.5, false, INK2); doc.text(T(`${fmtDate(st.from)} – ${fmtDate(st.to - 1)}, ${[st.per.days + ' dagar', st.demo && 'Innehåller exempeldata', STANDALONE && 'Bara data från en dator'].filter(Boolean).join('. ')}.`), M, y + 6.5);
   y += 12;
   /* Besparingen och hur den räknas */
   doc.setFillColor(226, 242, 244); doc.roundedRect(M, y, CW, 30, 2, 2, 'F');
@@ -7897,8 +7903,9 @@ async function reportPdf(st, prev) {
   for (const p of [
     'Frågor: alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen: svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor.',
     'Lösta utan MT: andelen ja av alla svar på frågan "Löste det problemet?", som ställs efter varje svar. Felanmälningar: ärenden till MT som skapades under perioden, med den status de har när rapporten tas fram.',
-    `Uppskattad besparing: antal ja gånger ${nf(st.minutes)} minuter per MT-ärende gånger ${nf(st.cost)} kr per timme. Antagandena anges av ansvarig. Besparingen är en uppskattning, inte en uppmätt kostnad, och förutsätter att varje löst problem annars hade blivit ett ärende för MT.`
-  ]) { const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
+    `Uppskattad besparing: antal ja gånger ${nf(st.minutes)} minuter per MT-ärende gånger ${nf(st.cost)} kr per timme. Antagandena anges av ansvarig. Besparingen är en uppskattning, inte en uppmätt kostnad, och förutsätter att varje löst problem annars hade blivit ett ärende för MT.`,
+    STANDALONE && 'Appen kördes fristående. Då delas ingen data, så siffrorna gäller bara det som har gjorts i en webbläsare, inte hela verksamheten.'
+  ].filter(Boolean)) { const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
   font(7, false, INK2);
   doc.text(T(`${BRAND} är ett tekniskt användarstöd. Rapporten bygger på den anonyma frågeloggen och innehåller inga patientuppgifter.`), M, H - 10);
   await saveFile(`Värderapport ${dayKey(new Date(st.from))} till ${dayKey(new Date(st.to - 1))}.pdf`, doc.output('blob'));
@@ -7983,7 +7990,7 @@ function photoTpl(state, msg) {
             <label class="btn btn-primary btn-lg"><input type="file" id="phCam" class="sr" accept="image/*" capture="environment" data-change="photoFile">${icon('camera')}Ta foto</label>
             <label class="btn btn-lg"><input type="file" id="phFile" class="sr" accept="image/jpeg,image/png,image/webp" data-change="photoFile">${icon('upload')}Välj bild</label>
           </div>`
-          : html`<div class="notice">${icon('info')}<div>${S.aiOff || !S.caps.sample ? 'Avläsning av egna bilder kräver AI, som inte finns i den här visningen.' : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
+          : html`<div class="notice">${icon('info')}<div>${!aiReady() ? html`Det krävs AI för att läsa av egna bilder. ${aiWhyBtn()}` : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
         ${S.settings.demoMode ? html`<div><h3 class="h3">Prova utan kamera</h3><p class="small muted">Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.</p>
           <div class="photo-demos">${PHOTO_DEMOS.map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
         <p><button type="button" class="linkbtn" data-act="photoManual">Välj apparat själv i stället</button></p>
@@ -8518,7 +8525,7 @@ function tkRow(r) {
     <span class="row-meta">${r.outOfService ? html`<span class="badge">Ur drift</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
 }
 /* I fristående läge har varje webbläsare sin egen kö. Det ska synas där MT läser den. */
-const ownQueue = () => (savedWhere() === 'browser' ? 'Appen körs fristående, så kön finns bara i den här webbläsaren. Ärenden från andra datorer syns inte här.' : '');
+const ownQueue = () => onlyHere('kön finns bara', 'Ärenden');
 const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a> ${ownQueue()}`;
 V.arenden = {
   title: 'Ärenden',

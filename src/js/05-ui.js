@@ -227,14 +227,14 @@ function chatEmptyTpl(key) {
     return html`<div class="chat-empty">
       <p class="lead">Fråga om ${dev.name}. ${BRAND} visar avsnittet ur bruksanvisningen som besvarar frågan, med sidhänvisning. Det ersätter inte klinisk bedömning.</p>
       <div class="shortcuts" data-tour="shortcuts">${Object.entries(SHORTCUTS).map(([k, s]) => html`<button class="shortcut" data-act="shortcut" data-key="${key}" data-k="${k}">${icon(s.ic)}${s.label}</button>`)}</div>
-      ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'} Du får i stället de sidor i manualen som matchar frågan bäst, och du kan slå upp larmkoder.</div></div>` : ''}
+      ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${aiWhyBtn()} Du får i stället de sidor i manualen som matchar frågan bäst, och du kan slå upp larmkoder.</div></div>` : ''}
     </div>`;
   }
   const ex = S.settings.demoMode ? ['Hur rengör jag patientmonitorn mellan patienter?', 'Sugen når inte fullt vakuum, vad kontrollerar jag?', 'Hur gör jag kontroll före användning på ventilatorn?'] : [];
   return html`<div class="chat-empty">
     <p class="lead">Ställ en fråga så söker ${BRAND} i ${manuals().length === 1 ? 'manualen' : 'alla ' + manuals().length + ' manualer'}. Nämn gärna vilken utrustning det gäller.</p>
     ${ex.length ? html`<div class="stack">${ex.map(q => html`<button class="shortcut" data-act="exampleQ" data-q="${q}">${icon('chat')}${q}</button>`)}</div>` : ''}
-    ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'} Du får i stället de sidor i manualerna som matchar frågan bäst.</div></div>` : ''}
+    ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${aiWhyBtn()} Du får i stället de sidor i manualerna som matchar frågan bäst.</div></div>` : ''}
   </div>`;
 }
 function usedLine(r) {
@@ -384,7 +384,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
       m.alarm = res; m.state = 'alarm';
       m.logP = logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: m.code, c: m.code, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
     } else if (!aiReady()) {
-      await askFallback(m, S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.');
+      await askFallback(m, aiWhy());
       live();
     } else {
       /* Sökträffarna visas direkt, så att man kan börja läsa medan AI:n arbetar. */

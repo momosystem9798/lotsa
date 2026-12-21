@@ -268,7 +268,7 @@ function tkRow(r) {
     <span class="row-meta">${r.outOfService ? html`<span class="badge">Ur drift</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
 }
 /* I fristående läge har varje webbläsare sin egen kö. Det ska synas där MT läser den. */
-const ownQueue = () => (savedWhere() === 'browser' ? 'Appen körs fristående, så kön finns bara i den här webbläsaren. Ärenden från andra datorer syns inte här.' : '');
+const ownQueue = () => onlyHere('kön finns bara', 'Ärenden');
 const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a> ${ownQueue()}`;
 V.arenden = {
   title: 'Ärenden',

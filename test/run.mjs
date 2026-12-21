@@ -2000,7 +2000,7 @@ await test('foto-chatt-pnr', async () => {
   const b = await open(browser, { hash: '#larm', mock: { noAI: true } });
   await b.page.click('#view [data-act="photo"]');
   await b.page.waitForSelector('.photo-remind');
-  expect(!(await b.page.locator('#phCam').count()) && (await txt(b.page, '.modal')).includes('kräver AI'), 'utan AI: ingen kamera men exempelbilder');
+  expect(!(await b.page.locator('#phCam').count()) && (await txt(b.page, '.modal')).includes('Det krävs AI för att läsa av egna bilder.'), 'utan AI: ingen kamera men exempelbilder');
   await b.page.click('[data-act="photoDemo"][data-id="larm"]');
   await b.page.click('[data-act="photoRead"]');
   await b.page.click('[data-ph-foot] [data-go="alarm"]');
@@ -2637,6 +2637,73 @@ await test('fristaende-sparas', async () => {
   await p.waitForSelector('.tk-row');
   expect(await p.locator('.tk-row', { hasText: 'Displayen är svart.' }).count() === 1 && await p.locator('.tk-row').count() === 7, 'ärendet finns kvar i kön');
   expect((await txt(p, '#tkMode')).includes('i appen och via e-post') && (await txt(p, '#tkMode')).includes('kön finns bara i den här webbläsaren'), 'inställningen finns kvar, och kön säger att den är lokal: ' + await txt(p, '#tkMode'));
+  /* Matrisen och rapporten visas för chefer. De ska inte se ut att gälla fler datorer än den här. */
+  const pdf = async sel => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click(sel)]); return readFileSync(await d.path()); };
+  await go(p, '#kompetens');
+  expect((await txt(p, '.page-sub')).includes('kurserna och intygen finns bara i den här webbläsaren. Intyg från andra datorer syns inte här.'), 'matrisen: ' + await txt(p, '.page-sub'));
+  expect(pdfWords(await pdf('[data-act="kompPdf"]')).includes('Baraintygfrånendator'), 'matrisens PDF säger det också');
+  await go(p, '#rapport');
+  expect((await txt(p, '.page-sub')).includes('siffrorna gäller bara det som har gjorts i den här webbläsaren.'), 'rapporten: ' + await txt(p, '.page-sub'));
+  const rep = await pdf('[data-act="repPdf"]');
+  expect(pdfWords(rep).includes('Baradatafrånendator.') && pdfWords(rep).includes('intehelaverksamheten.') && (await PDFDocument.load(rep)).getPageCount() === 1, 'rapportens PDF säger det också, på en sida');
+  await ctx.close();
+});
+
+/* Fristående utan nyckel, med banderollen bortklickad: allt som kräver AI säger att det räcker att lägga in en nyckel. */
+await test('fristaende-utan-nyckel', async () => {
+  const { ctx, page } = await open(browser, { noClaude: true, hash: '#enhet-vac20' });
+  const why = 'AI-svar är avstängda tills en API-nyckel för Claude läggs in.', flat = async sel => (await txt(page, sel)).replace(/\s+/g, ' ');
+  const says = async (sel, what) => { const t = await flat(sel); expect(t.includes(why) && await page.locator(`${sel} [data-act="apiKey"]`).count() === 1, what + ': ' + t); };
+  expect((await flat('#banner')).startsWith(why), 'banderollen: ' + await flat('#banner'));
+  await page.click('#banner [data-act="hideKeyBanner"]');
+  expect(!(await page.locator('#banner .banner').count()), 'banderollen går att stänga');
+  await says('.chat-empty', 'chatten för en enhet');
+  await page.fill('.composer textarea', 'Hur rengör jag sugen?');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.msg-a .notice');
+  expect((await flat('.msg-a .notice')).includes(why), 'reservläget: ' + await flat('.msg-a .notice'));
+  await go(page, '#fraga');
+  await says('.chat-empty', 'frågor till alla manualer');
+  /* En ny manualversion gör kursen och snabbkortet gamla. De görs om med AI. */
+  await asAdmin(page);
+  await go(page, '#enhet-vac20');
+  await page.click('[data-tab="manual"]');
+  await page.click('#devPanel [data-act="upload"]');
+  await page.setInputFiles('#upFile', join(TEST, 'testpump.pdf'));
+  await page.waitForSelector('.up-root [data-u="reset"]', { timeout: 20000 });
+  expect((await flat('.up-root .modal-b')).includes('Det krävs AI för OCR. ' + why), 'skannad sida: ' + await flat('.up-root .modal-b'));
+  await page.click('[data-u="next"]');
+  await page.fill('#upVer', 'Utgåva 3');
+  await page.click('.up-root form .btn-primary');
+  await page.waitForSelector('.up-root .notice.ok', { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.click('[data-tab="kort"]');
+  await says('#devPanel', 'snabbkortet');
+  await go(page, '#kursadmin-vac20');
+  await says('#view .notice.crit', 'gammal kurs');
+  await go(page, '#kompetens');
+  await page.click('[data-act="kompTab"][data-tab="kurser"]');
+  await says('#kompBody', 'kurslistan');
+  /* Från fotodialogen: Avbryt leder tillbaka dit, och med en nyckel går det att ta foto. */
+  await go(page, '#larm');
+  await page.click('#view [data-act="photo"]');
+  await page.waitForSelector('.photo-remind');
+  await says('.modal', 'fotodialogen');
+  expect((await flat('.modal')).includes(`Det krävs AI för att läsa av egna bilder. ${why} Lägg in nyckel. Skriv koden`) && !(await page.locator('#phCam').count()), 'fotodialogen: ' + await flat('.modal'));
+  await page.screenshot({ path: SHOTS + '/61-foto-utan-nyckel.png' });
+  await page.click('.modal [data-act="apiKey"]');
+  await page.click('[data-form="apiKey"] [data-act="closeOverlay"].btn:not(.btn-icon)');
+  expect(await page.locator('.modal .photo-remind').count() === 1 && !(await page.locator('#akKey').count()), 'Avbryt leder tillbaka till fotodialogen');
+  await page.click('.modal [data-act="apiKey"]');
+  await page.fill('#akKey', 'sk-ant-test-0000000000000000');
+  await page.click('[data-form="apiKey"] .btn-primary');
+  await page.waitForFunction(() => !document.querySelector('.modal'));
+  await page.click('#view [data-act="photo"]');
+  await page.waitForSelector('#phCam', { state: 'attached' });
+  expect(!(await flat('.modal')).includes(why), 'med nyckel: kameran erbjuds');
+  await page.keyboard.press('Escape');
+  await go(page, '#kursadmin-vac20');
+  expect(await page.locator('#view .notice.crit [data-act="courseMake"]').count() === 1 && !(await page.locator('#view [data-act="apiKey"]').count()), 'med nyckel: kursen går att skapa om');
   await ctx.close();
 });
 
