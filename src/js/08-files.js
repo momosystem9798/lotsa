@@ -1,4 +1,4 @@
-/* ===== Lotsa: uppladdning, OCR, QR-koder och utskrifter ===== */
+/* ===== Cleamu: uppladdning, OCR, QR-koder och utskrifter ===== */
 const LIBS = {
   pdf: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'],
   pdfWorker: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'],
@@ -356,11 +356,14 @@ function pdfQR(doc, q, x, y, size) {
   doc.setFillColor(0, 0, 0);
   for (let r = 0; r < q.n; r++) for (let c = 0; c < q.n; c++) if (q.dark(r, c)) doc.rect(x + (c + 2) * k, y + (r + 2) * k, k + 0.02, k + 0.02, 'F');
 }
+/* Logotypen: ett C med fyrljuset i öppningen, samma mått som i appen (en ruta på 32 enheter). */
 function pdfLogo(doc, x, y, s) {
+  const k = s / 32, cx = x + 14.5 * k, cy = y + 16 * k, r = 7 * k, pts = [];
   doc.setFillColor(18, 112, 122); doc.roundedRect(x, y, s, s, s * 0.28, s * 0.28, 'F');
-  doc.setDrawColor(255, 255, 255); doc.setLineWidth(s * 0.1); doc.setLineCap('round'); doc.setLineJoin('round');
-  doc.lines([[0, s * 0.42], [s * 0.26, 0]], x + s * 0.34, y + s * 0.26, [1, 1], 'S');
-  doc.setFillColor(240, 173, 46); doc.circle(x + s * 0.72, y + s * 0.7, s * 0.085, 'F');
+  for (let i = 0; i <= 24; i++) { const a = (-45 - 270 * i / 24) * Math.PI / 180; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  doc.setDrawColor(255, 255, 255); doc.setLineWidth(3.2 * k); doc.setLineCap('round'); doc.setLineJoin('round');
+  doc.lines(pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'S');
+  doc.setFillColor(240, 173, 46); doc.circle(x + 22.6 * k, cy, 2.6 * k, 'F');
 }
 ACT.cardPdf = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);

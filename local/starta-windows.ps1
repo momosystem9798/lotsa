@@ -1,5 +1,6 @@
-﻿# Startar Lotsa med lokal AI på en Windows-dator. Första gången hämtas också AI-programmet
+﻿# Startar Cleamu med lokal AI på en Windows-dator. Första gången hämtas också AI-programmet
 # (llama.cpp, cirka 30 MB) och språkmodellen (Qwen3.5-4B, cirka 2,7 GB) till C:\lotsa-ai.
+# Mappen heter lotsa-ai sedan appen hette Lotsa. Den behålls, annars laddas modellen ner en gång till.
 #
 # Kör från mappen lotsa i PowerShell:
 #   powershell -ExecutionPolicy Bypass -File local\starta-windows.ps1
@@ -24,7 +25,7 @@ if (-not $server) {
   Write-Host 'Hämtar AI-programmet (llama.cpp) ...'
   # Programfilerna finns i de dagliga versionerna (b12631 och så vidare), som är märkta som
   # förhandsversioner. "latest" pekar därför inte alltid på en version med Windows-filer.
-  $list = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20' -Headers @{ 'User-Agent' = 'lotsa-start' }
+  $list = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20' -Headers @{ 'User-Agent' = 'cleamu-start' }
   $rel = $null; $asset = $null
   foreach ($r in $list) {
     $a = $r.assets | Where-Object { $_.name -like 'llama-*-bin-win-cpu-x64.zip' } | Select-Object -First 1
@@ -52,6 +53,6 @@ Push-Location $repo
 try {
   node build.mjs
   if ($LASTEXITCODE -ne 0) { throw 'Bygget misslyckades.' }
-  Write-Host 'Startar Lotsa. Låt det här fönstret vara öppet. Stäng av med Ctrl+C.'
+  Write-Host 'Startar Cleamu. Låt det här fönstret vara öppet. Stäng av med Ctrl+C.'
   node local/start.mjs --model $model --llama $server.FullName --open
 } finally { Pop-Location }

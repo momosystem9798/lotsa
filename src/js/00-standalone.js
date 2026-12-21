@@ -1,5 +1,5 @@
 'use strict';
-/* ===== Lotsa: fristående läge =====
+/* ===== Cleamu: fristående läge =====
    När appen körs som Claude-artefakt finns window.claude med lagring, AI och nedladdning.
    Öppnas den någon annanstans (till exempel GitHub Pages eller som lokal fil) byggs samma
    funktioner här i stället:
@@ -13,6 +13,8 @@ const STANDALONE = (() => {
 
   const SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.6.0/+esm';
   const MODEL = 'claude-opus-5-5';
+  /* Nycklarna i webblagringen (lotsa:apiKey, lotsa:uid, lotsa:localAi) och databasnamnet lotsa
+     behåller det gamla namnet. Byts de hittar appen inte längre sparade nycklar, manualer och tips. */
   const KEY_NAME = 'lotsa:apiKey';
   const ls = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -119,7 +121,7 @@ const STANDALONE = (() => {
     async save({ filename, data, mimeType }) {
       const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType || 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = filename || 'lotsa'; a.rel = 'noopener';
+      a.href = url; a.download = filename || 'cleamu'; a.rel = 'noopener';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       return { status: 'saved' };
@@ -249,7 +251,7 @@ const STANDALONE = (() => {
     } catch (e) {
       if (o.signal && o.signal.aborted) throw err('cancelled');
       const mapped = mapError(e, Anthropic);
-      console.warn('Lotsa AI-fel:', mapped.code, mapped.message);
+      console.warn('Cleamu AI-fel:', mapped.code, mapped.message);
       throw mapped;
     }
   }
@@ -356,7 +358,7 @@ const STANDALONE = (() => {
       return { text, finish, truncated: finish !== 'stop', modelTierApplied: 'local' };
     } catch (e) {
       if (o.signal && o.signal.aborted) throw err('cancelled');
-      if (e && e.code) { console.warn('Lotsa lokal AI-fel:', e.code, e.message); throw e; }
+      if (e && e.code) { console.warn('Cleamu lokal AI-fel:', e.code, e.message); throw e; }
       throw err('local_error', String(e && e.message || e));
     }
   }

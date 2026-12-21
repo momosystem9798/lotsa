@@ -169,6 +169,10 @@ await test('a5-omnisök', async () => {
 await test('hem-desktop', async () => {
   const { ctx, page } = await open(browser);
   expect((await txt(page, '.h1')).includes('Vad behöver du'), 'rubrik på hem');
+  /* Namnbytet: allt användaren ser heter Cleamu. */
+  expect((await page.title()).startsWith('Cleamu'), 'sidans titel: ' + await page.title());
+  expect((await txt(page, '.rail .brand-name')) === 'Cleamu', 'logotypens text');
+  expect(!(await page.locator('body').innerText()).includes('Lotsa'), 'inget Lotsa på startsidan');
   expect(await page.locator('.tile').count() >= 2, 'favoriter visas');
   await page.screenshot({ path: SHOTS + '/01-hem.png' });
   await page.fill('#omni', 'E-23');
@@ -426,7 +430,7 @@ await test('admin-vyer', async () => {
   await page.screenshot({ path: SHOTS + '/19-logg.png' });
   await page.click('[data-act="logCsv"]');
   await page.waitForTimeout(300);
-  expect(existsSync(SHOTS + '/lotsa-fragelogg.csv'), 'CSV sparad');
+  expect(existsSync(SHOTS + '/cleamu-fragelogg.csv'), 'CSV sparad');
   await page.click('[data-act="logTab"][data-tab="a"]');
   await page.waitForSelector('#logBody table');
   await go(page, '#installningar');
@@ -926,7 +930,7 @@ await test('lokal-strikt', async () => {
   mode = 'motsagelse'; await fallback('Får pumpen användas i MR-miljö?', 'saknas med rader');
   mode = 'avvisad';
   let t = await (await askChat(page, 'Vilken hastighet ska min patient ha?')).innerText();
-  expect(t.includes('Lotsa gör inga kliniska bedömningar'), 'fast text vid avvisad fråga');
+  expect(t.includes('Cleamu gör inga kliniska bedömningar'), 'fast text vid avvisad fråga');
   mode = 'saknas';
   t = await (await askChat(page, 'Hur kopplar jag pumpen till wifi?')).innerText();
   expect(t.includes('Inget utdrag i manualen besvarar frågan'), 'fast text vid saknas');
@@ -1210,6 +1214,24 @@ await test('morkt-tema', async () => {
   await page.screenshot({ path: SHOTS + '/32-morkt.png' });
   await go(page, '#om');
   await page.screenshot({ path: SHOTS + '/33-om-morkt.png' });
+  await ctx.close();
+});
+
+/* Namnbyte och ordval: inga vyer får heta Lotsa eller använda ord som kan göra appen till en
+   medicinteknisk produkt (diagnos, behandling, kliniskt beslutsstöd). */
+const ALL_ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'om', 'enhet-flow300', 'oversikt', 'granska', 'manualer', 'logg', 'installningar'];
+await test('namn-och-ordval', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem' });
+  await page.click('.rail [data-role="admin"]');
+  for (const r of ALL_ROUTES) {
+    await go(page, '#' + r);
+    await page.waitForTimeout(250);
+    const t = await page.locator('body').innerText();
+    expect(!/Lotsa/.test(t), 'Lotsa syns i #' + r);
+    expect(!/diagnos|behandling|beslutsstöd/i.test(t), 'förbjudet ord i #' + r + ': ' + (t.match(/.{0,40}(diagnos|behandling|beslutsstöd).{0,40}/i) || [''])[0]);
+  }
+  await go(page, '#om');
+  expect((await page.locator('body').innerText()).includes('tekniskt användarstöd'), 'Om-sidan beskriver appen som tekniskt användarstöd');
   await ctx.close();
 });
 

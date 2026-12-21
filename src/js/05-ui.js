@@ -1,4 +1,4 @@
-/* ===== Lotsa: gemensamma delar i gränssnittet ===== */
+/* ===== Cleamu: gemensamma delar i gränssnittet ===== */
 const CATS = { infusion: 'Infusion', monitor: 'Patientövervakning', suction: 'Sug', diathermy: 'Diatermi', ventilator: 'Ventilator', ecg: 'EKG', defib: 'Defibrillator', other: 'Övrigt' };
 const KINDS = { start: 'Uppstart', alarm: 'Larm och fel', clean: 'Rengöring', other: 'Övrigt' };
 const devIcon = (d, cls = '') => html`<span class="devic ${cls}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'), cls === 'lg' ? 'ic-l' : '')}</span>`;
@@ -262,14 +262,14 @@ function chatEmptyTpl(key) {
   const dev = key === 'alla' ? null : deviceById(key);
   if (dev) {
     return html`<div class="chat-empty">
-      <p class="lead">Fråga om ${dev.name}. Lotsa visar avsnittet ur bruksanvisningen som besvarar frågan, med sidhänvisning. Det ersätter inte klinisk bedömning.</p>
+      <p class="lead">Fråga om ${dev.name}. ${BRAND} visar avsnittet ur bruksanvisningen som besvarar frågan, med sidhänvisning. Det ersätter inte klinisk bedömning.</p>
       <div class="shortcuts" data-tour="shortcuts">${Object.entries(SHORTCUTS).map(([k, s]) => html`<button class="shortcut" data-act="shortcut" data-key="${key}" data-k="${k}">${icon(s.ic)}${s.label}</button>`)}</div>
       ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'} Du får i stället de sidor i manualen som matchar frågan bäst, och du kan slå upp larmkoder.</div></div>` : ''}
     </div>`;
   }
   const ex = S.settings.demoMode ? ['Hur rengör jag patientmonitorn mellan patienter?', 'Sugen når inte fullt vakuum, vad kontrollerar jag?', 'Hur gör jag kontroll före användning på ventilatorn?'] : [];
   return html`<div class="chat-empty">
-    <p class="lead">Ställ en fråga så söker Lotsa i ${manuals().length === 1 ? 'manualen' : 'alla ' + manuals().length + ' manualer'}. Nämn gärna vilken utrustning det gäller.</p>
+    <p class="lead">Ställ en fråga så söker ${BRAND} i ${manuals().length === 1 ? 'manualen' : 'alla ' + manuals().length + ' manualer'}. Nämn gärna vilken utrustning det gäller.</p>
     ${ex.length ? html`<div class="stack">${ex.map(q => html`<button class="shortcut" data-act="exampleQ" data-q="${q}">${icon('chat')}${q}</button>`)}</div>` : ''}
     ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'} Du får i stället de sidor i manualerna som matchar frågan bäst.</div></div>` : ''}
   </div>`;
@@ -309,7 +309,7 @@ function excerptTpl(r) {
   })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>Varningar i samma avsnitt av manualen</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}">${v.text} <span class="muted small">(sida ${v.page})</span>${v.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</button>`)}</div></div>` : ''}
   <p class="hint">${r.utdrag.some(u => u.ocr) ? 'Text ur tillverkarens bruksanvisning. Sidor märkta OCR är skannade och tolkade maskinellt, jämför med originalet.' : 'Text ur tillverkarens bruksanvisning, oförändrad.'} Urvalet av avsnitt är automatiskt. Öppna sidan för att läsa hela avsnittet.</p></div>`;
 }
-/* Svaret är alltid manualens egen text (utdrag) eller en fast rad från Lotsa. AI:n skriver ingenting. */
+/* Svaret är alltid manualens egen text (utdrag) eller en fast rad från Cleamu. AI:n skriver ingenting. */
 function answerTpl(m) {
   const r = m.res;
   const dev = (m.deviceId && deviceById(m.deviceId)) || (r.kallor[0] && deviceById(r.kallor[0].deviceId)) || null;

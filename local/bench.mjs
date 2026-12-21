@@ -66,6 +66,6 @@ writeFileSync(base + '.md', `# Hastighetsmätning: ${model}
 |---|---|---|---|---|
 ${rows.map(r => `| ${r.tokens} | ${r.prefill_tok_s} | ${r.prefill_s} | ${r.gen_tok_s} | ${r.svar_300_tokens_s} |`).join('\n')}
 
-Uppskattad svarstid = inläsning + 300 tokens / genereringsfart. Ett vanligt Lotsa-svar är 150–400 tokens.
+Uppskattad svarstid = inläsning + 300 tokens / genereringsfart. Ett vanligt Cleamu-svar är 150–400 tokens.
 `);
 console.log('Sparat: ' + base + '.md');

@@ -23,6 +23,37 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-21 – Steg 1 av 5: appen heter Cleamu
+**Gren:** `feature/cleamu-plattform` (utgår från `claude/festive-hawking-4e5e5s`, version 3, som inte var sammanslagen med `main`) · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Allt som användaren ser heter nu Cleamu:
+  - `BRAND` i `src/js/01-util.js`.
+  - `<title>`, en ny `meta description` och logotypens text i `src/index.html`.
+  - Logotypen är ett C med fyrljuset i öppningen, både i appen och i PDF:erna (`pdfLogo` i `src/js/08-files.js`).
+  - Om-sidan, rundturen, startsidan, chatten och felmeddelandena för lokal AI.
+  - Den fasta texten vid patientfrågor, "Cleamu gör inga kliniska bedömningar".
+  - CSV-filnamnet `cleamu-fragelogg.csv` och nedladdningens standardnamn.
+  - Texterna i `local/start.mjs`, `local/starta-windows.ps1` och `local/bench.mjs`.
+  - Rubrikerna i README och CLAUDE.md.
+- Om-sidan beskriver appen som "tekniskt användarstöd". CLAUDE.md har fått en regel om ordval enligt MDR: aldrig diagnos, behandling eller kliniskt beslutsstöd.
+- `build.mjs` har en uttrycklig fillista (`FILES`). Bygget avbryts om en fil i `src/js` saknas i listan eller om listan nämner en fil som inte finns.
+- Starten av appen är flyttad från `10-app.js` till den nya filen `src/js/99-start.js`, som byggs sist. Då finns vyerna i kommande filer (11–14) när appen startar.
+- Nytt test `namn-och-ordval`: inga vyer visar "Lotsa", "diagnos", "behandling" eller "beslutsstöd", och Om-sidan säger "tekniskt användarstöd". `hem-desktop` kontrollerar titel och logotyptext.
+
+**Kvar som heter Lotsa, med avsikt:**
+- `lotsa:apiKey`, `lotsa:uid`, `lotsa:localAi` och `lotsa-prefs` i webblagringen, och IndexedDB-databasen `lotsa`. Byts namnen hittar appen inte längre sparade API-nycklar, manualer, tips och val. Kommentarer i `00-standalone.js` och `02-store.js` förklarar detta.
+- `window.LOTSA_DEMO`, händelsen `lotsa:route` och `window.__lotsaEval`. De är interna och används av `demo.js`, testerna och `local/eval.mjs`. De har också kommentarer.
+- Det interna minnesmärket `__lotsa_deleted__` i `02-store.js`, som aldrig sparas.
+- Repot `momosystem9798/lotsa`, adressen `https://momosystem9798.github.io/lotsa/` och mappen `C:\lotsa-ai`. Mappen byts inte, annars laddas AI-modellen (2,7 GB) ner igen.
+- Historiska dokument skrevs när appen hette Lotsa och ändras inte: `research_notes/`, `reports/`, `local/resultat/`, `local/granskning-2026-11-22.md` och äldre poster i den här loggen.
+- Namnet Clarevo förekom inte någonstans i repot.
+
+**Varför:** önskemål om att byta namn till Cleamu, första steget i uppdraget "Cleamu-plattformen" (steg 2–5 följer: apparatkörkort, värderapport, foto av displayen, felanmälan till MT).
+**Testat:** `node build.mjs` och hela testsviten (`cd test && node run.mjs`). Alla 32 tester gick igenom. Logotypen är kontrollerad som bild, både i appen och i QR-etiketten (PDF).
+**Kvar att göra / att veta:** steg 2–5 på samma gren, en commit per steg, och sedan en pull request mot `main`. Grenen innehåller också version 3 från `claude/festive-hawking-4e5e5s`.
+
+---
+
 ## 2026-11-23 – Version 3: allt personalen ser är manualens egen text, aldrig AI-text
 **Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session på uppdrag av kollegan, i samarbete med Codex (OpenAI) som granskare
 **Vad:**

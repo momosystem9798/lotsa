@@ -1,4 +1,4 @@
-/* ===== Lotsa: AI-svar som bara bygger på manualen ===== */
+/* ===== Cleamu: AI-svar som bara bygger på manualen ===== */
 const FULL_BUDGET = 52000; /* ryms manualerna inom detta antal tecken skickas de i sin helhet */
 const TOP_BUDGET = 34000;  /* annars skickas de sidor som matchar frågan bäst */
 
@@ -21,8 +21,8 @@ function aiFail(e) {
     case 'billing': return 'API-kontot saknar krediter. Fyll på i Claude Console och försök igen.';
     case 'offline': return 'Kunde inte nå AI-tjänsten. Kontrollera internetanslutningen och försök igen.';
     case 'sdk_load': return 'AI-biblioteket kunde inte laddas. Kontrollera internetanslutningen och ladda om sidan.';
-    case 'local_offline': return 'Den lokala AI:n svarar inte. Starta om Lotsa och försök igen.';
-    case 'local_error': return 'Den lokala AI:n gav ett fel. Försök igen eller starta om Lotsa.';
+    case 'local_offline': return 'Den lokala AI:n svarar inte. Starta om ' + BRAND + ' och försök igen.';
+    case 'local_error': return 'Den lokala AI:n gav ett fel. Försök igen eller starta om ' + BRAND + '.';
     case 'local_unverified': return 'AI:n pekade inte ut rader som finns i manualen, så inget utdrag visas.';
     case 'local_loading': return 'Den lokala AI:n startar fortfarande. Vänta en halv minut och försök igen.';
     case 'images_unavailable': return 'Den här visningen kan inte skicka bilder till AI:n, så skannade sidor kan inte tolkas här.';
@@ -419,9 +419,9 @@ const localErr = code => Object.assign(new Error(code), { code });
    Mönstret är medvetet snävt. Det som slinker igenom kan modellen fortfarande avvisa. */
 const CLINICAL_RE = /(?:^|[^\p{L}])(?:min patient|mina patienter|patienten i säng|säng \d+|sal \d+|väger \d+|ska (?:patienten|hen|han|hon) (?:ha|få)|vilken dos ska (?:patienten|hen|han|hon|jag ge|vi ge)|vilka larmgränser ska .{0,60}patient|(?:bör|kan|ska|får) jag .{0,40}patient(?:en|er)?(?![\p{L}])|hur mycket \S+(?: \S+){0,3} ska (?:patienten|hen|han|hon) )/iu;
 const isClinicalQuestion = q => CLINICAL_RE.test(String(q || ''));
-/* Fasta texter. De skrivs av Lotsa, aldrig av AI:n. */
+/* Fasta texter. De skrivs av Cleamu, aldrig av AI:n. */
 const LOCAL_TEXT = {
-  avvisad: 'Lotsa gör inga kliniska bedömningar. Följ ordinationen, fråga ansvarig läkare och följ lokala rutiner.',
+  avvisad: BRAND + ' gör inga kliniska bedömningar. Följ ordinationen, fråga ansvarig läkare och följ lokala rutiner.',
   saknas: 'Inget utdrag i manualen besvarar frågan.'
 };
 /* Båda lägena är ett rent utdragsflöde: modellen väljer rader, koden visar manualens text.
@@ -514,7 +514,7 @@ function excerptFromQuote(dev, m, page, quote) {
     used: [{ manualId: m.id, deviceId: dev.id, title: m.title || '', version: m.version || '', issued: m.issued || '', rev: m.uploadedAt || 0 }]
   };
 }
-/* Huvudflödet: modellen pekar ut manualens rader, Lotsa visar manualens text. Samma i molnet och lokalt. */
+/* Huvudflödet: modellen pekar ut manualens rader, Cleamu visar manualens text. Samma i molnet och lokalt. */
 async function askManuals({ question, deviceId, history = [], tier, signal }) {
   return askExcerpt({ question, deviceId, history, signal, t0: performance.now(), tier });
 }
@@ -751,7 +751,8 @@ ACT.mic = btn => {
 const micBtn = (targetId, cls = '') => (S.caps.dictation ? html`<button type="button" class="btn btn-icon mic ${cls}" data-act="mic" data-target="${targetId}" aria-label="Tala in" title="Tala in">${icon('mic')}</button>` : '');
 
 /* Utvärdering av den lokala AI:n (local/eval.mjs): med ?eval=1 i adressen kan testskriptet
-   anropa samma frågeflöde som appen. Används bara vid mätning. */
+   anropa samma frågeflöde som appen. Används bara vid mätning. Namnet __lotsaEval behålls eftersom
+   local/eval.mjs använder det. */
 if (STANDALONE && /[?&]eval=1(&|$)/.test(location.search)) {
   window.__lotsaEval = { askManuals, devices: () => devices().map(d => ({ id: d.id, name: d.name })), ready: () => !!(S.ready && S.caps.sample), local: () => localAi() };
 }

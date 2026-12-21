@@ -1,4 +1,4 @@
-/* ===== Lotsa: skal, navigering och start ===== */
+/* ===== Cleamu: skal, navigering och start ===== */
 const ROUTE = { name: 'hem', id: '' };
 const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'oversikt', 'granska', 'manualer', 'logg', 'installningar', 'om'];
 const ADMIN_ROUTES = ['oversikt', 'granska', 'manualer', 'logg', 'installningar'];
@@ -68,7 +68,7 @@ function render() {
   const el = $('#view');
   if (!S.ready) setHTML(el, html`<div class="skel" style="height:54px;max-width:420px"></div><div class="skel mt20" style="height:66px"></div><div class="skel mt14" style="height:180px"></div>`);
   else curView.render(el, ROUTE);
-  document.dispatchEvent(new CustomEvent('lotsa:route'));
+  document.dispatchEvent(new CustomEvent('lotsa:route')); /* internt namn, se 09-about-tour.js */
 }
 function route() {
   const r = parseHash(), prev = ROUTE.name;
@@ -108,11 +108,4 @@ watchers.add(() => {
   if (curView && curView.update) curView.update();
 });
 
-(async function init() {
-  hydrateDemo();
-  curView = V[parseHash().name];
-  route();
-  await initCaps();
-  await loadPrefs();
-  startData(() => { route(); });
-})();
+/* Själva starten ligger i 99-start.js, så att vyerna i filerna efter den här finns när appen startar. */

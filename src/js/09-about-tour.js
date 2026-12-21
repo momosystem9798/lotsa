@@ -1,4 +1,4 @@
-/* ===== Lotsa: Om tjänsten och den guidade rundturen ===== */
+/* ===== Cleamu: Om tjänsten och den guidade rundturen ===== */
 V.om = {
   title: 'Om ' + BRAND,
   render(el) {
@@ -10,7 +10,7 @@ V.om = {
       <section class="about-hero">
         <div>
           <h1 class="h1">Rätt handgrepp, direkt ur manualen</h1>
-          <p class="lead">Klockan tre på natten finns ingen att ringa. ${BRAND} svarar på hur utrustningen startas, vad larmet betyder och hur den rengörs, och visar alltid sidan i tillverkarens bruksanvisning som svaret bygger på.</p>
+          <p class="lead">Klockan tre på natten finns ingen att ringa. ${BRAND} är ett tekniskt användarstöd för medicinteknisk utrustning. Det visar hur utrustningen startas, vad larmet betyder och hur den rengörs, och alltid sidan i tillverkarens bruksanvisning som svaret bygger på.</p>
           <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="tour">${icon('play')}Starta rundturen</button><a class="btn btn-lg" href="#hem">Öppna appen</a></div>
         </div>
         <div class="about-demo" aria-hidden="true">
@@ -45,7 +45,7 @@ V.om = {
 
       <section class="sect"><div class="sect-head"><h2 class="h2">Säkerhet och regelefterlevnad</h2></div>
         <ul class="checks">
-          ${check('Inga patientuppgifter', 'Skriv aldrig patientuppgifter i Lotsa. Appen kontrollerar fritextfält och stoppar text som ser ut att innehålla personnummer innan den sparas eller skickas till AI.')}
+          ${check('Inga patientuppgifter', 'Skriv aldrig patientuppgifter i ' + BRAND + '. Appen kontrollerar fritextfält och stoppar text som ser ut att innehålla personnummer innan den sparas eller skickas till AI.')}
           ${check('Bara manualen som källa', 'Svaret är tillverkarens egen text ur bruksanvisningen, ordagrant. AI:n väljer bara ut avsnittet och skriver aldrig något själv. Hittas inget avsnitt visas inget svar, bara sökträffar och kontakt till MT.')}
           ${check('Källhänvisning', 'Varje utdrag anger manual, version och sida och öppnar sidan i manualen. AI:n kan bara peka på rader som finns i manualen.')}
           ${check('Inga kliniska bedömningar', 'Frågor om dosering och patientinställningar får ett fast besked som hänvisar till ordination och lokala rutiner.')}
@@ -69,7 +69,7 @@ V.om = {
           ${feat('search', 'Reservläge utan AI', 'Snabbkort, larmregister och sökning fungerar ändå.')}
         </div></section>
 
-      <section class="sect"><div class="notice">${icon('info')}<div><strong>Det här är en demo</strong>Enheter, tillverkare, manualer och statistik är påhittade. ${BRAND} är ett arbetsnamn och en prototyp. Tjänsten är inte CE-märkt och inte validerad för kliniskt bruk. Inför skarp drift behövs regulatorisk bedömning, informationssäkerhetsgranskning och inloggning via vårdgivarens system.</div></div></section>`);
+      <section class="sect"><div class="notice">${icon('info')}<div><strong>Det här är en demo</strong>Enheter, tillverkare, manualer och statistik är påhittade. ${BRAND} är en prototyp. Tjänsten är inte CE-märkt och inte validerad för kliniskt bruk. Inför skarp drift behövs regulatorisk bedömning, informationssäkerhetsgranskning och inloggning via vårdgivarens system.</div></div></section>`);
   }
 };
 
@@ -89,7 +89,7 @@ function tourExample() {
 const TOUR_STEPS = [
   { route: '#hem', sel: '[data-tour="omni"]', title: 'Ett fält för allt', text: 'Sök en enhet, skriv en larmkod eller ställ en fråga. Svaren kommer bara ur tillverkarnas bruksanvisningar.' },
   { route: '#enheter', sel: '#devList', title: 'Utrustningsbiblioteket', text: 'Alla enheter med sina manualer. Sök på namn eller filtrera per avdelning. Märkningen visar om en manual behöver ses över eller om en enhet har en öppen felanmälan.' },
-  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .excerpt', title: 'Fråga manualen', text: 'Svaret är avsnittet ur tillverkarens bruksanvisning, ordagrant, med de rader som besvarar frågan markerade. Lotsa skriver aldrig egen text. Står det inte i manualen visas inget svar.' },
+  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .excerpt', title: 'Fråga manualen', text: 'Svaret är avsnittet ur tillverkarens bruksanvisning, ordagrant, med de rader som besvarar frågan markerade. ' + BRAND + ' skriver aldrig egen text. Står det inte i manualen visas inget svar.' },
   { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .ex-ref', title: 'Källan går att kontrollera', text: 'Varje utdrag anger enhet, manual, version, sida och avsnitt. Ett tryck på utdraget öppnar manualsidan med stycket överstruket.' },
   { route: '#larm', before: async () => { const i = $('#alCode'); if (i) i.value = 'E-23'; UI.alarmDev = ''; await runAlarm('E-23', null, $('#alOut')); }, sel: '#alOut', title: 'Larmkodsläge', text: 'Skriv koden från displayen och få manualens eget larmstycke direkt, med orsak och åtgärd som tillverkaren skrivit dem. Kräver felet tekniker visas numret till MT-jouren.' },
   { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'kort'; }, sel: '[data-tour="qcard"]', title: 'Snabbkort i stället för lappar', text: 'Uppstart, vanliga larm och rengöring med manualens egna rader. AI:n väljer bara ut raderna. Kortet granskas av en ansvarig och skrivs ut med QR-kod till enheten.' },
@@ -101,6 +101,7 @@ const TOUR_STEPS = [
 ];
 const waitRoute = () => new Promise(r => {
   const t = setTimeout(r, 700);
+  /* Händelsen heter lotsa:route sedan appen hette Lotsa. Den är intern och används av testerna. */
   document.addEventListener('lotsa:route', () => { clearTimeout(t); r(); }, { once: true });
 });
 ACT.tour = () => tourStart();

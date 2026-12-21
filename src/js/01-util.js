@@ -1,9 +1,11 @@
 'use strict';
-/* ===== Lotsa: grundfunktioner ===== */
+/* ===== Cleamu: grundfunktioner ===== */
+/* Exempeldatan heter window.LOTSA_DEMO från tiden då appen hette Lotsa. Namnet syns aldrig för
+   användaren, och demo.js, build.mjs och testerna använder det, så det behålls. */
 const DEMO = window.LOTSA_DEMO || { devices: [], manuals: [], tips: [], flags: [], reports: [], stats: null };
 /* Appens adress (artefakten, eller sidan själv i fristående läge). Används i QR-koder. Kan ändras under Inställningar. */
 const ARTIFACT_URL = STANDALONE && /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://claude.ai/artifact/Ld1mdvoVqrePFL7QeFHrdD';
-const BRAND = 'Lotsa';
+const BRAND = 'Cleamu';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));

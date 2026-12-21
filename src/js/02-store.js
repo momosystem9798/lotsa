@@ -1,4 +1,4 @@
-/* ===== Lotsa: tillstånd, lagring och exempeldata ===== */
+/* ===== Cleamu: tillstånd, lagring och exempeldata ===== */
 const COLLS = ['devices', 'manuals', 'tips', 'flags', 'reports'];
 const DEFAULT_SETTINGS = {
   orgName: 'Demosjukhuset', staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
@@ -15,7 +15,7 @@ const S = {
 
 /* ----- Lagring: riktig databas när den finns, annars minne för den här visningen ----- */
 const MEM = new Map();
-const TOMB = '__lotsa_deleted__';
+const TOMB = '__lotsa_deleted__'; /* intern markering i minnet, sparas aldrig */
 const liveColl = new Map();
 const watchers = new Set();
 let dataRev = 0;
@@ -274,6 +274,7 @@ async function loadPrefs() {
   if (S.live && S.uid) {
     try { const s = await S.caps.db.doc(`data/users/${S.uid}/prefs`).get(); if (s.exists) p = s.data(); } catch (e) { /* faller tillbaka nedan */ }
   }
+  /* Nyckeln lotsa-prefs behålls från det gamla namnet, annars försvinner sparade favoriter och roll. */
   if (!p) { try { p = JSON.parse(localStorage.getItem('lotsa-prefs') || 'null'); } catch (e) { p = null; } }
   if (p) Object.assign(S.prefs, p);
 }

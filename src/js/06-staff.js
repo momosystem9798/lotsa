@@ -1,4 +1,4 @@
-/* ===== Lotsa: vyer för personalen ===== */
+/* ===== Cleamu: vyer för personalen ===== */
 const V = {};
 const UI = { dept: '', q: '', devTab: {}, alarmDev: '' };
 
@@ -35,7 +35,7 @@ V.hem = {
         <a href="#fraga">${icon('chat', 'ic-l')}<span>Fråga manualerna<small>Sök i alla enheter</small></span></a>
       </div>
       <div id="hemBody"></div>
-      <div class="sect">${phiNote('Lotsa visar bara det som står i tillverkarnas bruksanvisningar. Skriv aldrig patientuppgifter. Vid akut fara för patienten gäller alltid avdelningens rutiner.')}</div>`);
+      <div class="sect">${phiNote(BRAND + ' visar bara det som står i tillverkarnas bruksanvisningar. Skriv aldrig patientuppgifter. Vid akut fara för patienten gäller alltid avdelningens rutiner.')}</div>`);
     this.update();
   },
   update() {
@@ -219,7 +219,7 @@ function cardPanel(d, m) {
       ${aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa snabbkort ur manualen</button>` : html`<p class="hint">${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'}</p>`}</div>`;
   }
   const old = cardStale(card, m);
-  /* Ett kort från en tidigare version av Lotsa kan ha egna formuleringar. Det visas inte för
+  /* Ett kort från en tidigare version av appen (då Lotsa) kan ha egna formuleringar. Det visas inte för
      personalen och måste skapas om, så att kortet bara består av manualens rader. */
   if (!card.verbatim) {
     return html`<div class="empty"><h3 class="h3">Snabbkortet behöver skapas om</h3><p>Kortet är gjort med en tidigare version av ${BRAND} och innehåller formuleringar som inte är manualens egna. ${isAdmin() ? 'Skapa om kortet, så består det bara av rader ur manualen.' : 'En ansvarig behöver skapa om det. Fråga manualen under fliken Fråga under tiden.'}</p>

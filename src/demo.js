@@ -1,4 +1,4 @@
-/* Lotsa – inbyggd exempeldata.
+/* Cleamu – inbyggd exempeldata.
    Allt här är fiktivt: tillverkare, produkter, telefonnummer och siffror.
    Exempeldatan visas direkt från sidan och skrivs aldrig till databasen;
    databasen innehåller bara det som läggs till eller ändras i appen. */

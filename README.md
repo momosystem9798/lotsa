@@ -1,13 +1,15 @@
-# Lotsa
+# Cleamu
 
-AI-stöd som hjälper vårdpersonal att använda och felsöka medicinteknisk utrustning, med tillverkarens bruksanvisning som enda källa.
+Tekniskt användarstöd som hjälper vårdpersonal att använda och felsöka medicinteknisk utrustning, med tillverkarens bruksanvisning som enda källa.
+
+Appen hette tidigare Lotsa (arbetsnamn). Repot, adressen på GitHub Pages och vissa interna nycklar heter fortfarande `lotsa`, se "Namnet" nedan.
 
 Det här är prototypen (MVP-skissen). Allt är vanlig HTML, CSS och JavaScript utan ramverk. Samma fil går att köra på två sätt:
 
 - **Som Claude-artefakt.** Lagring, AI och nedladdning kommer från artefakten.
 - **Fristående**, till exempel på GitHub Pages eller som en lokal fil. Då sköter appen allt själv, se nedan.
 
-Skriv aldrig patientuppgifter i Lotsa. Text som ser ut att innehålla ett personnummer spärras innan den sparas eller skickas till AI. Du kan söka efter en larmkod med eller utan inledande nollor i kodens taldel, till exempel `E7` för `E-07`, när koden finns i larmregistret eller manualen.
+Skriv aldrig patientuppgifter i Cleamu. Text som ser ut att innehålla ett personnummer spärras innan den sparas eller skickas till AI. Du kan söka efter en larmkod med eller utan inledande nollor i kodens taldel, till exempel `E7` för `E-07`, när koden finns i larmregistret eller manualen.
 
 ## Öppna appen på GitHub Pages
 
@@ -44,9 +46,9 @@ För skarp drift med delad data och utan nycklar hos användarna behövs en egen
 
 AI:n skriver aldrig någon egen text till personalen, varken i molnet eller lokalt. Svaret är alltid tillverkarens egen text ur bruksanvisningen.
 
-- Manualen delas i stycken och rader, och varje rad får ett id (`[S12]`). Modellen svarar bara med status och vilka id:n som besvarar frågan (`askExcerpt` i `src/js/04-ai.js`). Lotsa visar sedan styckena ordagrant, med de valda raderna markerade och varningarna i samma avsnitt intill.
+- Manualen delas i stycken och rader, och varje rad får ett id (`[S12]`). Modellen svarar bara med status och vilka id:n som besvarar frågan (`askExcerpt` i `src/js/04-ai.js`). Cleamu visar sedan styckena ordagrant, med de valda raderna markerade och varningarna i samma avsnitt intill.
 - Varje utdrag har en källrad med enhet, manual, version, sida och avsnitt. Ett tryck öppnar sidan i källvisaren.
-- **Står svaret inte i manualen** visar Lotsa ingen AI-text, bara den fasta raden "Inget utdrag i manualen besvarar frågan", de närmaste sökträffarna och kontakt till MT. En fråga om en viss patient (dosering, inställningar) får en fast rad som hänvisar till ordination och lokala rutiner.
+- **Står svaret inte i manualen** visar Cleamu ingen AI-text, bara den fasta raden "Inget utdrag i manualen besvarar frågan", de närmaste sökträffarna och kontakt till MT. En fråga om en viss patient (dosering, inställningar) får en fast rad som hänvisar till ordination och lokala rutiner.
 - Ett okänt id, fler än åtta id:n, ogiltig JSON eller ett tekniskt fel ger sökning utan AI, med manualens bäst matchande sidor.
 - Ryms en enhets manual skickas hela manualen (molnet upp till 60 000 tecken, lokalt efter serverns kontext). Annars skickas de stycken som matchar frågan bäst.
 - Svaret minns vilken uppladdning av manualen det byggde på. Har manualen bytts ut visas en varning och utdraget markeras inte i källvisaren.
@@ -120,7 +122,7 @@ Kräver Node 18 eller senare.
 node build.mjs
 ```
 
-Det bygger en enda fil, `dist/index.html`, av allt i `src/`.
+Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` byggs ihop i den ordning som står i listan `FILES` i `build.mjs`. En ny fil måste läggas till i listan, annars avbryts bygget. `src/js/99-start.js` startar appen och ligger sist.
 
 ## Struktur
 
@@ -139,7 +141,17 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`.
 | `src/js/07-admin.js` | Vyer för ansvariga: översikt, granska, manualer, logg, inställningar |
 | `src/js/08-files.js` | PDF-uppladdning, OCR, QR-koder, PDF-utskrifter |
 | `src/js/09-about-tour.js` | Om tjänsten och rundturen |
-| `src/js/10-app.js` | Navigering och start |
+| `src/js/10-app.js` | Navigering, skal och rollbyte |
+| `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
+
+## Namnet
+
+Appen heter Cleamu. Allt som användaren ser använder namnet via konstanten `BRAND` i `src/js/01-util.js`. Följande heter fortfarande `lotsa`, eftersom ett namnbyte skulle göra att sparad data inte hittas eller att länkar slutar fungera:
+
+- nycklarna i webblagringen `lotsa:apiKey`, `lotsa:uid`, `lotsa:localAi` och `lotsa-prefs`, och IndexedDB-databasen `lotsa` (fristående läge)
+- `window.LOTSA_DEMO` (exempeldatan), händelsen `lotsa:route` och `window.__lotsaEval` (används av `local/eval.mjs`)
+- repot `momosystem9798/lotsa`, adressen `https://<användare>.github.io/lotsa/` och mappen `C:\lotsa-ai` för den lokala AI:n
+- historiska dokument: `research_notes/`, `reports/`, `local/resultat/`, `local/granskning-2026-11-22.md` och äldre poster i `ANDRINGSLOGG.md`
 
 ## Inför en skarp tjänst
 

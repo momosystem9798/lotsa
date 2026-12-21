@@ -8,7 +8,21 @@ const src = join(root, 'src');
 const read = p => readFileSync(join(src, p), 'utf8');
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
 
-const js = readdirSync(join(src, 'js')).filter(f => f.endsWith('.js')).sort().map(f => read('js/' + f)).join('\n');
+/* Filerna i src/js i den ordning de byggs ihop. En ny fil måste läggas till här. Bygget avbryts om
+   listan och mappen inte stämmer, så att ingen fil glöms bort. 99-start.js startar appen och ska
+   ligga sist. */
+const FILES = [
+  '00-standalone.js', '01-util.js', '02-store.js', '03-text.js', '04-ai.js', '05-ui.js', '06-staff.js',
+  '07-admin.js', '08-files.js', '09-about-tour.js', '10-app.js',
+  '99-start.js'
+];
+const onDisk = readdirSync(join(src, 'js')).filter(f => f.endsWith('.js')).sort();
+const missing = onDisk.filter(f => !FILES.includes(f)), gone = FILES.filter(f => !onDisk.includes(f));
+if (missing.length || gone.length) {
+  console.error('build.mjs: fillistan stämmer inte med src/js.' + (missing.length ? ' Saknas i listan: ' + missing.join(', ') + '.' : '') + (gone.length ? ' Finns inte: ' + gone.join(', ') + '.' : ''));
+  process.exit(1);
+}
+const js = FILES.map(f => read('js/' + f)).join('\n');
 let html = read('index.html');
 html = html.replace('/*__CSS__*/', () => read('styles.css'));
 html = html.replace('/*__DEMO__*/', () => safe(read('demo.js')));

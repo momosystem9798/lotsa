@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lotsa manualstöd för medicinteknik</title>
+<title>Cleamu – tekniskt användarstöd för medicinteknisk utrustning</title>
+<meta name="description" content="Cleamu är ett tekniskt användarstöd för vårdpersonal. Svaren kommer ur tillverkarens bruksanvisning, med sidhänvisning.">
+<meta name="application-name" content="Cleamu">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@500;700&display=swap">
 <style>
 :root{
-  /* Lotsa. Layoutidé: fast navigering till vänster, arbetsytan i mitten och manualsidan som papper bredvid svaret. */
+  /* Cleamu. Layoutidé: fast navigering till vänster, arbetsytan i mitten och manualsidan som papper bredvid svaret. */
   --sea:#0d2b33;      /* text och mörka ytor */
   --petrol:#12707a;   /* varumärke och interaktion */
   --mist:#f1f5f5;     /* bakgrund */
@@ -766,17 +768,17 @@ a.kpi:hover{background:var(--brand-soft)}
 </defs></svg>
 <div class="app" id="app">
   <aside class="rail" id="rail" aria-label="Meny">
-    <a class="brand" href="#hem" aria-label="Lotsa, till startsidan">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--brand)"/><path d="M11.500 8.500V19a3 3 0 0 0 3 3H19" fill="none" stroke="var(--brand-ink)" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.200" cy="22" r="2.700" fill="var(--beacon)"/></svg>
-      <span><span class="brand-name">Lotsa</span><span class="brand-tag">Manualen som svarar</span></span>
+    <a class="brand" href="#hem" aria-label="Cleamu, till startsidan">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--brand)"/><path d="M19.450 11.050a7 7 0 1 0 0 9.900" fill="none" stroke="var(--brand-ink)" stroke-width="3.200" stroke-linecap="round"/><circle cx="22.600" cy="16" r="2.600" fill="var(--beacon)"/></svg>
+      <span><span class="brand-name">Cleamu</span><span class="brand-tag">Manualen som svarar</span></span>
     </a>
     <nav class="nav" id="nav" aria-label="Huvudmeny"></nav>
     <div class="rail-foot" id="railFoot"></div>
   </aside>
   <header class="topbar" id="topbar">
-    <a class="brand" href="#hem" aria-label="Lotsa, till startsidan">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--brand)"/><path d="M11.500 8.500V19a3 3 0 0 0 3 3H19" fill="none" stroke="var(--brand-ink)" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.200" cy="22" r="2.700" fill="var(--beacon)"/></svg>
-      <span class="brand-name">Lotsa</span>
+    <a class="brand" href="#hem" aria-label="Cleamu, till startsidan">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--brand)"/><path d="M19.450 11.050a7 7 0 1 0 0 9.900" fill="none" stroke="var(--brand-ink)" stroke-width="3.200" stroke-linecap="round"/><circle cx="22.600" cy="16" r="2.600" fill="var(--beacon)"/></svg>
+      <span class="brand-name">Cleamu</span>
     </a>
     <span class="sp"></span>
     <div id="topbarRight"></div>
@@ -791,7 +793,7 @@ a.kpi:hover{background:var(--brand-soft)}
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="viz-tip" id="vizTip" hidden></div>
 <script>
-/* Lotsa – inbyggd exempeldata.
+/* Cleamu – inbyggd exempeldata.
    Allt här är fiktivt: tillverkare, produkter, telefonnummer och siffror.
    Exempeldatan visas direkt från sidan och skrivs aldrig till databasen;
    databasen innehåller bara det som läggs till eller ändras i appen. */
@@ -1690,7 +1692,7 @@ Support: support@testura.example`)
 <script>
 (function(){
 'use strict';
-/* ===== Lotsa: fristående läge =====
+/* ===== Cleamu: fristående läge =====
    När appen körs som Claude-artefakt finns window.claude med lagring, AI och nedladdning.
    Öppnas den någon annanstans (till exempel GitHub Pages eller som lokal fil) byggs samma
    funktioner här i stället:
@@ -1704,6 +1706,8 @@ const STANDALONE = (() => {
 
   const SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.6.0/+esm';
   const MODEL = 'claude-opus-5-5';
+  /* Nycklarna i webblagringen (lotsa:apiKey, lotsa:uid, lotsa:localAi) och databasnamnet lotsa
+     behåller det gamla namnet. Byts de hittar appen inte längre sparade nycklar, manualer och tips. */
   const KEY_NAME = 'lotsa:apiKey';
   const ls = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1810,7 +1814,7 @@ const STANDALONE = (() => {
     async save({ filename, data, mimeType }) {
       const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType || 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = filename || 'lotsa'; a.rel = 'noopener';
+      a.href = url; a.download = filename || 'cleamu'; a.rel = 'noopener';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       return { status: 'saved' };
@@ -1940,7 +1944,7 @@ const STANDALONE = (() => {
     } catch (e) {
       if (o.signal && o.signal.aborted) throw err('cancelled');
       const mapped = mapError(e, Anthropic);
-      console.warn('Lotsa AI-fel:', mapped.code, mapped.message);
+      console.warn('Cleamu AI-fel:', mapped.code, mapped.message);
       throw mapped;
     }
   }
@@ -2047,7 +2051,7 @@ const STANDALONE = (() => {
       return { text, finish, truncated: finish !== 'stop', modelTierApplied: 'local' };
     } catch (e) {
       if (o.signal && o.signal.aborted) throw err('cancelled');
-      if (e && e.code) { console.warn('Lotsa lokal AI-fel:', e.code, e.message); throw e; }
+      if (e && e.code) { console.warn('Cleamu lokal AI-fel:', e.code, e.message); throw e; }
       throw err('local_error', String(e && e.message || e));
     }
   }
@@ -2085,11 +2089,13 @@ const STANDALONE = (() => {
 })();
 
 'use strict';
-/* ===== Lotsa: grundfunktioner ===== */
+/* ===== Cleamu: grundfunktioner ===== */
+/* Exempeldatan heter window.LOTSA_DEMO från tiden då appen hette Lotsa. Namnet syns aldrig för
+   användaren, och demo.js, build.mjs och testerna använder det, så det behålls. */
 const DEMO = window.LOTSA_DEMO || { devices: [], manuals: [], tips: [], flags: [], reports: [], stats: null };
 /* Appens adress (artefakten, eller sidan själv i fristående läge). Används i QR-koder. Kan ändras under Inställningar. */
 const ARTIFACT_URL = STANDALONE && /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://claude.ai/artifact/Ld1mdvoVqrePFL7QeFHrdD';
-const BRAND = 'Lotsa';
+const BRAND = 'Cleamu';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -2307,7 +2313,7 @@ document.addEventListener('change', e => {
 ACT.closeOverlay = () => { if (overlays.length) overlays[overlays.length - 1].close(); };
 const formData = f => Object.fromEntries([...new FormData(f).entries()].map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]));
 
-/* ===== Lotsa: tillstånd, lagring och exempeldata ===== */
+/* ===== Cleamu: tillstånd, lagring och exempeldata ===== */
 const COLLS = ['devices', 'manuals', 'tips', 'flags', 'reports'];
 const DEFAULT_SETTINGS = {
   orgName: 'Demosjukhuset', staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
@@ -2324,7 +2330,7 @@ const S = {
 
 /* ----- Lagring: riktig databas när den finns, annars minne för den här visningen ----- */
 const MEM = new Map();
-const TOMB = '__lotsa_deleted__';
+const TOMB = '__lotsa_deleted__'; /* intern markering i minnet, sparas aldrig */
 const liveColl = new Map();
 const watchers = new Set();
 let dataRev = 0;
@@ -2583,6 +2589,7 @@ async function loadPrefs() {
   if (S.live && S.uid) {
     try { const s = await S.caps.db.doc(`data/users/${S.uid}/prefs`).get(); if (s.exists) p = s.data(); } catch (e) { /* faller tillbaka nedan */ }
   }
+  /* Nyckeln lotsa-prefs behålls från det gamla namnet, annars försvinner sparade favoriter och roll. */
   if (!p) { try { p = JSON.parse(localStorage.getItem('lotsa-prefs') || 'null'); } catch (e) { p = null; } }
   if (p) Object.assign(S.prefs, p);
 }
@@ -2681,7 +2688,7 @@ async function wipeOwn() {
   logsCache = null; pageCache.clear();
 }
 
-/* ===== Lotsa: textsökning, larmkoder, citatkontroll och spärr för personnummer ===== */
+/* ===== Cleamu: textsökning, larmkoder, citatkontroll och spärr för personnummer ===== */
 const STOP = new Set(('och att det som en är på av för med den till inte har de om ett jag man kan ska vi så var hur vad när där eller men från ' +
   'vid under efter innan min mitt din sig sin detta denna dessa också bara mycket göra gör blir bli får finns enligt ' +
   'the and is of to in for with on at by an be are was it that this as or if not from can may must should will when how what do does you your').split(' '));
@@ -2923,7 +2930,7 @@ function maskPNR(text) {
 
 const plainAnswer = text => String(text || '').replace(/\s*\[\d{1,2}\]/g, '').replace(/\*\*/g, '');
 
-/* ===== Lotsa: AI-svar som bara bygger på manualen ===== */
+/* ===== Cleamu: AI-svar som bara bygger på manualen ===== */
 const FULL_BUDGET = 52000; /* ryms manualerna inom detta antal tecken skickas de i sin helhet */
 const TOP_BUDGET = 34000;  /* annars skickas de sidor som matchar frågan bäst */
 
@@ -2946,8 +2953,8 @@ function aiFail(e) {
     case 'billing': return 'API-kontot saknar krediter. Fyll på i Claude Console och försök igen.';
     case 'offline': return 'Kunde inte nå AI-tjänsten. Kontrollera internetanslutningen och försök igen.';
     case 'sdk_load': return 'AI-biblioteket kunde inte laddas. Kontrollera internetanslutningen och ladda om sidan.';
-    case 'local_offline': return 'Den lokala AI:n svarar inte. Starta om Lotsa och försök igen.';
-    case 'local_error': return 'Den lokala AI:n gav ett fel. Försök igen eller starta om Lotsa.';
+    case 'local_offline': return 'Den lokala AI:n svarar inte. Starta om ' + BRAND + ' och försök igen.';
+    case 'local_error': return 'Den lokala AI:n gav ett fel. Försök igen eller starta om ' + BRAND + '.';
     case 'local_unverified': return 'AI:n pekade inte ut rader som finns i manualen, så inget utdrag visas.';
     case 'local_loading': return 'Den lokala AI:n startar fortfarande. Vänta en halv minut och försök igen.';
     case 'images_unavailable': return 'Den här visningen kan inte skicka bilder till AI:n, så skannade sidor kan inte tolkas här.';
@@ -3344,9 +3351,9 @@ const localErr = code => Object.assign(new Error(code), { code });
    Mönstret är medvetet snävt. Det som slinker igenom kan modellen fortfarande avvisa. */
 const CLINICAL_RE = /(?:^|[^\p{L}])(?:min patient|mina patienter|patienten i säng|säng \d+|sal \d+|väger \d+|ska (?:patienten|hen|han|hon) (?:ha|få)|vilken dos ska (?:patienten|hen|han|hon|jag ge|vi ge)|vilka larmgränser ska .{0,60}patient|(?:bör|kan|ska|får) jag .{0,40}patient(?:en|er)?(?![\p{L}])|hur mycket \S+(?: \S+){0,3} ska (?:patienten|hen|han|hon) )/iu;
 const isClinicalQuestion = q => CLINICAL_RE.test(String(q || ''));
-/* Fasta texter. De skrivs av Lotsa, aldrig av AI:n. */
+/* Fasta texter. De skrivs av Cleamu, aldrig av AI:n. */
 const LOCAL_TEXT = {
-  avvisad: 'Lotsa gör inga kliniska bedömningar. Följ ordinationen, fråga ansvarig läkare och följ lokala rutiner.',
+  avvisad: BRAND + ' gör inga kliniska bedömningar. Följ ordinationen, fråga ansvarig läkare och följ lokala rutiner.',
   saknas: 'Inget utdrag i manualen besvarar frågan.'
 };
 /* Båda lägena är ett rent utdragsflöde: modellen väljer rader, koden visar manualens text.
@@ -3439,7 +3446,7 @@ function excerptFromQuote(dev, m, page, quote) {
     used: [{ manualId: m.id, deviceId: dev.id, title: m.title || '', version: m.version || '', issued: m.issued || '', rev: m.uploadedAt || 0 }]
   };
 }
-/* Huvudflödet: modellen pekar ut manualens rader, Lotsa visar manualens text. Samma i molnet och lokalt. */
+/* Huvudflödet: modellen pekar ut manualens rader, Cleamu visar manualens text. Samma i molnet och lokalt. */
 async function askManuals({ question, deviceId, history = [], tier, signal }) {
   return askExcerpt({ question, deviceId, history, signal, t0: performance.now(), tier });
 }
@@ -3676,12 +3683,13 @@ ACT.mic = btn => {
 const micBtn = (targetId, cls = '') => (S.caps.dictation ? html`<button type="button" class="btn btn-icon mic ${cls}" data-act="mic" data-target="${targetId}" aria-label="Tala in" title="Tala in">${icon('mic')}</button>` : '');
 
 /* Utvärdering av den lokala AI:n (local/eval.mjs): med ?eval=1 i adressen kan testskriptet
-   anropa samma frågeflöde som appen. Används bara vid mätning. */
+   anropa samma frågeflöde som appen. Används bara vid mätning. Namnet __lotsaEval behålls eftersom
+   local/eval.mjs använder det. */
 if (STANDALONE && /[?&]eval=1(&|$)/.test(location.search)) {
   window.__lotsaEval = { askManuals, devices: () => devices().map(d => ({ id: d.id, name: d.name })), ready: () => !!(S.ready && S.caps.sample), local: () => localAi() };
 }
 
-/* ===== Lotsa: gemensamma delar i gränssnittet ===== */
+/* ===== Cleamu: gemensamma delar i gränssnittet ===== */
 const CATS = { infusion: 'Infusion', monitor: 'Patientövervakning', suction: 'Sug', diathermy: 'Diatermi', ventilator: 'Ventilator', ecg: 'EKG', defib: 'Defibrillator', other: 'Övrigt' };
 const KINDS = { start: 'Uppstart', alarm: 'Larm och fel', clean: 'Rengöring', other: 'Övrigt' };
 const devIcon = (d, cls = '') => html`<span class="devic ${cls}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'), cls === 'lg' ? 'ic-l' : '')}</span>`;
@@ -3945,14 +3953,14 @@ function chatEmptyTpl(key) {
   const dev = key === 'alla' ? null : deviceById(key);
   if (dev) {
     return html`<div class="chat-empty">
-      <p class="lead">Fråga om ${dev.name}. Lotsa visar avsnittet ur bruksanvisningen som besvarar frågan, med sidhänvisning. Det ersätter inte klinisk bedömning.</p>
+      <p class="lead">Fråga om ${dev.name}. ${BRAND} visar avsnittet ur bruksanvisningen som besvarar frågan, med sidhänvisning. Det ersätter inte klinisk bedömning.</p>
       <div class="shortcuts" data-tour="shortcuts">${Object.entries(SHORTCUTS).map(([k, s]) => html`<button class="shortcut" data-act="shortcut" data-key="${key}" data-k="${k}">${icon(s.ic)}${s.label}</button>`)}</div>
       ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'} Du får i stället de sidor i manualen som matchar frågan bäst, och du kan slå upp larmkoder.</div></div>` : ''}
     </div>`;
   }
   const ex = S.settings.demoMode ? ['Hur rengör jag patientmonitorn mellan patienter?', 'Sugen når inte fullt vakuum, vad kontrollerar jag?', 'Hur gör jag kontroll före användning på ventilatorn?'] : [];
   return html`<div class="chat-empty">
-    <p class="lead">Ställ en fråga så söker Lotsa i ${manuals().length === 1 ? 'manualen' : 'alla ' + manuals().length + ' manualer'}. Nämn gärna vilken utrustning det gäller.</p>
+    <p class="lead">Ställ en fråga så söker ${BRAND} i ${manuals().length === 1 ? 'manualen' : 'alla ' + manuals().length + ' manualer'}. Nämn gärna vilken utrustning det gäller.</p>
     ${ex.length ? html`<div class="stack">${ex.map(q => html`<button class="shortcut" data-act="exampleQ" data-q="${q}">${icon('chat')}${q}</button>`)}</div>` : ''}
     ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'} Du får i stället de sidor i manualerna som matchar frågan bäst.</div></div>` : ''}
   </div>`;
@@ -3992,7 +4000,7 @@ function excerptTpl(r) {
   })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>Varningar i samma avsnitt av manualen</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}">${v.text} <span class="muted small">(sida ${v.page})</span>${v.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</button>`)}</div></div>` : ''}
   <p class="hint">${r.utdrag.some(u => u.ocr) ? 'Text ur tillverkarens bruksanvisning. Sidor märkta OCR är skannade och tolkade maskinellt, jämför med originalet.' : 'Text ur tillverkarens bruksanvisning, oförändrad.'} Urvalet av avsnitt är automatiskt. Öppna sidan för att läsa hela avsnittet.</p></div>`;
 }
-/* Svaret är alltid manualens egen text (utdrag) eller en fast rad från Lotsa. AI:n skriver ingenting. */
+/* Svaret är alltid manualens egen text (utdrag) eller en fast rad från Cleamu. AI:n skriver ingenting. */
 function answerTpl(m) {
   const r = m.res;
   const dev = (m.deviceId && deviceById(m.deviceId)) || (r.kallor[0] && deviceById(r.kallor[0].deviceId)) || null;
@@ -4220,7 +4228,7 @@ FORM.flag = async f => {
 };
 ACT.fav = el => { toggleFav(el.dataset.id); emit(); };
 
-/* ===== Lotsa: vyer för personalen ===== */
+/* ===== Cleamu: vyer för personalen ===== */
 const V = {};
 const UI = { dept: '', q: '', devTab: {}, alarmDev: '' };
 
@@ -4257,7 +4265,7 @@ V.hem = {
         <a href="#fraga">${icon('chat', 'ic-l')}<span>Fråga manualerna<small>Sök i alla enheter</small></span></a>
       </div>
       <div id="hemBody"></div>
-      <div class="sect">${phiNote('Lotsa visar bara det som står i tillverkarnas bruksanvisningar. Skriv aldrig patientuppgifter. Vid akut fara för patienten gäller alltid avdelningens rutiner.')}</div>`);
+      <div class="sect">${phiNote(BRAND + ' visar bara det som står i tillverkarnas bruksanvisningar. Skriv aldrig patientuppgifter. Vid akut fara för patienten gäller alltid avdelningens rutiner.')}</div>`);
     this.update();
   },
   update() {
@@ -4441,7 +4449,7 @@ function cardPanel(d, m) {
       ${aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa snabbkort ur manualen</button>` : html`<p class="hint">${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'}</p>`}</div>`;
   }
   const old = cardStale(card, m);
-  /* Ett kort från en tidigare version av Lotsa kan ha egna formuleringar. Det visas inte för
+  /* Ett kort från en tidigare version av appen (då Lotsa) kan ha egna formuleringar. Det visas inte för
      personalen och måste skapas om, så att kortet bara består av manualens rader. */
   if (!card.verbatim) {
     return html`<div class="empty"><h3 class="h3">Snabbkortet behöver skapas om</h3><p>Kortet är gjort med en tidigare version av ${BRAND} och innehåller formuleringar som inte är manualens egna. ${isAdmin() ? 'Skapa om kortet, så består det bara av rader ur manualen.' : 'En ansvarig behöver skapa om det. Fråga manualen under fliken Fråga under tiden.'}</p>
@@ -4760,7 +4768,7 @@ FORM.nAsk = f => {
   ask(d.id, text);
 };
 
-/* ===== Lotsa: vyer för ansvariga (MT och vårdenhetschef) ===== */
+/* ===== Cleamu: vyer för ansvariga (MT och vårdenhetschef) ===== */
 const DASH = { days: 30, st: null };
 const adminGate = el => {
   if (isAdmin()) return false;
@@ -5177,7 +5185,7 @@ function csvCell(value) {
 ACT.logCsv = async () => {
   const rows = await logRows();
   const csv = '﻿' + ['Tid;Enhet;Fråga;Typ;Utfall;MT-hänvisning;Omdöme;Exempeldata'].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || 'Övrigt', (ST_LABEL[r.st] || ST_LABEL.ok)[0], r.mt ? 'Ja' : '', r.fb === 1 ? 'Upp' : r.fb === -1 ? 'Ned' : '', r.demo ? 'Ja' : ''].map(csvCell).join(';'))).join('\r\n');
-  saveFile('lotsa-fragelogg.csv', csv, () => copyText(csv, 'Loggen är kopierad som CSV'));
+  saveFile('cleamu-fragelogg.csv', csv, () => copyText(csv, 'Loggen är kopierad som CSV'));
 };
 
 /* ----- Inställningar ----- */
@@ -5206,7 +5214,7 @@ V.installningar = {
         <div class="rowflex mt14"><button class="btn" data-act="resetDemo">Återställ exempeldatan</button><button class="btn btn-danger" data-act="wipeOwn">Radera allt som lagts till</button></div></div>
       <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Om den här visningen</h2></div>
         <dl class="kv"><dt>Lagring</dt><dd>${STANDALONE && S.live ? 'Sparas i den här webbläsaren på den här datorn. Andra datorer har sin egen data.' : S.live ? (S.readOnly ? 'Skrivskyddad. Ändringar gäller tills sidan stängs.' : 'Sparas mellan besök') : 'Ingen databas nås. Ändringar gäller tills sidan stängs.'}</dd>
-          <dt>AI-svar</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? html`Lokal AI på den här datorn (${STANDALONE.localInfo().model || 'okänd modell'}). Inget skickas över internet.` : 'Lokal AI är vald men svarar inte. Starta om Lotsa. Inget skickas över internet.') : STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
+          <dt>AI-svar</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? html`Lokal AI på den här datorn (${STANDALONE.localInfo().model || 'okänd modell'}). Inget skickas över internet.` : `Lokal AI är vald men svarar inte. Starta om ${BRAND}. Inget skickas över internet.`) : STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
           <dt>Röstinmatning</dt><dd>${S.caps.dictation ? 'Tillgänglig' : 'Inte tillgänglig i den här webbläsaren eller appen. Använd tangentbordets mikrofon.'}</dd>
           <dt>Nedladdning</dt><dd>${S.caps.downloads ? 'Tillgänglig' : 'Inte tillgänglig här'}</dd>
           <dt>Roller</dt><dd>Rollbytet i menyn är ett demoläge. I en skarp tjänst styrs rollen av inloggningen.</dd></dl></div>`);
@@ -5287,7 +5295,7 @@ ACT.deleteDevice = async el => {
   if (ROUTE.name === 'enhet') location.hash = '#enheter';
 };
 
-/* ===== Lotsa: uppladdning, OCR, QR-koder och utskrifter ===== */
+/* ===== Cleamu: uppladdning, OCR, QR-koder och utskrifter ===== */
 const LIBS = {
   pdf: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'],
   pdfWorker: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'],
@@ -5645,11 +5653,14 @@ function pdfQR(doc, q, x, y, size) {
   doc.setFillColor(0, 0, 0);
   for (let r = 0; r < q.n; r++) for (let c = 0; c < q.n; c++) if (q.dark(r, c)) doc.rect(x + (c + 2) * k, y + (r + 2) * k, k + 0.02, k + 0.02, 'F');
 }
+/* Logotypen: ett C med fyrljuset i öppningen, samma mått som i appen (en ruta på 32 enheter). */
 function pdfLogo(doc, x, y, s) {
+  const k = s / 32, cx = x + 14.5 * k, cy = y + 16 * k, r = 7 * k, pts = [];
   doc.setFillColor(18, 112, 122); doc.roundedRect(x, y, s, s, s * 0.28, s * 0.28, 'F');
-  doc.setDrawColor(255, 255, 255); doc.setLineWidth(s * 0.1); doc.setLineCap('round'); doc.setLineJoin('round');
-  doc.lines([[0, s * 0.42], [s * 0.26, 0]], x + s * 0.34, y + s * 0.26, [1, 1], 'S');
-  doc.setFillColor(240, 173, 46); doc.circle(x + s * 0.72, y + s * 0.7, s * 0.085, 'F');
+  for (let i = 0; i <= 24; i++) { const a = (-45 - 270 * i / 24) * Math.PI / 180; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  doc.setDrawColor(255, 255, 255); doc.setLineWidth(3.2 * k); doc.setLineCap('round'); doc.setLineJoin('round');
+  doc.lines(pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'S');
+  doc.setFillColor(240, 173, 46); doc.circle(x + 22.6 * k, cy, 2.6 * k, 'F');
 }
 ACT.cardPdf = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
@@ -5735,7 +5746,7 @@ ACT.labelPdf = async el => {
   el.disabled = false;
 };
 
-/* ===== Lotsa: Om tjänsten och den guidade rundturen ===== */
+/* ===== Cleamu: Om tjänsten och den guidade rundturen ===== */
 V.om = {
   title: 'Om ' + BRAND,
   render(el) {
@@ -5747,7 +5758,7 @@ V.om = {
       <section class="about-hero">
         <div>
           <h1 class="h1">Rätt handgrepp, direkt ur manualen</h1>
-          <p class="lead">Klockan tre på natten finns ingen att ringa. ${BRAND} svarar på hur utrustningen startas, vad larmet betyder och hur den rengörs, och visar alltid sidan i tillverkarens bruksanvisning som svaret bygger på.</p>
+          <p class="lead">Klockan tre på natten finns ingen att ringa. ${BRAND} är ett tekniskt användarstöd för medicinteknisk utrustning. Det visar hur utrustningen startas, vad larmet betyder och hur den rengörs, och alltid sidan i tillverkarens bruksanvisning som svaret bygger på.</p>
           <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="tour">${icon('play')}Starta rundturen</button><a class="btn btn-lg" href="#hem">Öppna appen</a></div>
         </div>
         <div class="about-demo" aria-hidden="true">
@@ -5782,7 +5793,7 @@ V.om = {
 
       <section class="sect"><div class="sect-head"><h2 class="h2">Säkerhet och regelefterlevnad</h2></div>
         <ul class="checks">
-          ${check('Inga patientuppgifter', 'Skriv aldrig patientuppgifter i Lotsa. Appen kontrollerar fritextfält och stoppar text som ser ut att innehålla personnummer innan den sparas eller skickas till AI.')}
+          ${check('Inga patientuppgifter', 'Skriv aldrig patientuppgifter i ' + BRAND + '. Appen kontrollerar fritextfält och stoppar text som ser ut att innehålla personnummer innan den sparas eller skickas till AI.')}
           ${check('Bara manualen som källa', 'Svaret är tillverkarens egen text ur bruksanvisningen, ordagrant. AI:n väljer bara ut avsnittet och skriver aldrig något själv. Hittas inget avsnitt visas inget svar, bara sökträffar och kontakt till MT.')}
           ${check('Källhänvisning', 'Varje utdrag anger manual, version och sida och öppnar sidan i manualen. AI:n kan bara peka på rader som finns i manualen.')}
           ${check('Inga kliniska bedömningar', 'Frågor om dosering och patientinställningar får ett fast besked som hänvisar till ordination och lokala rutiner.')}
@@ -5806,7 +5817,7 @@ V.om = {
           ${feat('search', 'Reservläge utan AI', 'Snabbkort, larmregister och sökning fungerar ändå.')}
         </div></section>
 
-      <section class="sect"><div class="notice">${icon('info')}<div><strong>Det här är en demo</strong>Enheter, tillverkare, manualer och statistik är påhittade. ${BRAND} är ett arbetsnamn och en prototyp. Tjänsten är inte CE-märkt och inte validerad för kliniskt bruk. Inför skarp drift behövs regulatorisk bedömning, informationssäkerhetsgranskning och inloggning via vårdgivarens system.</div></div></section>`);
+      <section class="sect"><div class="notice">${icon('info')}<div><strong>Det här är en demo</strong>Enheter, tillverkare, manualer och statistik är påhittade. ${BRAND} är en prototyp. Tjänsten är inte CE-märkt och inte validerad för kliniskt bruk. Inför skarp drift behövs regulatorisk bedömning, informationssäkerhetsgranskning och inloggning via vårdgivarens system.</div></div></section>`);
   }
 };
 
@@ -5826,7 +5837,7 @@ function tourExample() {
 const TOUR_STEPS = [
   { route: '#hem', sel: '[data-tour="omni"]', title: 'Ett fält för allt', text: 'Sök en enhet, skriv en larmkod eller ställ en fråga. Svaren kommer bara ur tillverkarnas bruksanvisningar.' },
   { route: '#enheter', sel: '#devList', title: 'Utrustningsbiblioteket', text: 'Alla enheter med sina manualer. Sök på namn eller filtrera per avdelning. Märkningen visar om en manual behöver ses över eller om en enhet har en öppen felanmälan.' },
-  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .excerpt', title: 'Fråga manualen', text: 'Svaret är avsnittet ur tillverkarens bruksanvisning, ordagrant, med de rader som besvarar frågan markerade. Lotsa skriver aldrig egen text. Står det inte i manualen visas inget svar.' },
+  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .excerpt', title: 'Fråga manualen', text: 'Svaret är avsnittet ur tillverkarens bruksanvisning, ordagrant, med de rader som besvarar frågan markerade. ' + BRAND + ' skriver aldrig egen text. Står det inte i manualen visas inget svar.' },
   { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .ex-ref', title: 'Källan går att kontrollera', text: 'Varje utdrag anger enhet, manual, version, sida och avsnitt. Ett tryck på utdraget öppnar manualsidan med stycket överstruket.' },
   { route: '#larm', before: async () => { const i = $('#alCode'); if (i) i.value = 'E-23'; UI.alarmDev = ''; await runAlarm('E-23', null, $('#alOut')); }, sel: '#alOut', title: 'Larmkodsläge', text: 'Skriv koden från displayen och få manualens eget larmstycke direkt, med orsak och åtgärd som tillverkaren skrivit dem. Kräver felet tekniker visas numret till MT-jouren.' },
   { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'kort'; }, sel: '[data-tour="qcard"]', title: 'Snabbkort i stället för lappar', text: 'Uppstart, vanliga larm och rengöring med manualens egna rader. AI:n väljer bara ut raderna. Kortet granskas av en ansvarig och skrivs ut med QR-kod till enheten.' },
@@ -5838,6 +5849,7 @@ const TOUR_STEPS = [
 ];
 const waitRoute = () => new Promise(r => {
   const t = setTimeout(r, 700);
+  /* Händelsen heter lotsa:route sedan appen hette Lotsa. Den är intern och används av testerna. */
   document.addEventListener('lotsa:route', () => { clearTimeout(t); r(); }, { once: true });
 });
 ACT.tour = () => tourStart();
@@ -5927,7 +5939,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') tourGo(TOUR.i - 1);
 });
 
-/* ===== Lotsa: skal, navigering och start ===== */
+/* ===== Cleamu: skal, navigering och start ===== */
 const ROUTE = { name: 'hem', id: '' };
 const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'oversikt', 'granska', 'manualer', 'logg', 'installningar', 'om'];
 const ADMIN_ROUTES = ['oversikt', 'granska', 'manualer', 'logg', 'installningar'];
@@ -5997,7 +6009,7 @@ function render() {
   const el = $('#view');
   if (!S.ready) setHTML(el, html`<div class="skel" style="height:54px;max-width:420px"></div><div class="skel mt20" style="height:66px"></div><div class="skel mt14" style="height:180px"></div>`);
   else curView.render(el, ROUTE);
-  document.dispatchEvent(new CustomEvent('lotsa:route'));
+  document.dispatchEvent(new CustomEvent('lotsa:route')); /* internt namn, se 09-about-tour.js */
 }
 function route() {
   const r = parseHash(), prev = ROUTE.name;
@@ -6037,6 +6049,10 @@ watchers.add(() => {
   if (curView && curView.update) curView.update();
 });
 
+/* Själva starten ligger i 99-start.js, så att vyerna i filerna efter den här finns när appen startar. */
+
+/* ===== Cleamu: start =====
+   Körs sist i bygget (se build.mjs), när alla vyer och åtgärder i de andra filerna finns. */
 (async function init() {
   hydrateDemo();
   curView = V[parseHash().name];

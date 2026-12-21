@@ -1,4 +1,4 @@
-// Startar Lotsa lokalt: llama-server laddar språkmodellen och serverar appen på samma adress.
+// Startar Cleamu lokalt: llama-server laddar språkmodellen och serverar appen på samma adress.
 // Allt körs på den egna datorn och bara på 127.0.0.1. Inget går ut på nätet.
 //
 //   node local/start.mjs --model sökväg/till/modell.gguf [--llama sökväg/till/llama-server]
@@ -49,7 +49,7 @@ for (let i = 0; i < 600; i++) {
   try {
     const r = await fetch(url + '/health');
     if (r.ok) {
-      console.log(`\nLotsa är redo: öppna ${url}/ i webbläsaren. Stäng av med Ctrl+C.\n`);
+      console.log(`\nCleamu är redo: öppna ${url}/ i webbläsaren. Stäng av med Ctrl+C.\n`);
       if (openBrowser) {
         const [cmd, a] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url + '/']] : process.platform === 'darwin' ? ['open', [url + '/']] : ['xdg-open', [url + '/']];
         spawn(cmd, a, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();

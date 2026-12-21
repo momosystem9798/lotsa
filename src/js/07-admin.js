@@ -1,4 +1,4 @@
-/* ===== Lotsa: vyer för ansvariga (MT och vårdenhetschef) ===== */
+/* ===== Cleamu: vyer för ansvariga (MT och vårdenhetschef) ===== */
 const DASH = { days: 30, st: null };
 const adminGate = el => {
   if (isAdmin()) return false;
@@ -415,7 +415,7 @@ function csvCell(value) {
 ACT.logCsv = async () => {
   const rows = await logRows();
   const csv = '﻿' + ['Tid;Enhet;Fråga;Typ;Utfall;MT-hänvisning;Omdöme;Exempeldata'].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || 'Övrigt', (ST_LABEL[r.st] || ST_LABEL.ok)[0], r.mt ? 'Ja' : '', r.fb === 1 ? 'Upp' : r.fb === -1 ? 'Ned' : '', r.demo ? 'Ja' : ''].map(csvCell).join(';'))).join('\r\n');
-  saveFile('lotsa-fragelogg.csv', csv, () => copyText(csv, 'Loggen är kopierad som CSV'));
+  saveFile('cleamu-fragelogg.csv', csv, () => copyText(csv, 'Loggen är kopierad som CSV'));
 };
 
 /* ----- Inställningar ----- */
@@ -444,7 +444,7 @@ V.installningar = {
         <div class="rowflex mt14"><button class="btn" data-act="resetDemo">Återställ exempeldatan</button><button class="btn btn-danger" data-act="wipeOwn">Radera allt som lagts till</button></div></div>
       <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Om den här visningen</h2></div>
         <dl class="kv"><dt>Lagring</dt><dd>${STANDALONE && S.live ? 'Sparas i den här webbläsaren på den här datorn. Andra datorer har sin egen data.' : S.live ? (S.readOnly ? 'Skrivskyddad. Ändringar gäller tills sidan stängs.' : 'Sparas mellan besök') : 'Ingen databas nås. Ändringar gäller tills sidan stängs.'}</dd>
-          <dt>AI-svar</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? html`Lokal AI på den här datorn (${STANDALONE.localInfo().model || 'okänd modell'}). Inget skickas över internet.` : 'Lokal AI är vald men svarar inte. Starta om Lotsa. Inget skickas över internet.') : STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
+          <dt>AI-svar</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? html`Lokal AI på den här datorn (${STANDALONE.localInfo().model || 'okänd modell'}). Inget skickas över internet.` : `Lokal AI är vald men svarar inte. Starta om ${BRAND}. Inget skickas över internet.`) : STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
           <dt>Röstinmatning</dt><dd>${S.caps.dictation ? 'Tillgänglig' : 'Inte tillgänglig i den här webbläsaren eller appen. Använd tangentbordets mikrofon.'}</dd>
           <dt>Nedladdning</dt><dd>${S.caps.downloads ? 'Tillgänglig' : 'Inte tillgänglig här'}</dd>
           <dt>Roller</dt><dd>Rollbytet i menyn är ett demoläge. I en skarp tjänst styrs rollen av inloggningen.</dd></dl></div>`);

@@ -1,4 +1,4 @@
-/* ===== Lotsa: textsökning, larmkoder, citatkontroll och spärr för personnummer ===== */
+/* ===== Cleamu: textsökning, larmkoder, citatkontroll och spärr för personnummer ===== */
 const STOP = new Set(('och att det som en är på av för med den till inte har de om ett jag man kan ska vi så var hur vad när där eller men från ' +
   'vid under efter innan min mitt din sig sin detta denna dessa också bara mycket göra gör blir bli får finns enligt ' +
   'the and is of to in for with on at by an be are was it that this as or if not from can may must should will when how what do does you your').split(' '));
