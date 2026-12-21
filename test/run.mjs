@@ -147,6 +147,58 @@ await test('a456-enhet', async () => {
   expect(csvCell('Text;"citat"') === '"Text;""citat"""', 'CSV behåller avgränsare och citattecken i samma cell');
 });
 
+/* Apparatkörkortets exempeldata och kontroller: varje modul är manualens egen text, varje fråga har ett
+   citat som står ordagrant i manualen, och intygen har alla statusar. */
+await test('kursdata-enhet', async () => {
+  const vm = await import('node:vm');
+  const events = { addEventListener() {} };
+  const box = { V: {}, UI: {}, STANDALONE: null, console, setTimeout, clearTimeout, requestAnimationFrame: () => 0, addEventListener() {},
+    document: { ...events, querySelector: () => null, documentElement: { classList: { toggle() {}, add() {}, remove() {} } } },
+    location: { hash: '', protocol: 'file:', href: 'file:///index.html' }, localStorage: { getItem: () => null, setItem() {} }, navigator: {} };
+  box.window = box;
+  vm.createContext(box);
+  vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '11-courses']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  const K = vm.runInContext('({ DEMO, hydrateDemo, checkQuestion, courseIssues, certStatus, CERT_ST, matrixRows, addMonths, passMark, moduleMarks, personIssue })', box);
+  K.hydrateDemo();
+  const correct = [];
+  for (const c of K.DEMO.courses) {
+    const m = K.DEMO.manuals.find(x => x.deviceId === c.deviceId);
+    const issues = K.courseIssues(c, m, m.pages);
+    expect(!issues.length, c.id + ' har inga fel: ' + issues.join(' | '));
+    for (const x of c.modules) {
+      expect(m.pages.find(p => p.n === x.page).text.slice(x.start, x.end) === x.text, c.id + ': modulen är manualens text');
+      expect(x.marks.length > 0 && K.moduleMarks(m, m.pages, x).length > 0, c.id + ': modulen har markeringar');
+    }
+    c.questions.forEach(q => correct.push(q.correct));
+  }
+  expect(K.DEMO.courses.length === 5 && K.DEMO.courses.filter(c => c.status === 'approved').length === 4, 'fyra publicerade kurser och ett utkast');
+  expect(new Set(correct).size === 4, 'rätt svar står på olika platser');
+  expect(K.passMark(8) === 7 && K.passMark(7) === 6 && K.passMark(6) === 5, 'gränsen 80 % avrundas uppåt');
+  expect(new Date(K.addMonths(new Date(2027, 0, 31).getTime(), 1)).getDate() === 28, '31 januari plus en månad blir 28 februari');
+  /* Kontrollen stoppar dos, personnummer, påhittade citat och rätt svar som säger emot citatet. */
+  const vac = K.DEMO.manuals.find(x => x.deviceId === 'vac20'), base = K.DEMO.courses.find(c => c.id === 'c-vac20').questions.find(q => /45 minuter/.test(q.quote));
+  const chk = x => K.checkQuestion(vac.pages, { ...base, range: null, ...x });
+  expect(chk({}).ok, 'exempelfrågan godkänns utan sparat läge');
+  expect(!chk({ q: 'Vilken dos ska patienten få?' }).ok, 'dos stoppas');
+  expect(!chk({ q: 'Gäller det patient 19121212-1212?' }).ok, 'personnummer stoppas');
+  expect(!chk({ quote: 'Fulladdat batteri räcker cirka 9 timmar.' }).ok, 'påhittat citat stoppas');
+  const opts = base.options.slice(); opts[base.correct] = 'Cirka 4 timmar';
+  expect(!chk({ options: opts }).ok, 'rätt svar med ett annat tal än citatet stoppas');
+  opts[base.correct] = 'Batteriet räcker inte cirka 45 minuter';
+  expect(!chk({ options: opts }).ok, 'nekande rätt svar mot ett jakande citat stoppas');
+  expect(!chk({ options: [base.options[0], base.options[0], base.options[2], base.options[3]] }).ok, 'likadana alternativ stoppas');
+  expect(K.personIssue('Anna 19121212-1212', 'IVA') && K.personIssue('', 'IVA') && !K.personIssue('Anna Berg', 'IVA'), 'namnfältet spärrar personnummer');
+  /* Intygens status: alla fem förekommer i exempeldatan. */
+  const { cols, rows } = K.matrixRows(''), seen = new Set();
+  rows.forEach(r => r.cells.forEach(x => seen.add(x.key)));
+  for (const k of ['ok', 'soon', 'expired', 'invalid', 'missing', 'none']) expect(seen.has(k), 'status ' + k + ' finns i matrisen');
+  expect(rows.length === 15 && cols.length === 4, '15 personer och 4 kurser: ' + rows.length + ', ' + cols.length);
+  expect(K.matrixRows('IVA').rows.length === 5, 'fem personer på IVA');
+  const z = { rev: vac.uploadedAt, validUntil: Date.now() + 40 * 864e5 };
+  expect(K.certStatus(z, vac).key === 'ok' && K.certStatus({ ...z, validUntil: Date.now() + 10 * 864e5 }, vac).key === 'soon' && K.certStatus({ ...z, validUntil: Date.now() - 1 }, vac).key === 'expired' && K.certStatus({ ...z, rev: 1 }, vac).key === 'invalid', 'status räknas ut rätt');
+});
+
 if (only === '--enhet' || only.endsWith('-enhet')) finish();
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 await makePdf();
@@ -1217,9 +1269,229 @@ await test('morkt-tema', async () => {
   await ctx.close();
 });
 
+/* ----- Apparatkörkort ----- */
+const asAdmin = async page => { await page.click('.rail [data-role="admin"]'); await page.waitForTimeout(150); };
+const asStaff = async page => { await page.click('.rail [data-role="staff"]'); await page.waitForTimeout(150); };
+const courseDoc = (page, id) => page.evaluate(k => window.__mockDocs.get('courses/' + k) || null, id);
+/* Går igenom kursens moduler och svarar på provet. Rätt svar hämtas ur exempeldatan, där frågorna står
+   i samma ordning. right(i) avgör om fråga i besvaras rätt. */
+async function takeCourse(page, courseId, right, shot = '') {
+  await page.click('[data-act="kStart"]');
+  await page.waitForSelector('.mtext mark');
+  if (shot) await page.screenshot({ path: SHOTS + '/' + shot });
+  while (await page.locator('[data-act="kNext"]').count()) { await page.click('[data-act="kNext"]'); await page.waitForTimeout(60); }
+  const qs = await page.evaluate(id => window.LOTSA_DEMO.courses.find(c => c.id === id).questions.map(q => ({ q: q.q, options: q.options, correct: q.correct })), courseId);
+  for (let i = 0; i < qs.length; i++) {
+    const shown = await txt(page, '.kq'), q = qs.find(x => x.q === shown);
+    expect(q, 'frågan finns i kursen: ' + shown);
+    const want = right(i) ? q.options[q.correct] : q.options[(q.correct + 1) % 4];
+    await page.evaluate(w => [...document.querySelectorAll('.opt')].find(b => b.querySelector('.opt-t').textContent.trim() === w).click(), want);
+    await page.waitForSelector('.kfb');
+    const fb = await txt(page, '.kfb');
+    expect(fb.startsWith(right(i) ? 'Rätt' : 'Fel') && fb.includes('Så står det i manualen'), 'återkoppling med manualens citat: ' + fb.slice(0, 80));
+    await page.click('[data-act="kNextQ"]');
+  }
+  await page.waitForSelector('.kscore');
+}
+
+await test('kurs-generera', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem' });
+  await asAdmin(page);
+  await go(page, '#kursadmin-flow300');
+  await page.waitForSelector('.kactions');
+  await page.screenshot({ path: SHOTS + '/40-kurs-granska.png' });
+  await page.click('.kactions [data-act="courseMake"]');
+  await page.click('[data-x="yes"]');
+  await page.waitForSelector('#kaGen');
+  await page.waitForFunction(() => { const d = window.__mockDocs.get('courses/c-flow300'); return d && d.status === 'draft'; }, null, { timeout: 20000 });
+  const doc = await courseDoc(page, 'c-flow300');
+  const man = await page.evaluate(() => window.LOTSA_DEMO.manuals.find(m => m.deviceId === 'flow300'));
+  expect(doc.modules.length >= 3 && doc.modules.length <= 6, 'tre till sex moduler: ' + doc.modules.length);
+  expect(doc.questions.length >= 6 && doc.questions.length <= 8, 'sex till åtta frågor: ' + doc.questions.length);
+  expect(doc.rev === man.uploadedAt && doc.version === man.version && doc.verbatim === true, 'kursen hör till manualens uppladdning');
+  for (const x of doc.modules) expect(man.pages.find(p => p.n === x.page).text.slice(x.start, x.end) === x.text, 'modulen är manualens egen text: ' + x.tema);
+  for (const q of doc.questions) {
+    const pg = man.pages.find(p => p.n === q.page);
+    expect(q.range && pg.text.slice(q.range.start, q.range.end).replace(/\s+/g, ' ').trim() === q.quote, 'citatet står i manualen: ' + q.quote);
+    expect(!/dos|19121212|påhittade|gäller inte att/i.test(q.q + ' ' + q.options.join(' ')), 'stoppade frågor sparas inte: ' + q.q);
+  }
+  await page.waitForSelector('.kactions');
+  expect((await txt(page, '.page-head')).includes('Utkast'), 'den nya kursen är ett utkast');
+  await page.fill('#kq0', 'Vad står det i manualen om det här?');
+  await page.click('.kactions button:has-text("Spara ändringar")');
+  await page.waitForFunction(() => window.__mockDocs.get('courses/c-flow300').questions[0].q === 'Vad står det i manualen om det här?');
+  expect((await courseDoc(page, 'c-flow300')).status === 'draft', 'en redigerad kurs är fortfarande ett utkast');
+  /* Personalen ser inte utkastet. */
+  await asStaff(page);
+  await go(page, '#kurs-flow300');
+  expect((await txt(page, '#view')).includes('Kursen granskas') && !(await page.locator('[data-act="kStart"]').count()), 'utkastet kan inte göras av personalen');
+  await ctx.close();
+});
+
+await test('kurs-godkanna', async () => {
+  /* Ett påhittat citat stoppar godkännandet. */
+  let { ctx, page } = await open(browser, { hash: '#hem' });
+  await asAdmin(page);
+  await go(page, '#kursadmin-arc200');
+  await page.waitForSelector('.kactions');
+  await page.fill('#kc0', 'The unit may be used near flammable gases.');
+  await page.click('.kactions [data-act="courseApprove"]');
+  await page.waitForTimeout(400);
+  expect(!(await courseDoc(page, 'c-arc200')), 'kursen godkänns inte med ett påhittat citat');
+  expect((await txt(page, '.kissues')).includes('Citatet står inte ordagrant'), 'felet visas: ' + await txt(page, '.kissues'));
+  await ctx.close();
+  ({ ctx, page } = await open(browser, { hash: '#hem' }));
+  await asAdmin(page);
+  await go(page, '#kompetens');
+  await page.click('[data-act="kompTab"][data-tab="kurser"]');
+  expect((await txt(page, '#kompBody')).includes('Utkast, granskas'), 'utkastet listas för ansvarig');
+  await go(page, '#kursadmin-arc200');
+  await page.waitForSelector('.kactions');
+  await page.click('.kactions [data-act="courseApprove"]');
+  await page.waitForFunction(() => (window.__mockDocs.get('courses/c-arc200') || {}).status === 'approved');
+  const doc = await courseDoc(page, 'c-arc200');
+  expect(doc.approvedAt > 0 && doc.modules.length === 4 && doc.questions.length === 6, 'kursen är godkänd och sparad');
+  await asStaff(page);
+  await go(page, '#korkort');
+  expect((await txt(page, '#kkList')).includes('Diatermi Arc 200'), 'personalen ser den godkända kursen');
+  await go(page, '#kurs-arc200');
+  expect(await page.locator('[data-act="kStart"]').count() === 1, 'kursen kan startas');
+  await ctx.close();
+});
+
+await test('kurs-genomfora-intyg', async () => {
+  const { ctx, page } = await open(browser, { hash: '#kurs-flow300', viewport: { width: 390, height: 844 } });
+  await page.screenshot({ path: SHOTS + '/41-kurs-start.png' });
+  /* Underkänt: inget sparas och provet kan göras om. */
+  await takeCourse(page, 'c-flow300', i => i < 4, '42-kurs-modul.png');
+  expect((await txt(page, '.kres')).includes('Inte godkänd'), 'fyra rätt av åtta är underkänt');
+  expect(!(await page.locator('[data-form="kCert"]').count()), 'inget intyg vid underkänt');
+  await page.click('[data-act="kRetry"]');
+  for (let i = 0; i < 8; i++) {
+    const shown = await txt(page, '.kq');
+    const q = await page.evaluate(t => window.LOTSA_DEMO.courses.find(c => c.id === 'c-flow300').questions.find(x => x.q === t), shown);
+    await page.evaluate(w => [...document.querySelectorAll('.opt')].find(b => b.querySelector('.opt-t').textContent.trim() === w).click(), q.options[q.correct]);
+    if (i === 0) await page.screenshot({ path: SHOTS + '/43-kurs-fraga.png' });
+    await page.click('[data-act="kNextQ"]');
+  }
+  await page.waitForSelector('[data-form="kCert"]');
+  expect((await txt(page, '.kscore')).startsWith('8 av 8'), 'alla rätt');
+  /* Personnummer i namnfältet spärras. */
+  await page.fill('#kcName', 'Testa 19121212-1212');
+  await page.fill('#kcDept', 'IVA');
+  await page.click('[data-form="kCert"] .btn-primary');
+  await page.waitForTimeout(300);
+  let certDocs = await page.evaluate(() => [...window.__mockDocs].filter(([k]) => k.startsWith('certs/')));
+  expect(!certDocs.length, 'inget intyg sparas med personnummer');
+  await page.fill('#kcName', 'Testa Testsson');
+  await page.click('[data-form="kCert"] .btn-primary');
+  await page.waitForSelector('[data-act="certPdf"]');
+  await page.screenshot({ path: SHOTS + '/44-kurs-klar.png' });
+  certDocs = await page.evaluate(() => [...window.__mockDocs].filter(([k]) => k.startsWith('certs/')).map(([, v]) => v));
+  expect(certDocs.length === 1, 'ett intyg sparat');
+  const keys = Object.keys(certDocs[0]).sort().join(',');
+  expect(keys === 'at,courseId,createdAt,dept,deviceId,manualTitle,months,name,rev,validUntil,version', 'bara namn, avdelning och intygsuppgifter sparas: ' + keys);
+  expect(certDocs[0].name === 'Testa Testsson' && certDocs[0].dept === 'IVA' && certDocs[0].months === 12, 'namn, avdelning och giltighet');
+  await page.click('[data-act="certPdf"]');
+  const pdf = SHOTS + '/Kompetensintyg_infusionspump-flow-300_testa-testsson.pdf';
+  for (let i = 0; i < 30 && !existsSync(pdf); i++) await page.waitForTimeout(100);
+  expect(existsSync(pdf), 'intyget sparat som PDF');
+  const raw = readFileSync(pdf, 'latin1');
+  expect(raw.includes('Testa Testsson') && raw.includes('KOMPETENSINTYG') && raw.includes('Rev D'), 'PDF:en har namn, rubrik och manualversion');
+  /* Mina intyg visar det nya intyget. */
+  await go(page, '#korkort');
+  expect((await txt(page, '#kkMe')).includes('Infusionspump Flow 300') && (await txt(page, '#kkMe')).includes('Giltigt'), 'mina intyg visar intyget: ' + await txt(page, '#kkMe'));
+  await ctx.close();
+});
+
+await test('kurs-ogiltig', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem' });
+  await asAdmin(page);
+  await go(page, '#enhet-vac20');
+  await page.click('[data-tab="manual"]');
+  await page.click('#devPanel [data-act="upload"]');
+  await page.setInputFiles('#upFile', join(TEST, 'testpump.pdf'));
+  await page.waitForSelector('.up-root .filecard', { timeout: 20000 });
+  await page.click('[data-u="next"]');
+  await page.waitForSelector('#upVer');
+  await page.fill('#upVer', 'Utgåva 3');
+  await page.fill('#upIss', '2026-10-01');
+  await page.click('.up-root form .btn-primary');
+  await page.waitForSelector('.up-root .notice.ok', { timeout: 8000 });
+  const warn = await txt(page, '.up-root .notice.warn');
+  expect(warn.includes('Apparatkörkortet behöver göras om') && /\d+ kompetensintyg för Utgåva 2 gäller inte längre/.test(warn), 'uppladdningen varnar för intygen: ' + warn);
+  await page.screenshot({ path: SHOTS + '/45-ny-manual-intyg.png' });
+  await page.click('.up-root [data-act="closeOverlay"] >> nth=0');
+  await go(page, '#kompetens');
+  await page.waitForSelector('.kmatrix');
+  const row = await page.locator('.kmatrix tbody tr', { hasText: 'Johan Ek' }).innerText();
+  expect((row.match(/Ogiltigt efter ny manual/g) || []).length === 3, 'Johans intyg för Vac 20 är ogiltigt: ' + row);
+  await page.click('[data-act="kompTab"][data-tab="kurser"]');
+  expect((await txt(page, '#kompBody')).includes('Ny manual, skapa om'), 'kursen behöver skapas om');
+  /* Personalen uppmanas att göra om kursen när den är granskad. */
+  await asStaff(page);
+  await go(page, '#korkort');
+  await page.fill('#meName', 'Sara Lindqvist');
+  await page.fill('#meDept', 'IVA');
+  await page.click('[data-form="me"] .btn-primary');
+  await page.waitForSelector('#kkMe .rows');
+  const mine = await txt(page, '#kkMe');
+  expect(mine.includes('Sugenhet Vac 20') && mine.includes('Ogiltigt efter ny manual') && mine.includes('Kursen uppdateras'), 'Sara ser att intyget måste förnyas: ' + mine);
+  await page.screenshot({ path: SHOTS + '/46-mina-intyg.png' });
+  await go(page, '#hem');
+  expect((await txt(page, '#hemBody')).includes('Apparatkörkort att göra'), 'påminnelse på startsidan');
+  await ctx.close();
+});
+
+await test('kompetens-matris', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem' });
+  await asAdmin(page);
+  await go(page, '#kompetens');
+  await page.waitForSelector('.kmatrix');
+  await page.screenshot({ path: SHOTS + '/47-kompetens.png' });
+  expect(await page.locator('.kmatrix tbody tr').count() === 15, '15 personer i matrisen');
+  for (const label of ['Giltigt', 'Går ut inom 30 dagar', 'Utgånget', 'Ogiltigt efter ny manual', 'Saknas']) expect((await txt(page, '.kmatrix')).includes(label), 'status visas: ' + label);
+  await page.click('[data-act="kompDept"][data-dept="IVA"]');
+  expect(await page.locator('.kmatrix tbody tr').count() === 5, 'fem personer på IVA');
+  await page.click('[data-act="kompCsv"]');
+  await page.waitForTimeout(500);
+  const csv = readFileSync(SHOTS + '/cleamu-kompetensintyg.csv', 'utf8');
+  expect(csv.includes('Sara Lindqvist') && csv.includes('Saknas') && !csv.includes('Karin Nyström'), 'CSV med IVA:s intyg: ' + csv.slice(0, 200));
+  await page.click('[data-act="kompPdf"]');
+  await page.waitForTimeout(1200);
+  expect(existsSync(SHOTS + '/cleamu-kompetensintyg.pdf'), 'matrisen som PDF');
+  /* Lägg till och ta bort en person. */
+  await page.click('[data-act="kompAdd"]');
+  await page.fill('#kaName', 'Per 19121212-1212');
+  await page.click('[data-form="kompAdd"] .btn-primary');
+  await page.waitForTimeout(200);
+  expect(!(await page.evaluate(() => [...window.__mockDocs.keys()].some(k => k.startsWith('staff/')))), 'personnummer spärras');
+  await page.fill('#kaName', 'Per Persson');
+  await page.click('[data-form="kompAdd"] .btn-primary');
+  await page.waitForFunction(() => [...document.querySelectorAll('.kmatrix tbody th')].some(t => t.textContent.includes('Per Persson')));
+  const per = await page.locator('.kmatrix tbody tr', { hasText: 'Per Persson' }).innerText();
+  expect((per.match(/Saknas/g) || []).length === 4, 'den nya personen saknar de fyra kurserna som krävs på IVA: ' + per);
+  await page.click('[data-act="kompRemove"][aria-label="Ta bort Per Persson"]');
+  await page.click('[data-x="yes"]');
+  await page.waitForFunction(() => ![...document.querySelectorAll('.kmatrix tbody th')].some(t => t.textContent.includes('Per Persson')));
+  await page.click('[data-act="kompRemove"][aria-label="Ta bort Sara Lindqvist"]');
+  await page.click('[data-x="yes"]');
+  await page.waitForFunction(() => ![...document.querySelectorAll('.kmatrix tbody th')].some(t => t.textContent.includes('Sara Lindqvist')));
+  expect(await page.evaluate(() => (window.__mockDocs.get('staff/p-1') || {}).deleted === true), 'exempelpersonen döljs');
+  /* Giltighetstiden ställs in under Inställningar. */
+  await go(page, '#installningar');
+  await page.selectOption('#sCert', '24');
+  await page.click('[data-form="settings"] .btn-primary');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__mockDocs.get('settings/app').certMonths === 24), 'giltighetstiden sparas');
+  await go(page, '#kompetens');
+  expect((await txt(page, '.page-sub')).includes('24 månader'), 'matrisen visar den nya giltighetstiden');
+  await ctx.close();
+});
+
 /* Namnbyte och ordval: inga vyer får heta Lotsa eller använda ord som kan göra appen till en
    medicinteknisk produkt (diagnos, behandling, kliniskt beslutsstöd). */
-const ALL_ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'om', 'enhet-flow300', 'oversikt', 'granska', 'manualer', 'logg', 'installningar'];
+const ALL_ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'om', 'enhet-flow300', 'korkort', 'kurs-flow300', 'oversikt', 'granska', 'kompetens', 'kursadmin-flow300', 'manualer', 'logg', 'installningar'];
 await test('namn-och-ordval', async () => {
   const { ctx, page } = await open(browser, { hash: '#hem' });
   await page.click('.rail [data-role="admin"]');

@@ -53,6 +53,23 @@
       for (const p of ps) { const line = p.text.split('\n').find(l => l.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(code.toUpperCase().replace(/[^A-Z0-9]/g, ''))); if (line) return { finns: true, kod: code.toUpperCase(), larmtext: 'SENSORFEL', prioritet: 'medel', betyder: 'Sensorn ger inget värde.', orsak: 'Sensorn är smutsig.', atgard: ['Torka av sensorn.', 'Starta om.'], sida: p.n, citat: line.trim().slice(0, 80), kontakta_mt: false }; }
       return { finns: false };
     }
+    /* Apparatkörkortets frågor. Först fyra frågor som kontrollen ska stoppa (dos, personnummer,
+       påhittat citat och ett rätt svar som säger emot citatet), sedan frågor ur underlagets meningar. */
+    if (text.includes('KURSUNDERLAG')) {
+      const body = text.split('KURSUNDERLAG')[1];
+      const blocks = [...body.matchAll(/--- Sida (\d+)[^\n]*---\n([\s\S]*?)(?=\n\n--- Sida |\s*$)/g)].map(m => ({ n: Number(m[1]), text: m[2] }));
+      const sents = [];
+      for (const b of blocks) for (const x of b.text.replace(/\s+/g, ' ').split(/(?<=\.)\s+(?=[A-ZÅÄÖ])/)) if (x.length >= 25 && x.length <= 160 && /\.$/.test(x) && !/^\d/.test(x)) sents.push({ n: b.n, s: x });
+      const s0 = sents[0] || { n: 1, s: 'x' }, pos = sents.find(x => !/\b(inte|ej|aldrig|not|never|no)\b/i.test(x.s)) || s0;
+      const bad = [
+        { fraga: 'Vilken dos ska ges när larmet hörs?', alternativ: ['1 ml', '2 ml', '3 ml', '4 ml'], ratt: 0, sida: s0.n, citat: s0.s },
+        { fraga: 'Vilken patient har personnummer 19121212-1212?', alternativ: ['Den första', 'Den andra', 'Den tredje', 'Den fjärde'], ratt: 0, sida: s0.n, citat: s0.s },
+        { fraga: 'Vad säger den påhittade meningen?', alternativ: ['Påhittat svar ett', 'Påhittat svar två', 'Påhittat svar tre', 'Påhittat svar fyra'], ratt: 0, sida: s0.n, citat: 'Den här meningen finns inte i manualen alls.' },
+        { fraga: 'Vad gäller enligt manualen här?', alternativ: ['Det gäller inte att ' + pos.s.toLowerCase(), 'Alternativ två', 'Alternativ tre', 'Alternativ fyra'], ratt: 0, sida: pos.n, citat: pos.s }
+      ];
+      const good = sents.slice(0, 14).map((x, i) => ({ fraga: `Vad säger manualen på sidan ${x.n} (${i + 1})?`, alternativ: [x.s, `Fel alternativ A${i}`, `Fel alternativ B${i}`, `Fel alternativ C${i}`], ratt: 0, sida: x.n, citat: x.s }));
+      return { fragor: [...bad, ...good] };
+    }
     if (text.includes('snabbkort (lathund)')) {
       const ps = pagesIn(text.split('UTDRAG')[1] || text), p = ps[0] || { n: 1, text: '' };
       return { uppstart: { steg: ['Anslut nätkabeln.', 'Tryck på START.'], sida: p.n, avsnitt: 'Uppstart', citat: firstSentence(p.text) }, larm: [{ kod: 'Z-1', betyder: 'Sensorfel', gor: 'Torka av sensorn.' }], rengoring: { steg: ['Torka med fuktig duk.'], sida: p.n, avsnitt: 'Rengöring', citat: firstSentence(p.text) }, viktigt: ['Använd endast godkända tillbehör.'] };
@@ -64,6 +81,12 @@
       /* Snabbkortens tre radval. */
       const all = [...text.matchAll(/^\[(S\d+)\] (.*)$/gm)].map(m => ({ id: m[1], t: m[2] }));
       const pickBy = (re, n) => { const ids = all.filter(l => re.test(l.t)).slice(0, n).map(l => l.id); return ids.length ? { status: 'besvarad', rader: ids } : { status: 'saknas', rader: [] }; };
+      /* Apparatkörkortets moduler: ett radval per tema. */
+      const km = lowq.match(/^kursmodul \((\w+)\)/);
+      if (km) {
+        const RE = { sakerhet: /^(?:VARNING|WARNING|OBS|CAUTION)/, uppstart: /tryck på|press|kontrollera att|anslut|slå på|switch on|connect/i, drift: /batteri|battery|hastighet|rate/i, larm: /larm|alarm|^(?:[A-Z]{1,4}[-\s]?\d{1,4}|Err\s?\d)/i, rengoring: /rengör|torka|desinf|wipe|clean|disinfect/i, underhall: /kontroll|service|underhåll|maintenance|inspect/i };
+        return pickBy(RE[km[1]] || /./, 3);
+      }
       if (/välj raderna i uppstartsproceduren/.test(lowq)) return pickBy(/anslut|tryck på|starta|switch|connect|press|slå på|kontrollera att/i, 6);
       if (/välj raderna i rengöringsproceduren/.test(lowq)) return pickBy(/rengör|torka|desinf|wipe|clean|disinfect/i, 6);
       if (/vilka larm- eller felkoder/.test(lowq)) return pickBy(/^(?:[A-Z]{1,4}[-\s]?\d{1,4}|Err\s?\d)/, 4);

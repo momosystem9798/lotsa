@@ -54,7 +54,8 @@ V.hem = {
         <a href="#granska"><b class="num">${pend}</b><span>tips väntar på godkännande</span></a>
         <a href="#granska"><b class="num">${fl}</b><span>flaggade svar att granska</span></a>
         <a href="#granska"><b class="num">${rp}</b><span>öppna felanmälningar</span></a>
-        <a href="#manualer"><b class="num">${old}</b><span>manualer att se över</span></a></div></section>` : ''}
+        <a href="#manualer"><b class="num">${old}</b><span>manualer att se över</span></a>
+        <a href="#kompetens"><b class="num">${courseTodo()}</b><span>kurser att granska</span></a></div></section>` : myCourseNotice()}
       ${!devs.length ? html`<section class="sect"><div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF.</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload">${icon('upload')}Lägg till enhet</button>` : html`<button class="btn" data-act="role" data-role="admin">Byt till ansvarig för att lägga till</button>`}</div></section>` : ''}
       ${fav.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Favoriter</h2></div><div class="tiles">${fav.map(deviceTile)}</div></section>` : ''}
       ${rec.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Senast använda</h2><a href="#enheter">Visa all utrustning</a></div><div class="rows">${rec.map(deviceRow)}</div></section>` : ''}
@@ -145,6 +146,7 @@ function drawDevHead(d) {
       <div class="dev-actions">
         <button class="star ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${fav}">${icon('star', 'ic-l')}</button>
         ${c.mt.phone ? html`<a class="btn btn-s" href="${telHref(c.mt.phone)}">${icon('phone', 'ic-s')}MT-jour ${c.mt.phone}</a>` : ''}
+        ${courseBtn(d)}
         ${isAdmin() ? html`<button class="btn btn-s" data-act="editDevice" data-id="${d.id}">${icon('edit', 'ic-s')}Redigera</button>` : ''}
       </div>
       <div class="dev-facts"><span class="badge">${icon('pin')}${d.dept || 'Avdelning saknas'}</span>${d.inventoryNo ? html`<span class="badge">${d.inventoryNo}</span>` : ''}

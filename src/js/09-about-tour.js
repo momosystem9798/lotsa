@@ -64,6 +64,7 @@ V.om = {
           ${feat('moon', 'Nattläge', 'Stora knappar, dämpat ljus och tre genvägar.')}
           ${feat('card', 'Snabbkort', 'Ersätter de tejpade lapparna och skrivs ut med QR-kod.')}
           ${feat('note', 'Lokala tips', 'Från personalen, tydligt märkta och godkända av ansvarig.')}
+          ${feat('award', 'Apparatkörkort', 'Korta kurser ur manualen med prov och kompetensintyg som PDF. Granskas av ansvarig.')}
           ${feat('clipboard', 'Felanmälan till MT', 'Förifylld med enhet, felkod och vad som har provats.')}
           ${feat('chart', 'Översikt', 'Frågor, sparad tid, utbildningsbehov och manualer att se över.')}
           ${feat('search', 'Reservläge utan AI', 'Snabbkort, larmregister och sökning fungerar ändå.')}

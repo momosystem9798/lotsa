@@ -1,15 +1,15 @@
 /* ===== Cleamu: tillstånd, lagring och exempeldata ===== */
-const COLLS = ['devices', 'manuals', 'tips', 'flags', 'reports'];
+const COLLS = ['devices', 'manuals', 'tips', 'flags', 'reports', 'courses', 'certs', 'staff'];
 const DEFAULT_SETTINGS = {
   orgName: 'Demosjukhuset', staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
-  baseUrl: '', mtName: 'MT-jour', mtPhone: '', mtHours: '', gapsDone: {}
+  baseUrl: '', mtName: 'MT-jour', mtPhone: '', mtHours: '', gapsDone: {}, certMonths: 12
 };
 const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },
   ready: false, live: false, readOnly: false, canWrite: null, slow: false,
   uid: null, isOwner: false,
   settings: { ...DEFAULT_SETTINGS },
-  prefs: { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false },
+  prefs: { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null },
   aiOff: false, aiNote: ''
 };
 
@@ -189,6 +189,7 @@ function hydrateDemo() {
     if (x.decidedRel) x.decidedAt = relToMs(x.decidedRel);
     x.seedStatus = x.status;
   });
+  hydrateCourseDemo();
 }
 function mergeManual(b, o) {
   if (o.bundled === false) return { ...o, id: b.id, deviceId: b.deviceId, demo: false };
@@ -346,7 +347,7 @@ async function addDoc(coll, data, id = uid()) { await store.set(`${coll}/${id}`,
 async function removeDevice(id) {
   const m = manuals().find(x => x.deviceId === id);
   if (m) { await deleteParts(m.id); await store.del(`manuals/${m.id}`); }
-  for (const coll of ['tips', 'flags', 'reports']) for (const x of all(coll)) if (x.deviceId === id && !x.demo) await store.del(`${coll}/${x.id}`);
+  for (const coll of ['tips', 'flags', 'reports', 'courses', 'certs']) for (const x of all(coll)) if (x.deviceId === id && !x.demo) await store.del(`${coll}/${x.id}`);
   await store.del(`devices/${id}`);
 }
 /* Återställer exempeldatan: allt som ändrats i exemplen går tillbaka till ursprungsläget. */
@@ -360,7 +361,8 @@ async function resetDemo() {
   }
   pageCache.clear();
 }
-/* Raderar allt som lagts till i appen: egna enheter, manualer, tips, flaggor, felanmälningar och loggar. */
+/* Raderar allt som lagts till i appen: egna enheter, manualer, tips, flaggor, felanmälningar, kurser,
+   kompetensintyg, personal och loggar. */
 async function wipeOwn() {
   for (const coll of COLLS) {
     for (const id of mergedColl(coll).keys()) {

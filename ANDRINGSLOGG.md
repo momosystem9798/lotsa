@@ -23,6 +23,53 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-21 – Steg 2 av 5: apparatkörkort och kompetensintyg
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Ny fil `src/js/11-courses.js` (tillagd i `FILES` i `build.mjs`) med kursgenerering, kursspelaren, intyget som PDF, kompetensmatrisen och kursredigeraren. README har ett nytt avsnitt, "Apparatkörkort och kompetensintyg", som beskriver hur det fungerar.
+- *Kursen:* 3–6 moduler med manualens egen text (AI:n väljer rader per tema med `selectLines`, samma som snabbkorten) och 6–8 flervalsfrågor. Varje fråga har sida och citat. `checkQuestion` kontrollerar:
+  - att citatet står ordagrant på sidan (`strictQuote`);
+  - att rätt svar inte säger emot citatet (`claimConflicts`);
+  - att frågan inte innehåller personnummer, doser, läkemedel, patientfrågor eller ord enligt MDR-regeln (`COURSE_BLOCK`, `isClinicalQuestion`);
+  - att alternativen är fyra och olika.
+  Förklaringen till rätt svar är manualens hela meningar.
+- *Granskning:* nya kurser är utkast. Under Kompetens → Kurser och på enhetens sida (knappen Apparatkörkort) granskar och redigerar den ansvariga frågor, alternativ, rätt svar, citat och moduler, väljer avdelningar och giltighetstid, förhandsvisar och godkänner. Godkännandet stoppas så länge någon kontroll fallerar. Ändringar i en godkänd kurs gör den till ett utkast igen.
+- *Provet:* personalen gör kursen under Apparatkörkort (`#korkort`, `#kurs-<enhet>`), även i mobilen. Godkänt kräver minst 80 % rätt (`passMark`, 7 av 8). Bara namn, avdelning, enhet, manualversion, datum och giltighet sparas (`certs`), inte resultatet.
+- *Intyget:* en PDF med namn, avdelning, utrustning, bruksanvisning, manualversion, godkänt datum och giltig till. Giltighetstiden är som standard 12 månader och ställs in under Inställningar (`certMonths`) eller per kurs.
+- *Ny manualversion:* kurs och intyg hör till manualens uppladdning (`rev` = `uploadedAt`). Efter en ny uppladdning:
+  - intygen blir "Ogiltigt efter ny manual";
+  - kursen döljs för personalen tills den har skapats om och godkänts;
+  - uppladdningens sista steg visar hur många intyg som slutade gälla (`src/js/08-files.js`);
+  - personalen ser uppmaningen under Mina intyg och på startsidan.
+- *Kompetensmatrisen* (`#kompetens`, bara för ansvariga) visar personer × utrustning. Statusarna är Giltigt, Går ut inom 30 dagar, Utgånget, Ogiltigt efter ny manual, Saknas och streck (krävs inte). Matrisen har filter per avdelning och kan hämtas som CSV (`cleamu-kompetensintyg.csv`) eller PDF. Personer kan läggas till och tas bort.
+- *Exempeldata (`src/demo.js`):* fyra godkända kurser (Flow 300, Vista M5, Vac 20, Aer 5) och ett utkast (Arc 200), 15 påhittade anställda på IVA, Akutmottagning och Avdelning 24, och 33 intyg med alla statusar. Exempelkursernas moduler och citat byggs ur manualtexten när appen startar (`hydrateCourseDemo` i `hydrateDemo`). Vac 20:s manual har flyttats till 400 dagar sedan uppladdning, så att det finns intyg som snart går ut och som har gått ut.
+- *Integration:*
+  - `COLLS` har fått `courses`, `certs` och `staff`.
+  - `removeDevice` tar också bort enhetens kurser och intyg.
+  - Det finns nya menyval: Apparatkörkort för personalen och Kompetens för ansvariga, med antal kurser att granska.
+  - Startsidan har en ruta "kurser att granska" och en påminnelse till personalen.
+  - Nya händelsetyper i loggen: Apparatkörkort, Kompetensintyg och Personal.
+  - Nya ikonen `i-award`.
+  - Om-sidan har en ny funktion i listan.
+  - Texterna för återställning och radering nämner kurser och intyg.
+- *Rättat på vägen:* `strictQuote` godtar inte alltid sin egen utökade text, till exempel när meningen börjar med ett rubriknummer direkt efter en punkt ("låsta. 4.4 Batteridrift"). Kursfrågornas citat sparas därför med läge på sidan, och `quoteCheck` godtar exakt den texten på samma ställe. Ett ändrat citat kontrolleras på nytt med `strictQuote`. `strictSpan` i `03-text.js` är inte ändrad.
+
+**Varför:** steg 2 i uppdraget "Cleamu-plattformen": apparatkörkort och kompetensintyg ur tillverkarens bruksanvisning.
+**Testat:** `node build.mjs` och hela testsviten, där alla 38 tester gick igenom. De nya testerna är:
+- `kursdata-enhet`: alla exempelkursers moduler och citat stämmer mot manualtexten, kontrollen stoppar dos, personnummer, påhittade citat, fel tal och nekande svar, och alla statusar finns.
+- `kurs-generera`: kursen skapas ur manualen, frågor som ska stoppas sparas inte, och redigering ger ett utkast.
+- `kurs-godkanna`: ett påhittat citat stoppar godkännandet, och personalen ser kursen först efter godkännandet.
+- `kurs-genomfora-intyg`: underkänt prov sparar inget, personnummer i namnet spärras, intyget sparar bara de tillåtna fälten och PDF:en innehåller namn och version.
+- `kurs-ogiltig`: en ny manual gör intygen ogiltiga, och både matrisen och personalen ser det.
+- `kompetens-matris`: avdelningsfilter, CSV, PDF, lägg till och ta bort person samt giltighetstiden i inställningarna.
+- `namn-och-ordval` går nu också igenom de nya vyerna.
+
+Mörkt tema och mobilvy är kontrollerade på skärmbilder, och intyget och matrisen är kontrollerade som bilder av PDF:erna. Kursgenereringen är bara testad mot den simulerade AI:n, inte mot en riktig modell.
+**Antaganden:** förklaringen till rätt svar är manualens citat, inte en AI-skriven förklaring. Statusen "Utgånget" är tillagd utöver de fyra som efterfrågades. Kursens aktualitet avgörs av manualens uppladdning (`rev`), inte av versionsnamnet. Matrisen visar kurser som är publicerade eller har intyg.
+**Kvar att göra / att veta:** steg 3–5 på samma gren. Det finns ingen inloggning, så namnet på intyget är det som personen skriver. Uppdraget nämnde `verifyQuote`/`findQuote`, men kursen använder den strängare `strictQuote`, som snabbkorten och svaren redan använder.
+
+---
+
 ## 2026-12-21 – Steg 1 av 5: appen heter Cleamu
 **Gren:** `feature/cleamu-plattform` (utgår från `claude/festive-hawking-4e5e5s`, version 3, som inte var sammanslagen med `main`) · **Av:** Claude-session på uppdrag av repots ägare
 **Vad:**

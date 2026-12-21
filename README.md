@@ -70,8 +70,24 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **Snabbkort:** manualen läses på nytt före sparning och godkännande, men läsning och skrivning sker inte i ett steg. En manual som byts ut exakt mellan dem upptäcks inte förrän kortet visas, och då spärras det som inaktuellt.
 - **Avbrutna frågor** kan ändå loggas som reservsvar i frågeloggen.
 - **Larmuppslag:** byter man enhet i väljaren eller ändrar koden utan att söka på nytt står det gamla resultatet kvar. Enhetens namn står i kortet.
+- **Apparatkörkortets frågor** formuleras av AI:n. Kontrollen ser att citatet står i manualen och att rätt svar inte säger emot det, men inte att frågan är bra eller att fel alternativ verkligen är fel. Det är granskarens uppgift.
+- **Kompetensintyg** sparas med det namn personen skriver. Det finns ingen inloggning, så vem som helst kan skriva vilket namn som helst.
 - **Lokal AI:** förvärmningen kan fördröja en fråga om samma manual (högst 3 minuter). Teckenbudgeten är en uppskattning, så servern kan ändå avvisa prompten. Då görs ett nytt försök med mindre urval och därefter visas sökning utan AI.
 - **Väntetider lokalt:** på en dator med 4 kärnor tar en fråga ungefär 15–25 sekunder när manualen redan är inläst, och första frågan upp till en minut.
+
+## Apparatkörkort och kompetensintyg
+
+Ett apparatkörkort är en kort kurs om en enhet, gjord ur enhetens bruksanvisning (`src/js/11-courses.js`). Personalen hittar kurserna under **Apparatkörkort** i menyn och på enhetens sida. Ansvariga granskar kurserna och ser intygen under **Kompetens**.
+
+- **Moduler (3 till 6)** är manualens egna stycken, ordagrant. AI:n väljer bara vilka rader som är viktigast för sex teman (säkerhet, uppstart, användning, larm, rengöring och underhåll), med samma radval som snabbkorten (`selectLines`). Raderna markeras gult och varningar rött, och varningar i samma avsnitt visas under texten.
+- **Frågor (6 till 8)** med fyra svarsalternativ skrivs av AI:n. Varje fråga har sida och ett citat ur manualen som visar rätt svar. Citatet kontrolleras med `strictQuote` och måste stå ordagrant på sidan, rätt svar får inte säga emot citatet (`claimConflicts`: nekande eller tal som inte stämmer) och frågor om patienter, doser, läkemedel och kliniska bedömningar stoppas (`checkQuestion`). Förklaringen som personalen ser är manualens hela meningar, aldrig AI-text.
+- **Granskning:** en ny kurs är ett utkast. Den ansvariga kan ändra frågor, alternativ, rätt svar och citat, flytta och ta bort moduler och välja vilka avdelningar som ska ha körkortet. Kursen kan bara godkännas när alla kontroller är gröna. Ändringar i en godkänd kurs gör den till ett utkast igen.
+- **Provet** kräver minst 80 % rätt (`passMark`, avrundat uppåt: 7 av 8). Efter varje svar visas rätt alternativ och citatet ur manualen. Kursen fungerar i mobilen och i mörkt läge.
+- **Kompetensintyget** sparar bara namn, avdelning, enhet, manualversion, datum och giltighetstid, inte provresultatet. Det kan hämtas som PDF (jsPDF). Giltighetstiden är 12 månader och ställs in under Inställningar, eller per kurs.
+- **Ny manualversion:** kursen och intygen hör till en viss uppladdning av manualen (`rev` = manualens `uploadedAt`). När en ny version laddas upp blir intygen "Ogiltigt efter ny manual", kursen döljs för personalen tills den har skapats om och godkänts, och uppladdningen visar hur många intyg som slutade gälla. Personalen ser det under Mina intyg och på startsidan.
+- **Status i matrisen:** Giltigt, Går ut inom 30 dagar, Utgånget, Ogiltigt efter ny manual, Saknas (kursen krävs för avdelningen men intyg saknas) och streck (krävs inte). Matrisen filtreras per avdelning och kan hämtas som CSV och PDF.
+- **Personal:** matrisen visar alla med ett intyg och alla som lagts till med **Lägg till person**. "Mina intyg" kommer ihåg namn och avdelning i webbläsaren (`prefs.me`). Rollbytet och namnfältet är demolägen: i en skarp tjänst kommer namnet från inloggningen.
+- **Lagring:** samlingarna `courses`, `certs` och `staff` i samma databas som resten av appen. Exempeldatan (`courses`, `certs`, `staff` i `src/demo.js`) innehåller fyra godkända kurser, ett utkast, 15 påhittade anställda på tre avdelningar och intyg med alla statusar. Exempelkursernas moduler och citat byggs ur manualtexten när appen startar (`hydrateCourseDemo`).
 
 ## Lokal AI (prototyp för skrivbordsversionen)
 
@@ -130,7 +146,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | --- | --- |
 | `src/index.html` | Sidans skal, ikoner och logotyp |
 | `src/styles.css` | All stil, ljust och mörkt tema och nattläge |
-| `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, statistik |
+| `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, statistik, apparatkörkort, 15 anställda och kompetensintyg |
 | `src/js/00-standalone.js` | Fristående läge: lagring, AI, diktering och nedladdning utan Claude |
 | `src/js/01-util.js` | Hjälpfunktioner, säker HTML-mall, dialoger |
 | `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata, loggar |
@@ -142,6 +158,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | `src/js/08-files.js` | PDF-uppladdning, OCR, QR-koder, PDF-utskrifter |
 | `src/js/09-about-tour.js` | Om tjänsten och rundturen |
 | `src/js/10-app.js` | Navigering, skal och rollbyte |
+| `src/js/11-courses.js` | Apparatkörkort: kurser ur manualen, prov, kompetensintyg (PDF), kompetensmatris och granskning |
 | `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
 
 ## Namnet
@@ -157,7 +174,7 @@ Appen heter Cleamu. Allt som användaren ser använder namnet via konstanten `BR
 
 Appen använder artefaktens inbyggda funktioner via `window.claude.use(...)`:
 
-- `db` – lagring av manualer, tips, loggar
+- `db` – lagring av manualer, tips, kurser, intyg och loggar
 - `sample` – AI-svaren
 - `dictation` – röstinmatning
 - `downloads` – nedladdning av PDF och CSV

@@ -145,6 +145,7 @@ function openUpload(deviceId) {
       const d = deviceById(st.savedId);
       setHTML(root, html`${head}<div class="modal-b">${steps(3)}
         <div class="notice ok">${icon('check')}<div><strong>Manualen är sparad</strong>${d ? d.name : 'Enheten'} kan nu besvara frågor ur ${st.meta.version}. Texten finns kvar nästa gång appen öppnas.</div></div>
+        ${st.hadCourse || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>Apparatkörkortet behöver göras om</strong>${st.lost ? `${st.lost} kompetensintyg för ${oldM.version || 'den förra versionen'} gäller inte längre. ` : ''}${st.hadCourse ? 'Kursen byggde på den gamla manualen och visas inte för personalen förrän du har skapat om den och godkänt den.' : 'Skapa en kurs ur den nya manualen.'}<br><a class="btn btn-s" href="#kursadmin-${st.savedId}">Till apparatkörkortet</a></div></div>` : ''}
         <p>Nästa steg: skapa ett snabbkort och skriv ut QR-etiketten till enheten.</p></div>
         <div class="modal-f"><button class="btn" data-act="closeOverlay">Stäng</button><button class="btn" data-u="open" data-tab="info">${icon('qr')}QR-etikett</button><button class="btn btn-primary" data-u="open" data-tab="kort">${icon('card')}Till snabbkortet</button></div>`);
     }
@@ -226,13 +227,15 @@ function openUpload(deviceId) {
       const deviceId = dev ? dev.id : slug(x.name) + '-' + uid().slice(0, 4);
       if (!dev) await store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now });
       const manualId = oldM ? oldM.id : 'm-' + deviceId;
+      /* Kompetensintygen hör till den gamla uppladdningen och slutar gälla nu. Räknas före sparandet. */
+      const lost = oldM ? certsLostBy(oldM) : 0, hadCourse = oldM ? !!courseFor(deviceId) : false;
       await writeParts(manualId, pages, now);
       const history = oldM ? [{ version: oldM.version || '', issued: oldM.issued || '', replacedAt: now, note: st.diff ? st.diff.note : '' }, ...(oldM.history || []).map(h => ({ version: h.version || '', issued: h.issued || '', replacedAt: h.replacedAt || 0, note: h.note || '' }))].slice(0, 12) : [];
       await store.set(`manuals/${manualId}`, { deviceId, title: st.file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), fileName: st.file.name, version: x.version, issued: x.issued, lang: x.lang || '', pageCount: st.pages.length, textPages: pages.length, ocrPages: pages.filter(p => p.ocr).length, chars: sum(pages.map(p => p.text.length)), uploadedAt: now, bundled: false, alarms: {}, card: null, history });
       await deleteParts(manualId, now);
       pageCache.clear(); indexCache.clear();
-      audit('manual', deviceId, oldM ? `Ny manualversion: ${x.version} ersätter ${oldM.version || 'tidigare version'}. ${st.diff ? st.diff.note + ' ' : ''}Larmregister och snabbkort nollställda.` : `Manual uppladdad: ${x.version}, ${st.pages.length} sidor${pages.some(p => p.ocr) ? ', ' + pages.filter(p => p.ocr).length + ' tolkade med OCR' : ''}.`);
-      st.savedId = deviceId; st.step = 3;
+      audit('manual', deviceId, oldM ? `Ny manualversion: ${x.version} ersätter ${oldM.version || 'tidigare version'}. ${st.diff ? st.diff.note + ' ' : ''}Larmregister och snabbkort nollställda.${hadCourse ? ' Apparatkörkortet behöver göras om.' : ''}${lost ? ` ${lost} kompetensintyg gäller inte längre.` : ''}` : `Manual uppladdad: ${x.version}, ${st.pages.length} sidor${pages.some(p => p.ocr) ? ', ' + pages.filter(p => p.ocr).length + ' tolkade med OCR' : ''}.`);
+      st.savedId = deviceId; st.step = 3; st.lost = lost; st.hadCourse = hadCourse;
     } catch (e) { console.warn('Spara manual:', e); st.err = 'Manualen kunde inte sparas. ' + (e && e.code === 'quota_exceeded' ? 'Lagringen är full.' : 'Försök igen.'); }
     st.busy = ''; draw();
   };

@@ -365,7 +365,7 @@ V.manualer = {
 /* ----- Logg ----- */
 UI.logTab = 'q'; UI.logDev = ''; UI.logSt = '';
 const ST_LABEL = { ok: ['Ur manualen', 'b-ok'], urval: ['Utdrag ur manualen', 'b-ok'], ostyrkt: ['Inte styrkt', 'b-warn'], delvis: ['Delvis', 'b-warn'], saknas: ['Inget utdrag', 'b-warn'], avvisad: ['Avvisad, klinisk fråga', 'b-crit'], reserv: ['Sökning utan AI', ''] };
-const AUDIT_LABEL = { manual: 'Manual', tip: 'Tips', card: 'Snabbkort', flag: 'Flagga', report: 'Felanmälan', settings: 'Inställning', device: 'Enhet' };
+const AUDIT_LABEL = { manual: 'Manual', tip: 'Tips', card: 'Snabbkort', flag: 'Flagga', report: 'Felanmälan', settings: 'Inställning', device: 'Enhet', course: 'Apparatkörkort', cert: 'Kompetensintyg', staff: 'Personal' };
 async function logRows() {
   const rows = (await loadLogs()).map(r => ({ ...r }));
   if (S.settings.demoMode && DEMO.stats) DEMO.stats.recent.forEach(r => rows.push({ t: relToMs(r), d: r.d, q: r.q, k: r.k, st: r.st, fb: r.fb, mt: r.mt, demo: true }));
@@ -435,6 +435,7 @@ V.installningar = {
           <div class="field"><label for="sStale">Varna när manualen är äldre än</label><select class="select" id="sStale" name="staleMonths">${[12, 24, 36, 48, 60].map(n => html`<option value="${n}" ${s.staleMonths === n ? 'selected' : ''}>${n} månader</option>`)}</select></div>
           <div class="field"><label for="sTier">Urval av avsnitt (molnet)</label><select class="select" id="sTier" name="aiTier"><option value="quick" ${s.aiTier === 'quick' ? 'selected' : ''}>Snabbt (rekommenderas)</option><option value="default" ${s.aiTier === 'default' ? 'selected' : ''}>Noggrant, tar längre tid</option></select><span class="hint">Oavsett val visas bara manualens egen text.</span></div>
           <div class="field"><label for="sMin">Sparad tid per besvarad fråga</label><select class="select" id="sMin" name="minutesPerAnswer">${[3, 4, 5, 6, 8, 10, 15].map(n => html`<option value="${n}" ${s.minutesPerAnswer === n ? 'selected' : ''}>${n} minuter</option>`)}</select><span class="hint">Antagande bakom översiktens tidsbesparing.</span></div>
+          <div class="field"><label for="sCert">Kompetensintyg gäller i</label><select class="select" id="sCert" name="certMonths">${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${Number(s.certMonths) === n ? 'selected' : ''}>${n} månader</option>`)}</select><span class="hint">Gäller nya intyg. Ett intyg slutar också gälla när en ny version av manualen laddas upp.</span></div>
           <div class="field"><label for="sUrl">Appens adress för QR-koder</label><input class="input" id="sUrl" name="baseUrl" value="${s.baseUrl || ARTIFACT_URL}" placeholder="https://..." inputmode="url"><span class="hint">Länken du delar till appen. QR-koderna pekar hit.</span></div></div></div>
         <div class="rowflex"><button class="btn btn-primary">Spara inställningarna</button></div>
       </form>
@@ -456,18 +457,18 @@ FORM.settings = async f => {
   if (Object.values(fd).some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
   if (fd.baseUrl && !/^https:\/\//i.test(fd.baseUrl)) { toast('Appens adress ska börja med https://', 'crit'); return; }
   try {
-    await saveSettings({ orgName: fd.orgName, mtName: fd.mtName, mtPhone: fd.mtPhone, mtHours: fd.mtHours, staleMonths: Number(fd.staleMonths), aiTier: fd.aiTier, minutesPerAnswer: Number(fd.minutesPerAnswer), baseUrl: fd.baseUrl === ARTIFACT_URL ? '' : fd.baseUrl });
+    await saveSettings({ orgName: fd.orgName, mtName: fd.mtName, mtPhone: fd.mtPhone, mtHours: fd.mtHours, staleMonths: Number(fd.staleMonths), aiTier: fd.aiTier, minutesPerAnswer: Number(fd.minutesPerAnswer), certMonths: Number(fd.certMonths) || 12, baseUrl: fd.baseUrl === ARTIFACT_URL ? '' : fd.baseUrl });
     toast('Inställningarna är sparade.');
   } catch (e) { toast('Inställningarna kunde inte sparas.', 'crit'); }
 };
 CHANGE.demoMode = async el => { await saveSettings({ demoMode: el.checked }); toast(el.checked ? 'Exempeldatan visas.' : 'Exempeldatan är dold.'); emit(); };
 ACT.resetDemo = async () => {
-  if (!await confirmBox({ title: 'Återställ exempeldatan?', text: 'Ändringar i exemplen tas bort: godkända exempeltips, avslutade exempelärenden, redigerade exempelenheter och uppladdade versioner av exempelmanualer. Det du själv har lagt till påverkas inte.', ok: 'Återställ' })) return;
+  if (!await confirmBox({ title: 'Återställ exempeldatan?', text: 'Ändringar i exemplen tas bort: godkända exempeltips, avslutade exempelärenden, redigerade exempelenheter, ändrade exempelkurser och uppladdade versioner av exempelmanualer. Det du själv har lagt till påverkas inte.', ok: 'Återställ' })) return;
   await resetDemo(); CHATS.clear();
   toast('Exempeldatan är återställd.');
 };
 ACT.wipeOwn = async () => {
-  if (!await confirmBox({ title: 'Radera allt som lagts till?', text: 'Egna enheter, manualer, tips, flaggor, felanmälningar, frågeloggen och händelseloggen raderas. Det går inte att ångra.', ok: 'Radera', danger: true })) return;
+  if (!await confirmBox({ title: 'Radera allt som lagts till?', text: 'Egna enheter, manualer, tips, flaggor, felanmälningar, kurser, kompetensintyg, tillagd personal, frågeloggen och händelseloggen raderas. Det går inte att ångra.', ok: 'Radera', danger: true })) return;
   await wipeOwn(); CHATS.clear();
   toast('Allt som lagts till är raderat.');
 };
