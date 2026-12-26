@@ -158,7 +158,7 @@ async function runAlarm(code, deviceId, out) {
   code = String(code || '').trim();
   if (!code || !out) return;
   if (findPNR(code).length) { toast('Skriv bara larmkoden, inga personuppgifter.', 'crit'); return; }
-  const shown = code.toUpperCase();
+  const shown = code.toUpperCase(), quiet = TOUR.on; /* uppslag i rundturen och demon loggas inte */
   /* Varje uppslag får ett löpnummer. Ett äldre uppslag som blir klart sent ritar inte över ett nyare. */
   const seq = String((Number(out.dataset.seq) || 0) + 1);
   out.dataset.seq = seq;
@@ -168,13 +168,13 @@ async function runAlarm(code, deviceId, out) {
   try { res = await lookupAlarm(code, deviceId || null); }
   catch (e) { if (current()) setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${aiFail(e) || 'Uppslaget avbröts.'}</div></div>`); return; }
   if (!current()) return;
-  const ref = TOUR.on ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
+  const ref = quiet ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
   /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
   const r0 = res.results[0], devs = new Set(res.results.map(r => r.device.id));
   const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
     label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   setHTML(out, res.results.length ? html`${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}` : html`<article class="msg-a">${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}</article>`);
-  if (deviceId) touchRecent(deviceId);
+  if (deviceId && !quiet) touchRecent(deviceId);
 }
 FORM.alarm = f => {
   const code = f.elements.code.value, scope = f.dataset.scope || (f.elements.scope ? f.elements.scope.value : '');

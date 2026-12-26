@@ -615,7 +615,7 @@ await test('snabbkort-qr-pdf', async () => {
   await page.waitForSelector('.qr svg');
   await page.screenshot({ path: SHOTS + '/10-qr.png' });
   const png = await page.evaluate(async () => {
-    const svg = document.querySelector('.qr svg'), xml = new XMLSerializer().serializeToString(svg).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" ');
+    const svg = document.querySelector('.qr svg'), xml = new XMLSerializer().serializeToString(svg).replace('<svg ', '<svg width="400" height="400" ');
     const img = new Image();
     await new Promise((r, j) => { img.onload = r; img.onerror = j; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml); });
     const c = document.createElement('canvas'); c.width = 520; c.height = 520;
@@ -981,6 +981,7 @@ await test('rundtur', async () => {
   }
   await page.waitForTimeout(300);
   expect(await page.locator('.tour-pop').count() === 0, 'rundturen avslutas');
+  expect(!Object.keys(await allDocs(page)).some(k => k.startsWith('logs/')), 'uppslagen i rundturen räknas inte som frågor');
   await ctx.close();
 });
 
@@ -2707,6 +2708,309 @@ await test('fristaende-utan-nyckel', async () => {
   await ctx.close();
 });
 
+/* Demon (15-demo.js): tolv steg som startas med en knapp och går utan AI. Inget sparas, och det som redan finns i
+   appen varken syns eller ändras. */
+const DEMO_STEPS = ['Ett pass på Avdelning 24', 'Fråga om ett larm', 'Källan går att kontrollera', 'Löst utan att ringa MT', 'Fotografera displayen', 'Appen läser av bilden',
+  'Det här larmet kräver en tekniker', 'Felanmälan är nästan ifylld', 'MT får ärendet i sin kö', 'Vem kan utrustningen?', 'Värdet i siffror', 'Det var demon'];
+/* Utan rörelser är rutan på plats så fort den ritas. */
+const demoCtx = (width = 1280, height = 860) => browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+/* Väntar tills steg n är på plats och kontrollerar det som gäller i alla steg. Fokus hamnar på Nästa när steget är klart. */
+const demoStep = async (page, n) => {
+  await page.waitForFunction(k => { const p = document.querySelector('.tour-pop'), a = document.activeElement; return p && p.contains(a) && a.dataset.t === 'next' && p.querySelector('.tour-prog').textContent === k + ' av 12'; }, n, { timeout: 8000 });
+  await page.waitForTimeout(80);
+  const s = await page.evaluate(() => {
+    const $ = q => document.querySelector(q), box = q => { const b = $(q).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
+    return { title: $('.tour-pop h3').textContent, badge: $('.tour-pop .badge').textContent, banner: $('#banner').textContent.trim(), pop: box('.tour-pop'), hole: box('.tour-hole'), text: document.body.innerText,
+      btns: [...document.querySelectorAll('.tour-pop .btn')].map(b => b.getBoundingClientRect()).map(b => [Math.round(b.top), Math.round(b.height)]),
+      fits: document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && $('#main').scrollWidth <= $('#main').clientWidth, w: innerWidth, h: innerHeight };
+  });
+  const at = `steg ${n}, `;
+  expect(s.title === DEMO_STEPS[n - 1], at + 'rubriken: ' + s.title);
+  expect(s.badge === 'Demo med påhittade uppgifter' && s.banner === 'Demo med påhittad avdelning och påhittade uppgifter. Inget sparas.', at + 'märkt som demo: ' + s.badge + ' / ' + s.banner);
+  expect(s.pop[0] >= 0 && s.pop[1] >= 0 && s.pop[2] <= s.w && s.pop[3] <= s.h, at + 'rutan ligger inom skärmen: ' + s.pop);
+  expect(n === 1 || n === 12 || (s.hole[2] - s.hole[0] > 30 && s.hole[3] - s.hole[1] > 20), at + 'något lyfts fram: ' + s.hole);
+  expect(s.fits, at + 'inget sticker ut utanför skärmen');
+  expect(!/Lotsa/.test(s.text) && !/diagnos|behandling|beslutsstöd/i.test(s.text), at + 'förbjudet ord');
+  return s;
+};
+const demoNext = async (page, n) => { await page.click('.tour-pop [data-t="next"]'); return demoStep(page, n); };
+const demoGone = async page => { await page.waitForFunction(() => !document.querySelector('.tour-pop')); await page.waitForTimeout(100); };
+
+/* Som på en mässa: fristående, utan nyckel och utan nät. */
+await test('demo', async () => {
+  const { ctx, page } = await open(browser, { noClaude: true, ctx: await demoCtx() });
+  const stored = () => page.evaluate(() => new Promise(done => {
+    const req = indexedDB.open('lotsa');
+    req.onsuccess = () => {
+      const st = req.result.transaction('docs').objectStore('docs'), keys = st.getAllKeys(), rows = st.getAll();
+      rows.onsuccess = () => { req.result.close(); done(JSON.stringify([keys.result, rows.result, { ...localStorage }, { ...sessionStorage }])); };
+    };
+  }));
+  const before = await stored(), reqs = [], warns = [];
+  page.on('request', r => { if (/^https?:/.test(r.url())) reqs.push(r.url()); });
+  page.on('console', m => { if (m.type() === 'warning') warns.push(m.text()); });
+  const step = async n => {
+    const s = await demoNext(page, n), [l, t, r, b] = s.pop, [hl, ht, hr, hb] = s.hole;
+    expect(n === 12 || l >= hr || r <= hl || t >= hb || b <= ht, `steg ${n}: rutan ligger bredvid det som lyfts fram: ${s.pop} och ${s.hole}`);
+    expect(!s.text.includes('Appen körs fristående'), `steg ${n}: demon säger inget om att data bara finns i den här webbläsaren`);
+    await page.screenshot({ path: `${SHOTS}/d${String(n).padStart(2, '0')}.png` });
+  };
+  const flat = async sel => (await txt(page, sel)).replace(/\s+/g, ' ');
+  await page.screenshot({ path: SHOTS + '/d00.png' });
+  await page.click('.intro [data-act="demo"]');
+  await demoStep(page, 1);
+  expect((await flat('.tour-pop p')).includes('Avdelningen, utrustningen, personalen och siffrorna är påhittade. Inget av det som visas sparas.'), 'första steget säger att allt är påhittat');
+  await page.screenshot({ path: SHOTS + '/d01.png' });
+  await step(2);
+  expect(await flat('#devPanel .msg-q') === 'Pumpen visar E-23. Vad gör jag?' && /OCKLUSION NEDSTRÖMS.*Ur manualen, sida 7, ordagrant.*Följ slangen från pumpen till patienten/.test(await flat('#devPanel .alarm-card')), 'svaret är manualens eget larmstycke: ' + await flat('#devPanel .alarm-card'));
+  await step(3);
+  expect((await flat('.drawer')).startsWith('Demovia Flow 300, bruksanvisning') && (await flat('.drawer .paper mark')).startsWith('E-23 OCKLUSION'), 'manualsidan med stycket markerat');
+  await step(4);
+  expect((await flat('#devPanel .solved')).startsWith('Tack.') && !(await page.locator('.drawer').count()), 'svaret på Löste det problemet?');
+  await step(5);
+  expect((await flat('.modal')).includes('Syns några patientuppgifter?') && (await page.textContent('.modal')).includes('E-92'), 'bilden och påminnelsen');
+  await step(6);
+  expect(await page.inputValue('#phMaker') === 'Demovia Medical' && await page.inputValue('#phModel') === 'Flow 300' && await page.inputValue('#phCode') === 'E-92' && /Infusionspump Flow 300.*Hittad/.test(await flat('[data-ph-match]')), 'avläsningen och apparaten');
+  expect((await flat('.modal')).includes('avläsningen är förberedd och gick inte via AI:n'), 'appen säger att avläsningen är förberedd');
+  await step(7);
+  expect(/^E-92 TEKNISKT FEL.*Kontakta medicinteknik \(MT\).*MT-jour.*Anmäl till MT/.test(await flat('#alOut .alarm-card')), 'larmet kräver tekniker: ' + await flat('#alOut .alarm-card'));
+  await step(8);
+  expect(await page.inputValue('#rpCode') === 'E-92' && (await page.inputValue('#rpWhat')).startsWith('Larm E-92, TEKNISKT FEL') && await page.isChecked('#rpOos'), 'felanmälan är förifylld');
+  expect((await tickedTried(page)).join() === '+ Slagit upp larmkod E-92 i Cleamu.', 'det som är gjort är ikryssat: ' + (await tickedTried(page)).join());
+  await step(9);
+  expect(/^Infusionspump Flow 300 E-92 Larm E-92, TEKNISKT FEL.*Avdelning 24, FA-\d{6}, anmäld i dag.*Ur drift.*Behövs idag.*Ny$/.test(await flat('.tk-row[data-id="demo-felanmalan"]')), 'ärendet i kön: ' + await flat('.tk-row[data-id="demo-felanmalan"]'));
+  await step(10);
+  expect(await page.locator('.kmatrix tbody tr').count() === 5 && (await page.$$eval('.kmatrix tbody tr', l => l.every(r => r.textContent.includes('Avdelning 24')))), 'matrisen för Avdelning 24');
+  await step(11);
+  expect(/^\d{2,3} \d{3} kr$/.test(await flat('.rep-big')) && (await flat('.tour-pop p')).endsWith('Siffrorna här är påhittade exempel, inte uppmätta resultat.'), 'besparingen, med förklaringen att den är påhittad: ' + await flat('.rep-big'));
+  await step(12);
+  expect(await page.$$eval('.tour-pop .btn', l => l.map(b => b.textContent).join()) === 'Tillbaka,Kör igen,Klar', 'sista stegets knappar');
+  await page.click('.tour-pop [data-t="next"]');
+  await demoGone(page);
+  /* Appen är som innan: samma sida, samma banderoll och fokus på knappen som startade demon. */
+  expect(await page.evaluate(() => location.hash === '#hem' && document.activeElement === document.querySelector('.intro [data-act="demo"]')), 'tillbaka på startsidan med fokus på knappen');
+  expect((await flat('#banner')).startsWith('AI-svar är avstängda') && await page.locator('.rail [data-role="staff"].is-on').count() === 1, 'banderollen och rollen är tillbaka: ' + await flat('#banner'));
+  await page.waitForTimeout(1200); /* personliga val sparas efter en knapp sekund */
+  expect(await stored() === before, 'inget har sparats i webbläsaren: ' + await stored());
+  expect(!reqs.length && !warns.length, 'inget hämtas, skickas eller går fel: ' + [...reqs, ...warns].join(', '));
+  /* Demons exempelbild finns bara i demon. */
+  await go(page, '#larm');
+  await page.click('#view [data-act="photo"]');
+  expect(await page.locator('[data-act="photoDemo"]').count() === 4, 'fyra exempelbilder i fotodialogen');
+  await ctx.close();
+});
+
+/* I artefakten, med egna uppgifter och exempeldatan avstängd. Demon startas från Om-sidan. */
+await test('demo-egna-uppgifter', async () => {
+  const now = Date.now(), log = { t: now, d: 'tp1', q: 'Hur startar jag?', k: 'start', st: 'ok', m: 'chatt' }, seed = {
+    'settings/app': { demoMode: false, orgName: 'Testsjukhuset', minutesPerAnswer: 11 },
+    ['logs/' + new Date(now).toLocaleDateString('sv')]: { entries: { e1: log, e2: log, e3: log } },
+    'devices/tp1': { name: 'Testpump X1', manufacturer: 'Testbolaget', model: 'X1', category: 'infusion', dept: 'Avdelning 1' },
+    'reports/rt1': { deviceId: 'tp1', code: 'E-23', what: 'Larmar trots åtgärd.', tried: [], outOfService: false, status: 'new', createdAt: now - 864e5 },
+    'data/users/u_test1/prefs': { favorites: ['tp1'], recents: ['tp1'], role: 'admin', introHidden: true, tourSeen: true, me: { name: 'Testa Testsson', dept: 'Avdelning 1' } }
+  };
+  const { ctx, page } = await open(browser, { hash: '#om', mock: { seed }, ctx: await demoCtx() });
+  const state = async () => JSON.stringify([await allDocs(page), await page.evaluate(() => [{ ...localStorage }, window.__aiCalls.length])]);
+  expect(!(await page.locator('.rail [data-act="demo"]').count()), 'utan exempeldata finns demon bara på Om-sidan');
+  const before = await state(), reads = () => page.evaluate(() => window.__dbReads), read = await reads();
+  await page.click('.about-hero [data-act="demo"]');
+  for (let n = 1; n <= 12; n++) {
+    const s = await (n === 1 ? demoStep(page, 1) : demoNext(page, n));
+    expect(!/Testpump|Testsjukhuset|Testbolaget|Larmar trots|Testa Testsson/.test(s.text), `steg ${n} visar egna uppgifter`);
+    expect(await page.locator(`.rail [data-role="${n >= 9 && n <= 11 ? 'admin' : 'staff'}"].is-on`).count() === 1, `steg ${n} visas för rätt roll`);
+    if (n === 8) expect(await state() === before, 'inget har sparats under demon');
+    /* En kollega sparar en felanmälan medan demon visas. Den syns först när demon är slut. */
+    if (n === 9) {
+      await page.evaluate(async t => { const db = await window.claude.use('db'); await db.doc('reports/rt2').set({ deviceId: 'tp1', code: 'E-40', what: 'Kollegans felanmälan.', tried: [], outOfService: false, status: 'new', createdAt: t }); }, now);
+      await page.waitForTimeout(250);
+      expect(!(await txt(page, '#tkList')).includes('Kollegans') && await page.locator('.tour-pop .tour-prog').textContent() === '9 av 12', 'andras ändringar syns inte i demon');
+    }
+  }
+  expect(await reads() === read, 'demon läser inget ur databasen');
+  await page.click('.tour-pop [data-t="next"]');
+  await demoGone(page);
+  await page.waitForTimeout(1200);
+  const after = JSON.parse(await state()), was = JSON.parse(before);
+  expect(after[0]['reports/rt2'].what === 'Kollegans felanmälan.', 'kollegans felanmälan finns kvar');
+  delete after[0]['reports/rt2'];
+  expect(JSON.stringify(after) === JSON.stringify(was), 'databasen, valen och AI-anropen är som innan: ' + JSON.stringify(after));
+  expect(await page.evaluate(() => location.hash) === '#om' && await page.locator('.rail [data-role="admin"].is-on').count() === 1 && !(await page.locator('#banner .banner').count()), 'tillbaka på Om-sidan som ansvarig');
+  await go(page, '#arenden');
+  const list = await txt(page, '#tkList');
+  expect(await page.locator('.tk-row').count() === 2 && list.includes('Kollegans felanmälan.') && list.includes('Larmar trots åtgärd.'), 'egna ärenden syns igen: ' + list);
+  await go(page, '#rapport');
+  await page.waitForSelector('[data-k="n"] .kpi-value');
+  expect(await txt(page, '[data-k="n"] .kpi-value') === '3', 'rapporten räknar de egna frågorna igen: ' + await txt(page, '[data-k="n"] .kpi-value'));
+  await go(page, '#hem');
+  expect((await txt(page, '#view')).includes('Testpump X1') && !(await txt(page, '#view')).includes('Infusionspump Flow 300'), 'egna favoriter syns igen');
+  await ctx.close();
+});
+
+/* Med tangentbordet: framåt, bakåt, om igen och avbryt, också mitt i ett steg. Personens egen chatt påverkas inte. */
+await test('demo-tangentbord', async () => {
+  const { ctx, page } = await open(browser, { hash: '#enhet-flow300', ctx: await demoCtx() });
+  await page.fill('.composer textarea', 'Hur länge räcker batteriet?');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.msg-a .a-actions');
+  const asked = () => page.$$eval('#devPanel .msg-q', l => l.map(x => x.textContent.trim()).join('|')), docs = JSON.stringify(await allDocs(page));
+  expect(docs.includes('Hur länge räcker batteriet?') && !docs.includes('/prefs'), 'frågan är loggad, men de personliga valen har inte hunnit sparas');
+  await page.click('.rail [data-act="demo"]');
+  await demoStep(page, 1);
+  for (let n = 2; n <= 12; n++) {
+    await page.keyboard.press(n % 2 ? 'ArrowRight' : 'PageDown');
+    await demoStep(page, n);
+    if (n === 2) expect(await asked() === 'Pumpen visar E-23. Vad gör jag?', 'demons chatt visar bara demons fråga: ' + await asked());
+    /* Personens val som väntade på att sparas när demon startade sparas under den, utan demons egna. */
+    if (n === 4) {
+      await page.waitForTimeout(1000);
+      const p = (await allDocs(page))['data/users/u_test1/prefs'];
+      expect(p && p.introHidden === false && p.recents.join() === 'flow300', 'valen som sparas under demon är personens egna: ' + JSON.stringify(p));
+    }
+    /* Fokus går runt i rutan, även när en dialog är öppen under den. Dialogen går inte att klicka på. */
+    if (n === 5 || n === 9) {
+      for (const [key, to] of [['Tab', 'end'], ['Tab', 'prev'], ['Tab', 'next'], ['Shift+Tab', 'prev'], ['Shift+Tab', 'end'], ['Shift+Tab', 'next']]) {
+        await page.keyboard.press(key);
+        const on = await page.evaluate(() => document.activeElement.dataset.t);
+        expect(on === to, `steg ${n}: fokus efter ${key} ska vara på ${to}, inte ${on}`);
+      }
+    }
+    if (n === 5) {
+      const x = await page.locator('.modal [data-act="closeOverlay"]').first().boundingBox();
+      await page.mouse.click(x.x + x.width / 2, x.y + x.height / 2);
+      expect(await page.locator('.modal').count() === 1, 'dialogen under rutan går inte att stänga');
+    }
+  }
+  /* Om igen: varje steg börjar från början, så att det bara blir en felanmälan. Sedan bakåt genom fotodialogerna. */
+  await page.click('.tour-pop [data-t="again"]');
+  await demoStep(page, 1);
+  for (let n = 2; n <= 9; n++) await demoNext(page, n);
+  expect(await page.locator('#tkList .tk-row', { hasText: 'E-92' }).count() === 1 && (await txt(page, '#tkTabs')).replace(/\s+/g, '').startsWith('Öppna7Ny4'), 'en felanmälan efter andra omgången: ' + await txt(page, '#tkTabs'));
+  for (let n = 8; n >= 1; n--) {
+    await page.keyboard.press(n % 2 ? 'ArrowLeft' : 'PageUp');
+    await demoStep(page, n);
+    if (n === 6) expect(await page.inputValue('#phCode') === 'E-92', 'avläsningen visas också på vägen tillbaka');
+    expect(await page.locator('.modal, .drawer').count() === ([3, 5, 6, 8].includes(n) ? 1 : 0), `steg ${n} har rätt antal dialoger på vägen tillbaka`);
+  }
+  await page.keyboard.press('ArrowLeft');
+  await demoStep(page, 1);
+  /* Avbryt medan bilden läses av, och starta om direkt. Det avbrutna steget ska inte fortsätta i den nya demon. */
+  for (let n = 2; n <= 5; n++) await demoNext(page, n);
+  await page.keyboard.press('PageDown');
+  await page.waitForTimeout(100);
+  await page.keyboard.press('Escape');
+  await demoGone(page);
+  expect(!(await page.locator('.modal').count()), 'fotodialogen stängs');
+  await page.click('.rail [data-act="demo"]');
+  await demoStep(page, 1);
+  await page.waitForTimeout(500);
+  expect(!(await page.locator('.modal').count()) && await page.evaluate(() => location.hash) === '#hem', 'det avbrutna steget fortsätter inte');
+  await page.keyboard.press('Escape');
+  await demoGone(page);
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => location.hash) === '#enhet-flow300' && await asked() === 'Hur länge räcker batteriet?', 'den egna chatten är tillbaka: ' + await asked());
+  const { 'data/users/u_test1/prefs': prefs, ...rest } = await allDocs(page);
+  expect(prefs.recents.join() === 'flow300' && prefs.introHidden === false && prefs.role === 'staff', 'personens egna val gäller efter demon: ' + JSON.stringify(prefs));
+  expect(JSON.stringify(rest) === docs, 'inget från demon har sparats: ' + JSON.stringify(rest));
+  await ctx.close();
+});
+
+/* I en visning som inte kan spara finns det personen har lagt till bara i minnet. Det ska finnas kvar efter demon, och
+   demons felanmälan ska vara borta. Demon startas från larmsidan och avbryts när den visar en dialog på samma sida. */
+await test('demo-utan-lagring', async () => {
+  const { ctx, page } = await open(browser, { mock: { readOnly: true }, ctx: await demoCtx() });
+  await newTicket(page, 'flow300', { rpWhat: 'Displayen är svart.' });
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForSelector('.modal textarea[readonly]');
+  await page.keyboard.press('Escape');
+  await go(page, '#larm');
+  await page.click('.rail [data-act="demo"]');
+  await demoStep(page, 1);
+  for (let n = 2; n <= 9; n++) await demoNext(page, n);
+  let list = await txt(page, '#tkList');
+  expect(list.includes('E-92') && !list.includes('Displayen är svart.'), 'bara demons felanmälan syns i demon: ' + list);
+  for (let n = 8; n >= 5; n--) { await page.keyboard.press('ArrowLeft'); await demoStep(page, n); }
+  await page.keyboard.press('Escape');
+  await demoGone(page);
+  expect(!(await page.locator('.modal').count()) && await page.evaluate(() => location.hash) === '#larm', 'dialogen stängs när demon avbryts');
+  expect((await txt(page, '#banner')).startsWith('Skrivskyddad visning.'), 'banderollen är tillbaka: ' + await txt(page, '#banner'));
+  await asAdmin(page);
+  await go(page, '#arenden');
+  list = await txt(page, '#tkList');
+  expect(list.includes('Displayen är svart.') && !list.includes('E-92'), 'den egna felanmälan finns kvar och demons är borta: ' + list);
+  await ctx.close();
+});
+
+await test('demo-mobil', async () => {
+  for (const [w, h] of [[390, 800], [360, 740]]) {
+    const { ctx, page } = await open(browser, { ctx: await demoCtx(w, h) });
+    if (w === 390) { await page.click('[data-act="more"]'); await page.click('.sheet [data-act="demo"]'); }
+    else await page.click('.intro [data-act="demo"]');
+    for (let n = 1; n <= 12; n++) {
+      const s = await (n === 1 ? demoStep(page, 1) : demoNext(page, n));
+      expect(s.btns.length >= 2 && s.btns.every(([top, height]) => top === s.btns[0][0] && height >= 44), `${w} px, steg ${n}: knapparna är 44 px höga och ligger på en rad: ${JSON.stringify(s.btns)}`);
+      await page.screenshot({ path: `${SHOTS}/dm${w}-${String(n).padStart(2, '0')}.png` });
+    }
+    await page.click('.tour-pop [data-t="next"]');
+    await demoGone(page);
+    expect(await page.locator('.sheet, .modal').count() === 0 && await page.evaluate(() => location.hash) === '#hem', 'tillbaka på startsidan');
+    await ctx.close();
+  }
+});
+
+/* Webbläsarens Bakåt, i mobilen ofta en svepning, går till förra steget. I första steget avslutar det demon. */
+await test('guide-bakat', async () => {
+  const { ctx, page } = await open(browser, { hash: '#larm', ctx: await demoCtx(390, 800) });
+  await page.click('[data-act="more"]');
+  await page.click('.sheet [data-act="demo"]');
+  await demoStep(page, 1);
+  for (let n = 2; n <= 5; n++) await demoNext(page, n);
+  await page.goBack();
+  await demoStep(page, 4);
+  await page.goForward();
+  await demoStep(page, 5);
+  /* Två gånger i snabb följd, innan steget emellan är på plats. */
+  await page.evaluate(() => { history.back(); setTimeout(() => history.back(), 30); });
+  await demoStep(page, 3);
+  for (let n = 2; n >= 1; n--) { await page.goBack(); await demoStep(page, n); }
+  await page.goBack();
+  await demoGone(page);
+  expect(await page.evaluate(() => location.hash) === '#larm' && (await txt(page, '#view h1')) === 'Larmkod' && !(await page.locator('#banner .banner').count()), 'demon är avslutad och larmsidan visas igen');
+  await go(page, '#hem');
+  await page.click('.intro [data-act="tour"]');
+  const at = n => page.waitForFunction(k => { const a = document.activeElement; return a.dataset.t === 'next' && document.querySelector('.tour-prog').textContent === k + ' av 11'; }, n, { timeout: 8000 });
+  await at(1);
+  await page.click('.tour-pop [data-t="next"]');
+  await at(2);
+  await page.goBack();
+  await at(1);
+  expect(await page.evaluate(() => location.hash) === '#hem', 'rundturen är tillbaka i första steget');
+  await ctx.close();
+});
+
+/* Demon väntar på det som håller på att sparas och startar inte medan AI:n arbetar. Annars hamnar svaret i demon. */
+await test('demo-vantar', async () => {
+  const a = await open(browser, { hash: '#enhet-flow300', mock: { slow: 500 }, ctx: await demoCtx() });
+  await a.page.fill('.composer textarea', 'Hur länge räcker batteriet?');
+  await a.page.keyboard.press('Enter');
+  await a.page.waitForSelector('.msg-a .typing');
+  await a.page.click('.rail [data-act="demo"]');
+  await a.page.locator('.toast', { hasText: 'AI:n arbetar fortfarande. Starta demon när den är klar.' }).waitFor();
+  expect(!(await a.page.locator('.tour-pop').count()) && !(await a.page.locator('#banner .banner').count()), 'demon startar inte');
+  await a.page.waitForSelector('.msg-a .a-actions', { timeout: 8000 });
+  await a.page.click('.rail [data-act="demo"]');
+  await demoStep(a.page, 1);
+  await a.ctx.close();
+  const b = await open(browser, { mock: { ack: 700 }, ctx: await demoCtx() });
+  await newTicket(b.page, 'flow300', { rpWhat: 'Displayen är svart.' });
+  await b.page.click('[data-form="report"] .btn-primary');
+  await b.page.evaluate(() => document.querySelector('.rail [data-act="demo"]').click()); /* sparandet pågår */
+  await demoStep(b.page, 1);
+  await b.page.click('.tour-pop [data-t="end"]');
+  await demoGone(b.page);
+  expect((await savedTickets(b.page)).map(t => t.what).join() === 'Displayen är svart.' && (await auditOf(b.page, 'report')).length === 1, 'felanmälan och raden i händelseloggen sparades före demon');
+  await b.ctx.close();
+});
+
 const ALL_ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'om', 'enhet-flow300', 'korkort', 'kurs-flow300', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin-flow300', 'manualer', 'logg', 'installningar'];
 await test('namn-och-ordval', async () => {
   const { ctx, page } = await open(browser, { hash: '#hem' });
@@ -2721,6 +3025,24 @@ await test('namn-och-ordval', async () => {
   await go(page, '#om');
   expect((await page.locator('body').innerText()).includes('tekniskt användarstöd'), 'Om-sidan beskriver appen som tekniskt användarstöd');
   await ctx.close();
+});
+
+/* Ingen sida sticker ut utanför skärmen. #main och dokumentet mäts var för sig: båda går att rulla om något sticker ut,
+   och då hamnar till exempel knappen för att skicka en fråga utanför, eller så rullar hela appen ur bild. */
+await test('ryms-pa-skarmen', async () => {
+  for (const [width, height] of [[1280, 800], [390, 800], [360, 740]]) {
+    const { ctx, page } = await open(browser, { viewport: { width, height } });
+    await page.evaluate(() => document.querySelector('#railFoot [data-role="admin"]').click()); /* listen till vänster är dold i mobilen */
+    const bad = [];
+    for (const r of ALL_ROUTES) {
+      await go(page, '#' + r);
+      await page.waitForTimeout(200);
+      const s = await page.evaluate(() => { const d = document.documentElement, m = document.querySelector('#main'); return [d.scrollWidth - innerWidth, d.scrollHeight - innerHeight, m.scrollWidth - m.clientWidth]; });
+      if (s.some(x => x > 0)) bad.push(`#${r} ${s.join('/')}`);
+    }
+    expect(!bad.length, `${width} px: sidor som sticker ut (px i sidled/px nedåt/px i sidled i #main): ${bad.join(', ')}`);
+    await ctx.close();
+  }
 });
 
 await test('om-ljust', async () => {

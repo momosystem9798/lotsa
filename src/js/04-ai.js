@@ -2,7 +2,7 @@
 const FULL_BUDGET = 52000; /* ryms manualerna inom detta antal tecken skickas de i sin helhet */
 const TOP_BUDGET = 34000;  /* annars skickas de sidor som matchar frågan bäst */
 
-const aiReady = () => !!S.caps.sample && !S.aiOff;
+const aiReady = () => !!S.caps.sample && !S.aiOff && !S.sandbox; /* demon använder aldrig AI */
 /* Varför AI:n inte kan användas. Fristående räcker det att lägga in en nyckel, och då står det så, med en knapp. */
 const needsKey = () => !!STANDALONE && !STANDALONE.isLocal() && !STANDALONE.hasKey();
 const aiWhy = () => S.aiNote || (needsKey() ? 'AI-svar är avstängda tills en API-nyckel för Claude läggs in.' : 'AI-svar är inte tillgängliga i den här visningen.');

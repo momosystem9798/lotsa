@@ -1,4 +1,4 @@
-/* ===== Cleamu: Om tjänsten och den guidade rundturen ===== */
+/* ===== Cleamu: Om tjänsten, guiden och rundturen ===== */
 V.om = {
   title: 'Om ' + BRAND,
   render(el) {
@@ -11,7 +11,7 @@ V.om = {
         <div>
           <h1 class="h1">Rätt handgrepp, direkt ur manualen</h1>
           <p class="lead">Klockan tre på natten finns ingen att ringa. ${BRAND} är ett tekniskt användarstöd för medicinteknisk utrustning. Det visar hur utrustningen startas, vad larmet betyder och hur den rengörs, och alltid sidan i tillverkarens bruksanvisning som svaret bygger på.</p>
-          <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="tour">${icon('play')}Starta rundturen</button><a class="btn btn-lg" href="#hem">Öppna appen</a></div>
+          <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="demo">${icon('play')}Starta demon, 3 minuter</button><button class="btn btn-lg" data-act="tour">Rundtur</button><a class="btn btn-lg" href="#hem">Öppna appen</a></div>
         </div>
         <div class="about-demo" aria-hidden="true">
           <div class="msg-q">Pumpen visar E-23. Vad gör jag?</div>
@@ -76,8 +76,7 @@ V.om = {
   }
 };
 
-/* ----- Guidad rundtur ----- */
-const TOUR = { i: -1, on: false, prevRole: 'staff', hole: null, pop: null, block: null, el: null };
+/* ----- Rundturen: så fungerar appens olika delar ----- */
 function tourExample() {
   const d = deviceById('flow300'), m = manualFor(d);
   if (!d || !m || !m.card || !m.pages) return;
@@ -102,94 +101,151 @@ const TOUR_STEPS = [
   { route: '#manualer', role: 'admin', sel: '[data-tour="manuals"]', title: 'Versionskontroll', text: 'Varje svar visar vilken manualversion det bygger på. Gamla manualer flaggas, och larmkoderna jämförs när en ny version laddas upp.' },
   { route: '#om', sel: null, title: 'Det var rundturen', text: 'Prova själv: ställ en egen fråga, ladda upp en PDF som ansvarig eller skriv ut en QR-etikett. Den här sidan sammanfattar problemet, lösningen och säkerheten.' }
 ];
+ACT.tour = () => {
+  if (TOUR.on) return;
+  if (!S.settings.demoMode) { toast('Rundturen använder exempeldatan. Slå på den under Inställningar.'); return; }
+  const role = S.prefs.role;
+  tourStart({ steps: TOUR_STEPS, label: 'Rundtur', onEnd: () => {
+    S.prefs.tourSeen = true; S.prefs.introHidden = true;
+    if (S.prefs.role !== role) { S.prefs.role = role; if (!isAdmin() && ADMIN_ROUTES.includes(ROUTE.name)) location.hash = '#hem'; }
+    savePrefs();
+    drawShell();
+  } });
+};
+
+/* ----- Guiden -----
+   Går igenom appen steg för steg med en ruta som förklarar det som lyfts fram. Rundturen och demon (15-demo.js)
+   använder samma guide. Ett steg har:
+     route          sidan som steget visar
+     sel            det som lyfts fram. null ger en ruta mitt på skärmen
+     title, text    det som står i rutan
+     role           'admin' för de ansvarigas sidor, annars visas appen som personal
+     pre, before    körs innan sidan ritas och när den är ritad. Får gone(), som är sant om steget har avbrutits
+     keep           sant om dialogen från förra steget ska ligga kvar */
+const TOUR = { on: false, i: -1, run: 0, busy: false, steps: [], label: '', badge: '', again: false, onEnd: null, block: null, hole: null, pop: null, el: null };
 const waitRoute = () => new Promise(r => {
   const t = setTimeout(r, 700);
   /* Händelsen heter lotsa:route sedan appen hette Lotsa. Den är intern och används av testerna. */
   document.addEventListener('lotsa:route', () => { clearTimeout(t); r(); }, { once: true });
 });
-ACT.tour = () => tourStart();
-function tourStart() {
+/* badge är märkningen i rutan, again lägger till Kör igen i sista steget och onEnd körs när guiden är slut. */
+function tourStart({ steps, label, badge = '', again = false, onEnd = null }) {
   if (TOUR.on) return;
-  if (!S.settings.demoMode) { toast('Rundturen använder exempeldatan. Slå på den under Inställningar.'); return; }
   closeAllOverlays();
-  TOUR.on = true; TOUR.prevRole = S.prefs.role;
-  TOUR.block = document.createElement('div'); TOUR.block.className = 'tour-block';
-  TOUR.hole = document.createElement('div'); TOUR.hole.className = 'tour-hole';
-  TOUR.pop = document.createElement('div'); TOUR.pop.className = 'tour-pop';
-  TOUR.pop.setAttribute('role', 'dialog'); TOUR.pop.setAttribute('aria-label', 'Rundtur');
-  document.body.append(TOUR.block, TOUR.hole, TOUR.pop);
-  TOUR.pop.addEventListener('click', e => {
-    const b = e.target.closest('[data-t]');
-    if (!b) return;
-    if (b.dataset.t === 'next') tourGo(TOUR.i + 1); else if (b.dataset.t === 'prev') tourGo(TOUR.i - 1); else tourEnd();
+  const box = cls => { const n = document.createElement('div'); n.className = cls; return n; };
+  const pop = box('tour-pop');
+  for (const [k, v] of Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-label': label, 'aria-describedby': 'tourText' })) pop.setAttribute(k, v);
+  setHTML(pop, html`<div class="tour-text" id="tourText" aria-live="polite"></div><div class="tour-foot"></div>`);
+  pop.style.opacity = '0'; /* syns när det första steget är på plats. Med visibility skulle Nästa inte kunna få fokus direkt. */
+  pop.addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'), t = b && b.dataset.t;
+    if (t === 'next') tourGo(TOUR.i + 1); else if (t === 'prev') tourGo(TOUR.i - 1); else if (t === 'again') tourGo(0); else if (t === 'end') tourEnd();
   });
+  Object.assign(TOUR, { on: true, i: -1, busy: false, steps, label, badge, again, onEnd, pop, block: box('tour-block'), hole: box('tour-hole'), el: null });
+  document.documentElement.classList.add('tour-on');
+  document.body.append(TOUR.block, TOUR.hole, TOUR.pop);
   tourGo(0);
 }
 function tourEnd() {
   if (!TOUR.on) return;
-  TOUR.on = false; TOUR.i = -1; TOUR.el = null;
-  [TOUR.block, TOUR.hole, TOUR.pop].forEach(n => n && n.remove());
-  S.prefs.tourSeen = true; S.prefs.introHidden = true;
-  if (S.prefs.role !== TOUR.prevRole) { S.prefs.role = TOUR.prevRole; if (!isAdmin() && ['oversikt', 'granska', 'manualer', 'logg', 'installningar'].includes(ROUTE.name)) location.hash = '#hem'; }
-  savePrefs();
-  drawShell();
+  const { onEnd } = TOUR;
+  [TOUR.block, TOUR.hole, TOUR.pop].forEach(n => n.remove());
+  document.documentElement.classList.remove('tour-on');
+  Object.assign(TOUR, { on: false, i: -1, run: TOUR.run + 1, busy: false, steps: [], onEnd: null, block: null, hole: null, pop: null, el: null });
+  closeAllOverlays();
+  if (onEnd) onEnd();
 }
-let tourBusy = false;
 async function tourGo(i) {
-  if (tourBusy) return;
-  if (i >= TOUR_STEPS.length) { tourEnd(); return; }
-  if (i < 0) return;
-  tourBusy = true;
-  TOUR.i = i;
-  const s = TOUR_STEPS[i], role = s.role || 'staff';
-  if (S.prefs.role !== role) S.prefs.role = role;
-  if (s.pre) s.pre();
-  if (location.hash !== s.route) { location.hash = s.route; await waitRoute(); }
-  else { render(); }
-  await nextFrame();
-  if (!TOUR.on) { tourBusy = false; return; }
-  try { if (s.before) await s.before(); } catch (e) { console.warn('Rundtur:', e); }
+  if (!TOUR.on || TOUR.busy || i < 0) return;
+  if (i >= TOUR.steps.length) { tourEnd(); return; }
+  /* Avslutas guiden mitt i ett steg, och kanske startas igen, ska det gamla steget inte fortsätta. */
+  const run = ++TOUR.run, gone = () => TOUR.run !== run, s = TOUR.steps[i], keep = !!s.keep && s.keep();
+  Object.assign(TOUR, { busy: true, i });
+  S.prefs.role = s.role || 'staff';
+  if (!keep) closeAllOverlays();
+  try {
+    if (s.pre) await s.pre(gone);
+    if (gone()) return;
+    if (location.hash !== s.route) { location.hash = s.route; await waitRoute(); } else if (!keep) render();
+    await nextFrame();
+    if (gone()) return;
+    if (s.before) await s.before(gone);
+  } catch (e) { console.warn(TOUR.label + ':', e); }
+  if (gone()) return;
   let el = null;
-  if (s.sel) for (let k = 0; k < 20 && !(el = $(s.sel)); k++) await sleep(70);
-  if (el && el.scrollIntoView) el.scrollIntoView({ block: el.getBoundingClientRect().height > window.innerHeight * 0.6 ? 'start' : 'center', inline: 'nearest' });
+  for (let k = 0; s.sel && k < 20 && !(el = $(s.sel)); k++) { await sleep(70); if (gone()) return; }
+  tourDraw();
+  /* Ryms inte det som lyfts fram mitt på skärmen med rutan bredvid läggs det överst, så att rutan får plats under. */
+  if (el && !el.closest('#overlays')) {
+    const free = (window.innerHeight - el.getBoundingClientRect().height) / 2;
+    el.scrollIntoView({ block: free < TOUR.pop.offsetHeight + 40 ? 'start' : 'center', inline: 'nearest' });
+  }
   await nextFrame();
-  TOUR.el = el;
-  tourBusy = false;
-  if (TOUR.on) tourPlace();
+  if (gone()) return;
+  Object.assign(TOUR, { busy: false, el });
+  tourPlace();
+  TOUR.pop.style.opacity = '';
+  const next = $('[data-t="next"]', TOUR.pop);
+  if (next) next.focus({ preventScroll: true });
 }
+function tourDraw() {
+  const { i, steps, badge, again, pop } = TOUR, s = steps[i], last = i === steps.length - 1;
+  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h3 class="h3">${s.title}</h3><p>${s.text}</p>`);
+  setHTML($('.tour-foot', pop), html`<span class="tour-prog">${i + 1} av ${steps.length}</span><span class="sp"></span>
+    ${last && again ? '' : html`<button class="btn btn-s btn-quiet" data-t="end">Avsluta</button>`}
+    ${i > 0 ? html`<button class="btn btn-s" data-t="prev">Tillbaka</button>` : ''}
+    ${last && again ? html`<button class="btn btn-s" data-t="again">Kör igen</button>` : ''}
+    <button class="btn btn-s btn-primary" data-t="next">${last ? 'Klar' : 'Nästa'}</button>`);
+  /* Dialoger som guiden öppnar lämnar plats åt rutan, se .tour-on i styles.css. */
+  document.documentElement.style.setProperty('--tour-h', pop.offsetHeight + 'px');
+}
+/* Lägger rutan bredvid det som lyfts fram: under eller över det på en sida, helst till höger eller vänster om en dialog. */
 function tourPlace() {
-  if (!TOUR.on) return;
-  const s = TOUR_STEPS[TOUR.i], el = TOUR.el && TOUR.el.isConnected ? TOUR.el : null, vw = window.innerWidth, vh = window.innerHeight;
-  setHTML(TOUR.pop, html`<h3 class="h3">${s.title}</h3><p>${s.text}</p>
-    <div class="tour-foot"><span class="tour-prog">${TOUR.i + 1} av ${TOUR_STEPS.length}</span><span class="sp"></span>
-      <button class="btn btn-s btn-quiet" data-t="end">Avsluta</button>${TOUR.i > 0 ? html`<button class="btn btn-s" data-t="prev">Tillbaka</button>` : ''}
-      <button class="btn btn-s btn-primary" data-t="next">${TOUR.i === TOUR_STEPS.length - 1 ? 'Klar' : 'Nästa'}</button></div>`);
-  const pw = TOUR.pop.offsetWidth, ph = TOUR.pop.offsetHeight;
-  let hole = { x: vw / 2, y: vh / 2, w: 0, h: 0 };
+  if (!TOUR.on || TOUR.busy) return;
+  const s = TOUR.steps[TOUR.i], { hole, pop } = TOUR, vw = window.innerWidth, vh = window.innerHeight, pw = pop.offsetWidth, ph = pop.offsetHeight, gap = 12;
+  /* Sidan ritas om när data ändras. Då är det den nya rutan som ska lyftas fram. */
+  if (s.sel && !(TOUR.el && TOUR.el.isConnected)) TOUR.el = $(s.sel);
+  const el = TOUR.el;
+  let r = { x: vw / 2, y: vh / 2, w: 0, h: 0 }, x = (vw - pw) / 2, y = (vh - ph) / 2;
   if (el) {
-    const r = el.getBoundingClientRect(), p = 6;
-    const top = clamp(r.top - p, 8, vh - 60), bottom = clamp(r.bottom + p, top + 40, vh - 8);
-    hole = { x: clamp(r.left - p, 4, vw - 40), y: top, w: Math.min(r.width + 2 * p, vw - 8), h: bottom - top };
+    /* Bara det som syns lyfts fram. I mobilen täcker listerna överst och nederst en del av skärmen. */
+    const dlg = el.closest('#overlays'), area = dlg ? { top: 0, bottom: vh } : $('#main').getBoundingClientRect();
+    const b = el.getBoundingClientRect(), p = 6, top = clamp(b.top - p, area.top + 8, area.bottom - 60), bottom = clamp(b.bottom + p, top + 40, area.bottom - 8);
+    r = { x: clamp(b.left - p, 4, vw - 40), y: top, w: Math.min(b.width + 2 * p, vw - 8), h: bottom - top };
+    const midX = clamp(r.x + r.w / 2 - pw / 2, gap, vw - pw - gap), midY = clamp(r.y + r.h / 2 - ph / 2, gap, vh - ph - gap);
+    const spots = {
+      under: [vh - r.y - r.h - ph, midX, r.y + r.h + gap], over: [r.y - ph, midX, r.y - ph - gap],
+      right: [vw - r.x - r.w - pw, r.x + r.w + gap, midY], left: [r.x - pw, r.x - pw - gap, midY]
+    };
+    const order = dlg ? ['right', 'left', 'under', 'over'] : ['under', 'over', 'right', 'left'];
+    const spot = order.map(k => spots[k]).find(([room]) => room >= 20);
+    /* Finns ingen plats bredvid läggs rutan i nedre högra hörnet, där den täcker minst av texten. */
+    [x, y] = spot ? spot.slice(1) : [Math.max(gap, vw - pw - gap), Math.max(gap, vh - ph - 16)];
   }
-  Object.assign(TOUR.hole.style, { left: hole.x + 'px', top: hole.y + 'px', width: hole.w + 'px', height: hole.h + 'px' });
-  let x, y;
-  if (!el) { x = (vw - pw) / 2; y = (vh - ph) / 2; }
-  else {
-    x = clamp(hole.x + hole.w / 2 - pw / 2, 12, vw - pw - 12);
-    const below = vh - (hole.y + hole.h), above = hole.y;
-    if (below >= ph + 20) y = hole.y + hole.h + 12;
-    else if (above >= ph + 20) y = hole.y - ph - 12;
-    else y = clamp(vh - ph - 16, 12, vh);
-  }
-  Object.assign(TOUR.pop.style, { left: x + 'px', top: y + 'px' });
-  const nb = TOUR.pop.querySelector('[data-t="next"]');
-  if (nb) nb.focus({ preventScroll: true });
+  Object.assign(hole.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+  Object.assign(pop.style, { left: x + 'px', top: y + 'px' });
 }
-window.addEventListener('resize', debounce(() => { if (TOUR.on) tourPlace(); }, 120));
-document.addEventListener('scroll', debounce(() => { if (TOUR.on && !tourBusy) tourPlace(); }, 60), true);
+/* Webbläsarens Bakåt och Framåt, i mobilen ofta en svepning, byter steg. Annars skulle sidan bytas under rutan.
+   Körs när sidan har ändrats (10-app.js). Guidens egna sidbyten går till stegets sida och gör inget här. */
+function tourNav() {
+  const { on, i, steps } = TOUR, at = k => !!steps[k] && steps[k].route === location.hash;
+  if (!on || at(i)) return;
+  TOUR.busy = false; /* ett steg som håller på att byggas avbryts */
+  if (!i) tourEnd(); else tourGo(!at(i - 1) && at(i + 1) ? i + 1 : i - 1);
+}
+window.addEventListener('resize', debounce(tourPlace, 120));
+document.addEventListener('scroll', debounce(tourPlace, 60), true);
+watchers.add(() => { if (TOUR.on) requestAnimationFrame(tourPlace); });
+/* Page Up och Page Down är knapparna på en fjärrkontroll för presentationer. */
 document.addEventListener('keydown', e => {
   if (!TOUR.on) return;
+  const go = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
   if (e.key === 'Escape') { e.preventDefault(); tourEnd(); }
-  else if (e.key === 'ArrowRight') tourGo(TOUR.i + 1);
-  else if (e.key === 'ArrowLeft') tourGo(TOUR.i - 1);
+  else if (go) { e.preventDefault(); tourGo(TOUR.i + go); }
+  else if (e.key === 'Tab') {
+    /* Rutan ligger överst, även över en öppen dialog, så fokus stannar i den. */
+    const stops = overlayTabStops(TOUR.pop), at = stops.indexOf(document.activeElement);
+    e.preventDefault();
+    if (stops.length) stops[at < 0 ? (e.shiftKey ? stops.length - 1 : 0) : (at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+  }
 });

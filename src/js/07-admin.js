@@ -2,7 +2,7 @@
 const DASH = { days: 30, st: null };
 const adminGate = el => {
   if (isAdmin()) return false;
-  setHTML(el, html`<div class="empty"><h3 class="h3">Den här vyn är för ansvariga</h3><p>Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I demon byter du roll själv.</p><button class="btn btn-primary" data-act="role" data-role="admin">Visa som ansvarig</button></div>`);
+  setHTML(el, html`<div class="empty"><h3 class="h3">Den här vyn är för ansvariga</h3><p>Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I prototypen byter du roll själv.</p><button class="btn btn-primary" data-act="role" data-role="admin">Visa som ansvarig</button></div>`);
   return true;
 };
 function apportion(weights, total) {
@@ -433,7 +433,7 @@ V.installningar = {
           <dt>AI-svar</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? html`Lokal AI på den här datorn (${STANDALONE.localInfo().model || 'okänd modell'}). Inget skickas över internet.` : `Lokal AI är vald men svarar inte. Starta om ${BRAND}. Inget skickas över internet.`) : STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
           <dt>Röstinmatning</dt><dd>${S.caps.dictation ? 'Tillgänglig' : 'Inte tillgänglig i den här webbläsaren eller appen. Använd tangentbordets mikrofon.'}</dd>
           <dt>Nedladdning</dt><dd>${S.caps.downloads ? 'Tillgänglig' : 'Inte tillgänglig här'}</dd>
-          <dt>Roller</dt><dd>Rollbytet i menyn är ett demoläge. I en skarp tjänst styrs rollen av inloggningen.</dd></dl></div>`);
+          <dt>Roller</dt><dd>Rollbytet i menyn finns bara i prototypen. I en skarp tjänst styrs rollen av inloggningen.</dd></dl></div>`);
   },
   update() {}
 };
