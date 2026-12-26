@@ -25,7 +25,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 ---
 
 ## 2026-12-26 – Mobilgenomgång
-**Gren:** `auto/2026-12-26-mobilgenomgang` (från `demo-lank`, pull request 7) · **Av:** Claude, nattlig byggkörning
+**Gren:** `auto/2026-12-26-mobilgenomgang` (från `demo-lank`, pull request 7), [pull request 8](https://github.com/momosystem9798/lotsa/pull/8) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Mobilgenomgång" i `BACKLOG.md`. Alla sidor, flikar, dialoger och lägen är genomgångna i 360 px bredd, och alla sidor också i 390 och 430 px. Före ändringen hittade mätningen 886 fel, varav 805 för små tryckytor (samma knapp räknas en gång per vy). Nu är det noll. Reglerna ligger sist i `src/styles.css`, under "Mobil".
 - **Tryckytor:** allt som går att trycka på är minst 44 x 44 px, utom länkar mitt i en mening. Numren till MT och support är knappar i telefonen (`telLink` i `src/js/05-ui.js`).
 - **Bredd:** inget behöver dras i sidled. Enhetens sex flikar låg till mer än hälften utanför skärmen och ligger nu i två rader. Kompetensmatrisen, loggarna och larmregistret visas som rader i stället för breda tabeller. Kurser som inte krävs för en person visas inte i mobilen.
