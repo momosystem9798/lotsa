@@ -24,6 +24,15 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-27 – Ny ordning i backloggen: MVP först, svenska och engelska
+**Gren:** `backlog-mvp` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** `BACKLOG.md`: uppladdning av flera manualer och prestanda med stora manualer ligger överst. Nytt är engelska i två delar, först språkval och demon, sedan resten av appen. Tillverkarportal och gemensam lagring väntar tills ägaren säger till. Mobilgenomgången är flyttad till "Klart". `CLAUDE.md`: gränssnittet ska finnas på svenska och engelska.
+**Varför:** ägarens beslut. Målet nu är en MVP. Fler språk kan komma senare.
+**Testat:** bara dokumentation, ingen kod har ändrats.
+**Kvar att göra / att veta:** engelska del 1 behöver vara klar före Techarena 3 februari 2027.
+
+---
+
 ## 2026-12-26 – Mobilgenomgång
 **Gren:** `auto/2026-12-26-mobilgenomgang` (från `demo-lank`, pull request 7), [pull request 8](https://github.com/momosystem9798/lotsa/pull/8) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Mobilgenomgång" i `BACKLOG.md`. Alla sidor, flikar, dialoger och lägen är genomgångna i 360 px bredd, och alla sidor också i 390 och 430 px. Före ändringen hittade mätningen 886 fel, varav 805 för små tryckytor (samma knapp räknas en gång per vy). Nu är det noll. Reglerna ligger sist i `src/styles.css`, under "Mobil".
