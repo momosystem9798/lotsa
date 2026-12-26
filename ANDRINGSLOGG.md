@@ -24,6 +24,15 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-26 – Styrfiler för automatiska körningar
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** Nya filer `VISION.md` (riktning, målgrupper, gränser, prioriteringar), `BACKLOG.md` (prioriterad lista att bygga, plus punkter som kräver beslut) och `IDEER.md` (förslag från forskningskörningen, med mall). Nytt avsnitt "Automatiska körningar" i `CLAUDE.md` och "Riktning och arbetssätt" i `README.md`.
+**Varför:** Ägaren har satt upp tre schemalagda Claude-körningar: forskning på söndagskvällar, bygge på vardagsnätter och en morgonsammanfattning på vardagar. De behöver gemensamma regler och en lista att arbeta från.
+**Testat:** Bara dokumentation, ingen kod har ändrats. Inga tester körda.
+**Kvar att göra / att veta:** Körningarna utgår från `main`, men så länge pull request 5 (`feature/cleamu-plattform`) inte är sammanslagen utgår de från den grenen, eftersom styrfilerna och steg 1–5 finns där. Slå gärna ihop pull request 5 så att allt finns på `main`.
+
+---
+
 ## 2026-12-21 – Fristående läge: tydligt när en nyckel eller delad data saknas
 **Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
 **Vad:** två fel till från dubbelkontrollen, båda i fristående läge.

@@ -11,6 +11,15 @@ Det här är prototypen (MVP-skissen). Allt är vanlig HTML, CSS och JavaScript 
 
 Skriv aldrig patientuppgifter i Cleamu. Text som ser ut att innehålla ett personnummer spärras innan den sparas eller skickas till AI. Du kan söka efter en larmkod med eller utan inledande nollor i kodens taldel, till exempel `E7` för `E-07`, när koden finns i larmregistret eller manualen.
 
+## Riktning och arbetssätt
+
+- `VISION.md`: vad Cleamu ska vara, för vem, och gränser som aldrig får passeras.
+- `BACKLOG.md`: vad som ska byggas härnäst, i prioritetsordning. Ägaren bestämmer.
+- `IDEER.md`: förslag på nya funktioner som inte är godkända än.
+- `ANDRINGSLOGG.md`: vad som har ändrats, och frågor mellan oss.
+
+Schemalagda Claude-körningar forskar fram förslag en gång i veckan, bygger punkter ur backloggen på vardagsnätter och sammanfattar varje vardagsmorgon. De arbetar bara i egna grenar och pull requests och slår aldrig ihop något till `main` själva. Reglerna står i `CLAUDE.md` under "Automatiska körningar".
+
 ## Öppna appen på GitHub Pages
 
 En arbetsflödesfil (`.github/workflows/pages.yml`) bygger och publicerar appen vid varje push till `main`. Gör så här första gången:
