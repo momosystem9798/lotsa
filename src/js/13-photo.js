@@ -15,7 +15,8 @@ const photoBtn = (from, cls = 'btn-quiet') => (photoOn() ? html`<button type="bu
 
 /* ----- Exempelbilder -----
    Påhittade bilder för att prova flödet utan kamera. Avläsningen är förberedd och går inte via
-   AI:n, så exemplen fungerar även utan AI. Personnumret är Skatteverkets testnummer. */
+   AI:n, så exemplen fungerar även utan AI. Personnumret är Skatteverkets testnummer. Bilden med guide
+   visas bara i demon (15-demo.js). */
 const PHOTO_DEMOS = [
   { id: 'larm', label: 'Display med larm', read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-23', larmtext: 'OCKLUSION NEDSTRÖMS' },
     svg: () => demoDisplay({ head: 'LARM HÖG PRIORITET', code: 'E-23', text: 'OCKLUSION NEDSTRÖMS', maker: 'Demovia Medical', model: 'Flow 300' }) },
@@ -24,7 +25,9 @@ const PHOTO_DEMOS = [
   { id: 'okand', label: 'Apparat som saknas', read: { tillverkare: 'Fingera Medical', modell: 'Lux 7', kod: 'A-12', larmtext: 'SENSOR LOSSNAD' },
     svg: () => demoDisplay({ head: 'LARM', code: 'A-12', text: 'SENSOR LOSSNAD', maker: 'Fingera Medical', model: 'Lux 7', bar: '#b8641c' }) },
   { id: 'pnr', label: 'Display med personnummer', read: { tillverkare: 'Exempla Care', modell: 'Vista M5', kod: 'T-112', larmtext: 'PATIENT 19121212-1212' },
-    svg: () => demoDisplay({ head: 'PATIENT 19121212-1212', code: 'T-112', text: 'TEMPERATURGIVARE', maker: 'Exempla Care', model: 'Vista M5', bar: '#35525a' }) }
+    svg: () => demoDisplay({ head: 'PATIENT 19121212-1212', code: 'T-112', text: 'TEMPERATURGIVARE', maker: 'Exempla Care', model: 'Vista M5', bar: '#35525a' }) },
+  { id: 'tekniskt', guide: true, label: 'Display med tekniskt fel', read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-92', larmtext: 'TEKNISKT FEL' },
+    svg: () => demoDisplay({ head: 'LARM HÖG PRIORITET', code: 'E-92', text: 'TEKNISKT FEL', maker: 'Demovia Medical', model: 'Flow 300' }) }
 ];
 function demoDisplay({ head, code, text, maker, model, bar = '#c8372d' }) {
   return `<svg viewBox="0 0 240 160" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -79,7 +82,7 @@ function photoTpl(state, msg) {
           </div>`
           : html`<div class="notice">${icon('info')}<div>${!aiReady() ? html`Det krävs AI för att läsa av egna bilder. ${aiWhyBtn()}` : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
         ${S.settings.demoMode ? html`<div><h3 class="h3">Prova utan kamera</h3><p class="small muted">Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.</p>
-          <div class="photo-demos">${PHOTO_DEMOS.map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
+          <div class="photo-demos">${PHOTO_DEMOS.filter(d => !d.guide).map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
         <p><button type="button" class="linkbtn" data-act="photoManual">Välj apparat själv i stället</button></p>
       </div>`;
   }

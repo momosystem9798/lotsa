@@ -6,7 +6,7 @@ Statusar: `[ ]` att bygga · `[~]` påbörjad (med länk till pull request) · `
 
 ## Att bygga (i prioritetsordning)
 
-1. [ ] **Demoläge inför Techarena (3–4 februari 2027).** En guidad demo på cirka 3 minuter med en påhittad avdelning: fråga om ett larm, fotografera displayen, felanmälan, kompetensmatris och Värderapport. Ska gå att starta med en knapp och fungera utan API-nyckel (förinspelade svar). Tydligt märkt som demo.
+1. [~] **Demoläge inför Techarena (3–4 februari 2027).** En guidad demo på cirka 3 minuter med en påhittad avdelning: fråga om ett larm, fotografera displayen, felanmälan, kompetensmatris och Värderapport. Ska gå att starta med en knapp och fungera utan API-nyckel (förinspelade svar). Tydligt märkt som demo. Väntar på godkännande i [pull request 6](https://github.com/momosystem9798/lotsa/pull/6).
 2. [ ] **Mobilgenomgång.** Gå igenom alla vyer i 360–430 px bredd. Stora tryckytor (minst 44 px), inget som hamnar utanför skärmen, snabbt att använda med en hand. Rätta det som hittas och lägg till skärmbildstester i mobilbredd.
 3. [ ] **Tillgänglighetsgranskning (WCAG 2.1 AA).** Kontrast, tangentbordsnavigering, fokusmarkering, etiketter för skärmläsare och respekt för "reducerad rörelse". Rätta det som hittas.
 4. [ ] **Påminnelser om kompetensintyg.** Visa i appen för personal och MT när ett intyg går ut inom 30 dagar eller blir ogiltigt efter en ny manualversion. Inga e-postutskick ännu.

@@ -14,7 +14,7 @@ const safe = s => s.replace(/<\/script/gi, '<\\/script');
 const FILES = [
   '00-standalone.js', '01-util.js', '02-store.js', '03-text.js', '04-ai.js', '05-ui.js', '06-staff.js',
   '07-admin.js', '08-files.js', '09-about-tour.js', '10-app.js', '11-courses.js', '12-report.js', '13-photo.js', '14-tickets.js',
-  '99-start.js'
+  '15-demo.js', '99-start.js'
 ];
 const onDisk = readdirSync(join(src, 'js')).filter(f => f.endsWith('.js')).sort();
 const missing = onDisk.filter(f => !FILES.includes(f)), gone = FILES.filter(f => !onDisk.includes(f));

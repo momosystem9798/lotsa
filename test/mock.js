@@ -2,10 +2,12 @@
 // Databasen beter sig som artefaktens: datan i en läsning är fryst, och en egen skrivning syns i lyssnarna innan
 // den är bekräftad (skrivningens löfte löses efter opts.ack millisekunder, 40 om inget anges).
 // opts.noImages: visningen kan inte ta emot bilder (artefakten har inte deklarerat det).
+// window.__dbReads räknar läsningarna som appen gör själv (get). Lyssnarna räknas inte.
 (() => {
   const opts = window.__MOCK_OPTS || {};
   const docs = new Map(); // path -> data
   const listeners = new Set(); // {coll, cb}
+  window.__dbReads = 0;
   if (opts.seed) for (const k of Object.keys(opts.seed)) docs.set(k, opts.seed[k]);
   const collOf = p => p.split('/').slice(0, -1).join('/');
   const idOf = p => p.split('/').pop();
@@ -23,7 +25,7 @@
       check(path);
       return {
         id: idOf(path), path,
-        async get() { const d = docs.get(path); return { id: idOf(path), exists: !!d, data: () => (d ? freeze(clone(d)) : undefined) }; },
+        async get() { window.__dbReads++; const d = docs.get(path); return { id: idOf(path), exists: !!d, data: () => (d ? freeze(clone(d)) : undefined) }; },
         async set(data) { if (opts.readOnly) return denied(); if (JSON.stringify(data).length > 262144) throw { code: 'invalid_argument', message: 'too large' }; docs.set(path, clone(data)); notify(collOf(path)); await ack(); },
         async update(data) { if (opts.readOnly) return denied(); if (!docs.has(path)) throw { code: 'invalid_argument', message: 'missing' }; docs.set(path, merge(docs.get(path), data)); notify(collOf(path)); await ack(); },
         async delete() { if (opts.readOnly) return denied(); docs.delete(path); notify(collOf(path)); await ack(); }
@@ -33,7 +35,7 @@
       if (coll.split('/').length % 2 === 0) throw new TypeError('bad collection path ' + coll);
       return {
         path: coll,
-        async get() { return snapOf(coll); },
+        async get() { window.__dbReads++; return snapOf(coll); },
         onSnapshot(cb) { const l = { coll, cb }; listeners.add(l); setTimeout(() => cb(snapOf(coll)), 5); return () => listeners.delete(l); },
         doc: id => db.doc(coll + '/' + id)
       };

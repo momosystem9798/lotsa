@@ -137,7 +137,8 @@ img,svg{max-width:100%}
 .topbar .brand svg{width:30px;height:30px}
 .topbar .brand-name{font-size:21px}
 .topbar .sp{flex:1}
-.main{overflow:auto;min-width:0;outline:none;scroll-padding-top:16px}
+/* position håller kvar dold text (.sr) i den rullande ytan. Utan den går hela sidan att rulla förbi slutet. */
+.main{position:relative;overflow:auto;min-width:0;outline:none;scroll-padding-top:16px}
 .view{max-width:1120px;padding:28px 32px 72px}
 .view.narrow{max-width:820px}
 .tabbar{display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);border-top:1px solid var(--line);padding:4px 4px 6px}
@@ -248,6 +249,7 @@ img,svg{max-width:100%}
 .phi .ic{width:16px;height:16px;margin-top:3px}
 .banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:9px 14px;background:var(--warn-soft);color:var(--ink);font-size:14.5px;border-bottom:1px solid var(--line)}
 .banner .ic{color:var(--warn)}
+.banner>span{flex:1 1 220px;min-width:0}
 
 /* ---------- Ytor och listor ---------- */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
@@ -272,7 +274,8 @@ img,svg{max-width:100%}
 .tile-name{font-weight:700;font-size:17px;line-height:1.25;color:var(--ink);text-decoration:none}
 .tile-sub{display:block;color:var(--ink-2);font-size:14.5px;margin-top:2px}
 .tile-meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
+/* position av samma skäl som i .main: annars växer sidan i sidled på små skärmar. */
+.table-wrap{position:relative;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
 .table{width:100%;border-collapse:collapse;font-size:15px}
 .table th{font-weight:700;text-align:left;font-size:13.5px;color:var(--ink-2);padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface)}
 .table td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -290,7 +293,8 @@ img,svg{max-width:100%}
 @keyframes skel{to{background-position:-200% 0}}
 
 /* ---------- Hem ---------- */
-.intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center;padding:18px 20px;margin-bottom:26px;background:var(--ink);color:var(--bg);border-radius:var(--r-l)}
+.intro{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;padding:18px 20px;margin-bottom:26px;background:var(--ink);color:var(--bg);border-radius:var(--r-l)}
+.intro>div:first-child{flex:1 1 380px;min-width:0} /* knapparna hamnar under texten när bredden inte räcker till båda */
 .intro .h2{font-size:21px}
 .intro p{opacity:.86;max-width:60ch;margin-top:4px}
 .intro .btn{border-color:transparent}
@@ -298,7 +302,6 @@ img,svg{max-width:100%}
 .intro .btn-quiet:hover{background:rgba(255,255,255,.12)}
 .intro .btn-primary{background:var(--beacon);color:#1b1203}
 .intro .btn-primary:hover{background:#ffc552}
-@media (max-width:720px){.intro{grid-template-columns:minmax(0,1fr)}}
 .omni{position:relative;margin:16px 0 14px}
 .omni-box{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;background:var(--surface);border:2px solid var(--brand);border-radius:16px}
 .omni-box .ic{color:var(--brand-strong)}
@@ -394,7 +397,7 @@ img,svg{max-width:100%}
 .mtcard .tel{font:700 20px/1.2 var(--font-code);color:var(--ink);text-decoration:none}
 .mtcard-rows{display:grid;gap:6px}
 .mtcard-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
-.composer-wrap{position:sticky;bottom:0;display:grid;gap:8px;padding:10px 0 12px;background:linear-gradient(to bottom,transparent,var(--bg) 14px);z-index:2}
+.composer-wrap{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 0 12px;background:linear-gradient(to bottom,transparent,var(--bg) 14px);z-index:2}
 .composer{display:flex;align-items:flex-end;gap:6px;padding:6px;background:var(--surface);border:1.5px solid var(--line-2);border-radius:16px}
 .composer:focus-within{border-color:var(--brand)}
 .composer textarea{flex:1;min-width:0;min-height:44px;max-height:160px;padding:10px 10px;border:0;background:none;resize:none;outline:none;line-height:1.4}
@@ -544,7 +547,7 @@ img,svg{max-width:100%}
 .steps-dots i.done{background:var(--brand)}
 
 /* ---------- Nattläge ---------- */
-.nview{max-width:900px;margin:0 auto;padding:16px 16px 40px;display:grid;gap:18px}
+.nview{max-width:900px;margin:0 auto;padding:16px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .nhead{display:flex;align-items:center;gap:12px}
 .nhead .h1{font-size:24px;margin-right:auto;display:flex;align-items:center;gap:10px}
 .nhead .h1 .ic{color:var(--brand)}
@@ -834,14 +837,27 @@ a.kpi:hover{background:var(--brand-soft)}
 .tk-mode .check>span{display:grid;gap:2px}
 @media (max-width:640px){.tk-bar .select{flex:1 1 150px}.tk-row{flex-wrap:wrap}.tk-row .row-meta{justify-content:flex-start;width:100%}.tk-kv{grid-template-columns:minmax(0,1fr);gap:2px}.tk-kv dd+dt{margin-top:8px}}
 
-/* ---------- Rundtur ---------- */
+/* ---------- Rundtur och demo ---------- */
 .tour-hole{position:fixed;z-index:70;border-radius:12px;box-shadow:0 0 0 9999px var(--scrim);pointer-events:none;transition:all .25s ease}
 .tour-block{position:fixed;inset:0;z-index:69}
 .tour-pop{position:fixed;z-index:71;width:min(380px,calc(100% - 24px));background:var(--surface);color:var(--ink);border-radius:var(--r-l);box-shadow:var(--shadow);padding:16px 18px;display:grid;gap:10px;transition:top .25s ease,left .25s ease}
 .tour-pop .h3{font-size:18px}
 .tour-pop p{color:var(--ink-2)}
-.tour-foot{display:flex;align-items:center;gap:8px;margin-top:4px}
+.tour-text{display:grid;gap:8px;justify-items:start}
+.tour-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}
 .tour-foot .sp{flex:1}
+.tour-foot .btn{min-height:44px}
+@media (max-width:400px){.tour-pop{padding:14px}.tour-foot{gap:6px}.tour-foot .btn{padding-inline:10px}}
+/* Luft längst ner på sidan, så att det som lyfts fram alltid kan rullas upp och ge rutan plats under. */
+.tour-on .view{padding-bottom:70vh}
+/* Frågan ovanför svaret ska synas när svaret lyfts fram. */
+.tour-on .msg-a .alarm-card{scroll-margin-top:70px}
+/* Dialoger som demon öppnar lämnar plats åt guidens ruta: bredvid på breda skärmar, annars under. På en mobil visas
+   innehållet i stället för dialogens knappar, som ändå inte går att trycka på under guiden. */
+.tour-on .scrim,.tour-on .modal,.tour-on .drawer,.tour-on .drawer-scrim{animation:none}
+@media (min-width:1100px){.tour-on .scrim{padding-right:420px}}
+@media (max-width:1099px){.tour-on .scrim{padding-bottom:calc(var(--tour-h) + 36px)}.tour-on .drawer{bottom:calc(var(--tour-h) + 36px)}}
+@media (max-width:640px){.tour-on .drawer{max-height:calc(94% - var(--tour-h) - 36px);border-radius:18px}.tour-on .modal-f{display:none}}
 .tour-prog{font-size:13.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
 @media (prefers-reduced-motion:reduce){
@@ -2572,9 +2588,10 @@ function openOverlay(node, { onClose } = {}) {
   return o;
 }
 function closeAllOverlays() { [...overlays].reverse().forEach(o => o.close()); }
+/* Under rundturen och demon ligger guidens ruta över dialogerna och har tangentbordet (09-about-tour.js). */
 document.addEventListener('keydown', e => {
   const overlay = overlays[overlays.length - 1];
-  if (!overlay) return;
+  if (!overlay || TOUR.on) return;
   if (e.key === 'Escape') { e.preventDefault(); overlay.close(); return; }
   if (e.key !== 'Tab') return;
   const stops = overlayTabStops(overlay.node), index = stops.indexOf(document.activeElement);
@@ -2585,7 +2602,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('focusin', e => {
   const overlay = overlays[overlays.length - 1];
-  if (overlay && !overlay.node.contains(e.target)) {
+  if (overlay && !TOUR.on && !overlay.node.contains(e.target)) {
     (overlayTabStops(overlay.node)[0] || overlay.node).focus();
   }
 });
@@ -2672,18 +2689,21 @@ const DEFAULT_SETTINGS = {
   /* Felanmälningar: app (bara i appen) eller mail (också e-post), adress per avdelning och en standardadress. */
   ticketMode: 'app', ticketMailDefault: '', ticketMail: []
 };
+/* Personliga val innan något har sparats. Demon (15-demo.js) börjar också från dem. */
+const DEFAULT_PREFS = { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null };
 const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },
   ready: false, live: false, readOnly: false, canWrite: null, slow: false,
+  sandbox: false, /* sant medan demon visas: inget läses från eller sparas i den riktiga lagringen (15-demo.js) */
   uid: null, isOwner: false,
   images: false, /* kan AI:n ta emot bilder i den här visningen? */
   settings: { ...DEFAULT_SETTINGS },
-  prefs: { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null },
+  prefs: clone(DEFAULT_PREFS),
   aiOff: false, aiNote: ''
 };
 
 /* ----- Lagring: riktig databas när den finns, annars minne för den här visningen ----- */
-const MEM = new Map();
+let MEM = new Map(); /* byts mot ett tomt minne medan demon visas */
 const TOMB = '__lotsa_deleted__'; /* intern markering i minnet, sparas aldrig */
 const liveColl = new Map();
 const watchers = new Set();
@@ -2698,7 +2718,7 @@ function memo(key, fn) {
 }
 const splitPath = path => { const p = path.split('/'); return { coll: p.slice(0, -1).join('/'), id: p[p.length - 1] }; };
 function mergedColl(coll) {
-  const out = new Map(liveColl.get(coll) || []);
+  const out = new Map((!S.sandbox && liveColl.get(coll)) || []);
   for (const [path, v] of MEM) {
     const c = splitPath(path);
     if (c.coll !== coll) continue;
@@ -2730,7 +2750,7 @@ function demote(e) {
    Går en delad databas inte att läsa kastas felet vidare: då ska åtgärden avbrytas, inte bygga på
    en gammal kopia. */
 async function freshDoc(path) {
-  if (S.live && S.caps.db) { const s = await S.caps.db.doc(path).get(); return s.exists ? s.data() : null; }
+  if (S.live && S.caps.db && !S.sandbox) { const s = await S.caps.db.doc(path).get(); return s.exists ? s.data() : null; }
   return store.get(path);
 }
 /* Manualen, färskt läst. En exempelmanual utan sparade ändringar finns bara i exempeldatan. */
@@ -2749,8 +2769,18 @@ function inTurn(path, fn) {
   p.then(done, done);
   return p;
 }
+/* Väntar tills allt som håller på att sparas är klart, högst ms. Pausen fångar sådant som sparas i flera steg,
+   till exempel ett godkännande som först läser manualen. Svarar sant om inget längre väntar. */
+async function storeIdle(ms = 4000) {
+  const end = Date.now() + ms;
+  do {
+    await Promise.race([Promise.allSettled([...writing.values()]), sleep(Math.max(0, end - Date.now()))]);
+    await sleep(200);
+  } while (writing.size && Date.now() < end);
+  return !writing.size;
+}
 const store = {
-  useLive() { return S.live && !S.readOnly; },
+  useLive() { return S.live && !S.readOnly && !S.sandbox; },
   set(path, data) { data = clone(data); return inTurn(path, () => this.setNow(path, data)); },
   update(path, data) { data = clone(data); return inTurn(path, () => this.updateNow(path, data)); },
   del(path) { return inTurn(path, () => this.delNow(path)); },
@@ -2788,6 +2818,7 @@ const store = {
   },
   async get(path) {
     if (MEM.has(path)) { const v = MEM.get(path); return v === TOMB ? null : v; }
+    if (S.sandbox) return null;
     const c = splitPath(path), lc = liveColl.get(c.coll);
     if (lc && lc.has(c.id)) return lc.get(c.id);
     if (S.live && !lc) {
@@ -2796,11 +2827,11 @@ const store = {
     return null;
   },
   async list(coll) {
-    const m = new Map();
-    if (S.live) {
+    const m = new Map(), mem = MEM;
+    if (S.live && !S.sandbox) {
       try { const qs = await S.caps.db.collection(coll).get(); qs.docs.forEach(d => m.set(d.id, d.data())); } catch (e) { /* visa det som finns */ }
     }
-    for (const [path, v] of MEM) {
+    for (const [path, v] of mem) {
       const c = splitPath(path);
       if (c.coll !== coll) continue;
       if (v === TOMB) m.delete(c.id); else m.set(c.id, v);
@@ -2814,7 +2845,7 @@ const store = {
    något har sparats: först då syns det om visningen är skrivskyddad. */
 const savedWhere = () => (!store.useLive() ? 'memory' : STANDALONE ? 'browser' : 'shared');
 /* Fristående delas ingen data. Vyer som sammanställer personalens arbete säger det, annars ser de ut att gälla alla. */
-const onlyHere = (what, things) => (STANDALONE ? `Appen körs fristående, så ${what} i den här webbläsaren. ${things} från andra datorer syns inte här.` : '');
+const onlyHere = (what, things) => (STANDALONE && !S.sandbox ? `Appen körs fristående, så ${what} i den här webbläsaren. ${things} från andra datorer syns inte här.` : '');
 
 /* ----- Start: hämta funktionerna från värden och börja lyssna ----- */
 /* Bilder kan bara skickas när värden säger det (limits().images). En artefakt måste ha deklarerat det. */
@@ -2987,13 +3018,15 @@ async function loadPrefs() {
   if (p) Object.assign(S.prefs, p);
 }
 let prefsRO = false;
-const savePrefs = debounce(async () => {
-  const data = clone(S.prefs);
+/* Får med sig valen som ska sparas. En sparning som väntar när demon startar sparar då personens egna val, inte demons. */
+const prefsSoon = debounce(async own => {
+  const data = clone(own);
   try { localStorage.setItem('lotsa-prefs', JSON.stringify(data)); } catch (e) { /* utan webblagring gäller valen bara nu */ }
   if (S.live && S.uid && !prefsRO && !S.readOnly) {
     try { await S.caps.db.doc(`data/users/${S.uid}/prefs`).set(data); } catch (e) { prefsRO = true; }
   }
 }, 900);
+const savePrefs = () => { if (!S.sandbox) prefsSoon(S.prefs); };
 function favorites() {
   if (Array.isArray(S.prefs.favorites)) return S.prefs.favorites;
   return S.settings.demoMode ? ['flow300', 'vac20'] : [];
@@ -3029,12 +3062,13 @@ async function logPatch(ref, patch) {
   logsCache = null;
 }
 async function loadLogs() {
-  if (logsCache && Date.now() - logsCache.at < 15000) return logsCache.rows;
-  const m = await store.list('logs');
+  /* mem: demon har ett eget minne, och dess logg får inte blandas ihop med den riktiga. */
+  if (logsCache && logsCache.mem === MEM && Date.now() - logsCache.at < 15000) return logsCache.rows;
+  const mem = MEM, m = await store.list('logs');
   const rows = [];
   for (const [day, doc] of m) for (const [id, e] of Object.entries((doc && doc.entries) || {})) rows.push({ id, day, ...e });
   rows.sort((a, b) => b.t - a.t);
-  logsCache = { at: Date.now(), rows };
+  logsCache = { at: Date.now(), rows, mem };
   return rows;
 }
 /* by är vem som gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas
@@ -3340,7 +3374,7 @@ const plainAnswer = text => String(text || '').replace(/\s*\[\d{1,2}\]/g, '').re
 const FULL_BUDGET = 52000; /* ryms manualerna inom detta antal tecken skickas de i sin helhet */
 const TOP_BUDGET = 34000;  /* annars skickas de sidor som matchar frågan bäst */
 
-const aiReady = () => !!S.caps.sample && !S.aiOff;
+const aiReady = () => !!S.caps.sample && !S.aiOff && !S.sandbox; /* demon använder aldrig AI */
 /* Varför AI:n inte kan användas. Fristående räcker det att lägga in en nyckel, och då står det så, med en knapp. */
 const needsKey = () => !!STANDALONE && !STANDALONE.isLocal() && !STANDALONE.hasKey();
 const aiWhy = () => S.aiNote || (needsKey() ? 'AI-svar är avstängda tills en API-nyckel för Claude läggs in.' : 'AI-svar är inte tillgängliga i den här visningen.');
@@ -4280,7 +4314,7 @@ async function runAlarm(code, deviceId, out) {
   code = String(code || '').trim();
   if (!code || !out) return;
   if (findPNR(code).length) { toast('Skriv bara larmkoden, inga personuppgifter.', 'crit'); return; }
-  const shown = code.toUpperCase();
+  const shown = code.toUpperCase(), quiet = TOUR.on; /* uppslag i rundturen och demon loggas inte */
   /* Varje uppslag får ett löpnummer. Ett äldre uppslag som blir klart sent ritar inte över ett nyare. */
   const seq = String((Number(out.dataset.seq) || 0) + 1);
   out.dataset.seq = seq;
@@ -4290,13 +4324,13 @@ async function runAlarm(code, deviceId, out) {
   try { res = await lookupAlarm(code, deviceId || null); }
   catch (e) { if (current()) setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${aiFail(e) || 'Uppslaget avbröts.'}</div></div>`); return; }
   if (!current()) return;
-  const ref = TOUR.on ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
+  const ref = quiet ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
   /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
   const r0 = res.results[0], devs = new Set(res.results.map(r => r.device.id));
   const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
     label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   setHTML(out, res.results.length ? html`${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}` : html`<article class="msg-a">${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}</article>`);
-  if (deviceId) touchRecent(deviceId);
+  if (deviceId && !quiet) touchRecent(deviceId);
 }
 FORM.alarm = f => {
   const code = f.elements.code.value, scope = f.dataset.scope || (f.elements.scope ? f.elements.scope.value : '');
@@ -4667,7 +4701,7 @@ V.hem = {
     if (!body) return;
     setHTML(intro, S.prefs.introHidden ? '' : html`<section class="intro" data-tour="intro">
       <div><h2 class="h2">Manualen som svarar, dygnet runt</h2><p>${BRAND} hjälper personalen att använda och felsöka medicinteknisk utrustning. Varje svar kommer ur tillverkarens bruksanvisning och visar sidan det bygger på.</p></div>
-      <div class="rowflex"><button class="btn btn-primary" data-act="tour">${icon('play')}Starta rundturen</button><a class="btn btn-quiet" href="#om">Om tjänsten</a></div>
+      <div class="rowflex">${S.settings.demoMode ? html`<button class="btn btn-primary" data-act="demo">${icon('play')}Starta demon, 3 minuter</button>` : ''}<button class="btn ${S.settings.demoMode ? 'btn-quiet' : 'btn-primary'}" data-act="tour">Rundtur</button><a class="btn btn-quiet" href="#om">Om tjänsten</a></div>
       <button class="btn btn-quiet btn-icon intro-x" data-act="hideIntro" aria-label="Dölj rutan">${icon('x')}</button>
     </section>`);
     const devs = devices(), fav = favorites().map(deviceById).filter(Boolean), rec = recents().map(deviceById).filter(Boolean).filter(d => !fav.includes(d)).slice(0, 4);
@@ -4882,10 +4916,11 @@ ACT.cardSteps = el => {
   const b = m.card[el.dataset.k];
   openSteps({ title: `${d.name}: ${el.dataset.k === 'uppstart' ? 'starta' : 'rengöring'}`, sub: `Ur snabbkortet, manual sida ${b.sida}${b.ocr ? ' (OCR, maskinellt tolkad sida)' : ''}`, steps: b.steg });
 };
+let cardsBusy = 0; /* snabbkort som skapas just nu. Demon startar inte förrän de är sparade. */
 ACT.cardMake = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
   if (!m || !aiReady()) return;
-  el.disabled = true;
+  el.disabled = true; cardsBusy++;
   setHTML(el, html`${dots()} Läser manualen`);
   try {
     const card = await generateCard(d, m);
@@ -4899,6 +4934,7 @@ ACT.cardMake = async el => {
       toast('Snabbkortet är skapat som utkast.');
     }
   } catch (e) { toast(aiFail(e) || 'Snabbkortet kunde inte skapas. Försök igen.', 'crit'); }
+  cardsBusy--;
   if (ROUTE.name === 'enhet' && ROUTE.id === d.id) drawDevPanel(deviceById(d.id));
 };
 ACT.cardApprove = async el => {
@@ -5175,7 +5211,7 @@ FORM.nAsk = f => {
 const DASH = { days: 30, st: null };
 const adminGate = el => {
   if (isAdmin()) return false;
-  setHTML(el, html`<div class="empty"><h3 class="h3">Den här vyn är för ansvariga</h3><p>Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I demon byter du roll själv.</p><button class="btn btn-primary" data-act="role" data-role="admin">Visa som ansvarig</button></div>`);
+  setHTML(el, html`<div class="empty"><h3 class="h3">Den här vyn är för ansvariga</h3><p>Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I prototypen byter du roll själv.</p><button class="btn btn-primary" data-act="role" data-role="admin">Visa som ansvarig</button></div>`);
   return true;
 };
 function apportion(weights, total) {
@@ -5606,7 +5642,7 @@ V.installningar = {
           <dt>AI-svar</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? html`Lokal AI på den här datorn (${STANDALONE.localInfo().model || 'okänd modell'}). Inget skickas över internet.` : `Lokal AI är vald men svarar inte. Starta om ${BRAND}. Inget skickas över internet.`) : STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
           <dt>Röstinmatning</dt><dd>${S.caps.dictation ? 'Tillgänglig' : 'Inte tillgänglig i den här webbläsaren eller appen. Använd tangentbordets mikrofon.'}</dd>
           <dt>Nedladdning</dt><dd>${S.caps.downloads ? 'Tillgänglig' : 'Inte tillgänglig här'}</dd>
-          <dt>Roller</dt><dd>Rollbytet i menyn är ett demoläge. I en skarp tjänst styrs rollen av inloggningen.</dd></dl></div>`);
+          <dt>Roller</dt><dd>Rollbytet i menyn finns bara i prototypen. I en skarp tjänst styrs rollen av inloggningen.</dd></dl></div>`);
   },
   update() {}
 };
@@ -6194,7 +6230,7 @@ ACT.labelPdf = async el => {
   el.disabled = false;
 };
 
-/* ===== Cleamu: Om tjänsten och den guidade rundturen ===== */
+/* ===== Cleamu: Om tjänsten, guiden och rundturen ===== */
 V.om = {
   title: 'Om ' + BRAND,
   render(el) {
@@ -6207,7 +6243,7 @@ V.om = {
         <div>
           <h1 class="h1">Rätt handgrepp, direkt ur manualen</h1>
           <p class="lead">Klockan tre på natten finns ingen att ringa. ${BRAND} är ett tekniskt användarstöd för medicinteknisk utrustning. Det visar hur utrustningen startas, vad larmet betyder och hur den rengörs, och alltid sidan i tillverkarens bruksanvisning som svaret bygger på.</p>
-          <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="tour">${icon('play')}Starta rundturen</button><a class="btn btn-lg" href="#hem">Öppna appen</a></div>
+          <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="demo">${icon('play')}Starta demon, 3 minuter</button><button class="btn btn-lg" data-act="tour">Rundtur</button><a class="btn btn-lg" href="#hem">Öppna appen</a></div>
         </div>
         <div class="about-demo" aria-hidden="true">
           <div class="msg-q">Pumpen visar E-23. Vad gör jag?</div>
@@ -6272,8 +6308,7 @@ V.om = {
   }
 };
 
-/* ----- Guidad rundtur ----- */
-const TOUR = { i: -1, on: false, prevRole: 'staff', hole: null, pop: null, block: null, el: null };
+/* ----- Rundturen: så fungerar appens olika delar ----- */
 function tourExample() {
   const d = deviceById('flow300'), m = manualFor(d);
   if (!d || !m || !m.card || !m.pages) return;
@@ -6298,96 +6333,153 @@ const TOUR_STEPS = [
   { route: '#manualer', role: 'admin', sel: '[data-tour="manuals"]', title: 'Versionskontroll', text: 'Varje svar visar vilken manualversion det bygger på. Gamla manualer flaggas, och larmkoderna jämförs när en ny version laddas upp.' },
   { route: '#om', sel: null, title: 'Det var rundturen', text: 'Prova själv: ställ en egen fråga, ladda upp en PDF som ansvarig eller skriv ut en QR-etikett. Den här sidan sammanfattar problemet, lösningen och säkerheten.' }
 ];
+ACT.tour = () => {
+  if (TOUR.on) return;
+  if (!S.settings.demoMode) { toast('Rundturen använder exempeldatan. Slå på den under Inställningar.'); return; }
+  const role = S.prefs.role;
+  tourStart({ steps: TOUR_STEPS, label: 'Rundtur', onEnd: () => {
+    S.prefs.tourSeen = true; S.prefs.introHidden = true;
+    if (S.prefs.role !== role) { S.prefs.role = role; if (!isAdmin() && ADMIN_ROUTES.includes(ROUTE.name)) location.hash = '#hem'; }
+    savePrefs();
+    drawShell();
+  } });
+};
+
+/* ----- Guiden -----
+   Går igenom appen steg för steg med en ruta som förklarar det som lyfts fram. Rundturen och demon (15-demo.js)
+   använder samma guide. Ett steg har:
+     route          sidan som steget visar
+     sel            det som lyfts fram. null ger en ruta mitt på skärmen
+     title, text    det som står i rutan
+     role           'admin' för de ansvarigas sidor, annars visas appen som personal
+     pre, before    körs innan sidan ritas och när den är ritad. Får gone(), som är sant om steget har avbrutits
+     keep           sant om dialogen från förra steget ska ligga kvar */
+const TOUR = { on: false, i: -1, run: 0, busy: false, steps: [], label: '', badge: '', again: false, onEnd: null, block: null, hole: null, pop: null, el: null };
 const waitRoute = () => new Promise(r => {
   const t = setTimeout(r, 700);
   /* Händelsen heter lotsa:route sedan appen hette Lotsa. Den är intern och används av testerna. */
   document.addEventListener('lotsa:route', () => { clearTimeout(t); r(); }, { once: true });
 });
-ACT.tour = () => tourStart();
-function tourStart() {
+/* badge är märkningen i rutan, again lägger till Kör igen i sista steget och onEnd körs när guiden är slut. */
+function tourStart({ steps, label, badge = '', again = false, onEnd = null }) {
   if (TOUR.on) return;
-  if (!S.settings.demoMode) { toast('Rundturen använder exempeldatan. Slå på den under Inställningar.'); return; }
   closeAllOverlays();
-  TOUR.on = true; TOUR.prevRole = S.prefs.role;
-  TOUR.block = document.createElement('div'); TOUR.block.className = 'tour-block';
-  TOUR.hole = document.createElement('div'); TOUR.hole.className = 'tour-hole';
-  TOUR.pop = document.createElement('div'); TOUR.pop.className = 'tour-pop';
-  TOUR.pop.setAttribute('role', 'dialog'); TOUR.pop.setAttribute('aria-label', 'Rundtur');
-  document.body.append(TOUR.block, TOUR.hole, TOUR.pop);
-  TOUR.pop.addEventListener('click', e => {
-    const b = e.target.closest('[data-t]');
-    if (!b) return;
-    if (b.dataset.t === 'next') tourGo(TOUR.i + 1); else if (b.dataset.t === 'prev') tourGo(TOUR.i - 1); else tourEnd();
+  const box = cls => { const n = document.createElement('div'); n.className = cls; return n; };
+  const pop = box('tour-pop');
+  for (const [k, v] of Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-label': label, 'aria-describedby': 'tourText' })) pop.setAttribute(k, v);
+  setHTML(pop, html`<div class="tour-text" id="tourText" aria-live="polite"></div><div class="tour-foot"></div>`);
+  pop.style.opacity = '0'; /* syns när det första steget är på plats. Med visibility skulle Nästa inte kunna få fokus direkt. */
+  pop.addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'), t = b && b.dataset.t;
+    if (t === 'next') tourGo(TOUR.i + 1); else if (t === 'prev') tourGo(TOUR.i - 1); else if (t === 'again') tourGo(0); else if (t === 'end') tourEnd();
   });
+  Object.assign(TOUR, { on: true, i: -1, busy: false, steps, label, badge, again, onEnd, pop, block: box('tour-block'), hole: box('tour-hole'), el: null });
+  document.documentElement.classList.add('tour-on');
+  document.body.append(TOUR.block, TOUR.hole, TOUR.pop);
   tourGo(0);
 }
 function tourEnd() {
   if (!TOUR.on) return;
-  TOUR.on = false; TOUR.i = -1; TOUR.el = null;
-  [TOUR.block, TOUR.hole, TOUR.pop].forEach(n => n && n.remove());
-  S.prefs.tourSeen = true; S.prefs.introHidden = true;
-  if (S.prefs.role !== TOUR.prevRole) { S.prefs.role = TOUR.prevRole; if (!isAdmin() && ['oversikt', 'granska', 'manualer', 'logg', 'installningar'].includes(ROUTE.name)) location.hash = '#hem'; }
-  savePrefs();
-  drawShell();
+  const { onEnd } = TOUR;
+  [TOUR.block, TOUR.hole, TOUR.pop].forEach(n => n.remove());
+  document.documentElement.classList.remove('tour-on');
+  Object.assign(TOUR, { on: false, i: -1, run: TOUR.run + 1, busy: false, steps: [], onEnd: null, block: null, hole: null, pop: null, el: null });
+  closeAllOverlays();
+  if (onEnd) onEnd();
 }
-let tourBusy = false;
 async function tourGo(i) {
-  if (tourBusy) return;
-  if (i >= TOUR_STEPS.length) { tourEnd(); return; }
-  if (i < 0) return;
-  tourBusy = true;
-  TOUR.i = i;
-  const s = TOUR_STEPS[i], role = s.role || 'staff';
-  if (S.prefs.role !== role) S.prefs.role = role;
-  if (s.pre) s.pre();
-  if (location.hash !== s.route) { location.hash = s.route; await waitRoute(); }
-  else { render(); }
-  await nextFrame();
-  if (!TOUR.on) { tourBusy = false; return; }
-  try { if (s.before) await s.before(); } catch (e) { console.warn('Rundtur:', e); }
+  if (!TOUR.on || TOUR.busy || i < 0) return;
+  if (i >= TOUR.steps.length) { tourEnd(); return; }
+  /* Avslutas guiden mitt i ett steg, och kanske startas igen, ska det gamla steget inte fortsätta. */
+  const run = ++TOUR.run, gone = () => TOUR.run !== run, s = TOUR.steps[i], keep = !!s.keep && s.keep();
+  Object.assign(TOUR, { busy: true, i });
+  S.prefs.role = s.role || 'staff';
+  if (!keep) closeAllOverlays();
+  try {
+    if (s.pre) await s.pre(gone);
+    if (gone()) return;
+    if (location.hash !== s.route) { location.hash = s.route; await waitRoute(); } else if (!keep) render();
+    await nextFrame();
+    if (gone()) return;
+    if (s.before) await s.before(gone);
+  } catch (e) { console.warn(TOUR.label + ':', e); }
+  if (gone()) return;
   let el = null;
-  if (s.sel) for (let k = 0; k < 20 && !(el = $(s.sel)); k++) await sleep(70);
-  if (el && el.scrollIntoView) el.scrollIntoView({ block: el.getBoundingClientRect().height > window.innerHeight * 0.6 ? 'start' : 'center', inline: 'nearest' });
+  for (let k = 0; s.sel && k < 20 && !(el = $(s.sel)); k++) { await sleep(70); if (gone()) return; }
+  tourDraw();
+  /* Ryms inte det som lyfts fram mitt på skärmen med rutan bredvid läggs det överst, så att rutan får plats under. */
+  if (el && !el.closest('#overlays')) {
+    const free = (window.innerHeight - el.getBoundingClientRect().height) / 2;
+    el.scrollIntoView({ block: free < TOUR.pop.offsetHeight + 40 ? 'start' : 'center', inline: 'nearest' });
+  }
   await nextFrame();
-  TOUR.el = el;
-  tourBusy = false;
-  if (TOUR.on) tourPlace();
+  if (gone()) return;
+  Object.assign(TOUR, { busy: false, el });
+  tourPlace();
+  TOUR.pop.style.opacity = '';
+  const next = $('[data-t="next"]', TOUR.pop);
+  if (next) next.focus({ preventScroll: true });
 }
+function tourDraw() {
+  const { i, steps, badge, again, pop } = TOUR, s = steps[i], last = i === steps.length - 1;
+  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h3 class="h3">${s.title}</h3><p>${s.text}</p>`);
+  setHTML($('.tour-foot', pop), html`<span class="tour-prog">${i + 1} av ${steps.length}</span><span class="sp"></span>
+    ${last && again ? '' : html`<button class="btn btn-s btn-quiet" data-t="end">Avsluta</button>`}
+    ${i > 0 ? html`<button class="btn btn-s" data-t="prev">Tillbaka</button>` : ''}
+    ${last && again ? html`<button class="btn btn-s" data-t="again">Kör igen</button>` : ''}
+    <button class="btn btn-s btn-primary" data-t="next">${last ? 'Klar' : 'Nästa'}</button>`);
+  /* Dialoger som guiden öppnar lämnar plats åt rutan, se .tour-on i styles.css. */
+  document.documentElement.style.setProperty('--tour-h', pop.offsetHeight + 'px');
+}
+/* Lägger rutan bredvid det som lyfts fram: under eller över det på en sida, helst till höger eller vänster om en dialog. */
 function tourPlace() {
-  if (!TOUR.on) return;
-  const s = TOUR_STEPS[TOUR.i], el = TOUR.el && TOUR.el.isConnected ? TOUR.el : null, vw = window.innerWidth, vh = window.innerHeight;
-  setHTML(TOUR.pop, html`<h3 class="h3">${s.title}</h3><p>${s.text}</p>
-    <div class="tour-foot"><span class="tour-prog">${TOUR.i + 1} av ${TOUR_STEPS.length}</span><span class="sp"></span>
-      <button class="btn btn-s btn-quiet" data-t="end">Avsluta</button>${TOUR.i > 0 ? html`<button class="btn btn-s" data-t="prev">Tillbaka</button>` : ''}
-      <button class="btn btn-s btn-primary" data-t="next">${TOUR.i === TOUR_STEPS.length - 1 ? 'Klar' : 'Nästa'}</button></div>`);
-  const pw = TOUR.pop.offsetWidth, ph = TOUR.pop.offsetHeight;
-  let hole = { x: vw / 2, y: vh / 2, w: 0, h: 0 };
+  if (!TOUR.on || TOUR.busy) return;
+  const s = TOUR.steps[TOUR.i], { hole, pop } = TOUR, vw = window.innerWidth, vh = window.innerHeight, pw = pop.offsetWidth, ph = pop.offsetHeight, gap = 12;
+  /* Sidan ritas om när data ändras. Då är det den nya rutan som ska lyftas fram. */
+  if (s.sel && !(TOUR.el && TOUR.el.isConnected)) TOUR.el = $(s.sel);
+  const el = TOUR.el;
+  let r = { x: vw / 2, y: vh / 2, w: 0, h: 0 }, x = (vw - pw) / 2, y = (vh - ph) / 2;
   if (el) {
-    const r = el.getBoundingClientRect(), p = 6;
-    const top = clamp(r.top - p, 8, vh - 60), bottom = clamp(r.bottom + p, top + 40, vh - 8);
-    hole = { x: clamp(r.left - p, 4, vw - 40), y: top, w: Math.min(r.width + 2 * p, vw - 8), h: bottom - top };
+    /* Bara det som syns lyfts fram. I mobilen täcker listerna överst och nederst en del av skärmen. */
+    const dlg = el.closest('#overlays'), area = dlg ? { top: 0, bottom: vh } : $('#main').getBoundingClientRect();
+    const b = el.getBoundingClientRect(), p = 6, top = clamp(b.top - p, area.top + 8, area.bottom - 60), bottom = clamp(b.bottom + p, top + 40, area.bottom - 8);
+    r = { x: clamp(b.left - p, 4, vw - 40), y: top, w: Math.min(b.width + 2 * p, vw - 8), h: bottom - top };
+    const midX = clamp(r.x + r.w / 2 - pw / 2, gap, vw - pw - gap), midY = clamp(r.y + r.h / 2 - ph / 2, gap, vh - ph - gap);
+    const spots = {
+      under: [vh - r.y - r.h - ph, midX, r.y + r.h + gap], over: [r.y - ph, midX, r.y - ph - gap],
+      right: [vw - r.x - r.w - pw, r.x + r.w + gap, midY], left: [r.x - pw, r.x - pw - gap, midY]
+    };
+    const order = dlg ? ['right', 'left', 'under', 'over'] : ['under', 'over', 'right', 'left'];
+    const spot = order.map(k => spots[k]).find(([room]) => room >= 20);
+    /* Finns ingen plats bredvid läggs rutan i nedre högra hörnet, där den täcker minst av texten. */
+    [x, y] = spot ? spot.slice(1) : [Math.max(gap, vw - pw - gap), Math.max(gap, vh - ph - 16)];
   }
-  Object.assign(TOUR.hole.style, { left: hole.x + 'px', top: hole.y + 'px', width: hole.w + 'px', height: hole.h + 'px' });
-  let x, y;
-  if (!el) { x = (vw - pw) / 2; y = (vh - ph) / 2; }
-  else {
-    x = clamp(hole.x + hole.w / 2 - pw / 2, 12, vw - pw - 12);
-    const below = vh - (hole.y + hole.h), above = hole.y;
-    if (below >= ph + 20) y = hole.y + hole.h + 12;
-    else if (above >= ph + 20) y = hole.y - ph - 12;
-    else y = clamp(vh - ph - 16, 12, vh);
-  }
-  Object.assign(TOUR.pop.style, { left: x + 'px', top: y + 'px' });
-  const nb = TOUR.pop.querySelector('[data-t="next"]');
-  if (nb) nb.focus({ preventScroll: true });
+  Object.assign(hole.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+  Object.assign(pop.style, { left: x + 'px', top: y + 'px' });
 }
-window.addEventListener('resize', debounce(() => { if (TOUR.on) tourPlace(); }, 120));
-document.addEventListener('scroll', debounce(() => { if (TOUR.on && !tourBusy) tourPlace(); }, 60), true);
+/* Webbläsarens Bakåt och Framåt, i mobilen ofta en svepning, byter steg. Annars skulle sidan bytas under rutan.
+   Körs när sidan har ändrats (10-app.js). Guidens egna sidbyten går till stegets sida och gör inget här. */
+function tourNav() {
+  const { on, i, steps } = TOUR, at = k => !!steps[k] && steps[k].route === location.hash;
+  if (!on || at(i)) return;
+  TOUR.busy = false; /* ett steg som håller på att byggas avbryts */
+  if (!i) tourEnd(); else tourGo(!at(i - 1) && at(i + 1) ? i + 1 : i - 1);
+}
+window.addEventListener('resize', debounce(tourPlace, 120));
+document.addEventListener('scroll', debounce(tourPlace, 60), true);
+watchers.add(() => { if (TOUR.on) requestAnimationFrame(tourPlace); });
+/* Page Up och Page Down är knapparna på en fjärrkontroll för presentationer. */
 document.addEventListener('keydown', e => {
   if (!TOUR.on) return;
+  const go = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
   if (e.key === 'Escape') { e.preventDefault(); tourEnd(); }
-  else if (e.key === 'ArrowRight') tourGo(TOUR.i + 1);
-  else if (e.key === 'ArrowLeft') tourGo(TOUR.i - 1);
+  else if (go) { e.preventDefault(); tourGo(TOUR.i + go); }
+  else if (e.key === 'Tab') {
+    /* Rutan ligger överst, även över en öppen dialog, så fokus stannar i den. */
+    const stops = overlayTabStops(TOUR.pop), at = stops.indexOf(document.activeElement);
+    e.preventDefault();
+    if (stops.length) stops[at < 0 ? (e.shiftKey ? stops.length - 1 : 0) : (at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+  }
 });
 
 /* ===== Cleamu: skal, navigering och start ===== */
@@ -6415,17 +6507,19 @@ const newTickets = () => reports().filter(r => ticketStatus(r) === 'new').length
 const adminCounts = () => ({ granska: todoCount(), arenden: newTickets(), kompetens: courseTodo() });
 const navLinks = (list, cur, counts = {}) => list.map(([k, label, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}" data-tour="nav-${k}">${icon(ic)}${label}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
 const roleSeg = admin => html`<div class="seg" role="group" aria-label="Roll"><button class="${!admin ? 'is-on' : ''}" data-act="role" data-role="staff">Personal</button><button class="${admin ? 'is-on' : ''}" data-act="role" data-role="admin">Ansvarig</button></div>`;
+const demoLink = () => (S.settings.demoMode ? html`<button data-act="demo">${icon('play')}Demo, 3 minuter</button>` : '');
 function drawShell() {
   const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready && admin ? adminCounts() : {};
   setHTML($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
   setHTML($('#railFoot'), html`<div class="role"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div>
-    <nav class="nav" aria-label="Mer"><button data-act="tour">${icon('play')}Rundtur</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}Om ${BRAND}</a></nav>`);
-  setHTML($('#topbarRight'), html`<button class="btn btn-s" data-act="tour" aria-label="Starta rundturen">${icon('play', 'ic-s')}Rundtur</button>`);
+    <nav class="nav" aria-label="Mer">${demoLink()}<button data-act="tour">${icon('steps')}Rundtur</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}Om ${BRAND}</a></nav>`);
+  setHTML($('#topbarRight'), html`<button class="btn btn-s" data-act="tour" aria-label="Starta rundturen">${icon('steps', 'ic-s')}Rundtur</button>`);
   const tabs = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga', 'chat'], ['larm', 'Larmkod', 'bell']];
   setHTML($('#tabbar'), html`${tabs.map(([k, l, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${l}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}Mer</button>`);
   let b = '';
   if (S.ready) {
-    if (S.slow) b = 'Lagringen svarar inte ännu. Exempeldatan visas, men sparade manualer och tips kan saknas tills den svarar.';
+    if (S.sandbox) b = 'Demo med påhittad avdelning och påhittade uppgifter. Inget sparas.';
+    else if (S.slow) b = 'Lagringen svarar inte ännu. Exempeldatan visas, men sparade manualer och tips kan saknas tills den svarar.';
     else if (!S.live) b = 'Den här visningen har ingen lagring. Det du lägger till finns kvar tills sidan stängs.';
     else if (S.readOnly) b = 'Skrivskyddad visning. Det du lägger till finns kvar tills sidan stängs.';
   }
@@ -6482,7 +6576,7 @@ function route() {
   const main = $('#main');
   if (main) main.scrollTop = 0;
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { route(); tourNav(); });
 
 ACT.role = el => {
   const role = el.dataset.role === 'admin' ? 'admin' : 'staff';
@@ -6497,7 +6591,7 @@ ACT.more = () => {
   const w = document.createElement('div');
   setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-label="Mer">
     <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
-      <div class="nav-group">${BRAND}</div><button data-act="tour">${icon('play')}Rundtur</button><a href="#om">${icon('info')}Om ${BRAND}</a></nav>
+      <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}Rundtur</button><a href="#om">${icon('info')}Om ${BRAND}</a></nav>
     <div class="role" style="margin-top:12px"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div></div>`);
   openOverlay(w);
 };
@@ -7928,7 +8022,8 @@ const photoBtn = (from, cls = 'btn-quiet') => (photoOn() ? html`<button type="bu
 
 /* ----- Exempelbilder -----
    Påhittade bilder för att prova flödet utan kamera. Avläsningen är förberedd och går inte via
-   AI:n, så exemplen fungerar även utan AI. Personnumret är Skatteverkets testnummer. */
+   AI:n, så exemplen fungerar även utan AI. Personnumret är Skatteverkets testnummer. Bilden med guide
+   visas bara i demon (15-demo.js). */
 const PHOTO_DEMOS = [
   { id: 'larm', label: 'Display med larm', read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-23', larmtext: 'OCKLUSION NEDSTRÖMS' },
     svg: () => demoDisplay({ head: 'LARM HÖG PRIORITET', code: 'E-23', text: 'OCKLUSION NEDSTRÖMS', maker: 'Demovia Medical', model: 'Flow 300' }) },
@@ -7937,7 +8032,9 @@ const PHOTO_DEMOS = [
   { id: 'okand', label: 'Apparat som saknas', read: { tillverkare: 'Fingera Medical', modell: 'Lux 7', kod: 'A-12', larmtext: 'SENSOR LOSSNAD' },
     svg: () => demoDisplay({ head: 'LARM', code: 'A-12', text: 'SENSOR LOSSNAD', maker: 'Fingera Medical', model: 'Lux 7', bar: '#b8641c' }) },
   { id: 'pnr', label: 'Display med personnummer', read: { tillverkare: 'Exempla Care', modell: 'Vista M5', kod: 'T-112', larmtext: 'PATIENT 19121212-1212' },
-    svg: () => demoDisplay({ head: 'PATIENT 19121212-1212', code: 'T-112', text: 'TEMPERATURGIVARE', maker: 'Exempla Care', model: 'Vista M5', bar: '#35525a' }) }
+    svg: () => demoDisplay({ head: 'PATIENT 19121212-1212', code: 'T-112', text: 'TEMPERATURGIVARE', maker: 'Exempla Care', model: 'Vista M5', bar: '#35525a' }) },
+  { id: 'tekniskt', guide: true, label: 'Display med tekniskt fel', read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-92', larmtext: 'TEKNISKT FEL' },
+    svg: () => demoDisplay({ head: 'LARM HÖG PRIORITET', code: 'E-92', text: 'TEKNISKT FEL', maker: 'Demovia Medical', model: 'Flow 300' }) }
 ];
 function demoDisplay({ head, code, text, maker, model, bar = '#c8372d' }) {
   return `<svg viewBox="0 0 240 160" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -7992,7 +8089,7 @@ function photoTpl(state, msg) {
           </div>`
           : html`<div class="notice">${icon('info')}<div>${!aiReady() ? html`Det krävs AI för att läsa av egna bilder. ${aiWhyBtn()}` : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
         ${S.settings.demoMode ? html`<div><h3 class="h3">Prova utan kamera</h3><p class="small muted">Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.</p>
-          <div class="photo-demos">${PHOTO_DEMOS.map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
+          <div class="photo-demos">${PHOTO_DEMOS.filter(d => !d.guide).map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
         <p><button type="button" class="linkbtn" data-act="photoManual">Välj apparat själv i stället</button></p>
       </div>`;
   }
@@ -8700,6 +8797,125 @@ FORM.ticketSettings = async f => {
   audit('settings', '', `Felanmälningar skickas ${mode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}.`);
   toast('Utskicket är sparat.');
 };
+
+/* ===== Cleamu: demoläget =====
+   En guidad demo på ungefär tre minuter: ett pass på en påhittad avdelning, från frågan om ett larm till
+   Värderapporten. Den startas med en knapp och går utan AI. Svaren slås upp i exempelmanualen och avläsningen av
+   bilden är förberedd (PHOTO_DEMOS i 13-photo.js).
+
+   Demon körs i en sandlåda. S.sandbox stänger av den riktiga lagringen (02-store.js) och AI:n (04-ai.js), och minnet,
+   de personliga valen och chattarna byts mot tomma. När demon är slut läggs allt tillbaka. Därför sparas inget som
+   visas, och inget av det som redan finns i appen syns eller ändras. */
+const SHOW = { keep: null, waiting: false };
+const SHOW_DEV = 'flow300', SHOW_CODE = 'E-92', SHOW_TICKET = 'demo-felanmalan';
+const SHOW_DEPT = (DEMO.devices.find(d => d.id === SHOW_DEV) || {}).dept || '';
+
+/* Varje steg börjar från ett tomt minne och lägger själv till det som ska synas. Då blir det rätt även med Tillbaka
+   och Kör igen. */
+function showReset() {
+  MEM = new Map();
+  CHATS.clear();
+  S.prefs.recents = [];
+  Object.assign(UI, { devTab: {}, alarmDev: '', pendingAlarm: null, kompTab: 'intyg', kompDept: '', tk: { st: 'open', urg: '', dept: '', dev: '', q: '' } });
+  Object.assign(REP, { days: 90, from: '', to: '', st: null, prev: null });
+  applySettings();
+}
+
+/* ----- Det som ska synas i stegen ----- */
+async function showQuestion(solved = 0) {
+  const q = 'Pumpen visar E-23. Vad gör jag?', alarm = await lookupAlarm('E-23', SHOW_DEV);
+  UI.devTab[SHOW_DEV] = 'fraga';
+  chatOf(SHOW_DEV).msgs = [{ id: uid(), role: 'q', text: q },
+    { id: uid(), role: 'a', key: SHOW_DEV, deviceId: SHOW_DEV, q, kind: 'alarm', state: 'alarm', code: 'E-23', alarm, fb: 0, solved, logP: Promise.resolve(null) }];
+}
+function showPhoto() {
+  openPhoto();
+  ACT.photoDemo({ dataset: { id: 'tekniskt' } });
+}
+async function showAlarm() {
+  const i = $('#alCode');
+  if (i) i.value = SHOW_CODE;
+  await runAlarm(SHOW_CODE, SHOW_DEV, $('#alOut'));
+}
+/* Formuläret som personen har fyllt i det. Det skickas aldrig: ärendet i de följande stegen läggs in av showTicket. */
+function showForm() {
+  ACT.report($('#alOut [data-act="report"]'));
+  $('#rpOos').checked = true;
+  $$('.modal input[name="tried"]').forEach(x => { x.checked = true; });
+}
+async function showTicket() {
+  const d = deviceById(SHOW_DEV), b = (await lookupAlarm(SHOW_CODE, SHOW_DEV)).results[0].block, now = Date.now();
+  await addDoc('reports', { deviceId: d.id, serial: d.inventoryNo, dept: d.dept, code: SHOW_CODE, what: alarmWhat(SHOW_CODE, b.head, { source: 'larm', mt: true }),
+    tried: [lookedUp(SHOW_CODE), ...b.steps], outOfService: true, urgency: 'today', source: 'larm', status: 'new', createdAt: now, updatedAt: now }, SHOW_TICKET);
+}
+
+/* ----- Stegen (se guiden i 09-about-tour.js) ----- */
+const SHOW_STEPS = [
+  { route: '#hem', sel: null, title: 'Ett pass på ' + SHOW_DEPT,
+    text: `Demon tar ungefär tre minuter och följer personalen från ett larm till verksamhetens siffror. Avdelningen, utrustningen, personalen och siffrorna är påhittade. Inget av det som visas sparas.` },
+  { route: `#enhet-${SHOW_DEV}`, pre: () => showQuestion(), sel: '#devPanel .alarm-card', title: 'Fråga om ett larm',
+    text: 'En infusionspump larmar och visar E-23. Personalen frågar med egna ord. Svaret är tillverkarens egen text ur bruksanvisningen, ordagrant, med orsak och åtgärd.' },
+  { route: `#enhet-${SHOW_DEV}`, pre: () => showQuestion(), before: () => ACT.alarmSrc($('#devPanel [data-act="alarmSrc"]')), sel: '.drawer', title: 'Källan går att kontrollera',
+    text: `Ett tryck öppnar sidan i manualen med stycket markerat. ${BRAND} skriver aldrig egna råd. Står svaret inte i manualen säger appen det och hänvisar till medicinteknik (MT).` },
+  { route: `#enhet-${SHOW_DEV}`, pre: () => showQuestion(1), sel: '#devPanel .solved', title: 'Löst utan att ringa MT',
+    text: 'Slangen hade ett veck. Personalen svarar Ja på frågan om problemet löstes. Svaret är anonymt och räknas i Värderapporten.' },
+  { route: '#larm', before: showPhoto, sel: '.modal', title: 'Fotografera displayen',
+    text: 'Senare under passet visar pumpen ett larm som ingen känner igen. Personalen fotograferar displayen. Appen påminner om att inga patientuppgifter får synas, och bilden sparas aldrig.' },
+  { route: '#larm', keep: () => !!PHOTO.o, before: async () => { if (!PHOTO.o) showPhoto(); await ACT.photoRead(); }, sel: '.modal', title: 'Appen läser av bilden',
+    text: 'Tillverkare, modell och larmkod läses av, och rätt apparat hittas i biblioteket. Personalen ser alltid vad som lästes av och kan rätta det. I demon är avläsningen förberedd, annars gör AI:n den.' },
+  { route: '#larm', pre: () => { UI.alarmDev = SHOW_DEV; }, before: showAlarm, sel: '#alOut .alarm-card', title: 'Det här larmet kräver en tekniker',
+    text: 'Enligt manualen är E-90 till E-99 tekniska fel. Pumpen ska tas ur drift och MT kontaktas. Numret till MT-jouren och knappen för felanmälan finns på larmkortet.' },
+  { route: '#larm', pre: () => { UI.alarmDev = SHOW_DEV; }, before: async gone => { await showAlarm(); if (!gone()) showForm(); }, sel: '.modal', title: 'Felanmälan är nästan ifylld',
+    text: 'Enheten, inventarienumret, larmkoden och en beskrivning följer med. Personalen kryssar i vad som är gjort och hur bråttom det är. Text som ser ut att innehålla ett personnummer stoppas.' },
+  { route: '#arenden', role: 'admin', pre: showTicket, sel: `#tkList .tk-row[data-id="${SHOW_TICKET}"]`, title: 'MT får ärendet i sin kö',
+    text: 'MT ser vad som har hänt, vad som är gjort och hur bråttom det är. När MT ändrar status ser personalen det på enhetens sida.' },
+  { route: '#kompetens', role: 'admin', pre: async () => { UI.kompDept = SHOW_DEPT; await showTicket(); }, sel: '#kompBody .table-wrap', title: 'Vem kan utrustningen?',
+    text: `Personalen går korta kurser ur manualen och får kompetensintyg. Matrisen visar vem på ${SHOW_DEPT} som har ett giltigt intyg. När en ny version av manualen kommer behöver kursen göras om.` },
+  { route: '#rapport', role: 'admin', pre: showTicket, sel: '#repBody .rep-hero', title: 'Värdet i siffror',
+    text: 'Värderapporten visar hur många problem som löstes utan MT och vad det motsvarar i tid och pengar. Den går att ladda ner som PDF på en sida. Siffrorna här är påhittade exempel, inte uppmätta resultat.' },
+  { route: '#hem', sel: null, title: 'Det var demon',
+    text: 'Från larm till svar, felanmälan och uppföljning, med tillverkarens manual som enda källa. Tryck på Klar för att prova själv, eller kör demon igen.' }
+].map(s => ({ ...s, pre: async gone => { showReset(); if (s.pre) await s.pre(gone); } }));
+
+/* ----- Start och slut ----- */
+/* Arbete i bakgrunden som ska sparas när det är klart. Det får inte hamna i sandlådan. */
+const showBusy = () => GEN.busy || cardsBusy > 0 || [...CHATS.values()].some(c => c.busy);
+ACT.demo = async () => {
+  if (TOUR.on || SHOW.waiting) return;
+  if (!S.ready) { toast('Appen startar. Försök igen om en stund.'); return; }
+  SHOW.waiting = true;
+  const saved = await storeIdle();
+  SHOW.waiting = false;
+  if (TOUR.on) return;
+  if (showBusy()) { toast('AI:n arbetar fortfarande. Starta demon när den är klar.'); return; }
+  if (!saved) { toast('Appen sparar fortfarande. Försök igen om en stund.'); return; }
+  closeAllOverlays();
+  SHOW.keep = { mem: MEM, prefs: S.prefs, chats: [...CHATS], ui: { ...UI }, rep: { ...REP }, hash: location.hash || '#hem' };
+  S.sandbox = true;
+  S.prefs = { ...clone(DEFAULT_PREFS), introHidden: true };
+  showReset();
+  tourStart({ steps: SHOW_STEPS, label: 'Demo', badge: 'Demo med påhittade uppgifter', again: true, onEnd: showStop });
+};
+/* Allt som fanns innan demon läggs tillbaka, och personen kommer tillbaka till sidan där den startades. */
+function showStop() {
+  const k = SHOW.keep;
+  SHOW.keep = null;
+  S.sandbox = false;
+  MEM = k.mem; S.prefs = k.prefs;
+  CHATS.clear();
+  k.chats.forEach(([key, c]) => CHATS.set(key, c));
+  Object.keys(UI).forEach(key => { delete UI[key]; });
+  Object.assign(UI, k.ui);
+  Object.assign(REP, k.rep, { st: null, prev: null });
+  applySettings();
+  /* Knappen som startade demon har ritats om. Fokus läggs på den nya, i första hand den på sidan. */
+  const back = () => {
+    const b = [...$$('#view [data-act="demo"]'), ...$$('[data-act="demo"]')].find(x => x.getClientRects().length);
+    if (b && document.activeElement === document.body) b.focus({ preventScroll: true });
+  };
+  if (location.hash === k.hash) { render(); back(); }
+  else { waitRoute().then(back); location.hash = k.hash; }
+}
 
 /* ===== Cleamu: start =====
    Körs sist i bygget (se build.mjs), när alla vyer och åtgärder i de andra filerna finns. */

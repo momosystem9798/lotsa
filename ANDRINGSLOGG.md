@@ -10,6 +10,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-11-21, till alla:** AI-anropen i fristående läge är bara testade mot ett simulerat API. Den som först testar med en riktig nyckel på GitHub Pages: skriv här om det fungerade.
 - **2026-11-21, till alla:** I fristående läge delas ingen data mellan datorer. Om kollegor ska se samma manualer och tips behövs en gemensam backend. Det är inte beslutat hur.
 - **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
+- **2026-12-26, till ägaren, från nattkörningen:** Vill du ha en länk som startar demon direkt, till exempel för en QR-kod i montern på Techarena? Det är inte byggt. I dag öppnar besökaren startsidan och trycker på knappen.
 
 ## Mall för en ny post
 
@@ -21,6 +22,29 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 **Testat:** vilka tester som körts och resultatet. Säg ärligt vad som inte är testat.
 **Kvar att göra / att veta:** öppna punkter, risker, beslut som behövs.
 ```
+
+---
+
+## 2026-12-26 – Demoläge inför Techarena
+**Gren:** `auto/2026-12-26-demolage` (från `main`), [pull request 6](https://github.com/momosystem9798/lotsa/pull/6) · **Av:** Claude, nattlig byggkörning
+**Vad:** punkt 1 i `BACKLOG.md`.
+- **Demon** (ny fil `src/js/15-demo.js`, stegen står i `SHOW_STEPS`) följer ett pass på den påhittade Avdelning 24 i tolv steg: fråga om ett larm, källan i manualen, fotografera displayen, felanmälan, MT:s ärendekö, kompetensmatrisen och Värderapporten. Den startas med knappen **Starta demon, 3 minuter** på startsidan och Om-sidan, eller från menyn. Den går utan API-nyckel och utan nät. Larmen slås upp i exempelmanualen som vanligt. Avläsningen av bilden är förberedd, och det står i demon. Varje steg är märkt som demo.
+- **Inget sparas och inget eget syns.** Medan demon visas är `S.sandbox` sant (`src/js/02-store.js`). Databasen och AI:n är då avstängda, och minnet, de personliga valen och chattarna är utbytta mot tomma. Allt läggs tillbaka när demon är slut. Demon väntar in det som håller på att sparas (`storeIdle`) och startar inte medan AI:n arbetar.
+- **Guiden** (`TOUR` i `src/js/09-about-tour.js`) används nu av både rundturen och demon. Rutan läggs bredvid det som lyfts fram, fokus stannar i den, knapparna är minst 44 px höga och webbläsarens Bakåt går till förra steget. Ett äldre fel är rättat: avbröts rundturen mitt i ett steg och startades igen direkt blev rutan tom och utan knappar.
+- **Startsidan och Om-sidan:** demon är nu huvudknappen, och rundturen ligger bredvid. Två äldre texter i `src/js/07-admin.js` kallade prototypen för "demon" och är omskrivna, så att ordet bara betyder en sak.
+- **Äldre fel i utseendet**, som märktes när demon gick igenom sidorna (`src/styles.css`). I mobilen, upp till ungefär 420 px bredd, låg knappen för att skicka en fråga utanför skärmen på enhetens sida, Fråga manualerna och Nattläge. På Kompetens och i kursredigeraren gick hela appen att rulla ur bild, även på en dator. Banderollen överst och rutan på startsidan radbryts också bättre på små skärmar.
+- **Tester:** sju nya för demon och guiden (`demo`, `demo-egna-uppgifter`, `demo-tangentbord`, `demo-utan-lagring`, `demo-mobil`, `demo-vantar`, `guide-bakat`) och `ryms-pa-skarmen`, som mäter alla sidor i 1280, 390 och 360 px bredd. `window.__dbReads` i `test/mock.js` räknar appens läsningar. `snabbkort-qr-pdf` misslyckades på `main` med den Chromium som finns här, eftersom testet självt skrev `xmlns` två gånger i QR-kodens SVG. Det är rättat i testet. Appens QR-kod är oförändrad.
+
+`README.md` har ett nytt avsnitt, "Demo och rundtur".
+**Varför:** Cleamu ska kunna visas på Techarena 3–4 februari 2027.
+**Testat:** `node build.mjs` och hela testsviten, där alla 70 tester gick igenom. På `main` före ändringen gick 61 av 62 igenom. Demon är också körd från den lokala filen utan nät och med klockan ställd på 3 och 4 februari 2027, och granskad som bilder i dator-, surfplatte- och mobilbredd. För att pröva testerna lades 30 fel in ett i taget i en kopia, och 27 hittades. De tre andra gäller extra spärrar i `store.get`, `freshDoc` och `aiReady` som demon inte når. *Inte testat:* på en riktig telefon, med en riktig fjärrkontroll för presentationer, med skärmläsare eller i den publicerade artefakten.
+**Kvar att göra / att veta:**
+- Tre minuter är en uppskattning. Texterna är 324 ord, alltså drygt två minuter upplästa, plus klicken. Läs dem högt och ta tid. De ändras i `SHOW_STEPS`.
+- Exempelsiffrorna i Värderapporten räknas från dagens datum. Därför ändras de lite från dag till dag. Besparingen som visas är 102 000 kr den 3 februari och 101 100 kr den 4 februari.
+- Utan nät visas datorns eget teckensnitt i stället för Atkinson Hyperlegible, som hämtas från Google Fonts.
+- Laddas sidan om mitt i demon är den slut, och appen visar sidan som demon var på. Starta den igen från startsidan.
+- Punkt 2 i backlogen (mobilgenomgång) kan utgå från `ryms-pa-skarmen`, som täcker bredden. Tryckytor och användning med en hand återstår.
+- Pull request 5 är sammanslagen, så nattkörningen utgår nu från `main`.
 
 ---
 

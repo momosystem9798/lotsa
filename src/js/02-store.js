@@ -8,18 +8,21 @@ const DEFAULT_SETTINGS = {
   /* Felanmälningar: app (bara i appen) eller mail (också e-post), adress per avdelning och en standardadress. */
   ticketMode: 'app', ticketMailDefault: '', ticketMail: []
 };
+/* Personliga val innan något har sparats. Demon (15-demo.js) börjar också från dem. */
+const DEFAULT_PREFS = { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null };
 const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },
   ready: false, live: false, readOnly: false, canWrite: null, slow: false,
+  sandbox: false, /* sant medan demon visas: inget läses från eller sparas i den riktiga lagringen (15-demo.js) */
   uid: null, isOwner: false,
   images: false, /* kan AI:n ta emot bilder i den här visningen? */
   settings: { ...DEFAULT_SETTINGS },
-  prefs: { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null },
+  prefs: clone(DEFAULT_PREFS),
   aiOff: false, aiNote: ''
 };
 
 /* ----- Lagring: riktig databas när den finns, annars minne för den här visningen ----- */
-const MEM = new Map();
+let MEM = new Map(); /* byts mot ett tomt minne medan demon visas */
 const TOMB = '__lotsa_deleted__'; /* intern markering i minnet, sparas aldrig */
 const liveColl = new Map();
 const watchers = new Set();
@@ -34,7 +37,7 @@ function memo(key, fn) {
 }
 const splitPath = path => { const p = path.split('/'); return { coll: p.slice(0, -1).join('/'), id: p[p.length - 1] }; };
 function mergedColl(coll) {
-  const out = new Map(liveColl.get(coll) || []);
+  const out = new Map((!S.sandbox && liveColl.get(coll)) || []);
   for (const [path, v] of MEM) {
     const c = splitPath(path);
     if (c.coll !== coll) continue;
@@ -66,7 +69,7 @@ function demote(e) {
    Går en delad databas inte att läsa kastas felet vidare: då ska åtgärden avbrytas, inte bygga på
    en gammal kopia. */
 async function freshDoc(path) {
-  if (S.live && S.caps.db) { const s = await S.caps.db.doc(path).get(); return s.exists ? s.data() : null; }
+  if (S.live && S.caps.db && !S.sandbox) { const s = await S.caps.db.doc(path).get(); return s.exists ? s.data() : null; }
   return store.get(path);
 }
 /* Manualen, färskt läst. En exempelmanual utan sparade ändringar finns bara i exempeldatan. */
@@ -85,8 +88,18 @@ function inTurn(path, fn) {
   p.then(done, done);
   return p;
 }
+/* Väntar tills allt som håller på att sparas är klart, högst ms. Pausen fångar sådant som sparas i flera steg,
+   till exempel ett godkännande som först läser manualen. Svarar sant om inget längre väntar. */
+async function storeIdle(ms = 4000) {
+  const end = Date.now() + ms;
+  do {
+    await Promise.race([Promise.allSettled([...writing.values()]), sleep(Math.max(0, end - Date.now()))]);
+    await sleep(200);
+  } while (writing.size && Date.now() < end);
+  return !writing.size;
+}
 const store = {
-  useLive() { return S.live && !S.readOnly; },
+  useLive() { return S.live && !S.readOnly && !S.sandbox; },
   set(path, data) { data = clone(data); return inTurn(path, () => this.setNow(path, data)); },
   update(path, data) { data = clone(data); return inTurn(path, () => this.updateNow(path, data)); },
   del(path) { return inTurn(path, () => this.delNow(path)); },
@@ -124,6 +137,7 @@ const store = {
   },
   async get(path) {
     if (MEM.has(path)) { const v = MEM.get(path); return v === TOMB ? null : v; }
+    if (S.sandbox) return null;
     const c = splitPath(path), lc = liveColl.get(c.coll);
     if (lc && lc.has(c.id)) return lc.get(c.id);
     if (S.live && !lc) {
@@ -132,11 +146,11 @@ const store = {
     return null;
   },
   async list(coll) {
-    const m = new Map();
-    if (S.live) {
+    const m = new Map(), mem = MEM;
+    if (S.live && !S.sandbox) {
       try { const qs = await S.caps.db.collection(coll).get(); qs.docs.forEach(d => m.set(d.id, d.data())); } catch (e) { /* visa det som finns */ }
     }
-    for (const [path, v] of MEM) {
+    for (const [path, v] of mem) {
       const c = splitPath(path);
       if (c.coll !== coll) continue;
       if (v === TOMB) m.delete(c.id); else m.set(c.id, v);
@@ -150,7 +164,7 @@ const store = {
    något har sparats: först då syns det om visningen är skrivskyddad. */
 const savedWhere = () => (!store.useLive() ? 'memory' : STANDALONE ? 'browser' : 'shared');
 /* Fristående delas ingen data. Vyer som sammanställer personalens arbete säger det, annars ser de ut att gälla alla. */
-const onlyHere = (what, things) => (STANDALONE ? `Appen körs fristående, så ${what} i den här webbläsaren. ${things} från andra datorer syns inte här.` : '');
+const onlyHere = (what, things) => (STANDALONE && !S.sandbox ? `Appen körs fristående, så ${what} i den här webbläsaren. ${things} från andra datorer syns inte här.` : '');
 
 /* ----- Start: hämta funktionerna från värden och börja lyssna ----- */
 /* Bilder kan bara skickas när värden säger det (limits().images). En artefakt måste ha deklarerat det. */
@@ -323,13 +337,15 @@ async function loadPrefs() {
   if (p) Object.assign(S.prefs, p);
 }
 let prefsRO = false;
-const savePrefs = debounce(async () => {
-  const data = clone(S.prefs);
+/* Får med sig valen som ska sparas. En sparning som väntar när demon startar sparar då personens egna val, inte demons. */
+const prefsSoon = debounce(async own => {
+  const data = clone(own);
   try { localStorage.setItem('lotsa-prefs', JSON.stringify(data)); } catch (e) { /* utan webblagring gäller valen bara nu */ }
   if (S.live && S.uid && !prefsRO && !S.readOnly) {
     try { await S.caps.db.doc(`data/users/${S.uid}/prefs`).set(data); } catch (e) { prefsRO = true; }
   }
 }, 900);
+const savePrefs = () => { if (!S.sandbox) prefsSoon(S.prefs); };
 function favorites() {
   if (Array.isArray(S.prefs.favorites)) return S.prefs.favorites;
   return S.settings.demoMode ? ['flow300', 'vac20'] : [];
@@ -365,12 +381,13 @@ async function logPatch(ref, patch) {
   logsCache = null;
 }
 async function loadLogs() {
-  if (logsCache && Date.now() - logsCache.at < 15000) return logsCache.rows;
-  const m = await store.list('logs');
+  /* mem: demon har ett eget minne, och dess logg får inte blandas ihop med den riktiga. */
+  if (logsCache && logsCache.mem === MEM && Date.now() - logsCache.at < 15000) return logsCache.rows;
+  const mem = MEM, m = await store.list('logs');
   const rows = [];
   for (const [day, doc] of m) for (const [id, e] of Object.entries((doc && doc.entries) || {})) rows.push({ id, day, ...e });
   rows.sort((a, b) => b.t - a.t);
-  logsCache = { at: Date.now(), rows };
+  logsCache = { at: Date.now(), rows, mem };
   return rows;
 }
 /* by är vem som gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas

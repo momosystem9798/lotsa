@@ -43,7 +43,7 @@ V.hem = {
     if (!body) return;
     setHTML(intro, S.prefs.introHidden ? '' : html`<section class="intro" data-tour="intro">
       <div><h2 class="h2">Manualen som svarar, dygnet runt</h2><p>${BRAND} hjälper personalen att använda och felsöka medicinteknisk utrustning. Varje svar kommer ur tillverkarens bruksanvisning och visar sidan det bygger på.</p></div>
-      <div class="rowflex"><button class="btn btn-primary" data-act="tour">${icon('play')}Starta rundturen</button><a class="btn btn-quiet" href="#om">Om tjänsten</a></div>
+      <div class="rowflex">${S.settings.demoMode ? html`<button class="btn btn-primary" data-act="demo">${icon('play')}Starta demon, 3 minuter</button>` : ''}<button class="btn ${S.settings.demoMode ? 'btn-quiet' : 'btn-primary'}" data-act="tour">Rundtur</button><a class="btn btn-quiet" href="#om">Om tjänsten</a></div>
       <button class="btn btn-quiet btn-icon intro-x" data-act="hideIntro" aria-label="Dölj rutan">${icon('x')}</button>
     </section>`);
     const devs = devices(), fav = favorites().map(deviceById).filter(Boolean), rec = recents().map(deviceById).filter(Boolean).filter(d => !fav.includes(d)).slice(0, 4);
@@ -258,10 +258,11 @@ ACT.cardSteps = el => {
   const b = m.card[el.dataset.k];
   openSteps({ title: `${d.name}: ${el.dataset.k === 'uppstart' ? 'starta' : 'rengöring'}`, sub: `Ur snabbkortet, manual sida ${b.sida}${b.ocr ? ' (OCR, maskinellt tolkad sida)' : ''}`, steps: b.steg });
 };
+let cardsBusy = 0; /* snabbkort som skapas just nu. Demon startar inte förrän de är sparade. */
 ACT.cardMake = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
   if (!m || !aiReady()) return;
-  el.disabled = true;
+  el.disabled = true; cardsBusy++;
   setHTML(el, html`${dots()} Läser manualen`);
   try {
     const card = await generateCard(d, m);
@@ -275,6 +276,7 @@ ACT.cardMake = async el => {
       toast('Snabbkortet är skapat som utkast.');
     }
   } catch (e) { toast(aiFail(e) || 'Snabbkortet kunde inte skapas. Försök igen.', 'crit'); }
+  cardsBusy--;
   if (ROUTE.name === 'enhet' && ROUTE.id === d.id) drawDevPanel(deviceById(d.id));
 };
 ACT.cardApprove = async el => {

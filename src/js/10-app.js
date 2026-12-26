@@ -23,17 +23,19 @@ const newTickets = () => reports().filter(r => ticketStatus(r) === 'new').length
 const adminCounts = () => ({ granska: todoCount(), arenden: newTickets(), kompetens: courseTodo() });
 const navLinks = (list, cur, counts = {}) => list.map(([k, label, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}" data-tour="nav-${k}">${icon(ic)}${label}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
 const roleSeg = admin => html`<div class="seg" role="group" aria-label="Roll"><button class="${!admin ? 'is-on' : ''}" data-act="role" data-role="staff">Personal</button><button class="${admin ? 'is-on' : ''}" data-act="role" data-role="admin">Ansvarig</button></div>`;
+const demoLink = () => (S.settings.demoMode ? html`<button data-act="demo">${icon('play')}Demo, 3 minuter</button>` : '');
 function drawShell() {
   const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready && admin ? adminCounts() : {};
   setHTML($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
   setHTML($('#railFoot'), html`<div class="role"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div>
-    <nav class="nav" aria-label="Mer"><button data-act="tour">${icon('play')}Rundtur</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}Om ${BRAND}</a></nav>`);
-  setHTML($('#topbarRight'), html`<button class="btn btn-s" data-act="tour" aria-label="Starta rundturen">${icon('play', 'ic-s')}Rundtur</button>`);
+    <nav class="nav" aria-label="Mer">${demoLink()}<button data-act="tour">${icon('steps')}Rundtur</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}Om ${BRAND}</a></nav>`);
+  setHTML($('#topbarRight'), html`<button class="btn btn-s" data-act="tour" aria-label="Starta rundturen">${icon('steps', 'ic-s')}Rundtur</button>`);
   const tabs = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga', 'chat'], ['larm', 'Larmkod', 'bell']];
   setHTML($('#tabbar'), html`${tabs.map(([k, l, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${l}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}Mer</button>`);
   let b = '';
   if (S.ready) {
-    if (S.slow) b = 'Lagringen svarar inte ännu. Exempeldatan visas, men sparade manualer och tips kan saknas tills den svarar.';
+    if (S.sandbox) b = 'Demo med påhittad avdelning och påhittade uppgifter. Inget sparas.';
+    else if (S.slow) b = 'Lagringen svarar inte ännu. Exempeldatan visas, men sparade manualer och tips kan saknas tills den svarar.';
     else if (!S.live) b = 'Den här visningen har ingen lagring. Det du lägger till finns kvar tills sidan stängs.';
     else if (S.readOnly) b = 'Skrivskyddad visning. Det du lägger till finns kvar tills sidan stängs.';
   }
@@ -90,7 +92,7 @@ function route() {
   const main = $('#main');
   if (main) main.scrollTop = 0;
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { route(); tourNav(); });
 
 ACT.role = el => {
   const role = el.dataset.role === 'admin' ? 'admin' : 'staff';
@@ -105,7 +107,7 @@ ACT.more = () => {
   const w = document.createElement('div');
   setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-label="Mer">
     <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
-      <div class="nav-group">${BRAND}</div><button data-act="tour">${icon('play')}Rundtur</button><a href="#om">${icon('info')}Om ${BRAND}</a></nav>
+      <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}Rundtur</button><a href="#om">${icon('info')}Om ${BRAND}</a></nav>
     <div class="role" style="margin-top:12px"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div></div>`);
   openOverlay(w);
 };

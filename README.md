@@ -41,7 +41,7 @@ Om `window.claude` saknas startar `src/js/00-standalone.js` och ersätter artefa
 | Röstinmatning | Artefaktens diktering | Webbläsarens taligenkänning där den finns (Chrome, Edge, Safari) |
 | Nedladdning | Artefaktens nedladdning | Vanlig nedladdning i webbläsaren |
 
-Utan nyckel fungerar bibliotek, larmkoder, färdiga snabbkort och kurser, källvisare, sökning i manualerna, kompetensintyg, felanmälan och Värderapport. Det som kräver AI är svaren i chatten, avläsning av egna foton, OCR och att skapa snabbkort och kurser. På de ställena står det varför det inte går, med en länk för att lägga in nyckeln (`aiWhy` och `aiWhyBtn` i `src/js/04-ai.js`).
+Utan nyckel fungerar demon, bibliotek, larmkoder, färdiga snabbkort och kurser, källvisare, sökning i manualerna, kompetensintyg, felanmälan och Värderapport. Det som kräver AI är svaren i chatten, avläsning av egna foton, OCR och att skapa snabbkort och kurser. På de ställena står det varför det inte går, med en länk för att lägga in nyckeln (`aiWhy` och `aiWhyBtn` i `src/js/04-ai.js`).
 
 Om API-nyckeln:
 
@@ -49,7 +49,19 @@ Om API-nyckeln:
 - Nyckeln skickas bara till `api.anthropic.com`. Den finns ändå i klartext i webbläsaren, så lägg inte in den på delade datorer.
 - Snabba svar körs med `effort: low` och noggranna svar och snabbkort med `effort: high`. Om en säkerhetsspärr avböjer en fråga provas den automatiskt på en annan modell (`fallbacks: "default"`).
 
-För skarp drift med delad data och utan nycklar hos användarna behövs en egen backend, se nästa avsnitt.
+För skarp drift med delad data och utan nycklar hos användarna behövs en egen backend, se "Inför en skarp tjänst".
+
+## Demo och rundtur
+
+**Demon** visar Cleamu på ungefär tre minuter, till exempel på en mässa. Den följer ett pass på en påhittad avdelning i tolv steg: en fråga om ett larm, fotografera displayen, felanmälan, kompetensmatrisen och Värderapporten. Den behöver varken API-nyckel eller nät, och fungerar även när `dist/index.html` öppnas som en lokal fil.
+
+- **Starta:** knappen **Starta demon, 3 minuter** finns på startsidan och på Om-sidan. I menyn (under **Mer** i mobilen) heter den **Demo, 3 minuter**. Är exempeldatan avstängd finns knappen bara på Om-sidan.
+- **Styra:** Nästa och Tillbaka, piltangenterna, eller Page Up och Page Down, som de flesta fjärrkontroller för presentationer skickar. Webbläsarens Bakåt går till förra steget. Esc avslutar. Sista steget har knappen Kör igen.
+- **Märkning:** varje steg är märkt "Demo med påhittade uppgifter", och en banderoll överst på sidan säger att inget sparas.
+- **Egna uppgifter varken syns eller ändras.** Medan demon visas är `S.sandbox` sant. Då använder appen ett tomt minne i stället för databasen, och AI:n är avstängd. När demon är slut läggs allt tillbaka. Demon väntar in det som håller på att sparas och startar inte medan AI:n arbetar.
+- **Ändra innehållet:** stegen står i `SHOW_STEPS` i `src/js/15-demo.js`. De använder appens vanliga vyer, och larmen slås upp i exempelmanualen som vanligt. Avläsningen av bilden är förberedd (`PHOTO_DEMOS` i `src/js/13-photo.js`).
+
+**Rundturen** förklarar appens delar en i taget. Den kräver att exempeldatan är påslagen. Rundturen och demon använder samma guide, `TOUR` i `src/js/09-about-tour.js`.
 
 ## Hur svaren tas fram
 
@@ -101,7 +113,7 @@ Ett apparatkörkort är en kort kurs om en enhet, gjord ur enhetens bruksanvisni
 - **Kompetensintyget** sparar bara namn, avdelning, enhet, manualversion, datum och giltighetstid, inte provresultatet. Det kan hämtas som PDF (jsPDF), också när namnet har bokstäver som PDF-typsnittet saknar, till exempel ş, ł och č (`pdfPut` i `src/js/08-files.js` ritar dem som bild). Händelseloggen sparar att ett intyg har utfärdats, men inte för vem. Kan visningen inte spara säger appen det, och i fristående läge säger den att intyget bara finns i den här webbläsaren. Giltighetstiden är 12 månader och ställs in under Inställningar, eller per kurs.
 - **Ny manualversion:** kursen och intygen hör till en viss uppladdning av manualen (`rev`, från `manRev` i `src/js/01-util.js`). För en uppladdad manual är det uppladdningstiden. Exempelmanualerna har i stället ett fast tal som räknas ur texten, eftersom deras uppladdningstid räknas om från dagens datum varje gång appen startar. Snabbkort och svar använder samma `rev`. När en ny version laddas upp blir intygen "Ogiltigt efter ny manual", kursen döljs för personalen tills den har skapats om och godkänts, och uppladdningen visar hur många intyg som slutade gälla. Personalen ser det under Mina intyg och på startsidan.
 - **Status i matrisen:** Giltigt, Går ut inom 30 dagar, Utgånget, Ogiltigt efter ny manual, Saknas (kursen krävs för avdelningen men intyg saknas) och streck (krävs inte). Matrisen filtreras per avdelning och kan hämtas som CSV och PDF.
-- **Personal:** matrisen visar alla med ett intyg och alla som lagts till med **Lägg till person**. "Mina intyg" kommer ihåg namn och avdelning i webbläsaren (`prefs.me`). Rollbytet och namnfältet är demolägen: i en skarp tjänst kommer namnet från inloggningen.
+- **Personal:** matrisen visar alla med ett intyg och alla som lagts till med **Lägg till person**. "Mina intyg" kommer ihåg namn och avdelning i webbläsaren (`prefs.me`). Rollbytet och namnfältet finns bara i prototypen: i en skarp tjänst kommer namnet från inloggningen.
 - **Lagring:** samlingarna `courses`, `certs` och `staff` i samma databas som resten av appen. Exempeldatan (`courses`, `certs`, `staff` i `src/demo.js`) innehåller fyra godkända kurser, ett utkast, 15 påhittade anställda på tre avdelningar och intyg med alla statusar. Exempelkursernas moduler och citat byggs ur manualtexten när appen startar (`hydrateCourseDemo`).
 
 ## Värderapport och "Löste det problemet?"
@@ -155,7 +167,7 @@ Personalen kan fotografera apparaten, typskylten eller displayen med ett larm (`
 
 **Integritet:** bilden sparas aldrig. Den finns bara i minnet medan dialogen är öppen och glöms när den stängs. Avläsningen sparas inte heller. Larmuppslaget som följer loggas som vanligt, anonymt. Bilden lämnar ändå enheten: den skickas till AI-tjänsten för avläsning.
 
-**Utan kamera:** med exempeldata påslagen finns fyra påhittade exempelbilder i dialogen: en display med larm, en typskylt, en apparat som saknas i biblioteket och en display med Skatteverkets testpersonnummer. Avläsningen av dem är förberedd och går inte via AI:n, så flödet går att prova även utan AI. Kameraknappen visas när AI:n kan läsa bilder eller när exempeldatan är påslagen. Den lokala AI:n kan inte läsa bilder. I en artefakt måste bilder vara påslagna när den publiceras, se "Inför en skarp tjänst".
+**Utan kamera:** med exempeldata påslagen finns fyra påhittade exempelbilder i dialogen: en display med larm, en typskylt, en apparat som saknas i biblioteket och en display med Skatteverkets testpersonnummer. Avläsningen av dem är förberedd och går inte via AI:n, så flödet går att prova även utan AI. Demon har en egen exempelbild, som inte visas i dialogen annars. Kameraknappen visas när AI:n kan läsa bilder eller när exempeldatan är påslagen. Den lokala AI:n kan inte läsa bilder. I en artefakt måste bilder vara påslagna när den publiceras, se "Inför en skarp tjänst".
 
 I testerna styrs den simulerade AI:ns avläsning med `window.__MOCK_OPTS.photo` (`test/mock.js`).
 
@@ -268,12 +280,13 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | `src/js/06-staff.js` | Vyer för personal: hem, bibliotek, enhet, larm, nattläge |
 | `src/js/07-admin.js` | Vyer för ansvariga: översikt, granska (tips, flaggade svar och kunskapsluckor), manualer, logg, inställningar |
 | `src/js/08-files.js` | PDF-uppladdning, OCR, QR-koder, PDF-utskrifter |
-| `src/js/09-about-tour.js` | Om tjänsten och rundturen |
+| `src/js/09-about-tour.js` | Om tjänsten, rundturen och guiden som rundturen och demon använder |
 | `src/js/10-app.js` | Navigering, skal och rollbyte |
 | `src/js/11-courses.js` | Apparatkörkort: kurser ur manualen, prov, kompetensintyg (PDF), kompetensmatris och granskning |
 | `src/js/12-report.js` | Värderapport: "Löste det problemet?", rapport per period, diagram, besparing, PDF och ett års exempelhistorik |
 | `src/js/13-photo.js` | Fotografera displayen: kamera, avläsning, personnummerspärr, matchning mot biblioteket och exempelbilder |
 | `src/js/14-tickets.js` | Felanmälan till MT: förifyllt formulär, ärendekö med status och kommentarer, utskick via e-post och inställningar |
+| `src/js/15-demo.js` | Demon: de tolv stegen, sandlådan, start och slut |
 | `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
 
 ## Namnet
@@ -316,9 +329,10 @@ node run.mjs
 
 - `node run.mjs <namn>` kör testerna vars namn innehåller texten, till exempel `node run.mjs felanmalan`.
 - `node run.mjs --enhet` kör bara testerna som inte behöver en webbläsare. Det tar någon sekund.
+- `ryms-pa-skarmen` och `namn-och-ordval` går igenom alla sidor i listan `ALL_ROUTES` i `run.mjs`. Lägg till nya sidor där.
 - `DEL=1/4 node run.mjs` kör en fjärdedel av testerna. Kör `DEL=1/4` till `DEL=4/4` samtidigt i var sitt fönster så blir sviten klar snabbare. I PowerShell: `$env:DEL='1/4'; node run.mjs`.
 
-Den simulerade databasen (`test/mock.js`) beter sig som artefaktens: hämtad data går inte att ändra på plats, och en egen ändring syns i appen redan innan sparandet är klart. Filer som appen laddar ner hamnar i `test/shots`, där också filer från tidigare körningar ligger kvar. Ett test som kontrollerar en nedladdning ska därför hämta filen med `savedFile(namn)`, som bara ser filer från det test som körs.
+Den simulerade databasen (`test/mock.js`) beter sig som artefaktens: hämtad data går inte att ändra på plats, och en egen ändring syns i appen redan innan sparandet är klart. `window.__dbReads` räknar läsningarna som appen gör själv. Filer som appen laddar ner hamnar i `test/shots`, där också filer från tidigare körningar ligger kvar. Ett test som kontrollerar en nedladdning ska därför hämta filen med `savedFile(namn)`, som bara ser filer från det test som körs.
 
 På en egen dator (Windows, Mac eller Linux) där Playwright inte finns installerat: kör först `npm install playwright` och `npx playwright install chromium` i `test/`.
 

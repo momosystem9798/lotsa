@@ -165,9 +165,10 @@ function openOverlay(node, { onClose } = {}) {
   return o;
 }
 function closeAllOverlays() { [...overlays].reverse().forEach(o => o.close()); }
+/* Under rundturen och demon ligger guidens ruta över dialogerna och har tangentbordet (09-about-tour.js). */
 document.addEventListener('keydown', e => {
   const overlay = overlays[overlays.length - 1];
-  if (!overlay) return;
+  if (!overlay || TOUR.on) return;
   if (e.key === 'Escape') { e.preventDefault(); overlay.close(); return; }
   if (e.key !== 'Tab') return;
   const stops = overlayTabStops(overlay.node), index = stops.indexOf(document.activeElement);
@@ -178,7 +179,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('focusin', e => {
   const overlay = overlays[overlays.length - 1];
-  if (overlay && !overlay.node.contains(e.target)) {
+  if (overlay && !TOUR.on && !overlay.node.contains(e.target)) {
     (overlayTabStops(overlay.node)[0] || overlay.node).focus();
   }
 });
