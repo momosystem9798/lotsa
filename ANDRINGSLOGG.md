@@ -26,7 +26,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 ---
 
 ## 2026-12-26 – Demoläge inför Techarena
-**Gren:** `auto/2026-12-26-demolage` (från `main`) · **Av:** Claude, nattlig byggkörning
+**Gren:** `auto/2026-12-26-demolage` (från `main`), [pull request 6](https://github.com/momosystem9798/lotsa/pull/6) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkt 1 i `BACKLOG.md`.
 - **Demon** (ny fil `src/js/15-demo.js`, stegen står i `SHOW_STEPS`) följer ett pass på den påhittade Avdelning 24 i tolv steg: fråga om ett larm, källan i manualen, fotografera displayen, felanmälan, MT:s ärendekö, kompetensmatrisen och Värderapporten. Den startas med knappen **Starta demon, 3 minuter** på startsidan och Om-sidan, eller från menyn. Den går utan API-nyckel och utan nät. Larmen slås upp i exempelmanualen som vanligt. Avläsningen av bilden är förberedd, och det står i demon. Varje steg är märkt som demo.
 - **Inget sparas och inget eget syns.** Medan demon visas är `S.sandbox` sant (`src/js/02-store.js`). Databasen och AI:n är då avstängda, och minnet, de personliga valen och chattarna är utbytta mot tomma. Allt läggs tillbaka när demon är slut. Demon väntar in det som håller på att sparas (`storeIdle`) och startar inte medan AI:n arbetar.
