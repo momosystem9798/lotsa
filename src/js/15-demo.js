@@ -96,6 +96,13 @@ ACT.demo = async () => {
   showReset();
   tourStart({ steps: SHOW_STEPS, label: 'Demo', badge: 'Demo med påhittade uppgifter', again: true, onEnd: showStop });
 };
+/* Länken #demo startar demon direkt. Adressen byts till startsidan, så att demon inte startar om när den är slut eller
+   när sidan laddas om. Pågår demon eller rundturen redan är länken en vanlig länk till startsidan. */
+function takeDemoLink() {
+  if (!/^#demo$/i.test(location.hash) || TOUR.on) return false;
+  try { history.replaceState(history.state, '', '#hem'); } catch (e) { return false; }
+  return true;
+}
 /* Allt som fanns innan demon läggs tillbaka, och personen kommer tillbaka till sidan där den startades. */
 function showStop() {
   const k = SHOW.keep;

@@ -10,7 +10,6 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-11-21, till alla:** AI-anropen i fristående läge är bara testade mot ett simulerat API. Den som först testar med en riktig nyckel på GitHub Pages: skriv här om det fungerade.
 - **2026-11-21, till alla:** I fristående läge delas ingen data mellan datorer. Om kollegor ska se samma manualer och tips behövs en gemensam backend. Det är inte beslutat hur.
 - **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
-- **2026-12-26, till ägaren, från nattkörningen:** Vill du ha en länk som startar demon direkt, till exempel för en QR-kod i montern på Techarena? Det är inte byggt. I dag öppnar besökaren startsidan och trycker på knappen.
 
 ## Mall för en ny post
 
@@ -22,6 +21,15 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 **Testat:** vilka tester som körts och resultatet. Säg ärligt vad som inte är testat.
 **Kvar att göra / att veta:** öppna punkter, risker, beslut som behövs.
 ```
+
+---
+
+## 2026-12-26 – Länk som startar demon direkt
+**Gren:** `demo-lank` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** `#demo` sist i adressen startar demon så fort appen har laddats: `https://momosystem9798.github.io/lotsa/#demo`. Det fungerar också i en app som redan är öppen. Funktionen heter `takeDemoLink` i `src/js/15-demo.js` och anropas i `src/js/99-start.js` och `src/js/10-app.js`. Adressen byts genast till `#hem`, så att demon inte startar om när den är slut. `README.md` är uppdaterad.
+**Varför:** svar på nattkörningens fråga om en länk. Ägaren vill kunna dela demon på Techarena, utan monter.
+**Testat:** `node build.mjs` och hela testsviten. Nytt test: `demo-lank`. Inte testat på en riktig telefon.
+**Kvar att göra / att veta:** pull request 6 är sammanslagen. Mobilgenomgången (nu punkt 1 i backlogen) byggs samtidigt i en egen gren och kan ge konflikter i `dist/index.html`: bygg om den med `node build.mjs`.
 
 ---
 
