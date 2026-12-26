@@ -1,11 +1,24 @@
-# Lotsa
+# Cleamu
 
-AI-stöd som hjälper vårdpersonal att använda och felsöka medicinteknisk utrustning, med tillverkarens bruksanvisning som enda källa.
+Tekniskt användarstöd som hjälper vårdpersonal att använda och felsöka medicinteknisk utrustning, med tillverkarens bruksanvisning som enda källa.
+
+Appen hette tidigare Lotsa (arbetsnamn). Repot, adressen på GitHub Pages och vissa interna nycklar heter fortfarande `lotsa`, se "Namnet" nedan.
 
 Det här är prototypen (MVP-skissen). Allt är vanlig HTML, CSS och JavaScript utan ramverk. Samma fil går att köra på två sätt:
 
 - **Som Claude-artefakt.** Lagring, AI och nedladdning kommer från artefakten.
 - **Fristående**, till exempel på GitHub Pages eller som en lokal fil. Då sköter appen allt själv, se nedan.
+
+Skriv aldrig patientuppgifter i Cleamu. Text som ser ut att innehålla ett personnummer spärras innan den sparas eller skickas till AI. Du kan söka efter en larmkod med eller utan inledande nollor i kodens taldel, till exempel `E7` för `E-07`, när koden finns i larmregistret eller manualen.
+
+## Riktning och arbetssätt
+
+- `VISION.md`: vad Cleamu ska vara, för vem, och gränser som aldrig får passeras.
+- `BACKLOG.md`: vad som ska byggas härnäst, i prioritetsordning. Ägaren bestämmer.
+- `IDEER.md`: förslag på nya funktioner som inte är godkända än.
+- `ANDRINGSLOGG.md`: vad som har ändrats, och frågor mellan oss.
+
+Schemalagda Claude-körningar forskar fram förslag en gång i veckan, bygger punkter ur backloggen på vardagsnätter och sammanfattar varje vardagsmorgon. De arbetar bara i egna grenar och pull requests och slår aldrig ihop något till `main` själva. Reglerna står i `CLAUDE.md` under "Automatiska körningar".
 
 ## Öppna appen på GitHub Pages
 
@@ -28,7 +41,7 @@ Om `window.claude` saknas startar `src/js/00-standalone.js` och ersätter artefa
 | Röstinmatning | Artefaktens diktering | Webbläsarens taligenkänning där den finns (Chrome, Edge, Safari) |
 | Nedladdning | Artefaktens nedladdning | Vanlig nedladdning i webbläsaren |
 
-Utan nyckel fungerar allt utom AI-svaren: bibliotek, larmkoder, snabbkort, källvisare och sökning i manualerna.
+Utan nyckel fungerar bibliotek, larmkoder, färdiga snabbkort och kurser, källvisare, sökning i manualerna, kompetensintyg, felanmälan och Värderapport. Det som kräver AI är svaren i chatten, avläsning av egna foton, OCR och att skapa snabbkort och kurser. På de ställena står det varför det inte går, med en länk för att lägga in nyckeln (`aiWhy` och `aiWhyBtn` i `src/js/04-ai.js`).
 
 Om API-nyckeln:
 
@@ -37,6 +50,193 @@ Om API-nyckeln:
 - Snabba svar körs med `effort: low` och noggranna svar och snabbkort med `effort: high`. Om en säkerhetsspärr avböjer en fråga provas den automatiskt på en annan modell (`fallbacks: "default"`).
 
 För skarp drift med delad data och utan nycklar hos användarna behövs en egen backend, se nästa avsnitt.
+
+## Hur svaren tas fram
+
+AI:n skriver aldrig någon egen text till personalen, varken i molnet eller lokalt. Svaret är alltid tillverkarens egen text ur bruksanvisningen.
+
+- Manualen delas i stycken och rader, och varje rad får ett id (`[S12]`). Modellen svarar bara med status och vilka id:n som besvarar frågan (`askExcerpt` i `src/js/04-ai.js`). Cleamu visar sedan styckena ordagrant, med de valda raderna markerade och varningarna i samma avsnitt intill.
+- Varje utdrag har en källrad med enhet, manual, version, sida och avsnitt. Ett tryck öppnar sidan i källvisaren.
+- **Står svaret inte i manualen** visar Cleamu ingen AI-text, bara den fasta raden "Inget utdrag i manualen besvarar frågan", de närmaste sökträffarna och kontakt till MT. En fråga om en viss patient (dosering, inställningar) får en fast rad som hänvisar till ordination och lokala rutiner.
+- Ett okänt id, fler än åtta id:n, ogiltig JSON eller ett tekniskt fel ger sökning utan AI, med manualens bäst matchande sidor.
+- Ryms en enhets manual skickas hela manualen (molnet upp till 60 000 tecken, lokalt efter serverns kontext). Annars skickas de stycken som matchar frågan bäst.
+- Svaret minns vilken uppladdning av manualen det byggde på. Har manualen bytts ut visas en varning och utdraget markeras inte i källvisaren.
+- Personnummer spärras i frågor och formulär och tas bort ur uppladdad manualtext (`maskPNR`) innan texten skickas eller sparas.
+- Snabbkort byggs på samma sätt: AI:n väljer rader för uppstart, rengöring och larm (`generateCard` med `selectLines`), och kortet visar manualens rader ordagrant. Larm visas som manualens hela larmstycke (`alarmBlock`), och "Viktigt" är manualens egna varningar. Kort är utkast tills en ansvarig har kontrollerat urvalet. Kort från en tidigare version med egna formuleringar (utan `verbatim`) visas inte och måste skapas om. Exempelkorten görs om till manualens rader när appen startar (`verbatimCard`). PDF:en är en A5-sida när kortet ryms där. Annars fortsätter det på fler sidor, med enhetens namn och sidnummer överst och MT:s telefonnummer nederst på varje sida.
+
+### Kända begränsningar i prototypen
+
+Appen är en prototyp och får inte användas kliniskt eller med patientuppgifter. Det här är känt och inte löst:
+
+- **Utdragen kan vara ofullständiga eller fel avsnitt.** Modellen väljer rader och kan välja fel stycke, fel modellvariant eller missa ett steg. Texten är alltid manualens, men urvalet garanterar inte att hela proceduren eller alla varningar kommer med.
+- **"Inget utdrag" betyder inte att manualen saknar svaret.** Modellen kan missa, och när manualen är stor får modellen bara ett förurval. Därför visas sökträffarna alltid.
+- **Patientfrågor:** tydliga frågor om en viss patient ("min patient", "säng 4", "ska patienten ha") stoppas av ett mönster (`CLINICAL_RE`) innan något annat körs, och frågetexten sparas inte i loggen. Andra patientfrågor avgör modellen, och då kan sökträffar ha visats medan den arbetade. En fråga om en viss patient kan i sällsynta fall få handlingsinriktade utdrag.
+- **Osynlig text i PDF:er** (till exempel ett dolt textlager) läses in som manualtext och kan visas i utdrag, fast den inte syns på originalsidan. Källvisaren visar den inlästa texten, inte bilden av sidan.
+- **OCR-sidor** är tolkade maskinellt. De märks "OCR" i utdrag, sökträffar, varningar, larmuppslag och kopior, men texten kan ändå avvika från originalsidan.
+- **Skannade sidor** skickas som bilder till AI:n för OCR (molnet) innan personnummer kan maskeras.
+- **Varningar** kan kapas när de fortsätter på nästa sida eller när ett långt stycke delas.
+- **Snabbkortens urval** kan sakna ett steg eller ta med en rad från fel avsnitt. Granskaren ska jämföra kortet med manualen innan det godkänns. Ett kort har högst 10 steg per avsnitt och 4 larm.
+- **Snabbkort:** manualen läses på nytt före sparning och godkännande, men läsning och skrivning sker inte i ett steg. En manual som byts ut exakt mellan dem upptäcks inte förrän kortet visas, och då spärras det som inaktuellt.
+- **Avbrutna frågor** kan ändå loggas som reservsvar i frågeloggen.
+- **Larmuppslag:** byter man enhet i väljaren eller ändrar koden utan att söka på nytt står det gamla resultatet kvar. Enhetens namn står i kortet.
+- **Apparatkörkortets frågor** formuleras av AI:n. Kontrollen ser att citatet står i manualen och att rätt svar inte säger emot det, men inte att frågan är bra eller att fel alternativ verkligen är fel. Det är granskarens uppgift.
+- **Kompetensintyg** sparas med det namn personen skriver. Det finns ingen inloggning, så vem som helst kan skriva vilket namn som helst.
+- **Fotoavläsningen** kan läsa fel, så personen ska jämföra fälten med apparaten. Matchning på enbart larmkod eller larmtext använder larmregistret. En uppladdad manual utan larmregister hittas bara på tillverkare och modell, eller genom att personen väljer själv. Personnummerspärren ser bara det som modellen svarar. Ett personnummer i bilden som modellen varken skriver av eller markerar upptäcks inte, och därför visas påminnelsen innan fotot tas.
+- **Felanmälan fristående:** varje dator har sin egen data, så en felanmälan som görs på en dator syns inte i ärendekön på en annan. Där behövs e-postutskicket, eller en egen backend. Bekräftelsen säger det till personen, och ärendekön säger det till den ansvariga.
+- **Kompetensmatrisen och Värderapporten fristående** räknar av samma skäl bara det som har gjorts i den egna webbläsaren. Det står på sidorna och i PDF:erna (`onlyHere` i `src/js/02-store.js`), men inte i matrisens CSV-fil.
+- **Personnummerspärren** känner igen personnummer men inte namn eller andra patientuppgifter. Därför påminner chatten och formulären om att inte skriva patientuppgifter.
+- **E-postutskicket** öppnar personens e-postprogram med ifylld text. Appen skickar inte mejlet och vet inte om det skickades. Windows öppnar inte länkar som är längre än 2 048 tecken, så appen kortar mejlet när det behövs och säger till. Andra program kan ha lägre gränser.
+- **Värderapportens besparing** är en uppskattning. Den bygger på att personen själv svarar Ja eller Nej, och den antar att varje ja annars hade blivit ett ärende för MT. Många svarar inte alls, och då räknas frågan inte som löst.
+- **Lokal AI:** förvärmningen kan fördröja en fråga om samma manual (högst 3 minuter). Teckenbudgeten är en uppskattning, så servern kan ändå avvisa prompten. Då görs ett nytt försök med mindre urval och därefter visas sökning utan AI.
+- **Väntetider lokalt:** på en dator med 4 kärnor tar en fråga ungefär 15–25 sekunder när manualen redan är inläst, och första frågan upp till en minut.
+
+## Apparatkörkort och kompetensintyg
+
+Ett apparatkörkort är en kort kurs om en enhet, gjord ur enhetens bruksanvisning (`src/js/11-courses.js`). Personalen hittar kurserna under **Apparatkörkort** i menyn och på enhetens sida. Ansvariga granskar kurserna och ser intygen under **Kompetens**.
+
+- **Moduler (3 till 6)** är manualens egna stycken, ordagrant. AI:n väljer bara vilka rader som är viktigast för sex teman (säkerhet, uppstart, användning, larm, rengöring och underhåll), med samma radval som snabbkorten (`selectLines`). Raderna markeras gult och varningar rött, och varningar i samma avsnitt visas under texten.
+- **Frågor (6 till 8)** med fyra svarsalternativ skrivs av AI:n. Varje fråga har sida och ett citat ur manualen som visar rätt svar. Citatet kontrolleras med `strictQuote` och måste stå ordagrant på sidan, rätt svar får inte säga emot citatet (`claimConflicts`: nekande eller tal som inte stämmer) och frågor om patienter, doser, läkemedel och kliniska bedömningar stoppas (`checkQuestion`). Förklaringen som personalen ser är manualens hela meningar, aldrig AI-text.
+- **Granskning:** en ny kurs är ett utkast. Den ansvariga kan ändra frågor, alternativ, rätt svar och citat, flytta och ta bort moduler och välja vilka avdelningar som ska ha körkortet. Kursen kan bara godkännas när alla kontroller är gröna. Ändringar i en godkänd kurs gör den till ett utkast igen.
+- **Provet** kräver minst 80 % rätt (`passMark`, avrundat uppåt: 7 av 8). Efter varje svar visas rätt alternativ och citatet ur manualen. Kursen fungerar i mobilen och i mörkt läge.
+- **Kompetensintyget** sparar bara namn, avdelning, enhet, manualversion, datum och giltighetstid, inte provresultatet. Det kan hämtas som PDF (jsPDF), också när namnet har bokstäver som PDF-typsnittet saknar, till exempel ş, ł och č (`pdfPut` i `src/js/08-files.js` ritar dem som bild). Händelseloggen sparar att ett intyg har utfärdats, men inte för vem. Kan visningen inte spara säger appen det, och i fristående läge säger den att intyget bara finns i den här webbläsaren. Giltighetstiden är 12 månader och ställs in under Inställningar, eller per kurs.
+- **Ny manualversion:** kursen och intygen hör till en viss uppladdning av manualen (`rev`, från `manRev` i `src/js/01-util.js`). För en uppladdad manual är det uppladdningstiden. Exempelmanualerna har i stället ett fast tal som räknas ur texten, eftersom deras uppladdningstid räknas om från dagens datum varje gång appen startar. Snabbkort och svar använder samma `rev`. När en ny version laddas upp blir intygen "Ogiltigt efter ny manual", kursen döljs för personalen tills den har skapats om och godkänts, och uppladdningen visar hur många intyg som slutade gälla. Personalen ser det under Mina intyg och på startsidan.
+- **Status i matrisen:** Giltigt, Går ut inom 30 dagar, Utgånget, Ogiltigt efter ny manual, Saknas (kursen krävs för avdelningen men intyg saknas) och streck (krävs inte). Matrisen filtreras per avdelning och kan hämtas som CSV och PDF.
+- **Personal:** matrisen visar alla med ett intyg och alla som lagts till med **Lägg till person**. "Mina intyg" kommer ihåg namn och avdelning i webbläsaren (`prefs.me`). Rollbytet och namnfältet är demolägen: i en skarp tjänst kommer namnet från inloggningen.
+- **Lagring:** samlingarna `courses`, `certs` och `staff` i samma databas som resten av appen. Exempeldatan (`courses`, `certs`, `staff` i `src/demo.js`) innehåller fyra godkända kurser, ett utkast, 15 påhittade anställda på tre avdelningar och intyg med alla statusar. Exempelkursernas moduler och citat byggs ur manualtexten när appen startar (`hydrateCourseDemo`).
+
+## Värderapport och "Löste det problemet?"
+
+**Efter varje svar** frågar Cleamu "Löste det problemet?" med knapparna Ja och Nej (`src/js/12-report.js`). Frågan visas:
+- i chatten efter svar med manualens text, efter "Det står inte i manualen" och efter reservsökningen;
+- i larmläget efter varje uppslag;
+- i nattläget efter snabbkortet.
+
+Den visas inte efter en avvisad patientfråga. Vid **Nej** visas knappen **Anmäl till MT**, som öppnar en förifylld felanmälan (se "Felanmälan till MT" nedan). **Ångra** tar bort svaret.
+
+Svaret sparas anonymt i den befintliga frågeloggen (`logs/<dag>`), utan namn eller avdelning:
+- fältet `solved` är 1 för ja, −1 för nej och 0 när svaret har ångrats;
+- larmuppslag sparar också koden i fältet `c`.
+
+**Värderapporten** (`#rapport`, menyn Värderapport) är bara för ansvariga. Den visar vad Cleamu har gett under en vald period: 30, 90, 180 eller 365 dagar, eller en egen period. Siffrorna är:
+
+- **Uppskattad besparing:** antal ja × minuter per MT-ärende × timkostnad. Antagandena (som standard 20 minuter och 450 kr/h) står bredvid formeln. Den ansvariga ändrar dem direkt i rapporten, och de sparas i inställningarna (`mtMinutes`, `hourCost`). Besparingen förutsätter att varje löst problem annars hade blivit ett ärende för MT.
+- **Frågor:** alla frågor och larmuppslag i chatten, larmläget och nattläget, även avvisade.
+- **Besvarade ur manualen:** svar med manualens egen text. "Det står inte i manualen", reservsökning och avvisade patientfrågor räknas inte.
+- **Lösta utan MT:** ja delat med alla svar på "Löste det problemet?" (ja + nej).
+- **Positiva omdömen:** tummar upp delat med alla tummar.
+- **Felanmälningar till MT:** ärenden som skapats under perioden, och hur många av dem som är nya, pågår och är klara i dag. Rutan länkar till ärendekön.
+- **Jämförelse:** antalet frågor och andelen lösta jämförs med lika lång period närmast före, när den perioden har minst 10 frågor respektive 10 svar.
+- **Utvecklingen:** staplade staplar, en per dag (upp till 31 dagar), vecka (upp till 200 dagar) eller månad. Varje stapel delas i ja, nej och inget svar. En ofullständig vecka eller månad är blekare.
+- **Tabeller:** vanligaste utrustningen och vanligaste larmkoderna med antal. Samma kod skriven på olika sätt (`E-23`, `e23`) räknas som en.
+
+Diagrammet följer appens färgtokens i ljust och mörkt tema och i nattläge. Ja och nej skiljs inte bara med färg utan också med ordning, förklaring och etiketter vid staplarna. Knappen **Tabell** visar samma siffror som tabell, och varje stapel kan nås med tangentbordet och har en beskrivning för skärmläsare.
+
+**PDF:** knappen Ladda ner PDF ger rapporten på en A4-sida (jsPDF): besparingen med formel och antaganden, nyckeltalen, diagrammet (nej är randigt så att det syns i svartvitt), de två tabellerna och hur siffrorna räknas.
+
+**Exempeldata:** med exempeldatan påslagen visar rapporten ett år av påhittade frågor. De skapas när appen startar (`demoHistory`) av parametrar i `DEMO.stats.history` i `src/demo.js`. De senaste 30 dagarna har samma antal frågor, besvarade och tummar som Översikten. Raderna blir likadana varje gång samma dag. Frågor som ställs i appen läggs till.
+
+## Fotografera displayen
+
+Personalen kan fotografera apparaten, typskylten eller displayen med ett larm (`src/js/13-photo.js`). Kameraknappen finns i chatten och i larmläget.
+
+1. **Påminnelse först:** dialogen visar "Se till att inga patientuppgifter syns i bilden." innan kameran öppnas. **Ta foto** öppnar kameran i mobilen (`capture="environment"`), och **Välj bild** väljer en bildfil.
+2. **Kontroll:** bilden förminskas till högst 1 568 pixlar och kodas om till JPEG, vilket också tar bort metadata som plats och tid. Personen ser bilden och trycker **Läs av bilden**, eller tar en ny.
+3. **Avläsning:** bilden skickas till AI:n med en prompt som bara får läsa av tillverkare, modell, larmkod och larmtext (`readDevicePhoto` och `PHOTO_PROMPT` i `src/js/04-ai.js`). I artefakten går bilden med artefaktens `sample`-anrop och fristående som en bild till Anthropic API. Mätvärden, inställningar och patientuppgifter ska inte läsas av.
+4. **Personnummerspärr:** liknar något i svaret ett personnummer (`findPNR`, samma spärr som i chatten), eller har modellen markerat patientuppgifter, avbryts avläsningen. Inget av det som lästes av visas och bilden tas bort. Ett personnummer som skrivs i fälten efteråt spärrar knapparna.
+5. **Det som lästes av visas alltid** i fält som går att rätta. Matchningen mot biblioteket uppdateras medan personen skriver.
+6. **Matchning** (`photoMatch`):
+   - Har en modell lästs av måste den stämma med en apparat i biblioteket.
+   - Annars avgör tillverkaren och larmkoden.
+   - Står larmtexten (till exempel OCKLUSION NEDSTRÖMS) vid en enda kod i larmregistret används den koden. Det rättar också en felläst kod.
+7. **Resultat:**
+   - Hittas apparaten och syntes en larmkod öppnas larmläget med koden och apparaten ifyllda. Utan kod öppnas apparatens sida.
+   - Kan flera apparater stämma får personen välja.
+   - Hittas ingen säger Cleamu det och visar förslag från samma tillverkare och en lista för att välja apparat själv. Det går också att söka koden i alla manualer.
+
+**Integritet:** bilden sparas aldrig. Den finns bara i minnet medan dialogen är öppen och glöms när den stängs. Avläsningen sparas inte heller. Larmuppslaget som följer loggas som vanligt, anonymt. Bilden lämnar ändå enheten: den skickas till AI-tjänsten för avläsning.
+
+**Utan kamera:** med exempeldata påslagen finns fyra påhittade exempelbilder i dialogen: en display med larm, en typskylt, en apparat som saknas i biblioteket och en display med Skatteverkets testpersonnummer. Avläsningen av dem är förberedd och går inte via AI:n, så flödet går att prova även utan AI. Kameraknappen visas när AI:n kan läsa bilder eller när exempeldatan är påslagen. Den lokala AI:n kan inte läsa bilder. I en artefakt måste bilder vara påslagna när den publiceras, se "Inför en skarp tjänst".
+
+I testerna styrs den simulerade AI:ns avläsning med `window.__MOCK_OPTS.photo` (`test/mock.js`).
+
+## Felanmälan till MT
+
+När svaret inte räcker gör personalen en felanmälan till MT (`src/js/14-tickets.js`). Formuläret öppnas från:
+- **Nej** på "Löste det problemet?" i chatten, larmläget och nattläget;
+- **"Det står inte i manualen"**, både i chatten och när en larmkod inte finns i manualen;
+- larmkort där larmregistret säger att utrustningen ska kontrolleras av tekniker;
+- knappen **Anmäl till MT** på enhetens sida.
+
+**Förifyllt:**
+- Enhet. Är den okänd, till exempel efter en fråga i alla manualer, väljer personen enhet i formuläret.
+- Serie- eller inventarienummer (fritext, från enhetens inventarienummer).
+- Avdelning: personens egen om den är inlagd, annars enhetens.
+- Larm- eller felkod och en kort beskrivning: personens fråga eller larmkoden. Knappen på enhetens sida hämtar dem ur den senaste larmkoden eller frågan i enhetens chatt, om den inte är löst. En fråga som fick svar ur manualen tas bara med när personen har svarat Nej.
+- **Vad har du redan provat?** Det personen redan har gjort i appen är förkryssat, en rad per svar i konversationen, till exempel `Läst i manualen, sida 5: "Hur länge räcker batteriet?". Löste inte problemet.` Avvisade patientfrågor och exempelfrågor tas aldrig med. Manualens åtgärder för larmet står under utan kryss, och personen kryssar själv i det som är gjort.
+
+**Brådska:** Kan vänta, Behövs idag (förvalt) eller Akut. Formuläret visar alltid telefonnumret till MT för akuta fel. Väljs Akut visas en röd ruta: ring nu, felanmälan i appen ersätter inte samtalet.
+
+**Inga patientuppgifter:** alla fält passerar samma personnummerspärr som chatten (`findPNR`) innan ärendet sparas. Det gäller också kommentarer och e-postadresser. Varken ärendet eller händelseloggen sparar vem som gjorde anmälan.
+
+**Bekräftelsen** säger var ärendet finns (`savedWhere` i `src/js/02-store.js`):
+- I artefakten finns det i MT:s ärendekö.
+- I fristående läge finns det bara i den här webbläsaren, och personen uppmanas att skicka det till MT eller ringa.
+- Kan visningen inte spara, till exempel för den som bara har läsbehörighet, står det tydligt att MT inte ser ärendet.
+
+**Ärendekön** (`#arenden`, menyn Ärenden) är bara för ansvariga:
+- Flikarna Öppna, Ny, Pågår, Klar och Alla visar antal. Antalet nya står också i menyn och på startsidan.
+- Filter för brådska, avdelning och enhet och en sökruta. Sökningen går igenom enhet, kod, beskrivning, ärendenummer, avdelning, det som har provats och kommentarerna.
+- Öppna ärenden står först, akuta överst och nyast först. Klara ärenden sorteras efter senaste ändring.
+- I ett ärende byter den ansvariga status (Ny, Pågår, Klar) och skriver kommentarer. Statusbyten och kommentarer står i en tidslinje.
+
+Enhetens sida visar öppna felanmälningar med status och brådska. Ärendenumret (`FA-` och sex siffror) räknas fram ur ärendets id.
+
+**Utskick:** under Inställningar, panelen Felanmälningar till MT, väljer den ansvariga:
+- **Bara i appen** (standard): ärendet finns i ärendekön.
+- **I appen och via e-post:** när ärendet är sparat visas knappen **Skicka som e-post till MT**. Den är en `mailto`-länk med färdig ämnesrad, till exempel `Felanmälan FA-123456: Infusionspump Flow 300 E-94, Avdelning 24, behövs idag`, och hela ärendet som text. Adressen väljs per avdelning, annars gäller standardadressen. Saknas adress sparas ärendet ändå, med en förklaring. Mejlet skickas från personens eget e-postprogram. I det här läget har också varje ärende i kön en e-postknapp. Blir länken längre än 2 000 tecken kortas mejlet (`mailLink`): först det som redan har provats, sedan beskrivningen. Bekräftelsen säger då till, och hela texten går att kopiera.
+
+**Koppling till ett externt ärendesystem** finns inte ännu, men koden är förberedd. Utskick görs av kanalerna i `TICKET_CHANNELS`. En ny kanal har `on(inställningar)` och `send(ärende, enhet)` och kan skicka `ticketPayload(ärende, enhet)`, ärendet som strukturerad data, till systemets API. Inställningen `ticketMode` får då ett nytt värde. Ärendet finns alltid kvar i appen.
+
+**Lagring:** samlingen `reports` (namnet är kvar från tidigare versioner). Fälten beskrivs överst i `src/js/14-tickets.js`. Äldre felanmälningar med status `open` och `closed` visas som Ny och Klar. Inställningarna `ticketMode`, `ticketMailDefault` och `ticketMail` sparas i `settings/app`.
+
+**Exempeldata:** tio påhittade ärenden på sex enheter, tre nya, tre pågående och fyra klara, några med kommentarer (`reports` i `src/demo.js`).
+
+## Lokal AI (prototyp för skrivbordsversionen)
+
+Appen kan använda en språkmodell som körs på den egna datorn via [llama.cpp](https://github.com/ggml-org/llama.cpp). Då lämnar inga frågor datorn.
+
+1. Bygg eller hämta `llama-server` från llama.cpp och ladda ner en modell i GGUF-format, till exempel `Qwen3.5-4B-Q4_K_M.gguf` (Apache 2.0).
+2. Bygg appen: `node build.mjs`
+3. Starta: `node local/start.mjs --model sökväg/modell.gguf --llama sökväg/llama-server`
+4. Öppna `http://127.0.0.1:8080/`. Inställningar visar "Lokal AI på den här datorn".
+
+På Windows gör skriptet `local/starta-windows.ps1` allt detta. Första gången hämtar det llama.cpp och modellen (2,7 GB) till `C:\lotsa-ai`, sedan bygger det appen, startar och öppnar webbläsaren. Kör det från mappen `lotsa`:
+
+```
+powershell -ExecutionPolicy Bypass -File local\starta-windows.ps1
+```
+
+`node local/start.mjs ... --open` öppnar webbläsaren när modellen är laddad, på alla system.
+
+Mätning och utvärdering (servern måste vara igång):
+
+- `node local/bench.mjs` mäter inläsning och generering vid 512, 2 048 och 4 096 tokens.
+- `node local/eval.mjs` kör `local/testset/fragor-v0.json` genom appens frågeflöde. Kräver Playwright (sätt `PLAYWRIGHT` till dess `index.mjs` om den inte finns i `test/node_modules`).
+
+Resultaten hamnar i `local/resultat/`. I lokalt läge finns ingen OCR av skannade sidor än.
+
+Så fungerar lokalt läge (prototyp, inte för pilot än):
+
+- Lokalt läge gäller när sidan serveras från den egna datorn (127.0.0.1, localhost eller [::1]), eller när `localStorage["lotsa:localAi"]` är `http://127.0.0.1:<port>` eller `http://[::1]:<port>`. Andra adresser ignoreras.
+- I lokalt läge används aldrig Anthropic API, inte ens om en nyckel är sparad och den lokala servern inte svarar. Webbläsarens taligenkänning är också avstängd, eftersom den skickar ljudet till en tjänst på nätet.
+- Svaren är rena utdrag, som i molnet (ID-flödet i `src/js/04-ai.js`, se "Hur svaren tas fram"). Manualen delas i rader och meningar med id (`[S12]`), och modellen svarar bara `{status, rader}` där raderna är en uppräkning av giltiga id:n (högst 8). Skärmen visar tillverkarens stycken med de valda raderna markerade. Modellen skriver aldrig egen text.
+- Ryms enhetens manual i serverns kontext (`localLimits()`: 12 000 tecken, mindre om `n_ctx` är litet) skickas hela manualen i samma ordning varje gång med frågan sist. Då återanvänder llama-server inläsningen mellan frågorna, och `warmLocal()` läser in manualen i förväg när enheten öppnas. Annars skickas de bäst matchande styckena. Avvisar servern prompten för att den är för lång görs ett nytt försök med ett mindre urval.
+- Varningar (OBS, VARNING ... och texten efter en fristående "VARNING" fram till nästa tomrad) markeras röda i de visade styckena. Varningar i samma avsnitt i resten av manualen och i stycket före listas under utdragen, även om de inte skickades till modellen. Igenkänningen bygger på textmönster och kan missa en varning, till exempel när den fortsätter på nästa sida eller saknar ett varningsord.
+- Ett okänt id, `besvarad` utan rader, `saknas`/`avvisad` med rader eller avbruten JSON ger sökning utan AI med sökträffar. Sökträffarna visas redan medan modellen arbetar.
+- Larmkoder tolkas inte av AI:n. Granskade registerposter och manualens sidor med koden visas ordagrant.
+- `local/start.mjs` startar llama-server med 8 192 tokens kontext som standard (`--ctx`).
+
+Testa lokalt läge utan modell: `cd test && node run.mjs lokal`. Det kör testerna `lokal`, `lokal-strikt`, `lokal-kontext`, `lokal-avbruten`, `lokal-enhet` och `lokal-nere` mot en simulerad llama-server.
 
 ## Samarbete
 
@@ -50,7 +250,7 @@ Kräver Node 18 eller senare.
 node build.mjs
 ```
 
-Det bygger en enda fil, `dist/index.html`, av allt i `src/`.
+Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` byggs ihop i den ordning som står i listan `FILES` i `build.mjs`. En ny fil måste läggas till i listan, annars avbryts bygget. `src/js/99-start.js` startar appen och ligger sist.
 
 ## Struktur
 
@@ -58,30 +258,51 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`.
 | --- | --- |
 | `src/index.html` | Sidans skal, ikoner och logotyp |
 | `src/styles.css` | All stil, ljust och mörkt tema och nattläge |
-| `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, statistik |
+| `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, tio felanmälningar, statistik med parametrar för ett års frågor, apparatkörkort, 15 anställda och kompetensintyg |
 | `src/js/00-standalone.js` | Fristående läge: lagring, AI, diktering och nedladdning utan Claude |
 | `src/js/01-util.js` | Hjälpfunktioner, säker HTML-mall, dialoger |
 | `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata, loggar |
 | `src/js/03-text.js` | Textsökning (BM25), citatkontroll, larmkoder, personnummerspärr |
-| `src/js/04-ai.js` | Alla AI-anrop: frågor, larm, snabbkort, OCR, röstinmatning |
-| `src/js/05-ui.js` | Chatt, källvisare, larmkort, felanmälan |
+| `src/js/04-ai.js` | Alla AI-anrop: frågor, larm, snabbkort, OCR, fotoavläsning, röstinmatning |
+| `src/js/05-ui.js` | Chatt, källvisare, larmkort och MT-kort med knappen Anmäl till MT |
 | `src/js/06-staff.js` | Vyer för personal: hem, bibliotek, enhet, larm, nattläge |
-| `src/js/07-admin.js` | Vyer för ansvariga: översikt, granska, manualer, logg, inställningar |
+| `src/js/07-admin.js` | Vyer för ansvariga: översikt, granska (tips, flaggade svar och kunskapsluckor), manualer, logg, inställningar |
 | `src/js/08-files.js` | PDF-uppladdning, OCR, QR-koder, PDF-utskrifter |
 | `src/js/09-about-tour.js` | Om tjänsten och rundturen |
-| `src/js/10-app.js` | Navigering och start |
+| `src/js/10-app.js` | Navigering, skal och rollbyte |
+| `src/js/11-courses.js` | Apparatkörkort: kurser ur manualen, prov, kompetensintyg (PDF), kompetensmatris och granskning |
+| `src/js/12-report.js` | Värderapport: "Löste det problemet?", rapport per period, diagram, besparing, PDF och ett års exempelhistorik |
+| `src/js/13-photo.js` | Fotografera displayen: kamera, avläsning, personnummerspärr, matchning mot biblioteket och exempelbilder |
+| `src/js/14-tickets.js` | Felanmälan till MT: förifyllt formulär, ärendekö med status och kommentarer, utskick via e-post och inställningar |
+| `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
+
+## Namnet
+
+Appen heter Cleamu. Allt som användaren ser använder namnet via konstanten `BRAND` i `src/js/01-util.js`. Följande heter fortfarande `lotsa`, eftersom ett namnbyte skulle göra att sparad data inte hittas eller att länkar slutar fungera:
+
+- nycklarna i webblagringen `lotsa:apiKey`, `lotsa:uid`, `lotsa:localAi` och `lotsa-prefs`, och IndexedDB-databasen `lotsa` (fristående läge)
+- `window.LOTSA_DEMO` (exempeldatan), händelsen `lotsa:route`, `window.__lotsaEval` (används av `local/eval.mjs`) och det interna märket `__lotsa_deleted__`, som aldrig sparas
+- miljövariabeln `LOTSA_MODEL`, som kan peka ut modellfilen för `local/start.mjs`
+- repot `momosystem9798/lotsa`, adressen `https://<användare>.github.io/lotsa/` och mappen `C:\lotsa-ai` för den lokala AI:n
+- historiska dokument: `research_notes/`, `reports/`, `local/resultat/`, `local/granskning-2026-11-22.md` och äldre poster i `ANDRINGSLOGG.md`
 
 ## Inför en skarp tjänst
 
 Appen använder artefaktens inbyggda funktioner via `window.claude.use(...)`:
 
-- `db` – lagring av manualer, tips, loggar
-- `sample` – AI-svaren
+- `db` – lagring av manualer, tips, felanmälningar, kurser, intyg och loggar
+- `sample` – AI-svaren, OCR och fotoavläsningen (bilder)
 - `dictation` – röstinmatning
 - `downloads` – nedladdning av PDF och CSV
 - `user` – vem som tittar
 
-Inför en riktig tjänst behöver de bytas mot egen backend: inloggning, databas (gärna i EU), egen AI-koppling och fillagring. Den mesta logiken i `03-text.js` och gränssnittet kan återanvändas.
+Att tänka på när appen publiceras som artefakt:
+
+- **Bilder måste slås på.** Kameran och OCR av skannade sidor fungerar bara om artefakten publiceras med `capabilities: {sample: {images: true}}`. Annars säger fotodialogen att visningen inte kan skicka bilder till AI:n, och bara exempelbilderna fungerar.
+- **"Utan namn" är inte alltid anonymt.** I en organisation kan artefaktens ägare och redaktörer oftast se vilka kollegor som har öppnat den och när. Med få användare kan en rad i loggen därför kopplas till en person genom tiden.
+- **Loggarna har ett tak.** Ett dokument i databasen rymmer högst 256 KiB. Frågeloggen har ett dokument per dag (cirka 1 700 frågor) och händelseloggen ett per månad (cirka 2 000 händelser). När dokumentet är fullt sparas inga fler rader i det. Vid större användning behöver loggarna delas upp.
+
+Inför en riktig tjänst behöver de bytas mot egen backend: inloggning, databas (gärna i EU), egen AI-koppling och fillagring. Felanmälningar kan då också skickas till sjukhusets ärendesystem, som en ny kanal i `TICKET_CHANNELS`. Den mesta logiken i `03-text.js` och gränssnittet kan återanvändas.
 
 ## Tester
 
@@ -92,5 +313,13 @@ cd test
 npm install
 node run.mjs
 ```
+
+- `node run.mjs <namn>` kör testerna vars namn innehåller texten, till exempel `node run.mjs felanmalan`.
+- `node run.mjs --enhet` kör bara testerna som inte behöver en webbläsare. Det tar någon sekund.
+- `DEL=1/4 node run.mjs` kör en fjärdedel av testerna. Kör `DEL=1/4` till `DEL=4/4` samtidigt i var sitt fönster så blir sviten klar snabbare. I PowerShell: `$env:DEL='1/4'; node run.mjs`.
+
+Den simulerade databasen (`test/mock.js`) beter sig som artefaktens: hämtad data går inte att ändra på plats, och en egen ändring syns i appen redan innan sparandet är klart. Filer som appen laddar ner hamnar i `test/shots`, där också filer från tidigare körningar ligger kvar. Ett test som kontrollerar en nedladdning ska därför hämta filen med `savedFile(namn)`, som bara ser filer från det test som körs.
+
+På en egen dator (Windows, Mac eller Linux) där Playwright inte finns installerat: kör först `npm install playwright` och `npx playwright install chromium` i `test/`.
 
 Testerna hittar sina filer själva. Peka ut Playwright med `PLAYWRIGHT=/sökväg/till/playwright/index.mjs` om det inte är installerat i `test/`, och Chrome med `CHROME=/sökväg/till/chrome` om du vill använda en annan webbläsare än Playwrights. Testet `fristaende` kör appen utan Claude-miljö mot ett simulerat Anthropic API.

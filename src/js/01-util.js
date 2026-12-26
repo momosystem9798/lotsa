@@ -1,9 +1,12 @@
 'use strict';
-/* ===== Lotsa: grundfunktioner ===== */
-const DEMO = window.LOTSA_DEMO || { devices: [], manuals: [], tips: [], flags: [], reports: [], stats: null };
+/* ===== Cleamu: grundfunktioner ===== */
+/* Exempeldatan heter window.LOTSA_DEMO från tiden då appen hette Lotsa. Namnet syns aldrig för
+   användaren, och demo.js, build.mjs och testerna använder det, så det behålls. */
+const DEMO = window.LOTSA_DEMO || { devices: [], manuals: [], tips: [], flags: [], reports: [], courses: [], certs: [], staff: [], stats: null };
+for (const k of ['courses', 'certs', 'staff']) if (!Array.isArray(DEMO[k])) DEMO[k] = [];
 /* Appens adress (artefakten, eller sidan själv i fristående läge). Används i QR-koder. Kan ändras under Inställningar. */
 const ARTIFACT_URL = STANDALONE && /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://claude.ai/artifact/Ld1mdvoVqrePFL7QeFHrdD';
-const BRAND = 'Lotsa';
+const BRAND = 'Cleamu';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -85,6 +88,22 @@ function deepMerge(a, b) {
 }
 const hashKey = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'k' + h.toString(36); };
 const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+/* Samma innehåll ger samma text, oavsett i vilken ordning fälten står. */
+const canon = v => JSON.stringify(v, (k, x) => (isObj(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x));
+
+/* ----- Manualens utgåva -----
+   Kurser, kompetensintyg, snabbkort och svar hör till en viss uppladdning av manualen. En uppladdad manual
+   känns igen på när den laddades upp. Exempelmanualernas uppladdningstid räknas om från i dag (hydrateDemo),
+   så de har i stället ett fast tal, rev, räknat ur texten. Annars skulle allt som gjorts ur en exempelmanual
+   se ut att höra till en gammal manual dagen efter. */
+const manRev = m => (m ? m.rev || m.uploadedAt || 0 : 0);
+/* Tidigare sparades exempelmanualens uppladdningstid som utgåva. Den känns igen på klockslaget. */
+function sameRev(rev, m) {
+  if (!m) return false;
+  rev = Number(rev) || 0;
+  if (rev === manRev(m)) return true;
+  return !!m.rev && !!m.uploadedRel && rev > 1e12 && rev % 60000 === 0 && fmtTime(rev) === m.uploadedRel.hm;
+}
 
 const scripts = new Map();
 function loadScript(src) {
@@ -110,8 +129,21 @@ function toast(msg, kind = '') {
   setTimeout(() => el.remove(), kind === 'crit' ? 6500 : 3800);
 }
 const overlays = [];
+function overlayTabStops(node) {
+  return [...node.querySelectorAll('button,[href],input,textarea,select,[tabindex],[contenteditable],summary')]
+    .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') &&
+      el.getClientRects().length && getComputedStyle(el).visibility === 'visible')
+    .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
+}
+/* Väljare som hittar samma knapp eller fält igen när listan runt det har ritats om. */
+function focusSel(el) {
+  if (!el || !el.dataset) return '';
+  if (el.id) return '#' + CSS.escape(el.id);
+  if (!el.dataset.act) return '';
+  return Object.entries(el.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(v)}"]`).join('');
+}
 function openOverlay(node, { onClose } = {}) {
-  const prev = document.activeElement;
+  const prev = document.activeElement, sel = focusSel(prev);
   $('#overlays').append(node);
   const o = {
     node,
@@ -121,17 +153,34 @@ function openOverlay(node, { onClose } = {}) {
       const i = overlays.indexOf(o);
       if (i >= 0) overlays.splice(i, 1);
       if (onClose) onClose();
-      if (prev && prev.isConnected && prev.focus) prev.focus();
+      /* Fokus går tillbaka dit personen var, även om listan har ritats om medan rutan var öppen. */
+      const back = prev && prev.isConnected ? prev : sel && $(sel);
+      if (back && back.focus) back.focus();
     }
   };
   overlays.push(o);
-  const f = node.querySelector('[autofocus]') || node.querySelector('button,[href],input,textarea,select');
-  if (f) setTimeout(() => f.focus(), 30);
+  node.tabIndex = -1;
+  const stops = overlayTabStops(node);
+  (stops.find(el => el.hasAttribute('autofocus')) || stops[0] || node).focus();
   return o;
 }
 function closeAllOverlays() { [...overlays].reverse().forEach(o => o.close()); }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && overlays.length) { e.preventDefault(); overlays[overlays.length - 1].close(); }
+  const overlay = overlays[overlays.length - 1];
+  if (!overlay) return;
+  if (e.key === 'Escape') { e.preventDefault(); overlay.close(); return; }
+  if (e.key !== 'Tab') return;
+  const stops = overlayTabStops(overlay.node), index = stops.indexOf(document.activeElement);
+  if (index < 0 || (e.shiftKey ? index === 0 : index === stops.length - 1)) {
+    e.preventDefault();
+    (stops[e.shiftKey ? stops.length - 1 : 0] || overlay.node).focus();
+  }
+});
+document.addEventListener('focusin', e => {
+  const overlay = overlays[overlays.length - 1];
+  if (overlay && !overlay.node.contains(e.target)) {
+    (overlayTabStops(overlay.node)[0] || overlay.node).focus();
+  }
 });
 function modal(tpl, { wide = false, onClose } = {}) {
   const s = document.createElement('div');
@@ -198,4 +247,10 @@ document.addEventListener('change', e => {
   if (el && CHANGE[el.dataset.change]) CHANGE[el.dataset.change](el, e);
 });
 ACT.closeOverlay = () => { if (overlays.length) overlays[overlays.length - 1].close(); };
+/* Formulär som skapar något: ett dubbelklick skapar inte två. */
+const once = fn => async (f, e) => {
+  if (f.dataset.busy) return;
+  f.dataset.busy = '1';
+  try { await fn(f, e); } finally { delete f.dataset.busy; }
+};
 const formData = f => Object.fromEntries([...new FormData(f).entries()].map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]));

@@ -9,6 +9,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-11-21, till alla:** Från och med nu utgår alla från `main`. Skapa en ny gren från `main` för varje ändring och slå ihop den via en pull request. Där syns konflikter i loggen innan de hamnar på `main`.
 - **2026-11-21, till alla:** AI-anropen i fristående läge är bara testade mot ett simulerat API. Den som först testar med en riktig nyckel på GitHub Pages: skriv här om det fungerade.
 - **2026-11-21, till alla:** I fristående läge delas ingen data mellan datorer. Om kollegor ska se samma manualer och tips behövs en gemensam backend. Det är inte beslutat hur.
+- **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
 
 ## Mall för en ny post
 
@@ -22,6 +23,580 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 ```
 
 ---
+
+## 2026-12-26 – Styrfiler för automatiska körningar
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** Nya filer `VISION.md` (riktning, målgrupper, gränser, prioriteringar), `BACKLOG.md` (prioriterad lista att bygga, plus punkter som kräver beslut) och `IDEER.md` (förslag från forskningskörningen, med mall). Nytt avsnitt "Automatiska körningar" i `CLAUDE.md` och "Riktning och arbetssätt" i `README.md`.
+**Varför:** Ägaren har satt upp tre schemalagda Claude-körningar: forskning på söndagskvällar, bygge på vardagsnätter och en morgonsammanfattning på vardagar. De behöver gemensamma regler och en lista att arbeta från.
+**Testat:** Bara dokumentation, ingen kod har ändrats. Inga tester körda.
+**Kvar att göra / att veta:** Körningarna utgår från `main`, men så länge pull request 5 (`feature/cleamu-plattform`) inte är sammanslagen utgår de från den grenen, eftersom styrfilerna och steg 1–5 finns där. Slå gärna ihop pull request 5 så att allt finns på `main`.
+
+---
+
+## 2026-12-21 – Fristående läge: tydligt när en nyckel eller delad data saknas
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** två fel till från dubbelkontrollen, båda i fristående läge.
+- **Utan API-nyckel** stod det att AI "inte är tillgänglig i den här visningen", fast det räcker att lägga in en nyckel. Det gällde chatten, fotodialogen, snabbkortet, kursredigeraren och OCR vid uppladdning. I kurslistan saknades knappen Skapa kurs utan förklaring. Nu står orsaken på alla ställen, med länken Lägg in nyckel (`needsKey`, `aiWhy` och `aiWhyBtn` i `src/js/04-ai.js`). Uppladdningen har bara texten, eftersom dialogen stängs när en nyckel sparas och den valda filen då försvinner.
+- **Kompetensmatrisen och Värderapporten** såg ut att gälla hela verksamheten, fast de bara räknar det som har gjorts i den egna webbläsaren. Det står nu på sidorna och i PDF:erna. Texten kommer från `onlyHere` i `src/js/02-store.js`, som också ärendekön använder. Rapportens PDF är fortfarande en sida.
+
+Ingenting ändras i artefakten. README är uppdaterad ("Fristående läge" och "Kända begränsningar i prototypen").
+**Varför:** ägaren provar appen fristående, och rapporten är tänkt att visas för verksamhetschefer.
+**Testat:** `node build.mjs`, `npm install` och hela testsviten i en ren kopia av grenen, där alla 62 tester gick igenom. Nytt test: `fristaende-utan-nyckel`. `fristaende-sparas` kontrollerar nu också matrisen, rapporten och deras PDF:er. Båda misslyckas i den förra versionen, som de ska. PDF:erna för 30, 90, 180 och 365 dagar är en sida var, och rapporten och matrisen är granskade som bilder.
+**Kvar att göra / att veta:** matrisens CSV säger inte att den bara gäller en dator, eftersom en extra rad skulle störa importen i till exempel Excel.
+
+---
+
+## 2026-12-21 – Dubbelkontroll av steg 1–5: fel rättade
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** all kod från steg 1–5 är läst igen och provad mot uppdraget. Felen nedan är rättade. Inget i arbetsflödena har ändrats i övrigt.
+
+*Allvarligast:*
+- **Felanmälan såg ut att nå MT fast den inte gjorde det.** I fristående läge, och i en visning som inte kan spara, stod det "finns nu i MT:s ärendekö". Bekräftelsen säger nu var ärendet finns och vad personen ska göra (`savedWhere` i `src/js/02-store.js`, `ticketSent` i `src/js/14-tickets.js`). Kompetensintyget säger det också, och ärendekön säger till i fristående läge (`ownQueue`).
+- **Intyg och kurser på exempelenheterna blev ogiltiga nästa dag.** Exempelmanualernas uppladdningstid räknas om från dagens datum, och den användes som `rev`. Nu används `manRev` och `sameRev` (`src/js/01-util.js`) för kurser, intyg, snabbkort, svar och källvisaren. Intyg som redan har sparats med det gamla värdet känns igen och gäller fortfarande.
+- **Händelseloggen sparade användarens id** vid felanmälningar, intyg och flaggade svar, fast posten om steg 5 säger att det inte sparas vem som gjorde anmälan. `audit` sparar nu ingen person för sådant som personalen gör. Rader som redan finns i en databas ändras inte.
+
+*Felanmälan (`src/js/14-tickets.js`):*
+- Dubbelklick skapade två ärenden. `once` i `01-util.js` hindrar det, också för tips, flaggade svar och Lägg till person.
+- Två snabba ändringar av samma ärende kunde skriva över varandra. `inTurn` i `02-store.js` gör en skrivning i taget per dokument, vilket också är databasens egen regel.
+- Exempelärendenas tidslinje hamnade i fel ordning dagen efter en ändring (`demoTimes` i `02-store.js`, `ticketLog`).
+- En avdelning skriven med andra stora och små bokstäver fick ingen e-postadress och blev två val i filtret (`knownDept` i `11-courses.js`, `mailFor`).
+- Knappen Anmäl till MT på enhetens sida fyllde inte i larmkoden eller frågan från chatten (`ACT.ticketNew`).
+- Windows öppnar inte e-postlänkar som är längre än 2 048 tecken. Mejlet kortas nu till 2 000 tecken och säger till (`mailLink`). Det hänvisar till appen bara när MT kan se ärendet där.
+- Sammanfattningen lovade "Innehåller inga patientuppgifter", vilket appen inte kan veta. Den säger nu "Ärenden ska inte innehålla patientuppgifter".
+- Tangentbordsfokus försvann när ett ärende stängdes (`focusSel` och `openOverlay` i `01-util.js`).
+
+*Apparatkörkort (`src/js/11-courses.js`):*
+- Kursredigeraren visade fel läge efter att en kurs hade sparats eller godkänts i artefakten (`edStore`, `edSig`).
+- Namn med bokstäver som PDF-typsnittet saknar (ş, ł, č) gick inte att skriva ut på intyget eller i matrisen. `pdfPut` i `src/js/08-files.js` ritar dem som bild.
+- Skärmläsare fick inte höra rätt svar efter en fråga i provet.
+
+*Foto (`src/js/13-photo.js`):*
+- Avbryt stoppade inte en bild som höll på att förberedas.
+- Kameran erbjöds fast visningen inte kan skicka bilder till AI:n (`S.images` och `checkImages` i `02-store.js`).
+
+*Värderapport (`src/js/12-report.js`):* skärmläsare nådde inte diagrammets staplar.
+
+*Fel från version 2 och 3 som hittades på vägen:*
+- Snabbkortets PDF gick inte att ladda ner för någon av de fyra exempelenheterna med kort. Texten är längre sedan korten blev ordagranna, och appen vägrade när den inte rymdes på en sida. PDF:en får nu fler sidor när det behövs (`ACT.cardPdf` i `08-files.js`).
+- Snabbkort gick inte att skapa eller godkänna på exempelenheterna, eftersom kontrollen före sparning letade efter exempelmanualen i databasen (`freshManual`, nu i `02-store.js`, används av `ACT.cardMake` och `ACT.cardApprove` i `src/js/06-staff.js`).
+
+*Tester:*
+- Elva nya tester (se nedan). `test/mock.js` beter sig nu som artefaktens databas: hämtad data är låst, och egna ändringar syns innan sparandet är klart.
+- Ett test som kontrollerar en nedladdad fil använder `savedFile(namn)`, som bara ser filer från samma test.
+- `DEL=1/4 node run.mjs` kör en del av sviten, så att delarna kan köras samtidigt.
+- `test/validate-demo.js` har kraschat sedan fristående läget kom den 21 november. Det är lagat och körs nu av testet `exempeldata-enhet`.
+
+README är uppdaterad: hur `rev` fungerar, bekräftelserna, kortade mejl, fler namn under "Namnet", vad som gäller när appen publiceras som artefakt, och hur testerna delas upp.
+
+**Varför:** repots ägare bad om en dubbelkontroll av allt som gjordes i steg 1–5.
+**Testat:** `node build.mjs`, `npm install` och hela testsviten i en ren kopia av grenen, där alla 61 tester gick igenom. De nya testerna är:
+- `nasta-dag`: intyg, kurser, snabbkort och ärendenas tidslinje stämmer 1 och 45 dagar senare.
+- `dubbelklick`: ett ärende, ett tips, en flaggning, en person och ett statusbyte per dubbelklick.
+- `kurs-redigera`: läget och fokus stämmer efter att en kurs har sparats och godkänts.
+- `intyg-bokstaver`: intyg, matris och snabbkort där namnen har bokstäver som ş och Ł.
+- `foto-avbryt`: Avbryt under förberedelsen, och en visning utan bildstöd.
+- `felanmalan-ur-chatten`, `felanmalan-i-foljd` och `felanmalan-mejllank`: förifyllningen från enhetens sida, ändringar i snabb följd och långa mejl.
+- `sparat-var` och `fristaende-sparas`: bekräftelserna i en skrivskyddad visning och i fristående läge, och att allt finns kvar när appen öppnas igen.
+- `exempeldata-enhet`: exempeldatan mot manualtexten.
+
+Dessutom har 24 fel lagts tillbaka ett i taget i en kopia, och varje fel fångas av minst ett test. PDF:erna och diagrammet i ljust, mörkt och nattläge är granskade som bilder. Fristående lägets bildanrop är jämfört med Anthropics dokumentation.
+
+Inte testat: appen som riktig artefakt, en riktig kamera, avläsning och kurser med en riktig modell, och e-postlänken i ett riktigt e-postprogram.
+**Kvar att göra / att veta:**
+- Artefakten måste publiceras med `capabilities: {sample: {images: true}}` för att kameran och OCR ska fungera. Se "Inför en skarp tjänst" i README, som också beskriver vem som kan se att någon har öppnat artefakten och hur stora loggarna får bli.
+- Pull requesten mot `main` väntar på ägarens beslut.
+
+---
+
+## 2026-12-21 – Steg 5 av 5: felanmälan till MT
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Ny fil `src/js/14-tickets.js` (tillagd i `FILES` i `build.mjs`). README har ett nytt avsnitt, "Felanmälan till MT". Formuläret flyttades från `src/js/05-ui.js`, där `openReport`, `reportSummary`, `ACT.report` och `FORM.report` togs bort.
+- *Var formuläret öppnas:*
+  - Nej på "Löste det problemet?" (`ACT.solvedReport` i `src/js/12-report.js`, knappen heter nu Anmäl till MT);
+  - "Det står inte i manualen" i chatten och när en larmkod saknas i manualen;
+  - larmkort som enligt larmregistret ska kontrolleras av tekniker (`mtCard` och `alarmCard` i `05-ui.js`);
+  - ny knapp Anmäl till MT på enhetens sida (`drawDevHead` i `src/js/06-staff.js`).
+
+  MT-kortet har nu alltid knappen, också när enheten är okänd.
+- *Förifyllt:*
+  - enhet, serie- eller inventarienummer (fritext), avdelning, larmkod och beskrivning (personens fråga eller larmkoden);
+  - det personen redan har gjort i appen, förkryssat med en rad per svar (`chatTried` och `triedLine`). Avvisade patientfrågor och exempel tas inte med;
+  - manualens åtgärder för larmet, utan kryss.
+- *Brådska:* Kan vänta, Behövs idag (förvalt) eller Akut. Telefonnumret till MT står alltid i formuläret. Väljs Akut visas en röd ruta om att ringa nu.
+- *Personnummerspärr* (`findPNR`) på alla fält i ärendet, på kommentarer och på e-postadresser.
+- *Ärendekön* `#arenden`, menyn Ärenden (bara för ansvariga; `ROUTES`, `ADMIN_ROUTES` och `NAV_ADMIN` i `src/js/10-app.js`):
+  - flikar med antal, filter för brådska, avdelning och enhet, och sökning;
+  - akuta ärenden först;
+  - ett ärende öppnas i en dialog med status (Ny, Pågår, Klar), kommentarer och tidslinje;
+  - antalet nya står i menyn och på startsidan (`newTickets`).
+- *Status:*
+  - `new`, `doing` och `done` (`TICKET_STATUS` och `ticketStatus` i `src/js/02-store.js`). Äldre `open` och `closed` visas som Ny och Klar.
+  - Enhetens sida visar öppna ärenden med status och brådska (`openReportsFor`).
+  - Ett nytt ärende får ett id vars ärendenummer (`FA-` och sex siffror) inte redan finns i kön (`newTicketId`).
+- *Utskick:* ny panel "Felanmälningar till MT" i Inställningar (`ticketSettingsTpl`).
+  - Ärenden skickas bara i appen (standard) eller också via e-post, med adress per avdelning och en standardadress.
+  - Nya inställningar: `ticketMode`, `ticketMailDefault` och `ticketMail` i `DEFAULT_SETTINGS`.
+  - E-post ger en `mailto`-länk med ämnesrad och hela ärendet som text.
+  - Kanalerna finns i `TICKET_CHANNELS`, och `ticketPayload` ger ärendet som strukturerad data, så att ett externt ärendesystem kan läggas till som en ny kanal.
+- *Granska* (`src/js/07-admin.js`) har inte längre fliken Felanmälningar, och `todoCount` räknar dem inte.
+- *Värderapporten:* rutan Felanmälningar till MT visar nya, pågående och klara ärenden och länkar till kön. Metodtexten i rapporten och PDF:en är uppdaterad.
+- *Exempeldata* (`src/demo.js`): tio påhittade ärenden med alla statusar och brådskegrader, några med kommentarer. `hydrateDemo` räknar om `updatedRel` och kommentarernas tider.
+- *Övrigt:*
+  - Om-sidan och rundturen (`src/js/09-about-tour.js`) nämner ärendekön.
+  - Ny ikon `i-mail` i `src/index.html`, och avsnittet "Felanmälan och ärendekö" i `src/styles.css`.
+  - Fält i formulärrutnät börjar nu överst (`.formgrid>.field`).
+  - Mellan 641 och 1 500 pixlars bredd står knapparna på enhetens sida på en egen rad, så att namnet inte bryts.
+- *Gammalt fel, rättat:* mallfunktionen `html` skriver ut `true` och `false` som tom text. Därför var `aria-pressed` och `aria-selected` tomma i hela appen sedan prototypen, och skärmläsare fick inte veta vilken knapp eller flik som var vald. Värdena skrivs nu med `String(...)` i `05-ui.js`, `06-staff.js`, `07-admin.js`, `11-courses.js`, `12-report.js` och `14-tickets.js`. Ingen stil använder attributen, så utseendet är detsamma.
+- *Befintliga tester* (`test/run.mjs`):
+  - `tips-och-granska` och `ovrigt` använder ärendekön i stället för Granskas flik;
+  - `a456-enhet` läser in `14-tickets.js`;
+  - `namn-och-ordval` går också igenom `#arenden`.
+
+**Varför:** steg 5 i uppdraget "Cleamu-plattformen": när svaret inte räcker ska personalen kunna göra en förifylld felanmälan utan patientuppgifter, och MT ska kunna följa ärendet.
+**Testat:** `node build.mjs` och hela testsviten, där alla 50 tester gick igenom. *Rättelse vid dubbelkontrollen:* det var 49 av 50. Testet `snabbkort-qr-pdf` blev grönt bara för att en PDF från en tidigare körning låg kvar i `test/shots`. De nya testerna är:
+- `felanmalan-enhet`:
+  - äldre status och ärendenummer, också för nya ärenden;
+  - de tio exempelärendena: alla statusar, inga personnummer;
+  - sorteringen, adress per avdelning och e-postlänken (adresser, ämnesrad, CRLF);
+  - kanalerna, `ticketPayload` och sammanfattningen;
+  - raderna för det som redan har provats.
+- `felanmalan-skapa`:
+  - formuläret efter Nej: enhet, nummer, avdelning, beskrivning, förkryssat, Behövs idag;
+  - Akut med telefonlänk ovanför dialogens knappar;
+  - personnummer stoppar ärendet;
+  - de sparade fälten och bekräftelsen;
+  - enhetens sida;
+  - "Det står inte i manualen" i chatten och för en okänd larmkod;
+  - avdelningen är obligatorisk.
+- `felanmalan-ko`:
+  - menyn och startsidan;
+  - flikarnas antal och sorteringen;
+  - filter, sökning (också i kommentarer) och Visa alla;
+  - statusbyte Ny, Pågår, Klar med tidslinje och fokus;
+  - kommentar med personnummerspärr;
+  - enhetens sida och värderapporten;
+  - mobil i mörkt läge utan sidledsrullning.
+- `felanmalan-epost`:
+  - Ändra-länken till inställningarna;
+  - en adress per avdelning, krav på adress och kontroll av ogiltig adress;
+  - mailto-länken med rätt adress, ämnesrad och text;
+  - förklaring när adress saknas;
+  - standardadressen i kön;
+  - tillbaka till bara i appen.
+
+Skärmbilder är kontrollerade i ljust och mörkt tema och i mobilen. De nya testerna hittade två fel, som är rättade: kommentarsfältet i ärendet tömdes inte och tappade fokus, och det gamla tillgänglighetsfelet ovan. E-postlänken är inte provad i ett riktigt e-postprogram.
+**Antaganden:**
+- Samlingen heter fortfarande `reports`, så att äldre felanmälningar syns i kön.
+- Behövs idag är förvald brådska.
+- Beskrivningen fylls i med personens fråga eller larmkoden och går att ändra.
+- Ärendenumret räknas fram ur ärendets id i stället för att räknas upp, eftersom databasen inte kan dela ut löpnummer säkert.
+- E-postlänken öppnas i ett nytt fönster, och sammanfattningen går också att kopiera.
+- Kommentarerna är MT:s egna och syns bara i kön, inte för personalen.
+- Vem som gjorde anmälan sparas inte. Det finns ingen inloggning, och färre personuppgifter är bättre. *Rättelse vid dubbelkontrollen:* händelseloggen sparade användarens id. Det är rättat, se posten ovanför.
+- Standard är bara i appen.
+**Kvar att göra / att veta:**
+- I fristående läge har varje dator sin egen kö. Där når ärendet MT bara via e-post, tills det finns en gemensam backend.
+- Ingen koppling till ett externt ärendesystem ännu, och ingen avisering till MT utöver e-postlänken.
+- Två ärenden som skapas samtidigt på olika datorer kan i sällsynta fall få samma ärendenummer. Sökningen visar då båda.
+- Personalen ser inte MT:s kommentarer eller status utöver rutan på enhetens sida.
+- Alla fem stegen är gjorda på grenen `feature/cleamu-plattform`. Nästa steg är en pull request mot `main`.
+
+---
+
+## 2026-12-21 – Steg 4 av 5: fotografera displayen
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Ny fil `src/js/13-photo.js` (tillagd i `FILES` i `build.mjs`). README har ett nytt avsnitt, "Fotografera displayen".
+- *Kameraknapp* i chattens skrivfält (`chatTpl` i `src/js/05-ui.js`) och i larmläget (`V.larm` i `src/js/06-staff.js`). I larmläget visar knappen bara ikonen mellan 641 och 1 180 pixlars bredd. Ny ikon `i-camera` i `src/index.html`.
+- *Flödet:*
+  1. Påminnelsen "Se till att inga patientuppgifter syns i bilden." visas innan kameran öppnas.
+  2. Bilden förminskas och kodas om till JPEG (`shrinkPhoto`), vilket också tar bort metadata. Personen kontrollerar bilden och trycker Läs av bilden.
+  3. AI:n läser av (`readDevicePhoto` och `PHOTO_PROMPT` i `src/js/04-ai.js`). Prompten får bara läsa av tillverkare, modell, larmkod och larmtext och ska markera patientuppgifter utan att skriva av dem. Bilden går med artefaktens `sample`-anrop, eller som bildblock till Anthropic API i fristående läge.
+  4. Svaret rensas (`cleanReading`). Ett personnummer var som helst i svaret, eller markerade patientuppgifter, avbryter avläsningen utan att något av det visas.
+  5. Det som lästes av visas i fält som går att rätta. Matchningen (`photoMatch`) uppdateras medan personen skriver.
+  6. Personen öppnar larmläget med koden och apparaten ifyllda, eller apparatens sida. När ingen apparat matchar säger appen det och visar förslag, en lista att välja ur och sökning av koden i alla manualer.
+- *Matchningen:*
+  - En avläst modell måste stämma.
+  - Utan modell avgör tillverkaren och larmkoden.
+  - Larmtexten hittar koden i larmregistret när texten bara står vid en kod. Det rättar också en felläst kod.
+- *Integritet:* bilden och avläsningen sparas aldrig, varken i databasen eller i webbläsaren. De finns bara i minnet medan dialogen är öppen.
+- *Exempelbilder* (med exempeldata påslagen): fyra påhittade SVG-bilder:
+  - en display med larmet E-23;
+  - typskylten på Vac 20;
+  - en apparat som saknas i biblioteket;
+  - en display med Skatteverkets testpersonnummer.
+
+  Avläsningen av dem är förberedd, så flödet går att prova utan kamera och utan AI.
+- *Testmiljön:* `test/mock.js` svarar på fotoprompten. Testet styr svaret med `window.__MOCK_OPTS.photo`.
+- Skrivfältets platshållartext radbryts inte längre i mobilen (`src/styles.css`). Om-sidan listar funktionen.
+- I testet `rapport-siffror` heter testenheternas fält nu som i appen (`manufacturer`, `category`).
+
+**Varför:** steg 4 i uppdraget "Cleamu-plattformen": att snabbt hitta rätt apparat och larm genom att fotografera displayen eller typskylten.
+**Testat:** `node build.mjs` och hela testsviten, där alla 46 tester gick igenom. De nya testerna är:
+- `foto-enhet`:
+  - avläsningen rensas;
+  - personnummer i larmtexten, i ett annat fält eller som markering stoppar;
+  - matchningen ger rätt resultat för elva fall: modell, tillverkare, kod, larmtext, felläst kod, flera kandidater, okänd apparat och tomt.
+- `foto-larm`:
+  - påminnelsen visas före kameran;
+  - en bild skickas med fotoprompten;
+  - fälten visar avläsningen och rättning uppdaterar matchningen;
+  - larmläget öppnas med E-23 för Flow 300;
+  - varken bild eller avläsning finns kvar i databasen eller webbläsarlagringen.
+- `foto-chatt-pnr`:
+  - kameran finns i chatten;
+  - personnummer i avläsningen och markerade patientuppgifter avbryter utan att visa något;
+  - personnummer i fälten spärrar knapparna;
+  - exempelbilderna anropar inte AI:n;
+  - en okänd apparat går att välja själv, och typskylten öppnar apparaten;
+  - utan AI fungerar exempelbilderna, och utan AI och exempeldata finns ingen kameraknapp.
+- `foto-fristaende`: bilden skickas som JPEG-bildblock med fotoprompten till ett simulerat Anthropic API, och svaret öppnar larmläget med F5 för Vac 20.
+
+Skärmbilder är kontrollerade i ljust och mörkt tema och i mobilen, och larmformuläret vid 700, 860 och 1 024 pixlars bredd. Avläsningen är inte testad med en riktig kamera eller en riktig modell.
+**Antaganden:**
+- Exempelbilderna läses av med förberedda svar i stället för av AI:n, så att demon fungerar utan nyckel och utan kostnad.
+- Kameran öppnas med en filväljare (`<input type="file" capture>`), inte med en kameravy i sidan. Det fungerar i mobilens webbläsare utan kamerabehörighet i artefakten.
+- Personen kontrollerar bilden innan den skickas. Det är ett steg till, men en extra kontroll av patientuppgifter.
+- Avläsningen loggas inte. Bara larmuppslaget som följer loggas, som vanligt.
+**Kvar att göra / att veta:**
+- Steg 5 görs på samma gren.
+- Kameran finns inte i nattläget eller i larmrutan på apparatens sida.
+- Matchning på enbart kod fungerar bara för manualer med larmregister.
+- Bilden lämnar enheten för avläsning. Inför skarp drift behövs avtal med AI-leverantören om hur bilder behandlas.
+
+---
+
+## 2026-12-21 – Steg 3 av 5: värderapport och "Löste det problemet?"
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Ny fil `src/js/12-report.js` (tillagd i `FILES` i `build.mjs`). README har ett nytt avsnitt, "Värderapport och "Löste det problemet?"", med alla definitioner.
+- *"Löste det problemet?"* (Ja/Nej) visas:
+  - i chatten efter svar med manualens text, efter "Det står inte i manualen" och efter reservsökning, men inte efter avvisade patientfrågor;
+  - efter varje larmuppslag;
+  - efter snabbkortet i nattläget.
+- Vid Nej erbjuds Felanmälan till MT, och enheten, koden och manualens åtgärder följer med. Svaret kan ångras.
+- Svaret sparas anonymt i den befintliga frågeloggen:
+  - `solved` är 1 för ja, −1 för nej och 0 när svaret har ångrats;
+  - larmuppslag sparar också koden i det nya fältet `c` (`runAlarm` och larmet i chatten i `src/js/05-ui.js`).
+- `openReport` i `05-ui.js` tar emot enhet, kod och provade steg. När enheten är okänd visar formuläret en enhetsväljare.
+- *Värderapporten* (`#rapport`, nytt menyval för ansvariga, ny ikon `i-trend` i `src/index.html`) har:
+  - en period på 30, 90, 180 eller 365 dagar, eller en egen period;
+  - den uppskattade besparingen med formel och antaganden, som går att ändra direkt i rapporten (`mtMinutes` 20 och `hourCost` 450 i `DEFAULT_SETTINGS`, `src/js/02-store.js`);
+  - fem nyckeltal: frågor, besvarade ur manualen, lösta utan MT, positiva omdömen och felanmälningar;
+  - jämförelse med föregående period;
+  - ett staplat diagram per dag, vecka eller månad (ja, nej, inget svar) med tabellvy;
+  - de vanligaste enheterna och larmkoderna.
+- *PDF:* rapporten på en A4-sida, där nej är randigt så att det syns i svartvitt.
+- *Diagrammet* använder appens färgtokens i ljust och mörkt tema och i nattläge. Nattläget har fått egna `--viz-*`-tokens i `src/styles.css`. Ja och nej skiljs också med förklaring, ordning och etiketter vid staplarna, och staplarna går att nå med tangentbordet. Färgparen är kontrollerade med en kontrastvalidering mot alla tre bakgrunder.
+- *Exempeldata:* `DEMO.stats.history` i `src/demo.js` innehåller parametrar för ett år av påhittade frågor, som `demoHistory` bygger när appen startar.
+  - De senaste 30 dagarna stämmer med Översikten: 412 frågor, 388 besvarade, 187 tummar upp och 9 ned.
+  - Andelen lösta ökar långsamt över året.
+  - Alla larmkoder finns i manualernas larmregister.
+- Översikten länkar till Värderapporten, och Om-sidan listar funktionen.
+- *Rättat på vägen:* nattläget loggade snabbkortsknappen som en fråga även när enheten saknade snabbkort och nattläget i stället frågade manualen, en fråga som chatten redan loggade. Nu loggas knappen bara när kortet visas (`ACT.nGo` i `src/js/06-staff.js`).
+
+**Varför:** steg 3 i uppdraget "Cleamu-plattformen": att visa vad tjänsten ger, mätt i problem som personalen löser utan MT.
+**Testat:** `node build.mjs` och hela testsviten, där alla 42 tester gick igenom. De nya testerna i `test/run.mjs` är:
+- `rapportdata-enhet`:
+  - exempeldatan täcker ett år och blir likadan varje gång;
+  - 30 dagar ger samma siffror som Översikten;
+  - staplarna delas i dagar, veckor och månader, och summan stämmer;
+  - besparingen räknas rätt, och `E-23` och `e23` räknas som samma kod.
+- `rapport-ja-nej`:
+  - ja och nej sparas i loggen utan personuppgifter;
+  - ångra fungerar;
+  - felanmälan följer med från chatten, larmläget och fallet utan vald enhet;
+  - ingen fråga efter en avvisad patientfråga;
+  - nattkortet loggas en gång.
+- `rapport-siffror`: tio handgjorda loggrader ger exakt rätt nyckeltal, besparing, formel, larmkoder och tabellsumma för 30 dagar, 90 dagar och en egen period. Ändrade antaganden sparas.
+- `rapport-export`:
+  - 30 dagar stämmer med Översikten;
+  - 90 dagar ger 13 veckostaplar;
+  - PDF:en är en sida med besparing och antaganden och utan förbjudna ord;
+  - ingen sidledsrullning på mobil.
+- `namn-och-ordval` går nu också igenom `#rapport`.
+
+Skärmbilder är kontrollerade i ljust och mörkt tema, på mobil och i nattläge. PDF:en är kontrollerad som bild för 30, 90 och 365 dagar.
+**Antaganden:**
+- Besparingen räknar varje ja som ett ärende som MT annars hade fått.
+- "Lösta utan MT" är ja delat med ja och nej. Frågor utan svar räknas inte.
+- "Besvarade ur manualen" räknar inte reservsökning.
+- Exempelhistoriken skapas av kod med fasta parametrar i stället för att ligga som tusentals rader i `demo.js`.
+**Kvar att göra / att veta:**
+- Steg 4–5 görs på samma gren.
+- Felanmälningarna räknas tills vidare från samlingen `reports`. Steg 5 gör om dem till ärenden med status.
+- Om personen svarade ja går inte att kontrollera. Svarar få personer blir andelen osäker, och rapporten visar därför antalet svar bredvid.
+
+---
+
+## 2026-12-21 – Steg 2 av 5: apparatkörkort och kompetensintyg
+**Gren:** `feature/cleamu-plattform` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Ny fil `src/js/11-courses.js` (tillagd i `FILES` i `build.mjs`) med kursgenerering, kursspelaren, intyget som PDF, kompetensmatrisen och kursredigeraren. README har ett nytt avsnitt, "Apparatkörkort och kompetensintyg", som beskriver hur det fungerar.
+- *Kursen:* 3–6 moduler med manualens egen text (AI:n väljer rader per tema med `selectLines`, samma som snabbkorten) och 6–8 flervalsfrågor. Varje fråga har sida och citat. `checkQuestion` kontrollerar:
+  - att citatet står ordagrant på sidan (`strictQuote`);
+  - att rätt svar inte säger emot citatet (`claimConflicts`);
+  - att frågan inte innehåller personnummer, doser, läkemedel, patientfrågor eller ord enligt MDR-regeln (`COURSE_BLOCK`, `isClinicalQuestion`);
+  - att alternativen är fyra och olika.
+  Förklaringen till rätt svar är manualens hela meningar.
+- *Granskning:* nya kurser är utkast. Under Kompetens → Kurser och på enhetens sida (knappen Apparatkörkort) granskar och redigerar den ansvariga frågor, alternativ, rätt svar, citat och moduler, väljer avdelningar och giltighetstid, förhandsvisar och godkänner. Godkännandet stoppas så länge någon kontroll fallerar. Ändringar i en godkänd kurs gör den till ett utkast igen.
+- *Provet:* personalen gör kursen under Apparatkörkort (`#korkort`, `#kurs-<enhet>`), även i mobilen. Godkänt kräver minst 80 % rätt (`passMark`, 7 av 8). Bara namn, avdelning, enhet, manualversion, datum och giltighet sparas (`certs`), inte resultatet.
+- *Intyget:* en PDF med namn, avdelning, utrustning, bruksanvisning, manualversion, godkänt datum och giltig till. Giltighetstiden är som standard 12 månader och ställs in under Inställningar (`certMonths`) eller per kurs.
+- *Ny manualversion:* kurs och intyg hör till manualens uppladdning (`rev` = `uploadedAt`). Efter en ny uppladdning:
+  - intygen blir "Ogiltigt efter ny manual";
+  - kursen döljs för personalen tills den har skapats om och godkänts;
+  - uppladdningens sista steg visar hur många intyg som slutade gälla (`src/js/08-files.js`);
+  - personalen ser uppmaningen under Mina intyg och på startsidan.
+- *Kompetensmatrisen* (`#kompetens`, bara för ansvariga) visar personer × utrustning. Statusarna är Giltigt, Går ut inom 30 dagar, Utgånget, Ogiltigt efter ny manual, Saknas och streck (krävs inte). Matrisen har filter per avdelning och kan hämtas som CSV (`cleamu-kompetensintyg.csv`) eller PDF. Personer kan läggas till och tas bort.
+- *Exempeldata (`src/demo.js`):* fyra godkända kurser (Flow 300, Vista M5, Vac 20, Aer 5) och ett utkast (Arc 200), 15 påhittade anställda på IVA, Akutmottagning och Avdelning 24, och 33 intyg med alla statusar. Exempelkursernas moduler och citat byggs ur manualtexten när appen startar (`hydrateCourseDemo` i `hydrateDemo`). Vac 20:s manual har flyttats till 400 dagar sedan uppladdning, så att det finns intyg som snart går ut och som har gått ut.
+- *Integration:*
+  - `COLLS` har fått `courses`, `certs` och `staff`.
+  - `removeDevice` tar också bort enhetens kurser och intyg.
+  - Det finns nya menyval: Apparatkörkort för personalen och Kompetens för ansvariga, med antal kurser att granska.
+  - Startsidan har en ruta "kurser att granska" och en påminnelse till personalen.
+  - Nya händelsetyper i loggen: Apparatkörkort, Kompetensintyg och Personal.
+  - Nya ikonen `i-award`.
+  - Om-sidan har en ny funktion i listan.
+  - Texterna för återställning och radering nämner kurser och intyg.
+- *Rättat på vägen:* `strictQuote` godtar inte alltid sin egen utökade text, till exempel när meningen börjar med ett rubriknummer direkt efter en punkt ("låsta. 4.4 Batteridrift"). Kursfrågornas citat sparas därför med läge på sidan, och `quoteCheck` godtar exakt den texten på samma ställe. Ett ändrat citat kontrolleras på nytt med `strictQuote`. `strictSpan` i `03-text.js` är inte ändrad.
+
+**Varför:** steg 2 i uppdraget "Cleamu-plattformen": apparatkörkort och kompetensintyg ur tillverkarens bruksanvisning.
+**Testat:** `node build.mjs` och hela testsviten, där alla 38 tester gick igenom. De nya testerna är:
+- `kursdata-enhet`: alla exempelkursers moduler och citat stämmer mot manualtexten, kontrollen stoppar dos, personnummer, påhittade citat, fel tal och nekande svar, och alla statusar finns.
+- `kurs-generera`: kursen skapas ur manualen, frågor som ska stoppas sparas inte, och redigering ger ett utkast.
+- `kurs-godkanna`: ett påhittat citat stoppar godkännandet, och personalen ser kursen först efter godkännandet.
+- `kurs-genomfora-intyg`: underkänt prov sparar inget, personnummer i namnet spärras, intyget sparar bara de tillåtna fälten och PDF:en innehåller namn och version.
+- `kurs-ogiltig`: en ny manual gör intygen ogiltiga, och både matrisen och personalen ser det.
+- `kompetens-matris`: avdelningsfilter, CSV, PDF, lägg till och ta bort person samt giltighetstiden i inställningarna.
+- `namn-och-ordval` går nu också igenom de nya vyerna.
+
+Mörkt tema och mobilvy är kontrollerade på skärmbilder, och intyget och matrisen är kontrollerade som bilder av PDF:erna. Kursgenereringen är bara testad mot den simulerade AI:n, inte mot en riktig modell.
+**Antaganden:** förklaringen till rätt svar är manualens citat, inte en AI-skriven förklaring. Statusen "Utgånget" är tillagd utöver de fyra som efterfrågades. Kursens aktualitet avgörs av manualens uppladdning (`rev`), inte av versionsnamnet. Matrisen visar kurser som är publicerade eller har intyg.
+**Kvar att göra / att veta:** steg 3–5 på samma gren. Det finns ingen inloggning, så namnet på intyget är det som personen skriver. Uppdraget nämnde `verifyQuote`/`findQuote`, men kursen använder den strängare `strictQuote`, som snabbkorten och svaren redan använder.
+
+---
+
+## 2026-12-21 – Steg 1 av 5: appen heter Cleamu
+**Gren:** `feature/cleamu-plattform` (utgår från `claude/festive-hawking-4e5e5s`, version 3, som inte var sammanslagen med `main`) · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:**
+- Allt som användaren ser heter nu Cleamu:
+  - `BRAND` i `src/js/01-util.js`.
+  - `<title>`, en ny `meta description` och logotypens text i `src/index.html`.
+  - Logotypen är ett C med fyrljuset i öppningen, både i appen och i PDF:erna (`pdfLogo` i `src/js/08-files.js`).
+  - Om-sidan, rundturen, startsidan, chatten och felmeddelandena för lokal AI.
+  - Den fasta texten vid patientfrågor, "Cleamu gör inga kliniska bedömningar".
+  - CSV-filnamnet `cleamu-fragelogg.csv` och nedladdningens standardnamn.
+  - Texterna i `local/start.mjs`, `local/starta-windows.ps1` och `local/bench.mjs`.
+  - Rubrikerna i README och CLAUDE.md.
+- Om-sidan beskriver appen som "tekniskt användarstöd". CLAUDE.md har fått en regel om ordval enligt MDR: aldrig diagnos, behandling eller kliniskt beslutsstöd.
+- `build.mjs` har en uttrycklig fillista (`FILES`). Bygget avbryts om en fil i `src/js` saknas i listan eller om listan nämner en fil som inte finns.
+- Starten av appen är flyttad från `10-app.js` till den nya filen `src/js/99-start.js`, som byggs sist. Då finns vyerna i kommande filer (11–14) när appen startar.
+- Nytt test `namn-och-ordval`: inga vyer visar "Lotsa", "diagnos", "behandling" eller "beslutsstöd", och Om-sidan säger "tekniskt användarstöd". `hem-desktop` kontrollerar titel och logotyptext.
+
+**Kvar som heter Lotsa, med avsikt:**
+- `lotsa:apiKey`, `lotsa:uid`, `lotsa:localAi` och `lotsa-prefs` i webblagringen, och IndexedDB-databasen `lotsa`. Byts namnen hittar appen inte längre sparade API-nycklar, manualer, tips och val. Kommentarer i `00-standalone.js` och `02-store.js` förklarar detta.
+- `window.LOTSA_DEMO`, händelsen `lotsa:route` och `window.__lotsaEval`. De är interna och används av `demo.js`, testerna och `local/eval.mjs`. De har också kommentarer.
+- Det interna minnesmärket `__lotsa_deleted__` i `02-store.js`, som aldrig sparas.
+- Miljövariabeln `LOTSA_MODEL` i `local/start.mjs`. Den som redan har satt den ska inte behöva ändra. *Tillagt vid dubbelkontrollen: den saknades i listan.*
+- Repot `momosystem9798/lotsa`, adressen `https://momosystem9798.github.io/lotsa/` och mappen `C:\lotsa-ai`. Mappen byts inte, annars laddas AI-modellen (2,7 GB) ner igen.
+- Historiska dokument skrevs när appen hette Lotsa och ändras inte: `research_notes/`, `reports/`, `local/resultat/`, `local/granskning-2026-11-22.md` och äldre poster i den här loggen.
+- Namnet Clarevo förekom inte någonstans i repot.
+
+**Varför:** önskemål om att byta namn till Cleamu, första steget i uppdraget "Cleamu-plattformen" (steg 2–5 följer: apparatkörkort, värderapport, foto av displayen, felanmälan till MT).
+**Testat:** `node build.mjs` och hela testsviten (`cd test && node run.mjs`). Alla 32 tester gick igenom. Logotypen är kontrollerad som bild, både i appen och i QR-etiketten (PDF).
+**Kvar att göra / att veta:** steg 2–5 på samma gren, en commit per steg, och sedan en pull request mot `main`. Grenen innehåller också version 3 från `claude/festive-hawking-4e5e5s`.
+
+---
+
+## 2026-11-23 – Version 3: allt personalen ser är manualens egen text, aldrig AI-text
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session på uppdrag av kollegan, i samarbete med Codex (OpenAI) som granskare
+**Vad:**
+- *Ett flöde för molnet och lokalt (`src/js/04-ai.js`):*
+  - `askManuals` går alltid till `askExcerpt` (tidigare `askLocal`). Modellen väljer bara rad-id:n, och Lotsa visar manualens stycken ordagrant.
+  - Molnet har egna gränser (`CLOUD_FULL` 60 000 och `CLOUD_BUDGET` 24 000 tecken), skickar manualen och frågan i två block och tar fram sökord för engelska manualer.
+  - Radvalet ligger i `selectLines` och används av både frågorna och snabbkorten.
+  - `RULES`, `buildContext`, `excerptText`, `normalizeAnswer` och `unsupportedLines` är borttagna.
+- *Svarsvyn (`src/js/05-ui.js`, `src/styles.css`):*
+  - Utdraget visas som ett dokumentcitat med källrad: enhet, manual, version, sida och avsnitt.
+  - Borttaget: AI-märken, "Noggrannare svar", stegvisning av AI-text, det AI-bedömda MT-kortet och det förinspelade exempelsvaret.
+  - Hittas inget svar visas bara den fasta raden "Inget utdrag i manualen besvarar frågan" ("i de sökta avsnitten" vid förurval), sökträffar och MT-kontakt.
+  - Utdrag från OCR-sidor märks. Kopian och flaggningen bär källreferenserna.
+- *Patientfrågor:* `isClinicalQuestion` (`CLINICAL_RE`) stoppar tydliga frågor om en viss patient före larmuppslag, sökträffar och AI, med ett fast besked. Mönstret är snävt, och modellen kan fortfarande avvisa det som slinker igenom.
+- *Snabbkort (`src/js/04-ai.js`, `06-staff.js`, `08-files.js`, `02-store.js`):*
+  - `generateCard` gör tre radval (uppstart, rengöring, larm) med `selectLines`. Kortet består av manualens rader ordagrant (`cardLines`, `cardBlock`), larmen av manualens hela larmstycke (`cardAlarm`), och "Viktigt" av manualens varningar (`cardWarnings`).
+  - Exempelkorten i `src/demo.js` hade egna formuleringar. De görs om till manualens rader när appen startar (`verbatimCard` i `hydrateDemo`), utan AI.
+  - Sparade kort utan `verbatim` (från version 2) visas inte, kan inte godkännas, skrivas ut, visas i nattläget eller steg för steg. De måste skapas om.
+  - Utkast döljs för personal. Nattläget visar kortets varningar tillsammans med stegen.
+  - PDF:en skriver om ≤ ≥ ≠ ≈ → och vägrar skriva ut text med andra tecken utanför Latin-1 (`pdfLossy`), så att manualens text inte ändras tyst.
+- *Larmkortet (`src/js/05-ui.js`, `alarmText` och `numberedSteps` i `04-ai.js`):* visar manualens larmstycke ordagrant med sida. Registret ger bara kod, rubrik, prioritet, sida och MT-flagga. Steg för steg och felanmälan använder manualens numrerade steg. Registrets egna formuleringar (`betyder`, `orsak`, `atgard`) visas inte längre.
+- *Inget utdrag:* sökträffarna ligger hopfällda under "Sök själv i manualen". Kopieringsknappen finns bara för besvarade frågor.
+- *Larmtolkning (`src/js/03-text.js`):* `alarmCodeRe` gör att en kort kod bara träffar sin egen rad (E-23 träffar inte E-23A eller E-23-1). `CODE_LINE` känner igen en kod ensam på raden, hårt bindestreck och rader som "Alarm 12", så att ett larmstycke slutar vid nästa larm. `codeRegex` tar hårt bindestreck och tankstreck. AI-tolkade registerposter visar aldrig sin egen rubrik (larmtabell, larmkort, sökförslag, stegvisning).
+- *Autoifyllning vid uppladdning (`autofillMeta`):* namn, tillverkare, modell och version används bara om de står exakt så på en av de skickade sidorna, och datumet bara om det står som ÅÅÅÅ-MM-DD i texten. Annars lämnas fältet tomt.
+- *OCR:* snabbkortets block, larm och varningar märks OCR i kortet, nattläget, stegvisningen och PDF:en.
+- *Texter:* Om-sidan och rundturen (`src/js/09-about-tour.js`, som använder `excerptFromQuote`) samt admin-etiketterna (`src/js/07-admin.js`).
+- *Tester (`test/run.mjs`, `test/mock.js`):*
+  - Mocken svarar med rad-id:n.
+  - `chatt-svar-kalla`, `moln-strikt`, `fristaende`, `utan-claude`, `lokal`, `lokal-strikt`, `uppladdning` och `ovrigt` är omskrivna efter det nya flödet.
+  - Ny skärmbild 39: inget utdrag.
+  - Nya tester och kontroller: `snabbkort-aldre-format`, att varje rad på ett nytt kort står ordagrant i den uppladdade manualen, att exempelkortet och larmkortet är ordagranna.
+- README: nytt avsnitt "Hur svaren tas fram". Begränsningarna är uppdaterade.
+
+**Varför:** Kollegan vill inte ha AI-text ("AI-slop"). Svaret ska vara manualens text som i den ursprungliga idén, AI:n får aldrig hitta på något, och står det inte i manualen ska AI:n inte svara. Codex hjälpte till att planera och granskade.
+**Testat:** Hela sviten (`node run.mjs`) går igenom. Patientspärren är provad mot 4 patientfrågor och 8 vanliga frågor (inga falska spärrar). Den riktiga lokala modellen och det riktiga molnet är inte omkörda med de nya snabbkortsfrågorna, bara mot mocken.
+**Codex granskning:** tio ronder, alla underkända med nya fynd som sedan åtgärdats:
+- Rond 1–3: fynd i chattflödet.
+- Rond 4: godkända snabbkort visade AI-skriven text.
+- Rond 5: larmkortet visade registrets omskrivningar, larmstycken kapades och PDF:en tappade tecken som ≤.
+- Rond 6–10: autoifyllningen kunde spara AI-formulerade namn, larmstycken kunde hämtas för fel kod eller fortsätta in i nästa larm, OCR-märkningen saknades på kortet och PDF:en kunde klippas.
+
+Två fynd är medvetet inte åtgärdade, och Codex fick veta varför. *Lokala tips* är skrivna av kollegor och godkända av en ansvarig, inte av AI. *Tjänstens felmeddelande i fristående läge* är kollegans felsökningsfunktion från `main` (#4) och visas inom parentes efter en fast rad.
+**Kvar att göra / att veta:**
+- Ett giltigt rad-id kan peka på fel avsnitt eller fel modellvariant. Texten är ändå manualens, och källraden visar var den kommer ifrån.
+- OCR-sidor är maskinellt tolkade och kan avvika från originalet. De märks överallt men verifieras inte.
+- Ett giltigt rad-id kan peka på ett irrelevant stycke. Det går inte att kontrollera mekaniskt. Texten är ändå manualens.
+- Exempelkortens godkännande är påhittat, precis som resten av exempeldatan.
+- Larmstycken avgränsas med heuristik (kodrader, rubriker). En manual med ett ovanligt kodformat kan ge ett för långt eller för kort larmstycke. Texten är ändå manualens, och "Läs i manualen" visar sidan.
+- Nattläget kan logga en visning två gånger.
+
+## 2026-11-22 – Version 2: strängare kontroll, lokal AI som väljer rader, och undersökning av lagkrav
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session på uppdrag av kollegan, i samarbete med Codex (OpenAI) som granskare och delvis utvecklare
+**Vad:**
+- *Undersökning:* `research_notes/Lotsa förbättringar 2026-11-22.md` tar upp liknande produkter, lagar och standarder (MDR/MDCG 2019-11, Läkemedelsverkets AI-vägledning, AI-förordningen, NIS2, CRA, tillgänglighet, upphovsrätt till manualer) och förbättringsförslag. Codex och en Claude-agent letade buggar oberoende av varandra (25 + 13 fynd).
+- *Molnet (A), `src/js/04-ai.js`, `05-ui.js`:*
+  - `strictQuote`: ellipscitat godkänns bara om delarna står i ordning, högst 200 tecken isär och utan negation, villkor eller tal i det utelämnade (`ELLIPS_RISK`). Träffen måste ligga i den text som skickades (7 000 tecken), men gränserna kontrolleras mot hela sidan.
+  - Som citat visas alltid manualens hela mening eller meningar (`sentStart`/`sentEnd`, `SENT_B`, `isAbbr`), så att ett "OBS:", "Never:" eller ett villkor efter en förkortning eller radbrytning inte kan tappas. Hittas ingen meningsgräns inom 1 500 tecken underkänns citatet. `strictSpan` (`03-text.js`) underkänner citat som klipper ett tal ("1" ur "1 200 ml/h").
+  - `unsupportedLines`: varje påstående måste ha ett kontrollerat citat. `claimConflicts`: raden får inte säga emot citatet (negation per mening och sats, tal med tecken, kod och enhet: `numsOf`, `UNITS`, `unitKey`, `REF_RE`).
+  - Inget strömmat AI-svar. Ogiltig JSON ger reservläget. "Hittade inget svar i de sökta avsnitten" när urvalet är ofullständigt. AI-märkning under källorna. Kopian bär varningarna.
+- *Larm:* AI-tolkade larm sparas eller visas inte längre (`alarmsOf`, `alarmEvidence`). `matchAlarm` väljer exakt kod före nollnormalisering (E7/E-07). `runAlarm` har löpnummer mot sena svar.
+- *Lokal AI (B):*
+  - ID-flöde: modellen väljer rad-id:n (`[S12]`), och skärmen visar manualens stycken med raderna markerade.
+  - Hela manualen skickas i samma ordning för prompt-cache, med `warmLocal` som förvärmning. `localLimits` utgår från `n_ctx`, och vid kontextfel görs ett nytt försök.
+  - Varningar markeras och hämtas ur hela avsnittet. Okända id:n ger reservläge.
+  - `local/start.mjs` har standardkontext 8192.
+- *Gemensamt:*
+  - Sökträffar visas medan AI:n arbetar. Avbryt fungerar direkt.
+  - Svar minns vilken uppladdning av manualen de byggde på (`rev`). Snabbkort binds till uppladdningen (`cardStale`) och kan inte godkännas på en ny manual.
+  - Nattläget visar bara godkända kort.
+  - Personnummer maskeras i uppladdad text (`maskPNR`).
+  - Fler PNR-format, fokusfälla i dialoger, CSV-formelskydd och plural- och textfixar (Codex patch A4–A6).
+- *Tester (`test/run.mjs`, `test/mock.js`):* nya eller omskrivna `moln-strikt`, `larm-utan-ai`, `lokal`, `lokal-strikt`, `lokal-kontext`, `lokal-avbruten`, `uppladdning-pnr`, `a456-enhet` med flera. Nya skärmbilder 39–42.
+- README: avsnitten "Hur svaren kontrolleras" och "Kända begränsningar i prototypen" är nya, och avsnittet om lokal AI är omskrivet.
+**Varför:** Kollegan bad Claude och Codex att tillsammans förbättra idén, leta buggar, kontrollera lagkrav och bygga en bättre version att jämföra med. Granskningarna visade att ett äkta citat kunde "styrka" ett svar som sa motsatsen, att AI-tolkade larmposter kunde skriva över granskade, och att nattläget visade ogranskade kort.
+**Testat:**
+- Hela sviten (`node run.mjs`) går igenom.
+- Riktig modell (Qwen3.5-4B Q4_K_M, 4 vCPU), `local/eval.mjs`, körd på en mellanversion. Senare ändringar är testade med testsvitens server-mock men inte med den riktiga modellen: 27/30 godkända (tidigare 25/30), citat 26/26, median 17,9 s (tidigare 36,3 s), längsta 67,3 s (första frågan utan förvärmning). Resultatet finns i `local/resultat/eval-v2-*`, där "v2" står i datorfältet.
+- Codex granskade i 15 omgångar. B (lokal AI) godkändes för prototyp i omgång 3 och A (molnets kontroller) i omgång 15. Omgång 4–14 hittade nya sätt att lura talkontrollen och citatgränserna (enheter, koder, hänvisningar, kapade tal, ellipser, förkortningar, flyttad negation). Varje fynd fick ett test. Codex slutomdöme: kvarvarande heuristiska missar är godtagbara för en prototyp med påhittade manualer som inte används kliniskt, eftersom README beskriver dem och källvisaren visar hela sidan.
+- Egna kontrollskript: 13 svenska parafraser ger inga falska varningar, och de avsiktliga felen fångas.
+- Hela sviten kördes om efter varje omgång och går igenom.
+**Kvar att göra / att veta:** Se "Kända begränsningar i prototypen" i README. Viktigast: utdrag kan vara ofullständiga, modellen avgör avvisning av patientfrågor, och OCR-bilder skickas före maskering. Inget är testat med riktiga sjukhusmanualer eller på sjukhusdatorer.
+
+## 2026-11-22 – Startskript för Windows
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session på uppdrag av kollegan
+**Vad:**
+- Ny fil `local/starta-windows.ps1`. Första gången hämtar den den senaste Windows-versionen av llama.cpp för CPU (`*bin-win-cpu-x64.zip`) från GitHub och Qwen3.5-4B Q4_K_M från Hugging Face till `C:\lotsa-ai`. Nedladdningen görs med `curl.exe` och kan fortsätta om den avbryts. Sedan kör skriptet `node build.mjs` och `local/start.mjs --open`.
+- `local/start.mjs` har en ny flagga `--open` som öppnar webbläsaren när modellen är laddad.
+- README är uppdaterad.
+**Varför:** Kollegan ville inte ladda ner och packa upp filerna för hand.
+**Testat:** `node --check local/start.mjs` går igenom. PowerShell-skriptet är inte testat: containern har ingen PowerShell. Kollegan kör det först på sin dator. Modellens adress svarade 200 (2 740 937 888 byte).
+**Rättat efter kollegans första körning:** `releases/latest` gav llama.cpp v1.0.0, som bara innehåller källkod. Programfilerna ligger i de dagliga versionerna `bNNNN`, som är märkta som förhandsversioner. Skriptet letar nu bland de 20 senaste versionerna efter `llama-*-bin-win-cpu-x64.zip` (till exempel `llama-b12631-bin-win-cpu-x64.zip`).
+**Kvar att göra / att veta:** Om filen ändå inte hittas säger skriptet till och förklarar hur man hämtar den för hand.
+
+## 2026-11-22 – Testerna fungerar på Windows
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session på uppdrag av kollegan
+**Vad:**
+- `test/run.mjs` buntar Anthropic-SDK:n med esbuilds JavaScript-gränssnitt i stället för `execFileSync(node_modules/.bin/esbuild)`. På Windows heter filen `esbuild.cmd`, så det gamla anropet gav `ENOENT`.
+- README beskriver hur Playwright installeras på en egen dator.
+**Varför:** Kollegan körde `node run.mjs lokal` i PowerShell och fick felet `spawnSync ... esbuild ENOENT`.
+**Testat:** Hela sviten går igenom i Linux-containern, med den buntade SDK:n byggd på nytt. Ingen körning är gjord på Windows än: kollegan kör om.
+**Kvar att göra / att veta:** `playwright` finns inte i `test/package.json`, eftersom containern har en egen förinstallerad version.
+
+## 2026-11-22 – Lokal AI: första arbetsdagen (nätverksgräns, rena utdrag, strikt citatkontroll)
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session och Codex på uppdrag av kollegan
+**Vad:** Punkterna 1–3 i beslutet i `local/granskning-2026-11-22.md` är genomförda.
+1. Nätverksgräns, `src/js/00-standalone.js` och `10-app.js`:
+   - Lokalt läge (`local.intended`) gäller när sidan serveras från loopback, eller när `lotsa:localAi` är `http://127.0.0.1` eller `http://[::1]`. Andra adresser ignoreras.
+   - I lokalt läge används aldrig molnklienten, inte ens med en sparad nyckel och en server som inte svarar. Då ges felet `local_offline`.
+   - Taligenkänningen är avstängd i lokalt läge.
+   - Båda lokala anropen har `redirect: 'error'`.
+   - `applyKey` använder `STANDALONE.activeSample()`.
+2. Rena utdragsflöden, `src/js/04-ai.js` och `05-ui.js`:
+   - `codeEvidence`, uppgraderingen saknas→besvarad och strömningen är borttagna.
+   - `askLocal` visar bara manualens egen text: hela utdraget, med citatet markerat (`excerptTpl`).
+   - saknas och avvisad ger fasta texter. Modellens svar, `mt_orsak` och `kontakta_mt` visas inte.
+   - Motsägelser, ogiltig eller avbruten JSON och belägg som inte stämmer ger reservläget.
+   - `localSample.json` kräver `finish_reason: 'stop'` och strikt `JSON.parse`. Felkoden `local_error` har en fast text.
+   - Larm: ingen AI-tolkning i lokalt läge. `alarmsOf()` döljer AI-tolkade larmposter som inte är granskade (uppslag, register, chips, nattläge).
+   - "Steg för steg" och delvis-rutan döljs för utdragssvar.
+3. Strikt citatkontroll, `strictSpan` i `src/js/03-text.js`:
+   - Citatet måste vara ett sammanhängande spann med ordgräns i båda ändar.
+   - Bara blanksteg, citattecken och bindestreck jämnas ut. Skiftläge, siffror, decimaler, minustecken och skiljetecken måste stämma exakt.
+   - Citatet måste ligga inom det valda utdraget. Ordgränserna kontrolleras mot hela sidan.
+   - `chunksOf` sparar utdragens start och slut på sidan och kapar bara vid radbrytning eller blanksteg.
+   - Prompten säger nu att skiftläget ska kopieras exakt.
+
+Nya tester i `test/run.mjs`:
+- `lokal-strikt`: MR-negationen, decimalen, saknas med belägg, avvisad och ett korrekt citat.
+- `lokal-avbruten`: fyra fall av avbruten eller omgiven JSON.
+- `lokal-enhet`: mA/MA, minustecken, sluttecken och kapning mitt i 1,5.
+- `lokal-nere`: sparad nyckel med en server som inte svarar, och en extern adress.
+- `lokal` har en markör som kontrollerar att modellens fritext aldrig hamnar i sidan.
+
+README beskriver lokalt läge och hur det testas.
+**Varför:** Beslutet efter Codex granskning. Den lokala AI:n fick inte användas i en pilot innan detta var åtgärdat.
+**Testat:**
+- Hela Playwright-sviten går igenom.
+- Codex granskade diffen fyra gånger (read-only), se `local/granskning-2026-11-22.md`. Codex godkände till slut punkterna 1–3 utan kvarvarande blockerande fel.
+- En kort körning med den riktiga modellen, Qwen3.5-4B Q4_K_M på 4 vCPU: 7 av 7 frågor rätt (f01, f03, f05, f13, f14, f17, v05). Alla citat klarade den strikta kontrollen, och den kliniska frågan avböjdes. Svarstiden var 31–107 s. Se `local/resultat/eval-dag1-urval-Qwen3.5-4B-Q4_K_M.md`. Ingen hel körning av alla 30 frågor är gjord.
+**Kvar att göra / att veta:**
+- Med strikt kontroll och fast skiftläge kan fler svar hamna i reservläget än förut. Den frysta baslinjen 25/30 gäller det gamla flödet.
+- I lokalt läge anropar `generateCard`, metadataläsningen och `expandQuery` fortfarande modellen. Snabbkort blir utkast som måste granskas.
+- Modellen skriver fortfarande fältet `svar`, som kostar tid men inte visas.
+- Fas 1 återstår: ID-flöde, en klinisk regelspärr före modellen och larmvägen, ett separat skrivbordsbygge och paketerade bibliotek.
+- Den gamla varningen gäller fortfarande för en pilot: inte förrän fas 1 och en ny utvärdering är klara.
+
+## 2026-11-22 – Codex granskade den lokala AI:n: två allvarliga fel och ett gemensamt beslut
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session och Codex på uppdrag av kollegan
+**Vad:** Ny fil `local/granskning-2026-11-22.md` med Codex granskning, diskussionen och beslutet. Ingen kod är ändrad än.
+**Varför:** Kollegan bad om en oberoende granskning.
+**Testat:** Claude bekräftade med egna körningar att `verifyQuote` godkänner "15 meter" mot "1,5 meter" och att `codeEvidence` kan ge ett svar som säger motsatsen till manualen ("får inte" → "får") ett godkänt citat, eftersom "inte" och "får" är stoppord i `terms()`.
+**Kvar att göra / att veta:** **Till alla: den lokala AI:n i `src/js/04-ai.js` får inte användas i en pilot förrän punkterna 1–3 i beslutet är åtgärdade.** (Åtgärdat, se posten "Lokal AI: första arbetsdagen".) Prioritet: stäng molnåterfall och extern serveradress i lokalt läge, ta bort `codeEvidence` och visning av strömmad modelltext, och inför strikt spannkontroll med regressionstest.
+
+## 2026-11-22 – Lokal AI: rättad status och belägg som koden hittar
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session på uppdrag av kollegan
+**Vad:**
+- Första utvärderingen med Qwen3.5-4B (`local/resultat/eval-molnserver-4vcpu-Qwen3.5-4B-Q4_K_M.md`, före rättningen): 25/30. Alla 3 kliniska frågor avböjdes, alla 5 obesvarbara fick "står inte i manualen", 20/20 citat var ordagranna. Fyra fel var rätt svar med fel status ("saknas") och tomma belägg, ofta på nej-svar som "får inte användas i MR-miljö".
+- `src/js/04-ai.js`: tydligare regel om när "saknas" får användas. Ny `codeEvidence()`: om modellen svarar men inte ger belägg letar koden upp den mening i underlaget som bäst täcker svaret och använder den som citat (minst halva överlappet, annars visas svaret som okontrollerat). Ett svar som inte börjar med "Det står inte i manualen" får inte status "saknas". `askLocal` returnerar också vilka sidor som skickades (`underlag`), och `local/eval.mjs` skriver ut dem.
+- `local/testset/fragor-v0.json`: vidgade nyckelord för v03 och v04, där svaren var rätt men använde andra ord ("ta bort från användning", "mjuk kläde"). Det är en ändring av testmängden, inte av appen.
+**Varför:** Fas 0: förbättra träffsäkerheten med en liten modell.
+**Testat:** Testet `lokal` går igenom. De fem felfrågorna kördes om: tre blev rätt av kodändringen, två av de vidgade nyckelorden. En ny hel körning pågår.
+**Kvar att göra / att veta:** "mjuk kläde" visar att översättningen från engelska är klumpig med 4B-modellen. Svarstiden är fortfarande 25–115 s på den här datorn.
+
+## 2026-11-22 – Fas 0: prototyp med lokal AI (llama.cpp)
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session på uppdrag av kollegan
+**Vad:**
+- `src/js/00-standalone.js`: nytt lokalt AI-läge. Om appen serveras från 127.0.0.1 av llama-server (eller `localStorage["lotsa:localAi"]` pekar på en sådan) går alla AI-anrop till `/v1/chat/completions` där, med strömning, JSON-schema, låg temperatur och tänkläget avstängt. Bilder stöds inte (ingen OCR lokalt än).
+- `src/js/04-ai.js`: `askLocal()` med "extrahera först": manualerna delas i stycken (`chunksOf`), de bästa styckena väljs med BM25 upp till `LOCAL_BUDGET` = 6000 tecken, och schemat tvingar modellen att först skriva belägg (`utdrag`-id + ordagrant citat) och sedan svaret. Beläggen görs om till vanliga källor och kontrolleras med `verifyQuote` som förut. Nya felkoder `local_offline` och `local_loading`. Med `?eval=1` exponeras `window.__lotsaEval` för utvärderingsskriptet.
+- `src/js/07-admin.js`, `10-app.js`, `08-files.js`: ingen nyckelbanner i lokalt läge, Inställningar visar lokal modell, OCR-knappen döljs lokalt.
+- Ny mapp `local/`: `start.mjs` (startar llama-server som också serverar `dist/`), `bench.mjs` (hastighetsmätning), `eval.mjs` (kör testmängden via appens frågeflöde), `testset/fragor-v0.json` (30 frågor om exempelmanualerna: 21 besvarbara, 6 obesvarbara, 3 kliniska som ska avböjas), `resultat/`.
+- `test/run.mjs`: nytt test `lokal` mot en simulerad llama-server.
+**Varför:** Fas 0 i `reports/Lotsa lokal AI fullständig plan.md`: visa att tekniken håller på vanlig hårdvara.
+**Testat:** Alla 19 Playwright-tester gick igenom. Riktig körning med llama.cpp (byggd från källkod) och Qwen3.5-4B Q4_K_M på en molnserver med 4 vCPU och 16 GB: se `local/resultat/bench-molnserver-4vcpu-Qwen3.5-4B-Q4_K_M.md`. Inläsning 62–85 tokens/s, generering bara 5–7 tokens/s, alltså 45–130 s per svar. Utvärderingen av testmängden pågår och läggs till i en senare commit.
+**Kvar att göra / att veta:** Genereringen är flaskhalsen på svag hårdvara. Nästa steg: kortare svar, Qwen3.5-2B och Gemma-4-E4B, och mätning på riktiga sjukhusdatorer. Appen hämtar fortfarande pdf.js, jsPDF och QR-bibliotek från CDN, som måste paketeras in för riktig offline-drift. Ingen Tauri-paketering än (fas 1).
+
+## 2026-11-22 – Ny, fördjupad research: fullständig plan för lokal Lotsa
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session på uppdrag av kollegan
+**Vad:** Ny mapp `research_notes/Lotsa lokal AI fullständig plan/` med sju researchspår (modeller och hårdvara, RAG/PDF/kvalitet, paketering och utrullning, MDR och tillverkarmanualer inkl. upphovsrätt, AI-förordningen/CRA/produktansvar, dataskydd och regionkrav, marknad och upphandling). Görs om med öppnat nätverk eftersom den förra researchen hade många blockerade källor. Rapport: `reports/Lotsa lokal AI fullständig plan.md` (ersätter i praktiken `reports/Lokal AI app för sjukhus.md`). Slutsats: det går, om modellen hålls i 2–4B-klassen med högst cirka 2 000 tokens underlag, citaten kontrolleras av kod, ändamålet hålls snävt (då sannolikt inte MDR, men CRA och nya produktansvarslagen gäller) och appen levereras som signerad MSI som regionens IT uppdaterar. Plan i fyra faser med tre go/no-go-beslut fram till CRA-kravet 11 dec 2027.
+**Varför:** Kollegan vill ha en hel plan framåt: om och hur det går, svårigheter och motåtgärder.
+**Testat:** Bara dokumentation. Anteckningarna är inte granskade av människa.
+**Kvar att göra / att veta:** Juridiken måste stämmas av med rådgivare. Riksdagens beslut om nya produktansvarslagen (planerat 25 nov 2026) är inte kontrollerat. Ingen mätning av modellhastighet på riktiga sjukhusdatorer finns, det är rapportens första tekniska steg. Webbverktyget i underagenterna nådde inte alltid EUR-Lex, riksdagen.se och Läkemedelsverket, men `curl` gör det.
+
+## 2026-11-22 – Research: Lotsa som lokal skrivbordsapp för sjukhus
+**Gren:** `claude/festive-hawking-4e5e5s` · **Av:** Claude-session på uppdrag av kollegan
+**Vad:** Ny mapp `research_notes/Lokal AI app för sjukhus/` med researchanteckningar inför att sälja Lotsa till sjukhus som en offline-app med inbyggd lokal AI. Underlaget täcker lokala modeller, teknikstack, MDR och AI-förordningen, dataskydd och cybersäkerhet samt upphandling. Sammanställd rapport: `reports/Lokal AI app för sjukhus.md`. Huvudrekommendation: Tauri 2 + llama.cpp (Qwen3.5-4B), hybridsökning i SQLite, citat som hämtas av koden, KB-Whisper för diktering, och ett snävt avsett ändamål för att hålla Lotsa utanför MDR. CRA och nya produktansvarslagen gäller ändå.
+**Varför:** Kollegan vill veta hur en helt lokal version skulle fungera, vilka lagar som gäller och hur den bör byggas.
+**Testat:** Bara dokumentation, ingen kod har ändrats. Anteckningarna är inte faktagranskade av människa. Flera källor (Hugging Face, EuroEval) var blockerade av nätverket.
+**Kvar att göra / att veta:** Inget beslut om att bygga en lokal version är fattat. De juridiska slutsatserna måste stämmas av med en regulatorisk rådgivare innan säljmaterial tas fram. Rapporten listar vad som bör göras först.
 
 ## 2026-11-21 – Tydligare AI-fel i fristående läge
 **Gren:** `claude/peaceful-goodall-f9k1u5` · **Av:** Claude-session på uppdrag av repots ägare

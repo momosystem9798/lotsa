@@ -1,4 +1,4 @@
-/* Lotsa – inbyggd exempeldata.
+/* Cleamu – inbyggd exempeldata.
    Allt här är fiktivt: tillverkare, produkter, telefonnummer och siffror.
    Exempeldatan visas direkt från sidan och skrivs aldrig till databasen;
    databasen innehåller bara det som läggs till eller ändras i appen. */
@@ -730,7 +730,7 @@ Support: support@testura.example`)
     },
     {
       id: 'm-vac20', deviceId: 'vac20', title: 'Modellia Vac 20, bruksanvisning', fileName: 'Vac20_bruksanvisning_utg2.pdf',
-      version: 'Utgåva 2', issued: '2023-01-20', lang: 'sv', uploadedRel: { da: 210, hm: '09:44' }, pages: vacPages, history: [],
+      version: 'Utgåva 2', issued: '2023-01-20', lang: 'sv', uploadedRel: { da: 400, hm: '09:44' }, pages: vacPages, history: [],
       alarms: {
         'F1': { label: 'LÅGT VAKUUM', prio: 'medel', betyder: 'Sugenheten når inte tillräckligt vakuum.', orsak: 'Läckage vid lock, slang eller kärl, eller felmonterat filter.', atgard: ['Tryck fast locket.', 'Kontrollera att slangarna sitter på rätt port.', 'Gör om funktionskontrollen enligt avsnitt 3.'], sida: 6, mt: false },
         'F2': { label: 'FILTER BLOCKERAT', prio: 'medel', betyder: 'Bakteriefiltret släpper inte igenom luft.', orsak: 'Bakteriefiltret är fuktigt eller igensatt.', atgard: ['Byt bakteriefilter.', 'Ett fuktigt filter får aldrig återanvändas.'], sida: 6, mt: false },
@@ -821,10 +821,154 @@ Support: support@testura.example`)
     { id: 'f-arc-1', deviceId: 'arc200', status: 'resolved', rel: { da: 9, hm: '13:40' }, decidedRel: { da: 3, hm: '09:10' }, reason: 'Otydligt eller ofullständigt', q: 'Hur byter jag säkring?', a: 'Det står inte i manualen.', note: 'Svaret borde hänvisa tydligare till MT.', resolution: 'Säkringsbyte görs endast av MT. Svaret är korrekt, manualen saknar avsnittet.', version: 'Edition B' }
   ];
 
+  /* Felanmälningar till MT, påhittade. Status new (Ny), doing (Pågår) eller done (Klar). Kommentarerna är MT:s. */
   const reports = [
-    { id: 'r-vac-1', deviceId: 'vac20', status: 'open', rel: { da: 0, hm: '03:12' }, code: 'F5', what: 'Röd lampa tändes och enheten slutade suga mitt under användning.', tried: ['Stängt av enheten', 'Bytt till reservsug', 'Märkt enheten'], outOfService: true },
-    { id: 'r-flow-1', deviceId: 'flow300', status: 'closed', rel: { da: 7, hm: '19:48' }, decidedRel: { da: 6, hm: '08:30' }, code: 'E-94', what: 'Tekniskt fel direkt efter självtestet.', tried: ['Antecknat koden', 'Tagit pumpen ur drift'], outOfService: true, resolution: 'Pumpen hämtad för service. Lånepump utlämnad till avdelningen.' }
+    { id: 'r-vac-1', deviceId: 'vac20', status: 'new', urgency: 'acute', source: 'larm', rel: { da: 0, hm: '03:12' }, dept: 'Akutmottagning', serial: 'MT-08377', code: 'F5',
+      what: 'Röd lampa tändes och enheten slutade suga mitt under användning.', tried: ['Slagit upp larmkod F5 i Cleamu.', 'Stängt av enheten', 'Bytt till reservsug', 'Märkt enheten'], outOfService: true },
+    { id: 'r-aer-1', deviceId: 'aer5', status: 'new', urgency: 'today', source: 'nej', rel: { da: 0, hm: '01:40' }, dept: 'IVA', serial: 'MT-23104', code: 'V-215',
+      what: 'Larmet V-215 kommer tillbaka en kort stund efter byte av flödessensor.', tried: ['Slagit upp larmkod V-215 i Cleamu. Löste inte problemet.', 'Bytt flödessensor', 'Kontrollerat att sensorn sitter rätt'], outOfService: false },
+    { id: 'r-vista-3', deviceId: 'vistam5', status: 'new', urgency: 'later', source: 'knapp', rel: { da: 2, hm: '16:25' }, dept: 'IVA', serial: 'MT-20977', code: '',
+      what: 'Väggfästet till monitorn på sal 2 glappar. Monitorn sitter kvar men går att vicka på.', tried: [], outOfService: false },
+    { id: 'r-aer-2', deviceId: 'aer5', status: 'doing', urgency: 'acute', source: 'larm', rel: { da: 1, hm: '01:35' }, updatedRel: { da: 1, hm: '02:05' }, dept: 'IVA', serial: 'MT-23118', code: 'V-201',
+      what: 'Larm V-201, SYRGASTILLFÖRSEL LÅG, trots att syrgasslangen sitter fast. Gäller vägguttaget på sal 4.', tried: ['Slagit upp larmkod V-201 i Cleamu.', 'Kontrollerat syrgasslangen', 'Ringt MT-jouren', 'Bytt till reservventilator'], outOfService: true,
+      comments: { c1: { rel: { da: 1, hm: '01:52' }, status: 'doing' }, c2: { rel: { da: 1, hm: '02:05' }, text: 'MT-jouren på plats. Ventilatorn är utbytt. Vägguttaget på sal 4 kontrolleras tillsammans med fastighetsjouren.' } } },
+    { id: 'r-vista-1', deviceId: 'vistam5', status: 'doing', urgency: 'today', source: 'larm', rel: { da: 1, hm: '14:05' }, updatedRel: { da: 1, hm: '15:30' }, dept: 'IVA', serial: 'MT-20915', code: 'T-205',
+      what: 'Larmhögtalaren hörs inte vid larmtest. Monitorn visar T-205.', tried: ['Slagit upp larmkod T-205 i Cleamu.', 'Tagit monitorn ur drift', 'Bytt till reservmonitor'], outOfService: true,
+      comments: { c1: { rel: { da: 1, hm: '15:10' }, status: 'doing' }, c2: { rel: { da: 1, hm: '15:30' }, text: 'Hämtas av MT i eftermiddag. Reservmonitorn får stå kvar på IVA tills vidare.' } } },
+    { id: 'r-arc-1', deviceId: 'arc200', status: 'doing', urgency: 'later', source: 'larm', rel: { da: 4, hm: '10:20' }, updatedRel: { da: 3, hm: '09:45' }, dept: 'Operation', serial: 'MT-15260', code: 'ERR 45',
+      what: 'Fotpedalen till sal 3 slutar fungera ibland och ERR 45 visas. Kabeln ser sliten ut vid kontakten.', tried: ['Slagit upp larmkod ERR 45 i Cleamu.', 'Kopplat ur och in fotpedalen', 'Använder handtagets knappar i stället'], outOfService: false,
+      comments: { c1: { rel: { da: 3, hm: '09:40' }, status: 'doing' }, c2: { rel: { da: 3, hm: '09:45' }, text: 'Ny fotpedal är beställd från leverantören. Leverans om ungefär en vecka.' } } },
+    { id: 'r-flow-1', deviceId: 'flow300', status: 'done', urgency: 'today', source: 'larm', rel: { da: 7, hm: '19:48' }, updatedRel: { da: 6, hm: '08:30' }, dept: 'Avdelning 24', serial: 'MT-10482', code: 'E-94',
+      what: 'Tekniskt fel direkt efter självtestet.', tried: ['Antecknat koden', 'Tagit pumpen ur drift'], outOfService: true,
+      comments: { c1: { rel: { da: 6, hm: '08:30' }, status: 'done' }, c2: { rel: { da: 6, hm: '08:31' }, text: 'Pumpen hämtad för service. Lånepump utlämnad till avdelningen.' } } },
+    { id: 'r-flow-2', deviceId: 'flow300', status: 'done', urgency: 'today', source: 'nej', rel: { da: 12, hm: '02:50' }, updatedRel: { da: 11, hm: '13:15' }, dept: 'Avdelning 24', serial: 'MT-10519', code: 'E-24',
+      what: 'E-24 kommer tillbaka trots full behållare och öppen klämma.', tried: ['Slagit upp larmkod E-24 i Cleamu. Löste inte problemet.', 'Kontrollerat klämman ovanför pumpen', 'Bytt infusionsaggregat'], outOfService: true,
+      comments: { c1: { rel: { da: 11, hm: '09:05' }, status: 'doing' }, c2: { rel: { da: 11, hm: '13:10' }, text: 'Sensorn för uppströms tryck byttes. Pumpen är kontrollerad och åter i drift.' }, c3: { rel: { da: 11, hm: '13:15' }, status: 'done' } } },
+    { id: 'r-vac-2', deviceId: 'vac20', status: 'done', urgency: 'later', source: 'nej', rel: { da: 16, hm: '13:30' }, updatedRel: { da: 14, hm: '10:00' }, dept: 'Akutmottagning', serial: 'MT-08377', code: 'F2',
+      what: 'Filterlarmet F2 kommer även med nytt bakteriefilter.', tried: ['Läst i manualen, sida 6: "Hur byter jag bakteriefilter?". Löste inte problemet.', 'Bytt bakteriefilter', 'Kontrollerat slangen'], outOfService: false,
+      comments: { c1: { rel: { da: 15, hm: '08:20' }, text: 'Förrådet har levererat fel filtertyp. Rätt filter är beställt.' }, c2: { rel: { da: 14, hm: '10:00' }, status: 'done' } } },
+    { id: 'r-cardio-1', deviceId: 'cardio12', status: 'done', urgency: 'later', source: 'knapp', rel: { da: 23, hm: '11:05' }, updatedRel: { da: 20, hm: '14:40' }, dept: 'Akutmottagning', serial: 'MT-19033', code: '',
+      what: 'Skrivaren drar papperet snett, så att nederkanten av utskriften blir svår att läsa.', tried: ['Lagt i nytt papper'], outOfService: false,
+      comments: { c1: { rel: { da: 20, hm: '14:40' }, text: 'Pappersmatningen rengjord och justerad. Provutskrift är rak.' }, c2: { rel: { da: 20, hm: '14:41' }, status: 'done' } } }
   ];
+
+  /* Apparatkörkort. Varje modul pekas ut med ett eller flera citat på samma sida och visas som manualens
+     egna stycken. Frågorna och svarsalternativen är skrivna för kursen och granskade av ansvarig.
+     Förklaringen till rätt svar är manualens egen mening (citat), som kontrolleras mot manualtexten.
+     Rätt svar står på olika platser. Ordningen blandas dessutom varje gång kursen görs. */
+  const courses = [
+    { id: 'c-flow300', deviceId: 'flow300', status: 'approved', madeRel: { da: 39, hm: '10:05' }, approvedRel: { da: 38, hm: '14:20' }, depts: ['Avdelning 24', 'IVA', 'Akutmottagning'], months: 0,
+      modules: [
+        { tema: 'sakerhet', sida: 2, citat: ['VARNING: Använd endast infusionsaggregat typ DF.'] },
+        { tema: 'uppstart', sida: 4, citat: ['Kontrollera att pumpen är rengjord, att nätkabeln är hel och att etiketten för säkerhetskontroll inte har passerat datum.', 'Tryck på PÅ/AV i en sekund.'] },
+        { tema: 'drift', sida: 5, citat: ['Tryck på en pilknapp, ange ny hastighet och bekräfta med OK inom 10 sekunder.', 'Full laddning tar 4 timmar.'] },
+        { tema: 'larm', sida: 6, citat: ['Tryck på TYSTA LARM om ljudet behöver tystas.'] },
+        { tema: 'rengoring', sida: 9, citat: ['Desinfektera med alkoholbaserat ytdesinfektionsmedel, högst 70 % etanol eller isopropanol.'] }
+      ],
+      questions: [
+        { q: 'Vilka infusionsaggregat får användas med Flow 300?', options: ['Alla aggregat med luer-lock-koppling', 'Endast infusionsaggregat typ DF', 'Aggregat typ DF eller likvärdiga aggregat från andra tillverkare', 'Valfritt aggregat om pumpen primas två gånger'], correct: 1, sida: 2, citat: 'VARNING: Använd endast infusionsaggregat typ DF.' },
+        { q: 'Hur länge håller du in PÅ/AV för att starta pumpen?', options: ['I en sekund', 'I fem sekunder', 'Tills displayen visar KLAR', 'Två korta tryck i följd'], correct: 0, sida: 4, citat: 'Tryck på PÅ/AV i en sekund.' },
+        { q: 'Vad gäller när aggregatet fylls via PRIMA?', options: ['Rullklämman ska vara öppen mot patienten', 'Luckan ska stå öppen under hela primningen', 'Aggregatet får inte vara anslutet till patienten', 'Pumpen måste stå på batteridrift'], correct: 2, sida: 4, citat: 'Aggregatet får inte vara anslutet till patienten under primning.' },
+        { q: 'Hur länge räcker ett fulladdat batteri vid 125 ml/h?', options: ['Cirka 4 timmar', 'Cirka 12 timmar', 'Cirka 45 minuter', 'Cirka 6 timmar'], correct: 3, sida: 5, citat: 'Fulladdat batteri räcker cirka 6 timmar vid 125 ml/h.' },
+        { q: 'Du har tryckt på TYSTA LARM men orsaken till larmet finns kvar. Vad händer?', options: ['Ljudet återkommer efter 2 minuter', 'Larmet försvinner tills pumpen startas om', 'Pumpen stängs av efter 10 minuter', 'Ljudet kommer tillbaka först vid nästa larm'], correct: 0, sida: 6, citat: 'Ljudet återkommer efter 2 minuter om orsaken finns kvar.' },
+        { q: 'Hur visar pumpen ett larm med hög prioritet?', options: ['Gul blinkande lampa medan infusionen fortsätter', 'Röd lampa och upprepad ljudsignal, och infusionen stoppas', 'Gul fast lampa utan ljud', 'Grön blinkande lampa och en kort ton'], correct: 1, sida: 6, citat: 'Hög prioritet: röd lampa och upprepad ljudsignal. Infusionen stoppas.' },
+        { q: 'Vilket desinfektionsmedel anger manualen för pumpens ytor?', options: ['Klorbaserat medel, även på displayen', 'Aceton för envisa fläckar', 'Alkoholbaserat ytdesinfektionsmedel, högst 70 % etanol eller isopropanol', 'Valfritt medel som sprejas direkt på pumpen'], correct: 2, sida: 9, citat: 'Desinfektera med alkoholbaserat ytdesinfektionsmedel, högst 70 % etanol eller isopropanol.' },
+        { q: 'Hur länge ska pumpen torka efter rengöring innan den används igen?', options: ['Den kan användas direkt efter avtorkning', 'Minst 2 minuter med luckan stängd', 'Minst 1 timme i laddstationen', 'Minst 10 minuter med luckan öppen'], correct: 3, sida: 9, citat: 'Låt pumpen torka i minst 10 minuter med luckan öppen innan den används igen.' }
+      ] },
+    { id: 'c-vistam5', deviceId: 'vistam5', status: 'approved', madeRel: { da: 94, hm: '09:10' }, approvedRel: { da: 93, hm: '15:40' }, depts: ['IVA', 'Akutmottagning'], months: 0,
+      modules: [
+        { tema: 'sakerhet', sida: 2, citat: ['WARNING: Do not use the monitor in an MR environment.'] },
+        { tema: 'uppstart', sida: 4, citat: ['Inspect the monitor, cables and sensors for damage.', 'Press and hold the Power key for 2 seconds.'] },
+        { tema: 'drift', sida: 5, citat: ['Place the sensor on a finger with good circulation.', 'A fully charged battery lasts about 3 hours.'] },
+        { tema: 'larm', sida: 6, citat: ['At every alarm: check the patient first.'] },
+        { tema: 'rengoring', sida: 9, citat: ['Disinfect with 70 % isopropyl alcohol or approved quaternary ammonium wipes.'] }
+      ],
+      questions: [
+        { q: 'Hur startar du monitorn?', options: ['Ett kort tryck på Power räcker', 'Håll in Power i 2 sekunder', 'Håll in Power tills larmlampan lyser grönt', 'Tryck på Power och Main Menu samtidigt'], correct: 1, sida: 4, citat: 'Press and hold the Power key for 2 seconds.' },
+        { q: 'Vad gör du först vid varje larm enligt manualen?', options: ['Kontrollerar patienten', 'Trycker på Alarm Pause', 'Startar om monitorn', 'Byter sensor'], correct: 0, sida: 6, citat: 'At every alarm: check the patient first.' },
+        { q: 'Vad säger manualen om SpO2-sensorn och blodtrycksmanschetten?', options: ['Sensorn ska sitta på samma arm som manschetten', 'Sensorn ska inte sitta på samma arm som manschetten', 'Manschetten ska sitta över sensorn', 'Sensorn och manschetten ska anslutas till samma kontakt'], correct: 1, sida: 5, citat: 'Do not place it on the same limb as the NIBP cuff.' },
+        { q: 'Vad gäller för larmen i läget Standby?', options: ['Larmen är aktiva som vanligt', 'Bara tekniska larm är aktiva', 'Larmen är avstängda', 'Larmen tystas i 2 minuter åt gången'], correct: 2, sida: 5, citat: 'Alarms are off in standby.' },
+        { q: 'Hur länge räcker ett fulladdat batteri?', options: ['Cirka 90 minuter', 'Cirka 5 timmar', 'Cirka 12 timmar', 'Cirka 3 timmar'], correct: 3, sida: 5, citat: 'A fully charged battery lasts about 3 hours.' },
+        { q: 'Vilket medel får användas för att desinfektera monitorn?', options: ['70 % isopropanol eller godkända kvartära ammoniumdukar', 'Aceton', 'Blekmedel starkare än 0,5 %', 'Valfritt medel om monitorn sänks ned i det'], correct: 0, sida: 9, citat: 'Disinfect with 70 % isopropyl alcohol or approved quaternary ammonium wipes.' },
+        { q: 'Åt vilket håll torkar du kablarna vid rengöring?', options: ['Från patientänden mot monitorn', 'Från monitorn mot patientänden', 'Det spelar ingen roll', 'Kablarna sänks ned i desinfektionsmedel i stället'], correct: 1, sida: 9, citat: 'Wipe cables from the monitor end towards the patient end.' }
+      ] },
+    { id: 'c-vac20', deviceId: 'vac20', status: 'approved', madeRel: { da: 393, hm: '13:30' }, approvedRel: { da: 392, hm: '08:50' }, depts: ['Akutmottagning', 'IVA'], months: 0,
+      modules: [
+        { tema: 'sakerhet', sida: 2, citat: ['VARNING: Använd alltid bakteriefilter mellan uppsamlingskärlet och pumpen.'] },
+        { tema: 'uppstart', sida: 4, citat: ['Gör funktionskontrollen före varje användning och efter rengöring.'] },
+        { tema: 'drift', sida: 5, citat: ['Byt uppsamlingskärl när nivån når markeringen 800 ml.'] },
+        { tema: 'larm', sida: 6, citat: ['F2 FILTER BLOCKERAT (gul lampa)'] },
+        { tema: 'rengoring', sida: 7, citat: ['Byt bakteriefilter efter varje patient och alltid om det har blivit fuktigt.'] }
+      ],
+      questions: [
+        { q: 'När ska funktionskontrollen göras?', options: ['En gång per vecka', 'Före varje användning och efter rengöring', 'Bara när felkod F1 visas', 'Vid service var 12:e månad'], correct: 1, sida: 4, citat: 'Gör funktionskontrollen före varje användning och efter rengöring.' },
+        { q: 'Vilket vakuum ska manometern nå vid funktionskontrollen?', options: ['Minst 75 kPa inom 10 sekunder', 'Minst 85 kPa inom 5 sekunder', 'Minst 26 kPa inom 10 sekunder', 'Minst 50 kPa inom 30 sekunder'], correct: 0, sida: 4, citat: 'Manometern ska nå minst 75 kPa inom 10 sekunder.' },
+        { q: 'När ska uppsamlingskärlet bytas?', options: ['När kärlet är helt fullt', 'Efter varje timmes användning', 'När nivån når markeringen 800 ml', 'När felkod F2 visas'], correct: 2, sida: 5, citat: 'Byt uppsamlingskärl när nivån når markeringen 800 ml.' },
+        { q: 'Vad gör du med ett bakteriefilter som har blivit fuktigt?', options: ['Torkar det och sätter tillbaka det', 'Använder det tills felkod F2 visas', 'Blåser rent det med tryckluft', 'Byter det, ett fuktigt filter får aldrig återanvändas'], correct: 3, sida: 6, citat: 'Byt bakteriefilter. Ett fuktigt filter får aldrig återanvändas.' },
+        { q: 'Vad betyder felkod F3?', options: ['Kärlet är fullt och flottören har stängt suget', 'Lågt vakuum på grund av läckage', 'Bakteriefiltret är blockerat', 'Motorn är överhettad'], correct: 0, sida: 6, citat: 'F3 KÄRL FULLT (gul lampa)' },
+        { q: 'Vad gör du vid felkod F5, motorfel?', options: ['Startar om enheten och fortsätter', 'Stänger av enheten omedelbart, använder reservsug och kontaktar medicinteknik', 'Byter bakteriefilter och gör funktionskontrollen', 'Ansluter laddaren'], correct: 1, sida: 6, citat: 'Åtgärd: Stäng av enheten omedelbart, använd reservsug, märk enheten och kontakta medicinteknik.' },
+        { q: 'Hur länge räcker ett fulladdat batteri?', options: ['Cirka 6 timmar', 'Cirka 10 minuter', 'Cirka 45 minuter', 'Cirka 2 timmar'], correct: 2, sida: 5, citat: 'Fulladdat batteri räcker cirka 45 minuter.' },
+        { q: 'Hur rengörs flergångskärl?', options: ['De torkas med alkohol 70 %', 'De sänks ned i desinfektionsmedel över natten', 'De autoklaveras vid 134 °C', 'De töms och körs i diskdesinfektor, 90 °C'], correct: 3, sida: 7, citat: 'Flergångskärl töms och körs i diskdesinfektor, 90 °C.' }
+      ] },
+    { id: 'c-aer5', deviceId: 'aer5', status: 'approved', madeRel: { da: 10, hm: '16:00' }, approvedRel: { da: 9, hm: '14:40' }, depts: ['IVA'], months: 0,
+      modules: [
+        { tema: 'sakerhet', sida: 2, citat: ['VARNING: En handventilationsblåsa ska alltid finnas tillgänglig vid ventilatorn.'] },
+        { tema: 'uppstart', sida: 4, citat: ['Välj Kontroll före användning och följ anvisningarna på skärmen.', 'Visar något delmoment UNDERKÄND: se avsnitt 5.3 på sidan 8.'] },
+        { tema: 'drift', sida: 5, citat: ['Tryck på PÅ/STANDBY och bekräfta på skärmen.', 'Det inbyggda batteriet räcker cirka 90 minuter.'] },
+        { tema: 'larm', sida: 6, citat: ['Vid alla larm: kontrollera patienten först.'] },
+        { tema: 'rengoring', sida: 9, citat: ['Ta loss exspirationskassetten och kör den i diskdesinfektor, 90 °C.'] },
+        { tema: 'underhall', sida: 8, citat: ['Kontrollera slangar och kopplingar och gör om testet en gång.'] }
+      ],
+      questions: [
+        { q: 'Vad ska alltid finnas tillgängligt vid ventilatorn?', options: ['En extra syrgasflaska', 'En handventilationsblåsa', 'Ett reservbatteri', 'En testlunga'], correct: 1, sida: 2, citat: 'VARNING: En handventilationsblåsa ska alltid finnas tillgänglig vid ventilatorn.' },
+        { q: 'När ska kontroll före användning alltid göras?', options: ['Efter byte av slangsystem', 'Bara när patientkategorin ändras', 'En gång per månad', 'Bara efter service'], correct: 0, sida: 2, citat: 'OBS: Gör alltid kontroll före användning efter byte av slangsystem.' },
+        { q: 'Hur lång tid tar kontrollen före användning?', options: ['Cirka 30 sekunder', 'Cirka 10 minuter', 'Cirka 3 minuter', 'Cirka 1 timme'], correct: 2, sida: 4, citat: 'Testet tar cirka 3 minuter och kontrollerar läckage, flödessensor, syrgascell och larm.' },
+        { q: 'Testet är fortfarande underkänt efter ett nytt försök. Vad gör du?', options: ['Startar ventilationen ändå', 'Gör om testet tills det blir godkänt', 'Byter patientkategori och fortsätter', 'Använder inte ventilatorn och kontaktar medicinteknik'], correct: 3, sida: 8, citat: 'Är testet fortfarande underkänt: använd inte ventilatorn och kontakta medicinteknik.' },
+        { q: 'Vad gör du först vid alla larm?', options: ['Kontrollerar patienten', 'Trycker på TYSTA LARM', 'Ställer ventilatorn i standby', 'Byter slangset'], correct: 0, sida: 6, citat: 'Vid alla larm: kontrollera patienten först.' },
+        { q: 'Vad gäller i standby?', options: ['Ventilationen fortsätter med låg frekvens', 'Ingen ventilation ges och larmen är avstängda', 'Larmen är aktiva men tystade', 'Bara tekniska larm är på'], correct: 1, sida: 5, citat: 'I standby ges ingen ventilation och larmen är avstängda.' },
+        { q: 'Hur länge räcker det inbyggda batteriet?', options: ['Cirka 3 timmar', 'Cirka 15 minuter', 'Cirka 90 minuter', 'Cirka 45 minuter'], correct: 2, sida: 5, citat: 'Det inbyggda batteriet räcker cirka 90 minuter.' },
+        { q: 'Hur rengörs exspirationskassetten?', options: ['Med 70 % etanol i 60 minuter', 'Den kasseras efter varje patient', 'Den torkas med ytdesinfektionsmedel', 'I diskdesinfektor, 90 °C'], correct: 3, sida: 9, citat: 'Ta loss exspirationskassetten och kör den i diskdesinfektor, 90 °C.' }
+      ] },
+    /* Ett utkast som väntar på granskning, gjort ur manualen för två dagar sedan. */
+    { id: 'c-arc200', deviceId: 'arc200', status: 'draft', madeRel: { da: 2, hm: '16:50' }, depts: ['Operation'], months: 0,
+      modules: [
+        { tema: 'sakerhet', sida: 2, citat: ['WARNING: Always use a split neutral electrode with monopolar modes.'] },
+        { tema: 'uppstart', sida: 4, citat: ['The REM indicator must turn green.'] },
+        { tema: 'larm', sida: 6, citat: ['Errors are shown as Err and a number in the CUT display.'] },
+        { tema: 'rengoring', sida: 8, citat: ['Flammable disinfectants must have evaporated.'] }
+      ],
+      questions: [
+        { q: 'Vilken neutralelektrod ska användas i monopolära lägen?', options: ['Valfri neutralelektrod', 'En delad neutralelektrod', 'Ingen neutralelektrod behövs', 'En elektrod som kan flyttas under ingreppet'], correct: 1, sida: 2, citat: 'WARNING: Always use a split neutral electrode with monopolar modes.' },
+        { q: 'Vilken färg ska REM-indikatorn ha innan enheten används?', options: ['Grön', 'Röd', 'Gul', 'Blå'], correct: 0, sida: 4, citat: 'The REM indicator must turn green.' },
+        { q: 'Hur lång tid tar självtestet?', options: ['Cirka 60 sekunder', 'Cirka 3 minuter', 'Cirka 8 sekunder', 'Cirka 20 sekunder'], correct: 2, sida: 4, citat: 'The self-test takes about 8 seconds.' },
+        { q: 'Vad gör du vid Err 31, övertemperatur?', options: ['Startar om enheten direkt', 'Höjer effekten', 'Byter fotpedal', 'Släpper aktiveringen, frilägger ventilationsöppningarna och väntar cirka 3 minuter'], correct: 3, sida: 6, citat: 'Action: Release activation, clear the ventilation openings and wait until the message disappears, about 3 minutes.' },
+        { q: 'När får enheten slås på efter rengöring?', options: ['När den har torkat helt och brandfarliga medel har avdunstat', 'Direkt efter avtorkning', 'Efter 1 minut', 'När fotpedalen är ansluten'], correct: 0, sida: 8, citat: 'Let the unit dry completely before it is switched on. Flammable disinfectants must have evaporated.' },
+        { q: 'Vad gör du vid Err 40, fel i generatorn?', options: ['Återställer enheten flera gånger', 'Använder reservenheten och kontaktar medicinteknik', 'Höjer effekten', 'Byter neutralelektrod'], correct: 1, sida: 7, citat: 'Use the backup unit and contact biomedical engineering.' }
+      ] }
+  ];
+  /* Påhittade anställda på tre avdelningar. Appen sparar bara namn och avdelning. */
+  const staff = [
+    ['Sara Lindqvist', 'IVA'], ['Johan Ek', 'IVA'], ['Maria Holm', 'IVA'], ['Ali Hassan', 'IVA'], ['Elin Berg', 'IVA'],
+    ['Karin Nyström', 'Akutmottagning'], ['Mohammed Saleh', 'Akutmottagning'], ['Lena Forsberg', 'Akutmottagning'], ['Oskar Dahl', 'Akutmottagning'], ['Fatima Ahmadi', 'Akutmottagning'],
+    ['Anna Sjöberg', 'Avdelning 24'], ['Peter Strand', 'Avdelning 24'], ['Emma Wikström', 'Avdelning 24'], ['Nils Åkesson', 'Avdelning 24'], ['Hanna Lund', 'Avdelning 24']
+  ].map(([name, dept], i) => ({ id: 'p-' + (i + 1), name, dept }));
+  /* Kompetensintyg med blandade statusar: giltiga, på väg att gå ut, utgångna och ogiltiga efter en ny
+     manualversion (Flow 300 Rev C och Aer 5 Version 2.0). Giltighetstiden räknas fram när appen startar. */
+  const certs = [
+    ['Sara Lindqvist', 'IVA', 'flow300', 'Rev D', 20], ['Sara Lindqvist', 'IVA', 'vistam5', 'Rev 3.2', 60], ['Sara Lindqvist', 'IVA', 'vac20', 'Utgåva 2', 350], ['Sara Lindqvist', 'IVA', 'aer5', 'Version 2.1', 5],
+    ['Johan Ek', 'IVA', 'flow300', 'Rev C', 210], ['Johan Ek', 'IVA', 'vistam5', 'Rev 3.2', 80], ['Johan Ek', 'IVA', 'vac20', 'Utgåva 2', 300], ['Johan Ek', 'IVA', 'aer5', 'Version 2.0', 150],
+    ['Maria Holm', 'IVA', 'flow300', 'Rev D', 30], ['Maria Holm', 'IVA', 'vac20', 'Utgåva 2', 380], ['Maria Holm', 'IVA', 'aer5', 'Version 2.1', 8],
+    ['Ali Hassan', 'IVA', 'flow300', 'Rev D', 12], ['Ali Hassan', 'IVA', 'vistam5', 'Rev 3.2', 45], ['Ali Hassan', 'IVA', 'vac20', 'Utgåva 2', 120], ['Ali Hassan', 'IVA', 'aer5', 'Version 2.0', 90],
+    ['Elin Berg', 'IVA', 'vistam5', 'Rev 3.2', 70], ['Elin Berg', 'IVA', 'vac20', 'Utgåva 2', 345],
+    ['Karin Nyström', 'Akutmottagning', 'flow300', 'Rev D', 25], ['Karin Nyström', 'Akutmottagning', 'vistam5', 'Rev 3.2', 50], ['Karin Nyström', 'Akutmottagning', 'vac20', 'Utgåva 2', 357],
+    ['Mohammed Saleh', 'Akutmottagning', 'flow300', 'Rev C', 250], ['Mohammed Saleh', 'Akutmottagning', 'vac20', 'Utgåva 2', 200],
+    ['Lena Forsberg', 'Akutmottagning', 'flow300', 'Rev D', 15], ['Lena Forsberg', 'Akutmottagning', 'vistam5', 'Rev 3.2', 88], ['Lena Forsberg', 'Akutmottagning', 'vac20', 'Utgåva 2', 390],
+    ['Fatima Ahmadi', 'Akutmottagning', 'flow300', 'Rev D', 6], ['Fatima Ahmadi', 'Akutmottagning', 'vistam5', 'Rev 3.2', 30], ['Fatima Ahmadi', 'Akutmottagning', 'vac20', 'Utgåva 2', 100],
+    ['Anna Sjöberg', 'Avdelning 24', 'flow300', 'Rev D', 35],
+    ['Peter Strand', 'Avdelning 24', 'flow300', 'Rev C', 300],
+    ['Emma Wikström', 'Avdelning 24', 'flow300', 'Rev D', 18],
+    ['Hanna Lund', 'Avdelning 24', 'flow300', 'Rev C', 120], ['Hanna Lund', 'Avdelning 24', 'vistam5', 'Rev 3.2', 40]
+  ].map(([name, dept, deviceId, version, da], i) => ({ id: 'z-' + (i + 1), name, dept, deviceId, version, rel: { da, hm: ['08:40', '13:15', '21:30', '10:05'][i % 4] } }));
 
   /* Frågestatistik för de senaste 30 dagarna. Antal per frågemall; övriga summor räknas fram ur dessa. */
   const questions = [
@@ -861,6 +1005,24 @@ Support: support@testura.example`)
     weekday: [0.78, 1.1, 1.14, 1.08, 1.12, 1.05, 0.73], /* sön, mån ... lör */
     hours: [14, 16, 19, 22, 15, 12, 17, 27, 24, 18, 15, 13, 11, 14, 19, 16, 13, 12, 14, 17, 19, 23, 22, 20],
     fbUp: 187, fbDown: 9, mtEscalated: 21,
+    /* Värderapportens frågelogg, ett år bakåt. Raderna skapas i 12-report.js med ett fast frö, så att
+       de blir likadana varje gång. De senaste 30 dagarna innehåller exakt frågorna ovan, så att
+       Värderapporten och Översikten visar samma antal frågor och tummar. Äldre dagar följer samma
+       mönster men med färre frågor ju längre bakåt, eftersom appen infördes successivt.
+       yes och no är andelen Ja och Nej på "Löste det problemet?". Andelen Ja ökar under året
+       (från första till andra talet) när fler manualer och lokala tips kommer på plats. */
+    history: {
+      days: 365, oldest: 0.4,
+      yes: [0.58, 0.7], no: 0.13, yesMissing: 0.08, noMissing: 0.6,
+      codeShare: 0.75,
+      codes: {
+        flow300: [['E-23', 10], ['E-12', 4], ['E-31', 3], ['E-07', 2], ['E-40', 1]],
+        vistam5: [['T-112', 8], ['T-120', 4], ['T-101', 2], ['T-205', 1]],
+        vac20: [['F5', 5], ['F1', 4], ['F2', 3], ['F3', 2]],
+        arc200: [['ERR 11', 5], ['ERR 22', 3], ['ERR 31', 1]],
+        aer5: [['V-215', 6], ['V-210', 3], ['V-231', 2]]
+      }
+    },
     recent: [
       { da: 0, hm: '03:14', d: 'vac20', k: 'alarm', st: 'ok', q: 'Vad betyder F5?', fb: 1, mt: 1 },
       { da: 0, hm: '02:41', d: 'flow300', k: 'alarm', st: 'ok', q: 'E-23', fb: 1 },
@@ -890,5 +1052,5 @@ Support: support@testura.example`)
     ]
   };
 
-  window.LOTSA_DEMO = { devices, manuals, tips, flags, reports, stats };
+  window.LOTSA_DEMO = { devices, manuals, tips, flags, reports, courses, certs, staff, stats };
 })();

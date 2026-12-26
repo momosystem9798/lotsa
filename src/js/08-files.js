@@ -1,4 +1,4 @@
-/* ===== Lotsa: uppladdning, OCR, QR-koder och utskrifter ===== */
+/* ===== Cleamu: uppladdning, OCR, QR-koder och utskrifter ===== */
 const LIBS = {
   pdf: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'],
   pdfWorker: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'],
@@ -101,7 +101,7 @@ ACT.upload = el => openUpload(el.dataset.id || '');
 function openUpload(deviceId) {
   if (!isAdmin()) { toast('Byt till ansvarig för att ladda upp manualer.'); return; }
   const dev = deviceId ? deviceById(deviceId) : null, oldM = dev ? manualFor(dev) : null;
-  const st = { step: 1, dev, oldM, file: null, pages: null, pdf: null, scanned: [], busy: '', prog: 0, progText: '', err: '', ctl: null, diff: null, savedId: '',
+  const st = { step: 1, dev, oldM, file: null, pages: null, pdf: null, scanned: [], masked: [], busy: '', prog: 0, progText: '', err: '', ctl: null, diff: null, savedId: '',
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
   const m = modal(html`<div class="up-root"></div>`, { wide: true, onClose: () => { if (st.ctl) st.ctl.abort(); if (st.pdf && st.pdf.destroy) st.pdf.destroy(); } });
   const root = $('.up-root', m.body);
@@ -113,20 +113,21 @@ function openUpload(deviceId) {
     if (st.step === 1) {
       const textN = st.pages ? st.pages.filter(p => !isBlank(p)).length : 0, chars = st.pages ? sum(st.pages.map(p => p.text.length)) : 0;
       setHTML(root, html`${head}<div class="modal-b">${steps(1)}${devCard()}
-        ${!st.pages && !st.busy ? html`<label class="drop" id="upDrop"><input type="file" id="upFile" accept=".pdf,.txt,application/pdf,text/plain" class="sr">${icon('upload', 'ic-xl')}<strong>Välj tillverkarens bruksanvisning</strong><span class="hint">PDF-fil. Dra filen hit eller tryck för att välja. Skannade sidor kan tolkas med OCR.</span></label>` : ''}
+        ${!st.pages && !st.busy ? html`<label class="drop" id="upDrop"><input type="file" id="upFile" accept=".pdf,.txt,application/pdf,text/plain" class="sr">${icon('upload', 'ic-xl')}<strong>Välj tillverkarens bruksanvisning</strong><span class="hint">${localAi() ? 'Välj en PDF med sökbar text eller en textfil (.txt). Dra filen hit eller tryck för att välja.' : 'PDF eller textfil (.txt). Dra filen hit eller tryck för att välja. Skannade PDF-sidor kan tolkas med OCR när AI är tillgänglig.'}</span></label>` : ''}
         ${st.busy ? html`<div class="stack"><div class="typing">${dots()}<span id="upProgText">${st.progText}</span><span class="sp"></span>${st.ctl ? html`<button class="btn btn-s" data-u="stop">Avbryt</button>` : ''}</div><div class="progress"><i id="upProgBar" style="width:${st.prog}%"></i></div></div>` : ''}
         ${st.err ? html`<div class="notice crit">${icon('warn')}<div>${st.err}</div></div>` : ''}
-        ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${st.pages.length} sidor, ${nf(chars)} tecken text, ${LANG[st.meta.lang || '']}</div></div><button class="btn btn-s" data-u="reset">Byt fil</button></div>
-          ${st.scanned.length ? html`<div class="notice warn">${icon('info')}<div><strong>${st.scanned.length} ${st.scanned.length === 1 ? 'sida saknar' : 'sidor saknar'} sökbar text</strong>Sidorna ser ut att vara skannade bilder. ${aiReady() ? 'OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ' + (STANDALONE ? 'din API-nyckel' : 'ditt Claude-konto') + '.' : 'OCR kräver AI, som inte är tillgänglig i den här visningen.'}
-            ${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-u="ocr">Tolka ${Math.min(30, st.scanned.length)} ${st.scanned.length > 30 ? 'sidor nu' : (st.scanned.length === 1 ? 'sida' : 'sidor')} med OCR</button>` : ''}</div></div>` : ''}
-          ${textN ? html`<div class="notice ok">${icon('check')}<div>${textN} av ${st.pages.length} sidor har text som går att söka i${st.pages.some(p => p.ocr) ? ', varav ' + st.pages.filter(p => p.ocr).length + ' tolkade med OCR' : ''}.</div></div>` : html`<div class="notice crit">${icon('warn')}<div>Ingen sökbar text hittades. Kör OCR eller välj en annan fil.</div></div>`}` : ''}
+        ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${st.pages.length} ${st.pages.length === 1 ? 'sida' : 'sidor'}, ${nf(chars)} tecken text, ${LANG[st.meta.lang || '']}</div></div><button class="btn btn-s" data-u="reset">Byt fil</button></div>
+          ${st.masked && st.masked.length ? html`<div class="notice crit">${icon('shield')}<div><strong>Personnummer togs bort ur texten</strong>Något som ser ut som ett personnummer fanns på ${st.masked.length === 1 ? 'sidan' : 'sidorna'} ${st.masked.join(', ')} och har ersatts med [borttaget] innan texten används. En bruksanvisning ska inte innehålla patientuppgifter. Kontrollera filen.</div></div>` : ''}
+          ${st.scanned.length ? html`<div class="notice warn">${icon('info')}<div><strong>${st.scanned.length} ${st.scanned.length === 1 ? 'sida saknar' : 'sidor saknar'} sökbar text</strong>Sidorna ser ut att vara skannade bilder. ${localAi() ? 'OCR finns inte i den lokala versionen än. Välj en PDF med textlager.' : aiReady() ? 'OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ' + (STANDALONE ? 'din API-nyckel' : 'ditt Claude-konto') + '.' : 'Det krävs AI för OCR. ' + aiWhy()}
+            ${aiReady() && !localAi() ? html`<br><button class="btn btn-s btn-primary" data-u="ocr">Tolka ${Math.min(30, st.scanned.length)} ${st.scanned.length > 30 ? 'sidor nu' : (st.scanned.length === 1 ? 'sida' : 'sidor')} med OCR</button>` : ''}</div></div>` : ''}
+          ${textN ? html`<div class="notice ok">${icon('check')}<div>${st.pages.length === 1 ? 'Sidan' : textN + ' av ' + st.pages.length + ' sidor'} har text som går att söka i${st.pages.some(p => p.ocr) ? ', varav ' + st.pages.filter(p => p.ocr).length + ' tolkade med OCR' : ''}.</div></div>` : html`<div class="notice crit">${icon('warn')}<div>Ingen sökbar text hittades. Kör OCR eller välj en annan fil.</div></div>`}` : ''}
         </div><div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary" data-u="next" ${st.pages && !st.busy && textN ? '' : 'disabled'}>Fortsätt</button></div>`);
     } else if (st.step === 2) {
       const x = st.meta;
       setHTML(root, html`<form data-u="form">${head}<div class="modal-b">${steps(2)}${devCard()}
         ${st.err ? html`<div class="notice crit">${icon('warn')}<div>${st.err}</div></div>` : ''}
         ${st.busy ? html`<div class="typing">${dots()}<span>${st.progText}</span></div>` : ''}
-        ${aiReady() && !st.busy ? html`<div class="rowflex"><button type="button" class="btn btn-s" data-u="autofill">${icon('spark', 'ic-s')}Fyll i från manualen</button><span class="hint">AI läser första och sista sidan. Kontrollera uppgifterna.</span></div>` : ''}
+        ${aiReady() && !st.busy ? html`<div class="rowflex"><button type="button" class="btn btn-s" data-u="autofill">${icon('spark', 'ic-s')}Fyll i från manualen</button><span class="hint">AI läser början och slutet av manualen. Kontrollera uppgifterna.</span></div>` : ''}
         <div class="formgrid">
           ${dev ? '' : html`<div class="field full"><label for="upName">Enhetens namn</label><input class="input" id="upName" name="name" value="${x.name}" required maxlength="80" placeholder="Till exempel Infusionspump Flow 300"></div>
           <div class="field"><label for="upMan">Tillverkare</label><input class="input" id="upMan" name="manufacturer" value="${x.manufacturer}" maxlength="60"></div>
@@ -144,12 +145,14 @@ function openUpload(deviceId) {
       const d = deviceById(st.savedId);
       setHTML(root, html`${head}<div class="modal-b">${steps(3)}
         <div class="notice ok">${icon('check')}<div><strong>Manualen är sparad</strong>${d ? d.name : 'Enheten'} kan nu besvara frågor ur ${st.meta.version}. Texten finns kvar nästa gång appen öppnas.</div></div>
+        ${st.hadCourse || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>Apparatkörkortet behöver göras om</strong>${st.lost ? `${st.lost} kompetensintyg för ${oldM.version || 'den förra versionen'} gäller inte längre. ` : ''}${st.hadCourse ? 'Kursen byggde på den gamla manualen och visas inte för personalen förrän du har skapat om den och godkänt den.' : 'Skapa en kurs ur den nya manualen.'}<br><a class="btn btn-s" href="#kursadmin-${st.savedId}">Till apparatkörkortet</a></div></div>` : ''}
         <p>Nästa steg: skapa ett snabbkort och skriv ut QR-etiketten till enheten.</p></div>
         <div class="modal-f"><button class="btn" data-act="closeOverlay">Stäng</button><button class="btn" data-u="open" data-tab="info">${icon('qr')}QR-etikett</button><button class="btn btn-primary" data-u="open" data-tab="kort">${icon('card')}Till snabbkortet</button></div>`);
     }
   };
   const handleFile = async file => {
-    st.file = file; st.err = ''; st.busy = 'read'; st.prog = 0; st.progText = 'Läser ' + file.name; draw();
+    if (findPNR(file.name).length) { toast('Filnamnet ser ut att innehålla ett personnummer. Byt namn på filen.', 'crit'); return; }
+    st.file = file; st.err = ''; st.masked = []; st.busy = 'read'; st.prog = 0; st.progText = 'Läser ' + file.name; draw();
     try {
       if (/\.txt$/i.test(file.name) || file.type === 'text/plain') { st.pages = splitText(await file.text()); st.pdf = null; }
       else {
@@ -163,6 +166,7 @@ function openUpload(deviceId) {
         st.pdf = r.doc; st.pages = r.pages;
       }
       if (!st.pages.length) throw new Error('tom');
+      maskPages();
       st.scanned = st.pdf ? st.pages.filter(isBlank).map(p => p.n) : [];
       st.meta.lang = detectLang(st.pages.map(p => p.text).join(' '));
       const g = guessVersion(st.pages);
@@ -180,6 +184,14 @@ function openUpload(deviceId) {
       console.warn('Uppladdning:', e);
     }
     st.busy = ''; st.ctl = null; draw();
+  };
+  /* En bruksanvisning ska inte innehålla patientuppgifter. Allt som ser ut som ett personnummer tas
+     bort ur texten innan den kan skickas till AI:n eller sparas, och användaren får veta på vilka sidor. */
+  const maskPages = () => {
+    for (const p of st.pages || []) {
+      const r = maskPNR(p.text);
+      if (r.count) { p.text = r.text; if (!st.masked.includes(p.n)) st.masked.push(p.n); }
+    }
   };
   const runOcr = async () => {
     st.err = '';
@@ -199,6 +211,7 @@ function openUpload(deviceId) {
         done += nums.length;
       }
     } catch (e) { const t = aiFail(e); if (t) st.err = t + (done ? ' Sidorna som hann tolkas är kvar.' : ''); console.warn('OCR:', e); }
+    maskPages();
     st.scanned = st.pages.filter(isBlank).map(p => p.n);
     if (!st.meta.lang) st.meta.lang = detectLang(st.pages.map(p => p.text).join(' '));
     st.busy = ''; st.ctl = null; draw();
@@ -207,19 +220,22 @@ function openUpload(deviceId) {
   const save = async () => {
     keep();
     const x = st.meta, now = Date.now();
+    if (Object.values(x).some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
     const pages = st.pages.filter(p => p.text.trim()).map(p => ({ n: p.n, text: p.text, ...(p.ocr ? { ocr: true } : {}) }));
     st.err = ''; st.busy = 'save'; st.progText = 'Sparar manualen'; draw();
     try {
       const deviceId = dev ? dev.id : slug(x.name) + '-' + uid().slice(0, 4);
       if (!dev) await store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now });
       const manualId = oldM ? oldM.id : 'm-' + deviceId;
+      /* Kompetensintygen hör till den gamla uppladdningen och slutar gälla nu. Räknas före sparandet. */
+      const lost = oldM ? certsLostBy(oldM) : 0, hadCourse = oldM ? !!courseFor(deviceId) : false;
       await writeParts(manualId, pages, now);
       const history = oldM ? [{ version: oldM.version || '', issued: oldM.issued || '', replacedAt: now, note: st.diff ? st.diff.note : '' }, ...(oldM.history || []).map(h => ({ version: h.version || '', issued: h.issued || '', replacedAt: h.replacedAt || 0, note: h.note || '' }))].slice(0, 12) : [];
       await store.set(`manuals/${manualId}`, { deviceId, title: st.file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), fileName: st.file.name, version: x.version, issued: x.issued, lang: x.lang || '', pageCount: st.pages.length, textPages: pages.length, ocrPages: pages.filter(p => p.ocr).length, chars: sum(pages.map(p => p.text.length)), uploadedAt: now, bundled: false, alarms: {}, card: null, history });
       await deleteParts(manualId, now);
       pageCache.clear(); indexCache.clear();
-      audit('manual', deviceId, oldM ? `Ny manualversion: ${x.version} ersätter ${oldM.version || 'tidigare version'}. ${st.diff ? st.diff.note + ' ' : ''}Larmregister och snabbkort nollställda.` : `Manual uppladdad: ${x.version}, ${st.pages.length} sidor${pages.some(p => p.ocr) ? ', ' + pages.filter(p => p.ocr).length + ' tolkade med OCR' : ''}.`);
-      st.savedId = deviceId; st.step = 3;
+      audit('manual', deviceId, oldM ? `Ny manualversion: ${x.version} ersätter ${oldM.version || 'tidigare version'}. ${st.diff ? st.diff.note + ' ' : ''}Larmregister och snabbkort nollställda.${hadCourse ? ' Apparatkörkortet behöver göras om.' : ''}${lost ? ` ${lost} kompetensintyg gäller inte längre.` : ''}` : `Manual uppladdad: ${x.version}, ${st.pages.length} sidor${pages.some(p => p.ocr) ? ', ' + pages.filter(p => p.ocr).length + ' tolkade med OCR' : ''}.`);
+      st.savedId = deviceId; st.step = 3; st.lost = lost; st.hadCourse = hadCourse;
     } catch (e) { console.warn('Spara manual:', e); st.err = 'Manualen kunde inte sparas. ' + (e && e.code === 'quota_exceeded' ? 'Lagringen är full.' : 'Försök igen.'); }
     st.busy = ''; draw();
   };
@@ -328,10 +344,44 @@ async function saveFile(filename, data, fallback) {
   }
 }
 /* jsPDF:s standardtypsnitt klarar Latin-1. Övriga tecken byts mot närmaste motsvarighet. */
-const pdfText = s => String(s ?? '').replace(/[–—−‑]/g, '-').replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/[•●]/g, '-').replace(/[   ]/g, ' ').replace(/[^\x00-\xff]/g, '');
+/* PDF-typsnittet klarar bara Latin-1. Tecken som bär betydelse skrivs om till motsvarande ASCII,
+   och text med andra tecken stoppas (pdfLossy) i stället för att tecknen tyst försvinner. */
+const pdfMap = s => String(s ?? '').replace(/[–—−‑]/g, '-').replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/[•●]/g, '-').replace(/[   ]/g, ' ').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=').replace(/≈/g, '~').replace(/→/g, '->').replace(/←/g, '<-').replace(/[\u200b-\u200d\ufeff]/g, '');
+const pdfText = s => pdfMap(s).replace(/[^\x00-\xff]/g, '');
+const pdfLossy = s => /[^\x00-\xff]/.test(pdfMap(s));
 async function newPdf(format, orientation) {
   await loadLib('jspdf');
   return new window.jspdf.jsPDF({ unit: 'mm', format, orientation });
+}
+/* Skriver text ur appens data, till exempel namn. max är bredden i mm och lines det högsta antalet rader. Tecken som
+   PDF-typsnittet saknar, som ş, ł och č, ritas som bild med webbläsarens typsnitt, så att namnet blir rätt stavat.
+   mid centrerar flera rader kring raden y, för tabeller. Svarar med antalet rader. */
+function pdfPut(doc, s, x, y, { size, bold = false, color = [13, 43, 51], max = 170, lines = 1, mid = false }) {
+  const up1 = n => (mid ? (n - 1) * size * 0.3528 * 1.15 / 2 : 0);
+  doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...color);
+  if (!pdfLossy(s)) {
+    const rows = doc.splitTextToSize(pdfText(s), max).slice(0, lines);
+    doc.text(rows, x, y - up1(rows.length));
+    return rows.length;
+  }
+  const PX = 12, em = size * 0.3528 * PX, lh = em * 1.15, up = em * 1.1; /* 12 bildpunkter per mm, cirka 300 dpi */
+  const c = document.createElement('canvas'), font = `${bold ? 700 : 400} ${em}px Helvetica, Arial, sans-serif`;
+  let g = c.getContext('2d');
+  g.font = font;
+  const rows = [];
+  for (const w of String(s).trim().split(' ')) {
+    const cur = rows[rows.length - 1];
+    if (cur !== undefined && g.measureText(cur + ' ' + w).width <= max * PX) rows[rows.length - 1] = cur + ' ' + w;
+    else rows.push(w);
+  }
+  rows.length = Math.min(rows.length, lines);
+  c.width = Math.ceil(Math.min(max * PX, Math.max(...rows.map(r => g.measureText(r).width)))) + 2;
+  c.height = Math.ceil(up + lh * (rows.length - 1) + em * 0.4);
+  g = c.getContext('2d'); /* storleken nollställer ritytan */
+  g.font = font; g.fillStyle = `rgb(${color.join()})`;
+  rows.forEach((r, i) => g.fillText(r, 0, up + i * lh, max * PX));
+  doc.addImage(c.toDataURL('image/png'), 'PNG', x, y - up1(rows.length) - up / PX, c.width / PX, c.height / PX, undefined, 'FAST');
+  return rows.length;
 }
 function pdfQR(doc, q, x, y, size) {
   const k = size / (q.n + 4);
@@ -339,59 +389,92 @@ function pdfQR(doc, q, x, y, size) {
   doc.setFillColor(0, 0, 0);
   for (let r = 0; r < q.n; r++) for (let c = 0; c < q.n; c++) if (q.dark(r, c)) doc.rect(x + (c + 2) * k, y + (r + 2) * k, k + 0.02, k + 0.02, 'F');
 }
+/* Logotypen: ett C med fyrljuset i öppningen, samma mått som i appen (en ruta på 32 enheter). */
 function pdfLogo(doc, x, y, s) {
+  const k = s / 32, cx = x + 14.5 * k, cy = y + 16 * k, r = 7 * k, pts = [];
   doc.setFillColor(18, 112, 122); doc.roundedRect(x, y, s, s, s * 0.28, s * 0.28, 'F');
-  doc.setDrawColor(255, 255, 255); doc.setLineWidth(s * 0.1); doc.setLineCap('round'); doc.setLineJoin('round');
-  doc.lines([[0, s * 0.42], [s * 0.26, 0]], x + s * 0.34, y + s * 0.26, [1, 1], 'S');
-  doc.setFillColor(240, 173, 46); doc.circle(x + s * 0.72, y + s * 0.7, s * 0.085, 'F');
+  for (let i = 0; i <= 24; i++) { const a = (-45 - 270 * i / 24) * Math.PI / 180; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  doc.setDrawColor(255, 255, 255); doc.setLineWidth(3.2 * k); doc.setLineCap('round'); doc.setLineJoin('round');
+  doc.lines(pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'S');
+  doc.setFillColor(240, 173, 46); doc.circle(x + 22.6 * k, cy, 2.6 * k, 'F');
 }
 ACT.cardPdf = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
   if (!m || !m.card) return;
+  if (!m.card.verbatim) { toast('Kortet behöver skapas om ur manualen innan det kan skrivas ut.', 'crit'); return; }
   if (m.card.status !== 'approved') { toast('Kortet kan skrivas ut när en ansvarig har godkänt det.'); return; }
+  if (cardStale(m.card, m)) { toast('Kortet bygger på en äldre manual. Skapa och godkänn kortet igen.', 'crit'); return; }
   const card = m.card, c = contactsOf(d), url = deviceUrl(d), T = pdfText;
+  const allText = [...card.uppstart.steg, ...card.rengoring.steg, ...card.larm.map(a => a.betyder), ...(card.viktigt || [])];
+  if (allText.some(pdfLossy)) { toast('Kortet innehåller tecken som inte kan skrivas i PDF:en utan att ändra manualens text. Skriv ut kortet från webbläsaren i stället.', 'crit'); return; }
   el.disabled = true;
   try {
     const q = url ? await qrMatrix(url) : null;
-    const W = 148, H = 210, M = 10, CW = W - 2 * M, FOOT = 34;
-    const build = async fs => {
-      const doc = await newPdf('a5', 'portrait'), lh = fs * 0.44;
-      doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 24, 'F');
-      pdfLogo(doc, M, 6.5, 11);
-      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-      doc.text(doc.splitTextToSize(T(d.name), CW - 46)[0], M + 15, 13);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
-      doc.text(T([makerLine(d), d.dept, d.inventoryNo].filter(Boolean).join('   ')), M + 15, 18.5);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('SNABBKORT', W - M, 13, { align: 'right' });
-      if (card.status !== 'approved') { doc.setFillColor(240, 173, 46); doc.roundedRect(W - M - 36, 15.2, 36, 5.6, 1.2, 1.2, 'F'); doc.setTextColor(27, 18, 3); doc.setFontSize(7.2); doc.text('UTKAST, EJ GRANSKAT', W - M - 18, 19.1, { align: 'center' }); }
+    const W = 148, H = 210, M = 10, CW = W - 2 * M, FOOT = 34, fy = H - FOOT, WHITE = [255, 255, 255];
+    /* Raderna är manualens egna, ordagrant. in är indraget efter siffran eller strecket. */
+    const steg = b => b.steg.map((s, i) => [`${i + 1}.`, s]), ocr = b => (b.ocr ? ' (OCR)' : '');
+    const parts = [
+      { title: 'Starta' + ocr(card.uppstart), rows: steg(card.uppstart), in: 7, gap: 1.2, after: 3 },
+      { title: 'Vanliga larm', rows: card.larm.map(a => ['', a.betyder + (a.sida ? `  (sida ${a.sida}${a.ocr ? ', OCR' : ''})` : '')]), in: 0, gap: 1.6, after: 2.4 },
+      { title: 'Rengöring' + ocr(card.rengoring), rows: steg(card.rengoring), in: 7, gap: 1.2, after: 3 },
+      { title: 'Viktigt', rows: (card.viktigt || []).map(s => ['-', s]), in: 5, gap: 1.2, after: 0 }
+    ].filter(p => p.rows.length);
+    /* En sida om kortet får plats, med mindre text vid behov. Långa kort fortsätter på fler sidor (many) med läsbar text. */
+    const build = async (fs, many) => {
+      const doc = await newPdf('a5', 'portrait'), lh = fs * 0.44, end = fy - 2, TOP = 22;
+      const tall = lines => (lines.length - 1) * lh, page = end - TOP - lh - 3.4; /* page: högsta stycket som får plats under en rubrik */
       let y = 33;
-      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(T(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; doc.setFontSize(fs); };
-      const steps = arr => { arr.forEach((s, i) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); const lines = doc.splitTextToSize(T(s), CW - 7); doc.setFont('helvetica', 'bold'); doc.text(`${i + 1}.`, M, y); doc.setFont('helvetica', 'normal'); doc.text(lines, M + 7, y); y += lines.length * lh + 1.2; }); y += 3; };
-      if (card.uppstart.steg.length) { section('Starta'); steps(card.uppstart.steg); }
-      if (card.larm.length) {
-        section('Vanliga larm');
-        card.larm.forEach(a => {
-          doc.setFont('courier', 'bold'); doc.setFontSize(fs); doc.text(T(a.kod), M, y);
-          doc.setFont('helvetica', 'bold'); const l1 = doc.splitTextToSize(T(a.betyder), CW - 30); doc.text(l1, M + 30, y); y += l1.length * lh;
-          doc.setFont('helvetica', 'normal'); const l2 = doc.splitTextToSize(T(a.gor), CW - 30); doc.text(l2, M + 30, y); y += l2.length * lh + 1.6;
+      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(T(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; };
+      const next = () => { doc.addPage(); y = TOP; };
+      for (const p of parts) {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
+        const rows = p.rows.map(([mark, s]) => [mark, doc.splitTextToSize(T(s), CW - p.in)]);
+        /* Rubriken står aldrig ensam längst ner på en sida. */
+        if (many && y > 33 && y + lh + 3.4 + Math.min(tall(rows[0][1]), page) > end) next();
+        section(p.title);
+        rows.forEach(([mark, lines]) => {
+          if (many && y + tall(lines) > end && tall(lines) <= page) { next(); section(p.title + ', forts.'); }
+          doc.setFontSize(fs); doc.setTextColor(13, 43, 51);
+          if (mark) { doc.setFont('helvetica', mark === '-' ? 'normal' : 'bold'); doc.text(mark, M, y); }
+          doc.setFont('helvetica', 'normal');
+          /* Ett stycke som är längre än en hel sida delas mellan raderna. */
+          while (many && y + tall(lines) > end) {
+            const fit = Math.max(1, Math.floor((end - y) / lh) + 1);
+            doc.text(lines.slice(0, fit), M + p.in, y); lines = lines.slice(fit);
+            next(); section(p.title + ', forts.'); doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
+          }
+          doc.text(lines, M + p.in, y); y += lines.length * lh + p.gap;
         });
-        y += 2.4;
+        y += p.after;
       }
-      if (card.rengoring.steg.length) { section('Rengöring'); steps(card.rengoring.steg); }
-      if ((card.viktigt || []).length) { section('Viktigt'); card.viktigt.forEach(s => { doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); const lines = doc.splitTextToSize(T(s), CW - 5); doc.text('-', M, y); doc.text(lines, M + 5, y); y += lines.length * lh + 1.2; }); }
       return { doc, y };
     };
     let out = null;
-    for (const fs of [10.5, 9.6, 8.8, 8, 7.2]) { out = await build(fs); if (out.y <= H - FOOT - 2) break; }
-    const doc = out.doc, fy = H - FOOT;
-    doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.2); doc.line(M, fy, W - M, fy);
-    if (q) pdfQR(doc, q, W - M - 26, fy + 3, 26);
-    doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-    if (c.mt.phone) doc.text(T(`Vid fel: ${c.mt.name || 'MT-jour'} ${c.mt.phone}`), M, fy + 7);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4); doc.setTextColor(62, 89, 98);
-    const foot = doc.splitTextToSize(T(`Bygger på ${m.title || 'bruksanvisningen'}, ${verLine(m)}. ${card.status === 'approved' ? 'Granskat av ansvarig ' + fmtDate(card.approvedAt || Date.now()) + '.' : 'Utkast som inte är granskat.'} Snabbkortet ersätter inte bruksanvisningen. Kontrollera alltid mot gällande manual.${q ? ' Skanna koden för hela manualen, larmkoder och frågor.' : ''}`), CW - 32);
-    doc.text(foot, M, fy + 12.5);
-    doc.setFontSize(7); doc.text(T(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
+    for (const fs of [10.5, 9.6, 8.8, 8, 7.2]) { out = await build(fs); if (out.y <= fy - 2) break; }
+    if (out.y > fy - 2) out = await build(9.6, true);
+    const doc = out.doc, pages = doc.getNumberOfPages();
+    /* Huvud och fot på varje sida, så att varje utskrivet blad går att förstå för sig. */
+    for (let i = 1; i <= pages; i++) {
+      doc.setPage(i);
+      doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, i === 1 ? 24 : 14, 'F');
+      const of = pages > 1 ? `SIDA ${i} AV ${pages}` : '';
+      if (i === 1) {
+        pdfLogo(doc, M, 6.5, 11);
+        pdfPut(doc, d.name, M + 15, 13, { size: 15, bold: true, color: WHITE, max: CW - 46 });
+        pdfPut(doc, [makerLine(d), d.dept, d.inventoryNo].filter(Boolean).join('   '), M + 15, 18.5, { size: 8.5, color: WHITE, max: CW - 15 - (of ? 24 : 0) });
+        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('SNABBKORT', W - M, 13, { align: 'right' });
+        if (of) { doc.setFontSize(8); doc.text(of, W - M, 18.5, { align: 'right' }); }
+      } else {
+        pdfPut(doc, d.name, M, 9, { size: 11, bold: true, color: WHITE, max: CW - 52 });
+        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('SNABBKORT, ' + of, W - M, 9, { align: 'right' });
+      }
+      doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.2); doc.line(M, fy, W - M, fy);
+      if (q) pdfQR(doc, q, W - M - 26, fy + 3, 26);
+      if (c.mt.phone) pdfPut(doc, `Vid fel: ${c.mt.name || 'MT-jour'} ${c.mt.phone}`, M, fy + 7, { size: 9, bold: true, max: CW - 32 });
+      pdfPut(doc, `Raderna är tagna ordagrant ur ${m.title || 'bruksanvisningen'}, ${verLine(m)}. Granskat av ansvarig ${fmtDate(card.approvedAt || Date.now())}. Snabbkortet ersätter inte bruksanvisningen. Kontrollera alltid mot gällande manual.${q ? ' Skanna koden för hela manualen, larmkoder och frågor.' : ''}`, M, fy + 12.5, { size: 7.4, color: [62, 89, 98], max: CW - 32, lines: 5 });
+      doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(T(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
+      if (i < pages) { doc.setFont('helvetica', 'bold'); doc.text(`Fortsätter på sida ${i + 1}`, M + 45, H - 6); }
+    }
     await saveFile(`Snabbkort ${slug(d.name)}.pdf`, doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
   el.disabled = false;

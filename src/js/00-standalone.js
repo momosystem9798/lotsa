@@ -1,5 +1,5 @@
 'use strict';
-/* ===== Lotsa: fristående läge =====
+/* ===== Cleamu: fristående läge =====
    När appen körs som Claude-artefakt finns window.claude med lagring, AI och nedladdning.
    Öppnas den någon annanstans (till exempel GitHub Pages eller som lokal fil) byggs samma
    funktioner här i stället:
@@ -13,6 +13,8 @@ const STANDALONE = (() => {
 
   const SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.6.0/+esm';
   const MODEL = 'claude-opus-5-5';
+  /* Nycklarna i webblagringen (lotsa:apiKey, lotsa:uid, lotsa:localAi) och databasnamnet lotsa
+     behåller det gamla namnet. Byts de hittar appen inte längre sparade nycklar, manualer och tips. */
   const KEY_NAME = 'lotsa:apiKey';
   const ls = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -119,7 +121,7 @@ const STANDALONE = (() => {
     async save({ filename, data, mimeType }) {
       const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType || 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = filename || 'lotsa'; a.rel = 'noopener';
+      a.href = url; a.download = filename || 'cleamu'; a.rel = 'noopener';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       return { status: 'saved' };
@@ -249,7 +251,7 @@ const STANDALONE = (() => {
     } catch (e) {
       if (o.signal && o.signal.aborted) throw err('cancelled');
       const mapped = mapError(e, Anthropic);
-      console.warn('Lotsa AI-fel:', mapped.code, mapped.message);
+      console.warn('Cleamu AI-fel:', mapped.code, mapped.message);
       throw mapped;
     }
   }
@@ -257,12 +259,135 @@ const STANDALONE = (() => {
   sample.json = async (input, o) => parseJson((await run(input, o)).text);
   sample.limits = async () => ({ maxPromptBytes: 3000000, images: { maxCount: 4, maxInputBytes: 5000000, mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] } });
 
-  const caps = { db: null, user, sample: ls.get(KEY_NAME) ? sample : null, downloads, dictation: makeDictation() };
-  const dbReady = makeDb().then(d => { caps.db = d; });
+  /* ----- Lokal AI: en språkmodell som körs på den egna datorn via llama.cpp (llama-server) -----
+     Skrivbordsversionen startar llama-server på 127.0.0.1 och låter den servera appen. Då finns
+     AI:n på samma adress som sidan och inget lämnar datorn. Adressen kan också anges för hand
+     (localStorage "lotsa:localAi"), till exempel http://127.0.0.1:8080 vid test. */
+  const LOCAL_NAME = 'lotsa:localAi';
+  const LOOPBACK = /^(127\.0\.0\.1|localhost|\[::1\])$/;
+  /* Bara numeriska adresser på den egna datorn godtas för hand (inte "localhost", som beror på
+     namnuppslagningen). En annan adress i "lotsa:localAi" ignoreras, så att ingen kan styra
+     frågorna till en server utanför datorn. */
+  const loopbackBase = v => {
+    try { const u = new URL(String(v || '')); return u.protocol === 'http:' && /^(127\.0\.0\.1|\[::1\])$/.test(u.hostname) ? u.origin : null; } catch (e) { return null; }
+  };
+  const sameOrigin = /^https?:$/.test(location.protocol) && LOOPBACK.test(location.hostname) ? location.origin : null;
+  const manualBase = loopbackBase(ls.get(LOCAL_NAME));
+  /* Lokalt läge gäller när sidan serveras från den egna datorn eller när en lokal adress är
+     angiven. Då används aldrig molnet, inte ens om den lokala servern inte svarar. */
+  const local = { intended: !!(manualBase || sameOrigin), base: null, model: '', ctx: 0 };
+  async function probeLocal() {
+    for (const base of [manualBase, sameOrigin].filter(Boolean)) {
+      try {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500);
+        const r = await fetch(base + '/props', { signal: ctl.signal, redirect: 'error' });
+        clearTimeout(t);
+        if (!r.ok) continue;
+        const p = await r.json();
+        if (!p || !p.default_generation_settings) continue; /* inte llama-server */
+        local.base = base;
+        local.model = String(p.model_alias || p.model_path || '').split(/[\\/]/).pop().replace(/\.gguf$/i, '');
+        local.ctx = Number(p.default_generation_settings.n_ctx) || 0;
+        return true;
+      } catch (e) { /* ingen lokal server här */ }
+    }
+    return false;
+  }
+  /* Läser OpenAI-formatets strömmade svar (server-sent events) och ger texten bit för bit. */
+  async function readStream(res, onDelta) {
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = '', text = '', finish = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (data === '[DONE]') continue;
+        let j; try { j = JSON.parse(data); } catch (e) { continue; }
+        if (j.error) throw err('local_error', j.error.message || String(j.error));
+        const c = j.choices && j.choices[0];
+        if (!c) continue;
+        const d = (c.delta && c.delta.content) || '';
+        if (d) { text += d; onDelta(d, text); }
+        if (c.finish_reason) finish = c.finish_reason;
+      }
+    }
+    return { text, finish };
+  }
+  async function runLocal(input, o = {}) {
+    if (o.images && o.images.length) throw err('images_unavailable');
+    if (!local.base) throw err('local_offline');
+    const list = Array.isArray(input) ? input : [{ role: 'user', content: String(input) }];
+    const messages = [];
+    for (const m of list) {
+      const role = m.role === 'assistant' ? 'assistant' : 'user', last = messages[messages.length - 1];
+      if (last && last.role === role) last.content += '\n\n' + String(m.content); else messages.push({ role, content: String(m.content) });
+    }
+    const body = {
+      messages, stream: true, temperature: 0.1, top_p: 0.9,
+      max_tokens: o.maxTokens || 1500,
+      cache_prompt: true,
+      /* Tänkläget stängs av: det tar för lång tid på en vanlig dator utan grafikkort. */
+      chat_template_kwargs: { enable_thinking: false }
+    };
+    /* Med ett JSON-schema tvingar llama.cpp modellen att skriva giltig JSON i den ordningen. */
+    if (o.schema) body.response_format = { type: 'json_schema', json_schema: { name: 'svar', schema: o.schema } };
+    else if (o.json) body.response_format = { type: 'json_object' };
+    let res;
+    try {
+      res = await fetch(local.base + '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: o.signal, redirect: 'error' });
+    } catch (e) {
+      if (o.signal && o.signal.aborted) throw err('cancelled');
+      throw err('local_offline', String(e && e.message || e));
+    }
+    if (!res.ok) {
+      let msg = '';
+      try { const j = await res.json(); msg = (j.error && (j.error.message || j.error)) || ''; } catch (e) { /* inget JSON */ }
+      msg = String(msg || res.status);
+      if (res.status === 503) throw err('local_loading', msg);
+      if (/context|n_ctx|too long|exceeds/i.test(msg)) throw err('prompt_too_large', msg);
+      throw err('local_error', msg);
+    }
+    try {
+      const { text, finish } = await readStream(res, (delta, snapshot) => { if (o.onText) { try { o.onText({ text: snapshot, delta }); } catch (e) { /* visning */ } } });
+      if (!text.trim()) throw err('empty_completion');
+      return { text, finish, truncated: finish !== 'stop', modelTierApplied: 'local' };
+    } catch (e) {
+      if (o.signal && o.signal.aborted) throw err('cancelled');
+      if (e && e.code) { console.warn('Cleamu lokal AI-fel:', e.code, e.message); throw e; }
+      throw err('local_error', String(e && e.message || e));
+    }
+  }
+  const localSample = (input, o) => runLocal(input, o);
+  /* Strikt: svaret måste vara avslutat på vanligt sätt och hela texten ett JSON-objekt.
+     Avbruten generering eller text runt objektet räknas som ogiltigt. */
+  localSample.json = async (input, o) => {
+    const r = await runLocal(input, { ...o, json: true });
+    if (r.finish !== 'stop') throw err('invalid_json', 'Svaret avbröts (' + (r.finish || 'inget slut') + ')');
+    try { return JSON.parse(r.text.trim()); } catch (e) { throw err('invalid_json', 'Svaret var inte giltig JSON'); }
+  };
+  localSample.limits = async () => ({ maxPromptBytes: 60000, images: { maxCount: 0, maxInputBytes: 0, mediaTypes: [] } });
+  localSample.local = true;
+
+  /* I lokalt läge är molnklienten och webbläsarens taligenkänning (som skickar ljudet till en
+     tjänst på nätet) avstängda. Svarar inte den lokala servern ger runLocal felet local_offline. */
+  const cloud = () => (!local.intended && ls.get(KEY_NAME) ? sample : null);
+  const caps = { db: null, user, sample: local.intended ? localSample : cloud(), downloads, dictation: local.intended ? null : makeDictation() };
+  /* Den lokala serverns kontextlängd i tokens (0 = okänd). Styr hur mycket manualtext som får skickas. */
+  Object.defineProperty(localSample, 'ctx', { get: () => local.ctx });
+  const dbReady = Promise.all([makeDb().then(d => { caps.db = d; }), local.intended ? probeLocal() : null]);
   window.claude = { use: name => dbReady.then(() => caps[name] || null) };
 
   return {
     sample,
+    /* AI-klienten som gäller just nu: den lokala i lokalt läge, annars molnet om en nyckel finns. */
+    activeSample: () => (local.intended ? localSample : cloud()),
+    isLocal: () => local.intended,
+    localInfo: () => ({ ...local }),
     hasKey: () => !!ls.get(KEY_NAME),
     keyHint: () => { const k = ls.get(KEY_NAME) || ''; return k ? k.slice(0, 10) + '…' + k.slice(-4) : ''; },
     setKey: k => ls.set(KEY_NAME, String(k || '').trim()),

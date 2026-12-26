@@ -1,4 +1,4 @@
-/* ===== Lotsa: vyer för personalen ===== */
+/* ===== Cleamu: vyer för personalen ===== */
 const V = {};
 const UI = { dept: '', q: '', devTab: {}, alarmDev: '' };
 
@@ -7,7 +7,7 @@ function deviceTile(d) {
   return html`<div class="tile">
     ${devIcon(d)}
     <div><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="tile-sub">${makerLine(d) || 'Tillverkare saknas'}</span></div>
-    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${fav}">${icon('star')}</button>
+    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${String(fav)}">${icon('star')}</button>
     <div class="tile-meta"><span class="badge">${d.dept || 'Avdelning saknas'}</span>
       ${st.key !== 'ok' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}
       ${rep ? html`<span class="badge b-crit">${icon('warn')}Öppen felanmälan</span>` : ''}${demoBadge(d)}</div>
@@ -35,7 +35,7 @@ V.hem = {
         <a href="#fraga">${icon('chat', 'ic-l')}<span>Fråga manualerna<small>Sök i alla enheter</small></span></a>
       </div>
       <div id="hemBody"></div>
-      <div class="sect">${phiNote('Lotsa visar bara det som står i tillverkarnas bruksanvisningar. Skriv aldrig patientuppgifter. Vid akut fara för patienten gäller alltid avdelningens rutiner.')}</div>`);
+      <div class="sect">${phiNote(BRAND + ' visar bara det som står i tillverkarnas bruksanvisningar. Skriv aldrig patientuppgifter. Vid akut fara för patienten gäller alltid avdelningens rutiner.')}</div>`);
     this.update();
   },
   update() {
@@ -47,14 +47,15 @@ V.hem = {
       <button class="btn btn-quiet btn-icon intro-x" data-act="hideIntro" aria-label="Dölj rutan">${icon('x')}</button>
     </section>`);
     const devs = devices(), fav = favorites().map(deviceById).filter(Boolean), rec = recents().map(deviceById).filter(Boolean).filter(d => !fav.includes(d)).slice(0, 4);
-    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = reports().filter(r => r.status === 'open').length;
+    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = newTickets();
     const old = devs.filter(d => manualStatus(manualFor(d)).key !== 'ok').length;
     setHTML(body, html`
       ${isAdmin() ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Att göra som ansvarig</h2></div><div class="todo">
         <a href="#granska"><b class="num">${pend}</b><span>tips väntar på godkännande</span></a>
         <a href="#granska"><b class="num">${fl}</b><span>flaggade svar att granska</span></a>
-        <a href="#granska"><b class="num">${rp}</b><span>öppna felanmälningar</span></a>
-        <a href="#manualer"><b class="num">${old}</b><span>manualer att se över</span></a></div></section>` : ''}
+        <a href="#arenden"><b class="num">${rp}</b><span>nya felanmälningar</span></a>
+        <a href="#manualer"><b class="num">${old}</b><span>manualer att se över</span></a>
+        <a href="#kompetens"><b class="num">${courseTodo()}</b><span>kurser att granska</span></a></div></section>` : myCourseNotice()}
       ${!devs.length ? html`<section class="sect"><div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF.</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload">${icon('upload')}Lägg till enhet</button>` : html`<button class="btn" data-act="role" data-role="admin">Byt till ansvarig för att lägga till</button>`}</div></section>` : ''}
       ${fav.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Favoriter</h2></div><div class="tiles">${fav.map(deviceTile)}</div></section>` : ''}
       ${rec.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Senast använda</h2><a href="#enheter">Visa all utrustning</a></div><div class="rows">${rec.map(deviceRow)}</div></section>` : ''}
@@ -62,28 +63,40 @@ V.hem = {
   }
 };
 ACT.hideIntro = () => { S.prefs.introHidden = true; savePrefs(); V.hem.update(); };
-INPUT.omni = el => {
+INPUT.omni = async el => {
   const q = el.value.trim(), out = $('#omniSug');
   if (!out) return;
-  if (!q) { setHTML(out, ''); return; }
+  setHTML(out, '');
+  if (!q || findPNR(q).length) return;
   const low = q.toLowerCase();
   const hits = devices().filter(d => [d.name, d.manufacturer, d.model, d.dept, d.inventoryNo].join(' ').toLowerCase().includes(low)).slice(0, 4);
-  const codeHits = looksLikeCode(q) ? devices().map(d => ({ d, hit: matchAlarm((manualFor(d) || {}).alarms, q) })).filter(x => x.hit) : [];
+  const evidence = !hits.length && isCodeQuery(q) ? await alarmEvidence(q) : null;
+  if (!out.isConnected || el.value.trim() !== q) return;
+  const codeHits = evidence ? evidence.results : [];
   setHTML(out, html`<div class="omni-sug">
-    ${codeHits.map(x => html`<button data-act="omniCode" data-code="${q}" data-id="${x.d.id}">${icon('bell')}<span><strong class="code">${x.hit.key}</strong> ${x.hit.entry.label || ''}</span><span class="sub">${x.d.name}</span></button>`)}
-    ${looksLikeCode(q) && !codeHits.length ? html`<button data-act="omniCode" data-code="${q}">${icon('bell')}<span>Slå upp larmkoden <strong class="code">${q.toUpperCase()}</strong></span><span class="sub">Alla enheter</span></button>` : ''}
+    ${codeHits.map(x => html`<button data-act="omniCode" data-code="${q}" data-id="${x.device.id}">${icon('bell')}<span><strong class="code">${x.key}</strong> ${x.block ? x.block.head : (x.entry.ai ? '' : x.entry.label || '')}</span><span class="sub">${x.device.name}</span></button>`)}
+    ${evidence?.textHits ? html`<button data-act="omniCode" data-code="${q}">${icon('bell')}<span>Slå upp larmkoden <strong class="code">${q.toUpperCase()}</strong></span><span class="sub">Alla enheter</span></button>` : ''}
     ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}</span><span class="sub">${d.dept || ''}</span></a>`)}
-    ${!looksLikeCode(q) && q.length > 2 ? html`<button data-act="omniAsk">${icon('chat')}<span>Fråga manualerna: ”${trunc(q, 60)}”</span><span class="sub">Alla enheter</span></button>` : ''}
+    ${!codeHits.length && !evidence?.textHits && q.length > 2 ? html`<button data-act="omniAsk">${icon('chat')}<span>Fråga manualerna: ”${trunc(q, 60)}”</span><span class="sub">Alla enheter</span></button>` : ''}
   </div>`);
 };
 ACT.omniCode = el => { UI.pendingAlarm = { code: el.dataset.code, dev: el.dataset.id || '' }; location.hash = '#larm'; };
-ACT.omniAsk = () => { const q = $('#omni').value.trim(); if (!q) return; UI.pendingAsk = q; location.hash = '#fraga'; };
-FORM.omni = f => {
-  const q = f.elements.q.value.trim();
+ACT.omniAsk = () => {
+  const q = $('#omni').value.trim();
+  if (!q || findPNR(q).length) return;
+  UI.pendingAsk = q; location.hash = '#fraga';
+};
+FORM.omni = async f => {
+  const input = f.elements.q, q = input.value.trim();
   if (!q) return;
-  if (looksLikeCode(q)) { UI.pendingAlarm = { code: q, dev: '' }; location.hash = '#larm'; return; }
+  if (findPNR(q).length) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
   const low = q.toLowerCase(), hits = devices().filter(d => [d.name, d.model].join(' ').toLowerCase().includes(low));
   if (hits.length === 1) { location.hash = '#enhet-' + hits[0].id; return; }
+  if (!hits.length && isCodeQuery(q)) {
+    const evidence = await alarmEvidence(q);
+    if (!input.isConnected || input.value.trim() !== q) return;
+    if (!evidence.notFound) { UI.pendingAlarm = { code: q, dev: '' }; location.hash = '#larm'; return; }
+  }
   UI.pendingAsk = q; location.hash = '#fraga';
 };
 
@@ -126,25 +139,27 @@ ACT.devTab = el => {
 };
 const noManualTpl = d => html`<div class="empty"><h3 class="h3">Ingen manual är uppladdad</h3><p>Utan tillverkarens bruksanvisning kan ${BRAND} inte svara på frågor om ${d.name}.</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload" data-id="${d.id}">${icon('upload')}Ladda upp manual</button>` : html`<p class="hint">Be en ansvarig ladda upp manualen, eller byt till ansvarig längst ned i menyn.</p>`}</div>`;
 function drawDevHead(d) {
-  const m = manualFor(d), st = manualStatus(m), rep = openReportFor(d.id), fav = favorites().includes(d.id), c = contactsOf(d);
+  const m = manualFor(d), st = manualStatus(m), reps = openReportsFor(d.id), rep = reps[0], fav = favorites().includes(d.id), c = contactsOf(d);
   setHTML($('#devHead'), html`
     <div class="dev-head" data-tour="devhead">${devIcon(d, 'lg')}
       <div><h1 class="h1">${d.name}</h1><p class="dev-sub">${makerLine(d)}</p></div>
       <div class="dev-actions">
-        <button class="star ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${fav}">${icon('star', 'ic-l')}</button>
+        <button class="star ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${fav ? 'Ta bort från favoriter' : 'Lägg till som favorit'}" aria-pressed="${String(fav)}">${icon('star', 'ic-l')}</button>
         ${c.mt.phone ? html`<a class="btn btn-s" href="${telHref(c.mt.phone)}">${icon('phone', 'ic-s')}MT-jour ${c.mt.phone}</a>` : ''}
+        ${courseBtn(d)}
+        <button class="btn btn-s" data-act="ticketNew" data-id="${d.id}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>
         ${isAdmin() ? html`<button class="btn btn-s" data-act="editDevice" data-id="${d.id}">${icon('edit', 'ic-s')}Redigera</button>` : ''}
       </div>
       <div class="dev-facts"><span class="badge">${icon('pin')}${d.dept || 'Avdelning saknas'}</span>${d.inventoryNo ? html`<span class="badge">${d.inventoryNo}</span>` : ''}
         <span class="badge ${st.cls}" data-tour="version">${icon(st.ic)}${m ? 'Manual ' + verLine(m) : 'Manual saknas'}</span>${demoBadge(d)}</div>
     </div>
-    ${rep ? html`<div class="notice crit mt14">${icon('warn')}<div><strong>Öppen felanmälan sedan ${fmtWhen(rep.createdAt)}</strong>${rep.code ? 'Felkod ' + rep.code + '. ' : ''}${rep.what}${rep.outOfService ? ' Enheten är tagen ur drift.' : ''}</div></div>` : ''}
+    ${rep ? html`<div class="notice crit mt14">${icon('warn')}<div><strong>Öppen felanmälan sedan ${fmtWhen(rep.createdAt)}${reps.length > 1 ? ` och ${reps.length - 1} till` : ''}</strong>Status hos MT: ${TICKET_STATUS[ticketStatus(rep)]}. Brådska: ${URGENCY[urgencyOf(rep)].toLowerCase()}. ${rep.code ? 'Felkod ' + rep.code + '. ' : ''}${rep.what}${rep.outOfService ? ' Enheten är tagen ur drift.' : ''}</div></div>` : ''}
     ${st.key === 'stale' ? html`<div class="notice warn mt14">${icon('clock')}<div>Manualen är utgiven ${fmtDate(m.issued)} och är äldre än ${S.settings.staleMonths} månader. Kontrollera med MT att det är gällande version.</div></div>` : ''}`);
 }
 function drawDevTabs(d) {
   const tab = UI.devTab[d.id] || 'fraga';
   const nTips = tips().filter(t => t.deviceId === d.id && t.status === 'approved').length;
-  setHTML($('#devTabs'), DEV_TABS.map(([k, label, ic]) => html`<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" data-act="devTab" data-id="${d.id}" data-tab="${k}" data-tour="tab-${k}">${icon(ic, 'ic-s')}${label}${k === 'tips' && nTips ? html`<span class="count num">${nTips}</span>` : ''}</button>`));
+  setHTML($('#devTabs'), DEV_TABS.map(([k, label, ic]) => html`<button role="tab" aria-selected="${String(tab === k)}" class="${tab === k ? 'is-on' : ''}" data-act="devTab" data-id="${d.id}" data-tab="${k}" data-tour="tab-${k}">${icon(ic, 'ic-s')}${label}${k === 'tips' && nTips ? html`<span class="count num">${nTips}</span>` : ''}</button>`));
 }
 function drawDevPanel(d) {
   const tab = UI.devTab[d.id] || 'fraga', m = manualFor(d), el = $('#devPanel');
@@ -169,6 +184,7 @@ V.enhet = {
       return;
     }
     touchRecent(d.id);
+    warmLocal(d.id); /* lokal AI: läs in manualen i förväg så att första frågan går fortare */
     setHTML(el, html`<a class="back" href="#enheter">${icon('left', 'ic-s')}Utrustning</a><div id="devHead"></div><div class="tabs" role="tablist" id="devTabs"></div><div id="devPanel"></div>`);
     drawDevHead(d); drawDevTabs(d); drawDevPanel(d);
   },
@@ -188,13 +204,14 @@ function cardTpl(d, m, card) {
   const c = contactsOf(d);
   return html`<div class="qcard" data-tour="qcard">
     <div class="qcard-head"><strong>${d.name}</strong><span class="badge ${card.status === 'approved' ? '' : 'draft'}">${card.status === 'approved' ? 'Granskat av ansvarig' : 'Utkast, ej granskat'}</span></div>
+    ${card.ocr ? html`<div class="ex-ocr" style="padding:8px 18px 0">${icon('info', 'ic-s')}Manualen har skannade sidor som är tolkade maskinellt (OCR). Jämför kortet med originalsidorna.</div>` : ''}
     <div class="qcard-body">
-      <section class="qsec"><h3>${icon('power')}Starta</h3>${card.uppstart.steg.length ? html`<ol>${card.uppstart.steg.map(s => html`<li>${s}</li>`)}</ol>` : html`<p class="muted small">Manualen saknar avsnitt om uppstart.</p>`}${cardSrc(m, card.uppstart, 'uppstart')}</section>
-      <section class="qsec"><h3>${icon('bell')}Vanliga larm</h3>${card.larm.length ? html`<table>${card.larm.map(a => html`<tr><td>${a.kod}</td><td><strong>${a.betyder}</strong><br>${a.gor}</td></tr>`)}</table>` : html`<p class="muted small">Manualen saknar larmkoder.</p>`}</section>
-      <section class="qsec"><h3>${icon('spray')}Rengöring</h3>${card.rengoring.steg.length ? html`<ol>${card.rengoring.steg.map(s => html`<li>${s}</li>`)}</ol>` : html`<p class="muted small">Manualen saknar avsnitt om rengöring.</p>`}${cardSrc(m, card.rengoring, 'rengoring')}</section>
-      <section class="qsec"><h3>${icon('warn')}Viktigt</h3><ul>${(card.viktigt || []).map(s => html`<li>${s}</li>`)}</ul>${c.mt.phone ? html`<p class="small mt8">Vid fel: ${c.mt.name || 'MT-jour'} <strong class="code">${c.mt.phone}</strong></p>` : ''}</section>
+      <section class="qsec"><h3>${icon('power')}Starta${card.uppstart.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</h3>${card.uppstart.steg.length ? html`<ol>${card.uppstart.steg.map(s => html`<li>${s}</li>`)}</ol>` : html`<p class="muted small">Manualen saknar avsnitt om uppstart.</p>`}${cardSrc(m, card.uppstart, 'uppstart')}</section>
+      <section class="qsec"><h3>${icon('bell')}Vanliga larm</h3>${card.larm.length ? html`<ul class="qlarm">${card.larm.map(a => html`<li><p>${a.betyder}</p>${a.sida ? html`<span class="qsrc-p">Manual sida ${a.sida}${a.ocr ? ', OCR' : ''}</span>` : ''}</li>`)}</ul>` : html`<p class="muted small">Manualen saknar larmkoder.</p>`}</section>
+      <section class="qsec"><h3>${icon('spray')}Rengöring${card.rengoring.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</h3>${card.rengoring.steg.length ? html`<ol>${card.rengoring.steg.map(s => html`<li>${s}</li>`)}</ol>` : html`<p class="muted small">Manualen saknar avsnitt om rengöring.</p>`}${cardSrc(m, card.rengoring, 'rengoring')}</section>
+      <section class="qsec"><h3>${icon('warn')}Viktigt</h3>${(card.viktigt || []).length ? html`<ul>${card.viktigt.map(s => html`<li>${s}</li>`)}</ul>` : html`<p class="muted small">Inga varningar hittades i avsnitten.</p>`}${c.mt.phone ? html`<p class="small mt8">Vid fel: ${c.mt.name || 'MT-jour'} <strong class="code">${c.mt.phone}</strong></p>` : ''}</section>
     </div>
-    <div class="qcard-foot">Bygger på ${m.title || 'bruksanvisningen'}, ${verLine(m)}. Snabbkortet ersätter inte bruksanvisningen.</div>
+    <div class="qcard-foot">Raderna är tagna ordagrant ur ${m.title || 'bruksanvisningen'}, ${verLine(m)}. Snabbkortet ersätter inte bruksanvisningen.</div>
   </div>`;
 }
 function cardPanel(d, m) {
@@ -202,16 +219,26 @@ function cardPanel(d, m) {
   const card = m.card;
   if (!card) {
     return html`<div class="empty"><h3 class="h3">Inget snabbkort än</h3><p>${BRAND} sammanfattar uppstart, vanliga larm och rengöring ur manualen på ett kort som kan skrivas ut och sättas på enheten. En ansvarig granskar kortet först.</p>
-      ${aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa snabbkort ur manualen</button>` : html`<p class="hint">${S.aiNote || 'AI-svar är inte tillgängliga i den här visningen.'}</p>`}</div>`;
+      ${aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa snabbkort ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`;
   }
-  const old = card.version && m.version && card.version !== m.version;
+  const old = cardStale(card, m);
+  /* Ett kort från en tidigare version av appen (då Lotsa) kan ha egna formuleringar. Det visas inte för
+     personalen och måste skapas om, så att kortet bara består av manualens rader. */
+  if (!card.verbatim) {
+    return html`<div class="empty"><h3 class="h3">Snabbkortet behöver skapas om</h3><p>Kortet är gjort med en tidigare version av ${BRAND} och innehåller formuleringar som inte är manualens egna. ${isAdmin() ? 'Skapa om kortet, så består det bara av rader ur manualen.' : 'En ansvarig behöver skapa om det. Fråga manualen under fliken Fråga under tiden.'}</p>
+      ${!isAdmin() ? '' : aiReady() ? html`<button class="btn btn-primary" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa om ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`;
+  }
+  /* Utkast har ingen granskat. Personalen ser dem inte. */
+  if (card.status !== 'approved' && !isAdmin()) {
+    return html`<div class="empty"><h3 class="h3">Snabbkortet granskas</h3><p>Kortet visas när en ansvarig har granskat det mot manualen. Fråga manualen under fliken Fråga under tiden.</p></div>`;
+  }
   return html`
-    ${old ? html`<div class="notice warn" style="margin-bottom:14px">${icon('clock')}<div><strong>Kortet bygger på en äldre manual</strong>Kortet gjordes från ${card.version}. Manualen är nu ${m.version}. Skapa om kortet.</div></div>` : ''}
-    ${card.status !== 'approved' ? html`<div class="notice" style="margin-bottom:14px">${icon('info')}<div><strong>Utkast som väntar på granskning</strong>Kortet är skapat av AI ur manualen. MT eller en ansvarig ska granska det mot manualen innan det sätts upp.${isAdmin() ? html`<br><button class="btn btn-s btn-primary" data-act="cardApprove" data-id="${d.id}">${icon('check', 'ic-s')}Godkänn för utskrift</button>` : ''}</div></div>` : ''}
+    ${old ? html`<div class="notice warn" style="margin-bottom:14px">${icon('clock')}<div><strong>Kortet bygger på en äldre manual</strong>Kortet gjordes från ${card.version}. Manualen är nu ${m.version}. Skapa om kortet.${aiReady() ? '' : html` ${aiWhyBtn()}`}</div></div>` : ''}
+    ${card.status !== 'approved' ? html`<div class="notice" style="margin-bottom:14px">${icon('info')}<div><strong>Utkast som väntar på granskning</strong>Kortet består av rader ur manualen, ordagrant. AI har bara valt ut vilka rader som kommer med. MT eller en ansvarig ska kontrollera att urvalet är rätt och komplett innan kortet sätts upp eller används steg för steg.${isAdmin() ? html`<br><button class="btn btn-s btn-primary" data-act="cardApprove" data-id="${d.id}">${icon('check', 'ic-s')}Godkänn för utskrift</button>` : ''}</div></div>` : ''}
     ${cardTpl(d, m, card)}
     <div class="rowflex mt14">
-      <button class="btn btn-primary" data-act="cardPdf" data-id="${d.id}" ${card.status === 'approved' ? '' : 'disabled'}>${icon('download')}Ladda ner för utskrift (PDF)</button>
-      ${card.uppstart.steg.length ? html`<button class="btn" data-act="cardSteps" data-id="${d.id}" data-k="uppstart">${icon('steps')}Starta steg för steg</button>` : ''}
+      <button class="btn btn-primary" data-act="cardPdf" data-id="${d.id}" ${card.status === 'approved' && !old ? '' : 'disabled'}>${icon('download')}Ladda ner för utskrift (PDF)</button>
+      ${card.uppstart.steg.length && card.status === 'approved' && !old ? html`<button class="btn" data-act="cardSteps" data-id="${d.id}" data-k="uppstart">${icon('steps')}Starta steg för steg</button>` : ''}
       ${aiReady() ? html`<button class="btn" data-act="cardMake" data-id="${d.id}">${icon('spark')}Skapa om ur manualen</button>` : ''}
     </div>
     <p class="hint mt8">${card.status === 'approved' ? (card.approvedAt ? 'Granskat ' + fmtDate(card.approvedAt) + '. ' : '') : 'Kortet kan skrivas ut när en ansvarig har godkänt det. '}Skapat ${fmtDate(card.madeAt)} från ${card.version || 'manualen'}.</p>`;
@@ -220,14 +247,16 @@ ACT.cardSrc = async el => {
   const m = manualById(el.dataset.m);
   if (!m || !m.card) return;
   const b = m.card[el.dataset.k], pages = await pagesOf(m);
-  const v = b.citat ? verifyQuote(pages, b.sida, b.citat) : { ok: false, page: b.sida };
-  openSource({ manualId: m.id, page: v.page || b.sida, range: v.range || null, section: b.avsnitt });
+  const v = b.citat ? strictQuote(pages, b.sida, b.citat) : { ok: false, page: b.sida };
+  /* Rubriken är skriven av AI:n och visas inte i källvisaren. Bara sidan och det kontrollerade citatet. */
+  openSource({ manualId: m.id, page: v.page || b.sida, range: v.range || null });
 };
 ACT.cardSteps = el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
-  if (!m || !m.card) return;
+  /* Bara granskade snabbkort får visas steg för steg. */
+  if (!m || !m.card || !m.card.verbatim || m.card.status !== 'approved' || cardStale(m.card, m)) return;
   const b = m.card[el.dataset.k];
-  openSteps({ title: `${d.name}: ${el.dataset.k === 'uppstart' ? 'starta' : 'rengöring'}`, sub: `Ur snabbkortet, manual sida ${b.sida}`, steps: b.steg });
+  openSteps({ title: `${d.name}: ${el.dataset.k === 'uppstart' ? 'starta' : 'rengöring'}`, sub: `Ur snabbkortet, manual sida ${b.sida}${b.ocr ? ' (OCR, maskinellt tolkad sida)' : ''}`, steps: b.steg });
 };
 ACT.cardMake = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
@@ -236,18 +265,25 @@ ACT.cardMake = async el => {
   setHTML(el, html`${dots()} Läser manualen`);
   try {
     const card = await generateCard(d, m);
-    if (!card.uppstart.steg.length && !card.larm.length && !card.rengoring.steg.length) { toast('Manualen innehöll inget som passar ett snabbkort.', 'crit'); }
+    /* Byttes manualen ut medan kortet skapades sparas inget: utkastet hör till den gamla versionen. */
+    const now = await freshManual(m); /* färsk läsning, inte bara den lokala kopian */
+    if (!now || manRev(now) !== manRev(m)) toast('Manualen byttes ut medan snabbkortet skapades. Skapa kortet igen.', 'crit');
+    else if (!card.uppstart.steg.length && !card.larm.length && !card.rengoring.steg.length) { toast('Manualen innehöll inget som passar ett snabbkort.', 'crit'); }
     else {
       await saveDoc('manuals', m.id, { card });
       audit('card', d.id, `Snabbkort skapat från ${m.version || 'manualen'}. Väntar på granskning.`);
       toast('Snabbkortet är skapat som utkast.');
     }
-  } catch (e) { const t = aiFail(e); if (t) toast(t, 'crit'); }
+  } catch (e) { toast(aiFail(e) || 'Snabbkortet kunde inte skapas. Försök igen.', 'crit'); }
   if (ROUTE.name === 'enhet' && ROUTE.id === d.id) drawDevPanel(deviceById(d.id));
 };
 ACT.cardApprove = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
   if (!m || !m.card) return;
+  /* Ett kort från en tidigare uppladdning av manualen får inte godkännas på den nya. */
+  let now;
+  try { now = await freshManual(m); } catch (e) { toast('Manualen kunde inte kontrolleras just nu. Försök igen.', 'crit'); return; }
+  if (!now || !now.card || !now.card.verbatim || cardStale(now.card, now) || now.card.madeAt !== m.card.madeAt) { toast('Manualen eller kortet har ändrats. Skapa kortet igen innan det godkänns.', 'crit'); return; }
   await saveDoc('manuals', m.id, { card: { ...m.card, status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '' } });
   audit('card', d.id, 'Snabbkort godkänt för utskrift.');
   toast('Snabbkortet är godkänt.');
@@ -256,7 +292,7 @@ ACT.cardApprove = async el => {
 /* Larmkoder på enhetssidan */
 function alarmPanel(d, m) {
   if (!m) return noManualTpl(d);
-  const entries = Object.entries(m.alarms || {});
+  const entries = Object.entries(alarmsOf(m));
   return html`<div data-alarmbox>
     <form class="alarm-form" data-form="alarm" data-scope="${d.id}" data-out="alOut-${d.id}">
       <div class="field"><label for="al-${d.id}">Larm- eller felkod</label><input class="input alarm-input" id="al-${d.id}" name="code" placeholder="t.ex. ${entries.length ? entries[0][0] : 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
@@ -268,7 +304,7 @@ function alarmPanel(d, m) {
   </div>
   ${entries.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Larmregister</h2></div>
     <div class="table-wrap"><table class="table regtable"><thead><tr><th>Kod</th><th>Larmtext</th><th>Prioritet</th><th class="r">Sida</th></tr></thead><tbody>
-    ${entries.map(([k, e]) => { const pr = prioOf(e.prio); return html`<tr><td>${k}</td><td>${e.label || e.betyder}${e.mt ? html` <span class="badge b-crit">Kontakta MT</span>` : ''}${e.ai ? html` <span class="badge">Tolkad av AI</span>` : ''}</td><td>${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label.replace(' prioritet', '')}</span>` : ''}</td><td class="r num">${e.sida || ''}</td></tr>`; })}
+    ${entries.map(([k, e]) => { const pr = prioOf(e.prio); return html`<tr><td>${k}</td><td>${e.ai ? html`<span class="muted">Ej granskad post, se manualen sida ${e.sida || '?'}</span>` : (e.label || html`<span class="muted">Se manualen sida ${e.sida || '?'}</span>`)}${e.mt ? html` <span class="badge b-crit">Kontakta MT</span>` : ''}${e.ai ? html` <span class="badge">Tolkad av AI</span>` : ''}</td><td>${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label.replace(' prioritet', '')}</span>` : ''}</td><td class="r num">${e.sida || ''}</td></tr>`; })}
     </tbody></table></div><p class="hint mt8">Registret fylls på när nya koder slås upp. Varje post pekar på sidan i manualen.</p></section>` : ''}`;
 }
 
@@ -288,7 +324,7 @@ function tipsPanel(d) {
       <form class="stack" data-form="tip" data-id="${d.id}"><textarea class="textarea" name="text" id="tip-${d.id}" required maxlength="400" placeholder="Till exempel var reservdelar finns eller en lokal rutin. Inga patientuppgifter." aria-label="Ditt tips"></textarea>
         <div class="rowflex">${micBtn('tip-' + d.id)}<button class="btn btn-primary">${isAdmin() ? 'Lägg till tipset' : 'Skicka för godkännande'}</button></div></form></section>`;
 }
-FORM.tip = async f => {
+FORM.tip = once(async f => {
   const text = f.elements.text.value.trim();
   if (!text) return;
   if (findPNR(text).length) { toast('Tipset ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
@@ -300,7 +336,7 @@ FORM.tip = async f => {
   if (admin) audit('tip', f.dataset.id, 'Lokalt tips tillagt av ansvarig.');
   toast(admin ? 'Tipset är tillagt.' : 'Tack. Tipset visas när en ansvarig har godkänt det.');
   if (ROUTE.name === 'enhet') drawDevPanel(deviceById(ROUTE.id));
-};
+});
 ACT.tipDecide = async el => {
   const t = tips().find(x => x.id === el.dataset.id);
   if (!t) return;
@@ -341,7 +377,7 @@ INPUT.manualSearch = debounce(async el => {
       return { p, range };
     });
   }
-  setHTML(out, hits.length ? html`<p class="small muted">${hits.length} ${hits.length === 1 ? 'sida' : 'sidor'} med träff</p>${hits.slice(0, 10).map(h => html`<button class="fallback-hit" data-act="openPage" data-m="${m.id}" data-p="${h.p.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>Sida ${h.p.n}</strong><span>${snippetAround(h.p.text, h.range, 220)}</span></button>`)}` : html`<p class="muted">Inga träffar på ”${q}”.</p>`);
+  setHTML(out, hits.length ? html`<p class="small muted">${hits.length} ${hits.length === 1 ? 'sida' : 'sidor'} med träff</p>${hits.slice(0, 10).map(h => html`<button class="fallback-hit" data-act="openPage" data-m="${m.id}" data-p="${h.p.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>Sida ${h.p.n}${h.p.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(h.p.text, h.range, 220)}</span></button>`)}` : html`<p class="muted">Inga träffar på ”${q}”.</p>`);
 }, 160);
 
 /* QR och kontakt */
@@ -375,7 +411,7 @@ V.fraga = {
     if (UI.pendingAsk) { const q = UI.pendingAsk; UI.pendingAsk = ''; ask('alla', q); }
   }
 };
-ACT.clearChat = () => { CHATS.delete('alla'); V.fraga.render($('#view')); };
+ACT.clearChat = () => { const c = CHATS.get('alla'); if (c && c.ctl) c.ctl.abort(); CHATS.delete('alla'); V.fraga.render($('#view')); };
 
 /* ----- Larmkodsläge ----- */
 V.larm = {
@@ -385,12 +421,13 @@ V.larm = {
     if (UI.alarmDev && !withManual.some(d => d.id === UI.alarmDev)) UI.alarmDev = '';
     setHTML(el, html`
       <div class="page-head"><h1 class="h1">Larmkod</h1></div>
-      <p class="page-sub">Skriv koden som den står på displayen. Du får betydelse, trolig orsak och åtgärd, med sidan i manualen.</p>
+      <p class="page-sub">Skriv koden som den står på displayen${photoOn() ? ', eller fotografera displayen' : ''}. Du får betydelse, trolig orsak och åtgärd, med sidan i manualen.</p>
       <div data-alarmbox data-tour="alarm">
-        <form class="alarm-form" data-form="alarm" data-out="alOut">
+        <form class="alarm-form ${photoOn() ? 'has-photo' : ''}" data-form="alarm" data-out="alOut">
           <div class="field"><label for="alCode">Larm- eller felkod</label><input class="input alarm-input" id="alCode" name="code" placeholder="t.ex. E-23" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
           <div class="field"><label for="alScope">Enhet</label><select class="select" id="alScope" name="scope" data-change="alarmScope" style="min-height:64px"><option value="">Alla enheter</option>${withManual.map(d => html`<option value="${d.id}" ${UI.alarmDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select></div>
           <button class="btn btn-primary btn-lg" style="min-height:64px">Slå upp</button>
+          ${photoOn() ? html`<button type="button" class="btn btn-lg alarm-photo" style="min-height:64px" data-act="photo" data-from="larm" aria-label="Fotografera displayen" title="Fotografera displayen">${icon('camera')}<span class="lbl">Fotografera</span></button>` : ''}
         </form>
         <div class="codechips" id="alChips"></div>
         <div id="alOut" class="stack" style="margin-top:20px" aria-live="polite"></div>
@@ -410,8 +447,8 @@ function drawAlarmChips() {
   if (!el) return;
   const d = UI.alarmDev && deviceById(UI.alarmDev);
   let chips = [];
-  if (d) chips = Object.keys((manualFor(d) || {}).alarms || {}).map(k => ({ k, dev: d.id }));
-  else if (S.settings.demoMode) chips = [{ k: 'E-23', dev: '' }, { k: 'T-112', dev: '' }, { k: 'F5', dev: '' }, { k: 'Err 11', dev: '' }, { k: 'V-215', dev: '' }].filter(c => devices().some(x => matchAlarm((manualFor(x) || {}).alarms, c.k)));
+  if (d) chips = Object.keys(alarmsOf(manualFor(d))).map(k => ({ k, dev: d.id }));
+  else if (S.settings.demoMode) chips = [{ k: 'E-23', dev: '' }, { k: 'T-112', dev: '' }, { k: 'F5', dev: '' }, { k: 'Err 11', dev: '' }, { k: 'V-215', dev: '' }].filter(c => devices().some(x => matchAlarm(alarmsOf(manualFor(x)), c.k)));
   setHTML(el, chips.length ? html`<span class="small muted">${d ? 'Koder i manualen' : 'Prova till exempel'}</span>${chips.map(c => html`<button class="codechip" data-act="codechip" data-code="${c.k.split('–')[0]}" data-dev="${c.dev}">${c.k}</button>`)}` : '');
 }
 CHANGE.alarmScope = el => { UI.alarmDev = el.value; drawAlarmChips(); };
@@ -458,7 +495,7 @@ function drawNightOut() {
   const m = manualFor(d), k = NIGHT.mode;
   if (!k || !m) { setHTML(out, ''); return; }
   if (k === 'alarm') {
-    const keys = Object.keys(m.alarms || {});
+    const keys = Object.keys(alarmsOf(m));
     setHTML(out, html`<div data-alarmbox><form class="alarm-form" style="grid-template-columns:minmax(0,1fr) auto" data-form="alarm" data-scope="${d.id}" data-out="nAl">
         <div class="field"><label for="nCode">Larm- eller felkod på displayen</label><input class="input alarm-input" id="nCode" name="code" placeholder="t.ex. ${keys[0] || 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
         <button class="btn btn-primary btn-lg" style="min-height:84px">Slå upp</button></form>
@@ -467,10 +504,13 @@ function drawNightOut() {
     return;
   }
   if (k === 'ask') { setHTML(out, html`<div class="chat-log" id="log-${d.id}"></div>`); renderLog(d.id); return; }
-  const b = m.card && (k === 'start' ? m.card.uppstart : m.card.rengoring);
+  /* Nattläget använder bara granskade snabbkort som gäller nuvarande manual. Annars frågas manualen. */
+  const cardOk = m.card && m.card.verbatim && m.card.status === 'approved' && !cardStale(m.card, m);
+  const b = cardOk && (k === 'start' ? m.card.uppstart : m.card.rengoring);
   if (b && b.steg && b.steg.length) {
     setHTML(out, html`<article class="msg-a"><div class="a-body"><ol>${b.steg.map(s => html`<li>${s}</li>`)}</ol></div>
-      <div class="a-meta"><span>Ur snabbkortet, manual sida ${b.sida} (${m.version || 'version saknas'})${m.card.status !== 'approved' ? '. Kortet är ett utkast som inte är granskat.' : ''}</span></div>
+      ${(m.card.viktigt || []).length ? html`<div class="notice crit">${icon('warn')}<div><strong>Varningar ur manualen</strong>${m.card.viktigt.map(s => html`<span class="warnline">${s}</span>`)}</div></div>` : ''}
+      <div class="a-meta"><span>Ur snabbkortet, manual sida ${b.sida}${b.ocr ? ' (OCR, maskinellt tolkad)' : ''} (${m.version || 'version saknas'}), granskat${m.card.approvedAt ? ' ' + fmtDate(m.card.approvedAt) : ''}</span></div>
       <div class="a-actions"><button class="btn btn-primary" data-act="cardSteps" data-id="${d.id}" data-k="${k === 'start' ? 'uppstart' : 'rengoring'}">${icon('steps')}Steg för steg</button><button class="btn" data-act="cardSrc" data-m="${m.id}" data-k="${k === 'start' ? 'uppstart' : 'rengoring'}">${icon('book')}Visa i manualen</button>${aiReady() ? html`<button class="btn" data-act="nAI" data-k="${k}">Fråga efter fler detaljer</button>` : ''}</div></article>`);
     return;
   }
@@ -485,7 +525,12 @@ ACT.nGo = el => {
   const d = deviceById(NIGHT.deviceId), m = manualFor(d);
   $$('.nbtn').forEach(b => b.classList.toggle('is-on', b === el));
   drawNightOut();
-  if (NIGHT.mode !== 'alarm' && m && m.card) logQuestion({ d: d.id, q: SHORTCUTS[el.dataset.k].label, k: el.dataset.k, st: 'ok', m: 'natt' });
+  /* Snabbkortet loggas bara när det visas. Annars frågar nattläget manualen, och den frågan loggas av chatten. */
+  const card = NIGHT.mode !== 'alarm' && m && m.card && $('#nOut > article.msg-a');
+  if (card) {
+    const ref = logQuestion({ d: d.id, q: SHORTCUTS[el.dataset.k].label, k: el.dataset.k, st: 'ok', m: 'natt' });
+    card.insertAdjacentHTML('beforeend', part(solvedTpl({ ctx: solvedCtx({ ref, deviceId: d.id, did: [`Läst snabbkortet "${SHORTCUTS[el.dataset.k].label}" i nattläget. Löste inte problemet.`] }) })));
+  }
   const f = $('#nCode');
   if (f) f.focus();
   const out = $('#nOut');

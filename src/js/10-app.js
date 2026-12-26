@@ -1,9 +1,11 @@
-/* ===== Lotsa: skal, navigering och start ===== */
+/* ===== Cleamu: skal, navigering och start ===== */
 const ROUTE = { name: 'hem', id: '' };
-const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'oversikt', 'granska', 'manualer', 'logg', 'installningar', 'om'];
-const ADMIN_ROUTES = ['oversikt', 'granska', 'manualer', 'logg', 'installningar'];
-const NAV_STAFF = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga manualerna', 'chat'], ['larm', 'Larmkod', 'bell'], ['natt', 'Nattläge', 'moon']];
-const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['granska', 'Granska', 'inbox'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
+const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'manualer', 'logg', 'installningar', 'om'];
+const ADMIN_ROUTES = ['oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin', 'manualer', 'logg', 'installningar'];
+const NAV_STAFF = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga manualerna', 'chat'], ['larm', 'Larmkod', 'bell'], ['natt', 'Nattläge', 'moon'], ['korkort', 'Apparatkörkort', 'award']];
+const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['rapport', 'Värderapport', 'trend'], ['arenden', 'Ärenden', 'clipboard'], ['granska', 'Granska', 'inbox'], ['kompetens', 'Kompetens', 'award'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
+/* Undersidor som markerar en annan sida i menyn: enhet-x hör till Utrustning och kursen till Apparatkörkort. */
+const NAV_PARENT = { enhet: 'enheter', kurs: 'korkort', kursadmin: 'kompetens' };
 let curView = null, entered = '';
 
 function parseHash() {
@@ -11,14 +13,19 @@ function parseHash() {
   try { h = decodeURIComponent(h); } catch (e) { /* behåll som den är */ }
   h = h.trim().toLowerCase();
   if (h.startsWith('enhet-')) return { name: 'enhet', id: h.slice(6) };
+  if (h.startsWith('kursadmin-')) return { name: 'kursadmin', id: h.slice(10) };
+  if (h.startsWith('kurs-')) return { name: 'kurs', id: h.slice(5) };
   return { name: ROUTES.includes(h) ? h : 'hem', id: '' };
 }
-const todoCount = () => tips().filter(t => t.status === 'pending').length + flags().filter(f => f.status === 'open').length + reports().filter(r => r.status === 'open').length;
+const todoCount = () => tips().filter(t => t.status === 'pending').length + flags().filter(f => f.status === 'open').length;
+/* Menyn räknar nya ärenden, alltså felanmälningar som MT inte har börjat med. */
+const newTickets = () => reports().filter(r => ticketStatus(r) === 'new').length;
+const adminCounts = () => ({ granska: todoCount(), arenden: newTickets(), kompetens: courseTodo() });
 const navLinks = (list, cur, counts = {}) => list.map(([k, label, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}" data-tour="nav-${k}">${icon(ic)}${label}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
 const roleSeg = admin => html`<div class="seg" role="group" aria-label="Roll"><button class="${!admin ? 'is-on' : ''}" data-act="role" data-role="staff">Personal</button><button class="${admin ? 'is-on' : ''}" data-act="role" data-role="admin">Ansvarig</button></div>`;
 function drawShell() {
-  const cur = ROUTE.name === 'enhet' ? 'enheter' : ROUTE.name, admin = isAdmin(), todo = S.ready && admin ? todoCount() : 0;
-  setHTML($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, { granska: todo })}` : ''}`);
+  const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready && admin ? adminCounts() : {};
+  setHTML($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
   setHTML($('#railFoot'), html`<div class="role"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div>
     <nav class="nav" aria-label="Mer"><button data-act="tour">${icon('play')}Rundtur</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}Om ${BRAND}</a></nav>`);
   setHTML($('#topbarRight'), html`<button class="btn btn-s" data-act="tour" aria-label="Starta rundturen">${icon('play', 'ic-s')}Rundtur</button>`);
@@ -30,8 +37,8 @@ function drawShell() {
     else if (!S.live) b = 'Den här visningen har ingen lagring. Det du lägger till finns kvar tills sidan stängs.';
     else if (S.readOnly) b = 'Skrivskyddad visning. Det du lägger till finns kvar tills sidan stängs.';
   }
-  const keyBtn = STANDALONE && S.ready && !b && !STANDALONE.hasKey() && !S.prefs.keyBannerHidden;
-  if (keyBtn) b = 'AI-svar är avstängda tills en API-nyckel för Claude läggs in. Manualer, larmkoder och snabbkort fungerar ändå.';
+  const keyBtn = S.ready && !b && needsKey() && !S.prefs.keyBannerHidden;
+  if (keyBtn) b = aiWhy() + ' Manualer, larmkoder och snabbkort fungerar ändå.';
   setHTML($('#banner'), b ? html`<div class="banner" role="status">${icon('info')}<span>${b}</span>${keyBtn ? html`<button class="btn btn-s" data-act="apiKey">Lägg in nyckel</button><button class="btn btn-s btn-quiet" data-act="hideKeyBanner">Inte nu</button>` : ''}</div>` : '');
 }
 
@@ -49,9 +56,10 @@ ACT.apiKey = () => {
     <div class="modal-f">${has ? html`<button type="button" class="btn btn-danger" data-act="apiKeyClear">Ta bort nyckeln</button>` : ''}<button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara</button></div>
   </form>`);
 };
-function applyKey() {
-  S.caps.sample = STANDALONE.hasKey() ? STANDALONE.sample : null;
+async function applyKey() {
+  S.caps.sample = STANDALONE.activeSample();
   S.aiOff = false; S.aiNote = '';
+  await checkImages(); /* kameraknappen beror på om AI:n kan ta emot bilder */
   closeAllOverlays(); render();
 }
 FORM.apiKey = f => {
@@ -68,7 +76,7 @@ function render() {
   const el = $('#view');
   if (!S.ready) setHTML(el, html`<div class="skel" style="height:54px;max-width:420px"></div><div class="skel mt20" style="height:66px"></div><div class="skel mt14" style="height:180px"></div>`);
   else curView.render(el, ROUTE);
-  document.dispatchEvent(new CustomEvent('lotsa:route'));
+  document.dispatchEvent(new CustomEvent('lotsa:route')); /* internt namn, se 09-about-tour.js */
 }
 function route() {
   const r = parseHash(), prev = ROUTE.name;
@@ -93,10 +101,10 @@ ACT.role = el => {
   if (role === 'staff' && ADMIN_ROUTES.includes(ROUTE.name)) location.hash = '#hem'; else render();
 };
 ACT.more = () => {
-  const admin = isAdmin(), todo = admin ? todoCount() : 0, cur = ROUTE.name;
+  const admin = isAdmin(), counts = admin ? adminCounts() : {}, cur = NAV_PARENT[ROUTE.name] || ROUTE.name;
   const w = document.createElement('div');
   setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-label="Mer">
-    <nav class="nav">${navLinks([NAV_STAFF[4]], cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, { granska: todo })}` : ''}
+    <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
       <div class="nav-group">${BRAND}</div><button data-act="tour">${icon('play')}Rundtur</button><a href="#om">${icon('info')}Om ${BRAND}</a></nav>
     <div class="role" style="margin-top:12px"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div></div>`);
   openOverlay(w);
@@ -108,11 +116,4 @@ watchers.add(() => {
   if (curView && curView.update) curView.update();
 });
 
-(async function init() {
-  hydrateDemo();
-  curView = V[parseHash().name];
-  route();
-  await initCaps();
-  await loadPrefs();
-  startData(() => { route(); });
-})();
+/* Själva starten ligger i 99-start.js, så att vyerna i filerna efter den här finns när appen startar. */

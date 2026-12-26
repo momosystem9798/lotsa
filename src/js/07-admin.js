@@ -1,4 +1,4 @@
-/* ===== Lotsa: vyer för ansvariga (MT och vårdenhetschef) ===== */
+/* ===== Cleamu: vyer för ansvariga (MT och vårdenhetschef) ===== */
 const DASH = { days: 30, st: null };
 const adminGate = el => {
   if (isAdmin()) return false;
@@ -168,7 +168,7 @@ ACT.vizTable = el => {
   t.hidden = !on; b.hidden = on;
   el.setAttribute('aria-pressed', String(on));
   el.textContent = on ? 'Diagram' : 'Tabell';
-  if (!on) { $$('[data-chart]', fig).forEach(c => { c.dataset.w = ''; }); drawCharts(); }
+  if (!on) { $$('[data-chart],[data-rchart]', fig).forEach(c => { c.dataset.w = ''; }); drawCharts(); drawRepChart(); }
 };
 function chartCard({ title, sub = '', body, table = '', cls = '', tour = '' }) {
   return html`<figure class="chart ${cls}" ${tour ? raw(`data-tour="${tour}"`) : ''}>
@@ -222,7 +222,7 @@ function dashTpl(st) {
       <div class="panel w5"><div class="panel-h"><h2 class="h3">Flaggade svar</h2><a href="#granska" data-act="revTab" data-tab="flags">Granska</a></div>
         ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${f.reason.toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">Inga flaggade svar väntar.</p>`}</div>
     </div>
-    <p class="assume">${st.demo ? 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen. ' : ''}Sparad tid är en uppskattning: antal besvarade frågor gånger ${S.settings.minutesPerAnswer} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar.</p>`;
+    <p class="assume">${st.demo ? 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen. ' : ''}Sparad tid är en uppskattning: antal besvarade frågor gånger ${S.settings.minutesPerAnswer} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar. Lösta ärenden och uppskattad besparing för MT finns i <a href="#rapport">Värderapporten</a>.</p>`;
 }
 V.oversikt = {
   title: 'Översikt',
@@ -245,7 +245,7 @@ V.oversikt = {
 };
 ACT.dashDays = el => { DASH.days = Number(el.dataset.n); V.oversikt.render($('#view')); };
 
-/* ----- Granska: tips, flaggade svar, felanmälningar och kunskapsluckor ----- */
+/* ----- Granska: tips, flaggade svar och kunskapsluckor. Felanmälningarna har en egen kö, se 14-tickets.js. ----- */
 UI.revTab = 'tips';
 UI.gaps = null;
 function askNote({ title, label, placeholder = '', ok = 'Spara', required = false }) {
@@ -278,11 +278,11 @@ V.granska = {
     const body = $('#revBody');
     if (!body) return;
     const name = id => (deviceById(id) || {}).name || 'Okänd enhet';
-    const pend = tips().filter(t => t.status === 'pending'), fl = flags(), rp = reports();
-    const openF = fl.filter(f => f.status === 'open'), openR = rp.filter(r => r.status === 'open');
+    const pend = tips().filter(t => t.status === 'pending'), fl = flags();
+    const openF = fl.filter(f => f.status === 'open');
     const gaps = (UI.gaps || []).filter(q => !S.settings.gapsDone[q.key]).sort((a, b) => b.miss - a.miss);
-    const tabs = [['tips', 'Tips', pend.length], ['flags', 'Flaggade svar', openF.length], ['reports', 'Felanmälningar', openR.length], ['gaps', 'Kunskapsluckor', gaps.length]];
-    setHTML($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${UI.revTab === k}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
+    const tabs = [['tips', 'Tips', pend.length], ['flags', 'Flaggade svar', openF.length], ['gaps', 'Kunskapsluckor', gaps.length]];
+    setHTML($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${String(UI.revTab === k)}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
     let out;
     if (UI.revTab === 'tips') {
       const decided = tips().filter(t => t.status !== 'pending' && t.decidedAt).sort((a, b) => b.decidedAt - a.decidedAt).slice(0, 5);
@@ -295,12 +295,6 @@ V.granska = {
         ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}Markera som åtgärdat</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}Visa sidan i manualen</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">Svara med lokalt tips</button></div>` : ''}</div>`;
       out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>Inga flaggade svar väntar på granskning.</p></div>`}
         ${fl.some(f => f.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Åtgärdade</h2></div><div class="stack">${fl.filter(f => f.status !== 'open').slice(0, 4).map(flagTpl)}</div></section>` : ''}`;
-    } else if (UI.revTab === 'reports') {
-      const repTpl = r => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(r.deviceId)}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>${r.outOfService ? html`<span class="badge b-crit">Tagen ur drift</span>` : ''}<span class="badge ${r.status === 'open' ? 'b-warn' : 'b-ok'}">${r.status === 'open' ? 'Öppen' : 'Avslutad'}</span></div>
-        <dl class="kv"><dt>Anmält</dt><dd>${fmtWhen(r.createdAt)}</dd><dt>Beskrivning</dt><dd>${r.what}</dd>${r.tried && r.tried.length ? html`<dt>Provat</dt><dd>${r.tried.join('; ')}</dd>` : ''}${r.resolution ? html`<dt>Åtgärd</dt><dd>${r.resolution}</dd>` : ''}</dl>
-        <div class="rowflex">${r.status === 'open' ? html`<button class="btn btn-s btn-primary" data-act="reportClose" data-id="${r.id}">${icon('check', 'ic-s')}Avsluta felanmälan</button>` : ''}<button class="btn btn-s" data-act="reportCopy" data-id="${r.id}">${icon('copy', 'ic-s')}Kopiera sammanfattning</button></div></div>`;
-      out = html`${openR.length ? html`<div class="stack">${openR.map(repTpl)}</div>` : html`<div class="empty"><p>Inga öppna felanmälningar.</p></div>`}
-        ${rp.some(r => r.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Avslutade</h2></div><div class="stack">${rp.filter(r => r.status !== 'open').slice(0, 4).map(repTpl)}</div></section>` : ''}`;
     } else {
       out = UI.gaps === null ? html`<div class="skel"></div>` : gaps.length ? html`<div class="rows">${gaps.map(q => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${q.q}</strong><span class="row-sub">${name(q.d)}. Ställd ${q.miss} ${q.miss === 1 ? 'gång' : 'gånger'} utan att manualen gav svar.</span></div>
         <div class="row-meta"><button class="btn btn-s btn-primary" data-act="gapTip" data-dev="${q.d}" data-q="${q.q}" data-key="${q.key}">Svara med lokalt tips</button><button class="btn btn-s" data-act="gapDone" data-key="${q.key}">Avfärda</button></div></div>`)}</div>
@@ -319,16 +313,6 @@ ACT.flagResolve = async el => {
   audit('flag', f.deviceId, 'Flaggat svar åtgärdat av ansvarig.' + (note ? ' ' + note : ''));
   toast('Flaggan är åtgärdad.');
 };
-ACT.reportClose = async el => {
-  const note = await askNote({ title: 'Avsluta felanmälan', label: 'Åtgärd', placeholder: 'Till exempel: enheten hämtad för service, lånepump utlämnad.' });
-  if (note === null) return;
-  const r = reports().find(x => x.id === el.dataset.id);
-  if (!r) return;
-  await saveDoc('reports', r.id, { status: 'closed', resolution: note, decidedAt: Date.now(), decidedBy: S.uid || '' });
-  audit('report', r.deviceId, 'Felanmälan avslutad.' + (note ? ' ' + note : ''));
-  toast('Felanmälan är avslutad.');
-};
-ACT.reportCopy = el => { const r = reports().find(x => x.id === el.dataset.id), d = r && deviceById(r.deviceId); if (d) copyText(reportSummary(r, d), 'Sammanfattningen är kopierad'); };
 ACT.gapDone = async el => { await saveSettings({ gapsDone: { [el.dataset.key]: Date.now() } }); toast('Frågan är avfärdad.'); if (ROUTE.name === 'granska') V.granska.update(); };
 ACT.gapTip = async el => {
   const d = deviceById(el.dataset.dev);
@@ -364,8 +348,8 @@ V.manualer = {
 
 /* ----- Logg ----- */
 UI.logTab = 'q'; UI.logDev = ''; UI.logSt = '';
-const ST_LABEL = { ok: ['Ur manualen', 'b-ok'], delvis: ['Delvis', 'b-warn'], saknas: ['Saknas i manualen', 'b-warn'], avvisad: ['Avvisad, klinisk fråga', 'b-crit'], reserv: ['Reservläge', ''] };
-const AUDIT_LABEL = { manual: 'Manual', tip: 'Tips', card: 'Snabbkort', flag: 'Flagga', report: 'Felanmälan', settings: 'Inställning', device: 'Enhet' };
+const ST_LABEL = { ok: ['Ur manualen', 'b-ok'], urval: ['Utdrag ur manualen', 'b-ok'], ostyrkt: ['Inte styrkt', 'b-warn'], delvis: ['Delvis', 'b-warn'], saknas: ['Inget utdrag', 'b-warn'], avvisad: ['Avvisad, klinisk fråga', 'b-crit'], reserv: ['Sökning utan AI', ''] };
+const AUDIT_LABEL = { manual: 'Manual', tip: 'Tips', card: 'Snabbkort', flag: 'Flagga', report: 'Felanmälan', settings: 'Inställning', device: 'Enhet', course: 'Apparatkörkort', cert: 'Kompetensintyg', staff: 'Personal' };
 async function logRows() {
   const rows = (await loadLogs()).map(r => ({ ...r }));
   if (S.settings.demoMode && DEMO.stats) DEMO.stats.recent.forEach(r => rows.push({ t: relToMs(r), d: r.d, q: r.q, k: r.k, st: r.st, fb: r.fb, mt: r.mt, demo: true }));
@@ -407,10 +391,15 @@ V.logg = {
 ACT.logTab = el => { UI.logTab = el.dataset.tab; V.logg.render($('#view')); };
 CHANGE.logDev = el => { UI.logDev = el.value; V.logg.load(); };
 CHANGE.logSt = el => { UI.logSt = el.value; V.logg.load(); };
+function csvCell(value) {
+  const text = String(value ?? '');
+  const prefix = /^(?:[\t\r\n]|[\s\p{Cf}]*[=+\-@＝＋－＠])/u.test(text) ? "'" : '';
+  return '"' + prefix + text.replace(/"/g, '""') + '"';
+}
 ACT.logCsv = async () => {
-  const rows = await logRows(), q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-  const csv = '﻿' + ['Tid;Enhet;Fråga;Typ;Utfall;MT-hänvisning;Omdöme;Exempeldata'].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || 'Övrigt', (ST_LABEL[r.st] || ST_LABEL.ok)[0], r.mt ? 'Ja' : '', r.fb === 1 ? 'Upp' : r.fb === -1 ? 'Ned' : '', r.demo ? 'Ja' : ''].map(q).join(';'))).join('\r\n');
-  saveFile('lotsa-fragelogg.csv', csv, () => copyText(csv, 'Loggen är kopierad som CSV'));
+  const rows = await logRows();
+  const csv = '﻿' + ['Tid;Enhet;Fråga;Typ;Utfall;MT-hänvisning;Omdöme;Exempeldata'].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || 'Övrigt', (ST_LABEL[r.st] || ST_LABEL.ok)[0], r.mt ? 'Ja' : '', r.fb === 1 ? 'Upp' : r.fb === -1 ? 'Ned' : '', r.demo ? 'Ja' : ''].map(csvCell).join(';'))).join('\r\n');
+  saveFile('cleamu-fragelogg.csv', csv, () => copyText(csv, 'Loggen är kopierad som CSV'));
 };
 
 /* ----- Inställningar ----- */
@@ -428,18 +417,20 @@ V.installningar = {
           <div class="field full"><label for="sMtH">MT-jour, tider</label><input class="input" id="sMtH" name="mtHours" value="${s.mtHours}" maxlength="60" placeholder="Till exempel dygnet runt"></div></div></div>
         <div class="panel"><div class="panel-h"><h2 class="h3">Manualer och svar</h2></div><div class="formgrid">
           <div class="field"><label for="sStale">Varna när manualen är äldre än</label><select class="select" id="sStale" name="staleMonths">${[12, 24, 36, 48, 60].map(n => html`<option value="${n}" ${s.staleMonths === n ? 'selected' : ''}>${n} månader</option>`)}</select></div>
-          <div class="field"><label for="sTier">AI-svar</label><select class="select" id="sTier" name="aiTier"><option value="quick" ${s.aiTier === 'quick' ? 'selected' : ''}>Snabba svar (rekommenderas)</option><option value="default" ${s.aiTier === 'default' ? 'selected' : ''}>Noggranna svar, tar längre tid</option></select><span class="hint">Oavsett val kontrolleras varje citat mot manualtexten.</span></div>
+          <div class="field"><label for="sTier">Urval av avsnitt (molnet)</label><select class="select" id="sTier" name="aiTier"><option value="quick" ${s.aiTier === 'quick' ? 'selected' : ''}>Snabbt (rekommenderas)</option><option value="default" ${s.aiTier === 'default' ? 'selected' : ''}>Noggrant, tar längre tid</option></select><span class="hint">Oavsett val visas bara manualens egen text.</span></div>
           <div class="field"><label for="sMin">Sparad tid per besvarad fråga</label><select class="select" id="sMin" name="minutesPerAnswer">${[3, 4, 5, 6, 8, 10, 15].map(n => html`<option value="${n}" ${s.minutesPerAnswer === n ? 'selected' : ''}>${n} minuter</option>`)}</select><span class="hint">Antagande bakom översiktens tidsbesparing.</span></div>
+          <div class="field"><label for="sCert">Kompetensintyg gäller i</label><select class="select" id="sCert" name="certMonths">${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${Number(s.certMonths) === n ? 'selected' : ''}>${n} månader</option>`)}</select><span class="hint">Gäller nya intyg. Ett intyg slutar också gälla när en ny version av manualen laddas upp.</span></div>
           <div class="field"><label for="sUrl">Appens adress för QR-koder</label><input class="input" id="sUrl" name="baseUrl" value="${s.baseUrl || ARTIFACT_URL}" placeholder="https://..." inputmode="url"><span class="hint">Länken du delar till appen. QR-koderna pekar hit.</span></div></div></div>
         <div class="rowflex"><button class="btn btn-primary">Spara inställningarna</button></div>
       </form>
+      ${ticketSettingsTpl()}
       <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Exempeldata</h2><span class="badge b-demo">Fiktiv</span></div>
         <label class="switch"><input type="checkbox" data-change="demoMode" ${s.demoMode ? 'checked' : ''}><span>Visa exempelenheter, exempelmanualer och exempelstatistik</span></label>
         <p class="hint mt8">Stäng av när ni börjar med egna manualer. Exempeldatan ligger kvar och kan slås på igen.</p>
         <div class="rowflex mt14"><button class="btn" data-act="resetDemo">Återställ exempeldatan</button><button class="btn btn-danger" data-act="wipeOwn">Radera allt som lagts till</button></div></div>
       <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Om den här visningen</h2></div>
         <dl class="kv"><dt>Lagring</dt><dd>${STANDALONE && S.live ? 'Sparas i den här webbläsaren på den här datorn. Andra datorer har sin egen data.' : S.live ? (S.readOnly ? 'Skrivskyddad. Ändringar gäller tills sidan stängs.' : 'Sparas mellan besök') : 'Ingen databas nås. Ändringar gäller tills sidan stängs.'}</dd>
-          <dt>AI-svar</dt><dd>${STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
+          <dt>AI-svar</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? html`Lokal AI på den här datorn (${STANDALONE.localInfo().model || 'okänd modell'}). Inget skickas över internet.` : `Lokal AI är vald men svarar inte. Starta om ${BRAND}. Inget skickas över internet.`) : STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
           <dt>Röstinmatning</dt><dd>${S.caps.dictation ? 'Tillgänglig' : 'Inte tillgänglig i den här webbläsaren eller appen. Använd tangentbordets mikrofon.'}</dd>
           <dt>Nedladdning</dt><dd>${S.caps.downloads ? 'Tillgänglig' : 'Inte tillgänglig här'}</dd>
           <dt>Roller</dt><dd>Rollbytet i menyn är ett demoläge. I en skarp tjänst styrs rollen av inloggningen.</dd></dl></div>`);
@@ -448,20 +439,21 @@ V.installningar = {
 };
 FORM.settings = async f => {
   const fd = formData(f);
+  if (Object.values(fd).some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
   if (fd.baseUrl && !/^https:\/\//i.test(fd.baseUrl)) { toast('Appens adress ska börja med https://', 'crit'); return; }
   try {
-    await saveSettings({ orgName: fd.orgName, mtName: fd.mtName, mtPhone: fd.mtPhone, mtHours: fd.mtHours, staleMonths: Number(fd.staleMonths), aiTier: fd.aiTier, minutesPerAnswer: Number(fd.minutesPerAnswer), baseUrl: fd.baseUrl === ARTIFACT_URL ? '' : fd.baseUrl });
+    await saveSettings({ orgName: fd.orgName, mtName: fd.mtName, mtPhone: fd.mtPhone, mtHours: fd.mtHours, staleMonths: Number(fd.staleMonths), aiTier: fd.aiTier, minutesPerAnswer: Number(fd.minutesPerAnswer), certMonths: Number(fd.certMonths) || 12, baseUrl: fd.baseUrl === ARTIFACT_URL ? '' : fd.baseUrl });
     toast('Inställningarna är sparade.');
   } catch (e) { toast('Inställningarna kunde inte sparas.', 'crit'); }
 };
 CHANGE.demoMode = async el => { await saveSettings({ demoMode: el.checked }); toast(el.checked ? 'Exempeldatan visas.' : 'Exempeldatan är dold.'); emit(); };
 ACT.resetDemo = async () => {
-  if (!await confirmBox({ title: 'Återställ exempeldatan?', text: 'Ändringar i exemplen tas bort: godkända exempeltips, avslutade exempelärenden, redigerade exempelenheter och uppladdade versioner av exempelmanualer. Det du själv har lagt till påverkas inte.', ok: 'Återställ' })) return;
+  if (!await confirmBox({ title: 'Återställ exempeldatan?', text: 'Ändringar i exemplen tas bort: godkända exempeltips, avslutade exempelärenden, redigerade exempelenheter, ändrade exempelkurser och uppladdade versioner av exempelmanualer. Det du själv har lagt till påverkas inte.', ok: 'Återställ' })) return;
   await resetDemo(); CHATS.clear();
   toast('Exempeldatan är återställd.');
 };
 ACT.wipeOwn = async () => {
-  if (!await confirmBox({ title: 'Radera allt som lagts till?', text: 'Egna enheter, manualer, tips, flaggor, felanmälningar, frågeloggen och händelseloggen raderas. Det går inte att ångra.', ok: 'Radera', danger: true })) return;
+  if (!await confirmBox({ title: 'Radera allt som lagts till?', text: 'Egna enheter, manualer, tips, flaggor, felanmälningar, kurser, kompetensintyg, tillagd personal, frågeloggen och händelseloggen raderas. Det går inte att ångra.', ok: 'Radera', danger: true })) return;
   await wipeOwn(); CHATS.clear();
   toast('Allt som lagts till är raderat.');
 };
@@ -495,6 +487,7 @@ ACT.editDevice = el => {
 FORM.device = async f => {
   const fd = formData(f), d = deviceById(f.dataset.id);
   if (!d) return;
+  if (Object.values(fd).some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
   try {
     await saveDoc('devices', d.id, { name: fd.name, manufacturer: fd.manufacturer, model: fd.model, category: fd.category, dept: fd.dept, inventoryNo: fd.inventoryNo,
       contacts: { mt: { name: fd.mtName, phone: fd.mtPhone, hours: ((d.contacts || {}).mt || {}).hours || '' }, support: { name: fd.spName, phone: fd.spPhone, email: fd.spEmail, hours: fd.spHours } } });
