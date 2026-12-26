@@ -24,6 +24,15 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-27 – Extra körningar får ta flera punkter
+**Gren:** `extra-korning` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** ny regel under "Automatiska körningar" i `CLAUDE.md`: en extra byggkörning som ägaren startar får bygga flera punkter i följd, med en gren och en pull request per punkt.
+**Varför:** ägaren vill att hela backloggen byggs i turordning. Den förra extra körningen stannade efter en punkt på grund av regeln om en punkt per körning.
+**Testat:** bara dokumentation, ingen kod har ändrats.
+**Kvar att göra / att veta:** flera pull requests kan ligga i kö och bygga på varandra. Slå ihop dem i nummerordning.
+
+---
+
 ## 2026-12-27 – Ny ordning i backloggen: MVP först, svenska och engelska
 **Gren:** `backlog-mvp` · **Av:** Claude-session på uppdrag av repots ägare
 **Vad:** `BACKLOG.md`: uppladdning av flera manualer och prestanda med stora manualer ligger överst. Nytt är engelska i två delar, först språkval och demon, sedan resten av appen. Tillverkarportal och gemensam lagring väntar tills ägaren säger till. Mobilgenomgången är flyttad till "Klart". `CLAUDE.md`: gränssnittet ska finnas på svenska och engelska.
