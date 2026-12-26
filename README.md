@@ -270,7 +270,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | Fil | Innehåll |
 | --- | --- |
 | `src/index.html` | Sidans skal, ikoner och logotyp |
-| `src/styles.css` | All stil, ljust och mörkt tema och nattläge |
+| `src/styles.css` | All stil, ljust och mörkt tema, nattläge och mobilen (sist i filen) |
 | `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, tio felanmälningar, statistik med parametrar för ett års frågor, apparatkörkort, 15 anställda och kompetensintyg |
 | `src/js/00-standalone.js` | Fristående läge: lagring, AI, diktering och nedladdning utan Claude |
 | `src/js/01-util.js` | Hjälpfunktioner, säker HTML-mall, dialoger |
@@ -330,8 +330,20 @@ node run.mjs
 
 - `node run.mjs <namn>` kör testerna vars namn innehåller texten, till exempel `node run.mjs felanmalan`.
 - `node run.mjs --enhet` kör bara testerna som inte behöver en webbläsare. Det tar någon sekund.
-- `ryms-pa-skarmen` och `namn-och-ordval` går igenom alla sidor i listan `ALL_ROUTES` i `run.mjs`. Lägg till nya sidor där.
+- `ryms-pa-skarmen`, `namn-och-ordval` och `mobil-bredder` går igenom alla sidor i listan `ALL_ROUTES` i `run.mjs`. Lägg till nya sidor där.
 - `DEL=1/4 node run.mjs` kör en fjärdedel av testerna. Kör `DEL=1/4` till `DEL=4/4` samtidigt i var sitt fönster så blir sviten klar snabbare. I PowerShell: `$env:DEL='1/4'; node run.mjs`.
+
+**Mobilen.** Testerna `mobil-*` visar appen i en telefon som är 360 px bred. Varje sida, flik, dialog och läge är en rad i `test/mobil.mjs`, ungefär hundra stycken. Var och en sparas som en skärmbild (`test/shots/mobil-<namn>.png`) och mäts:
+
+- allt som går att trycka på, utom länkar mitt i en mening, är minst 44 x 44 px och täcks inte av något annat
+- inget sticker ut utanför skärmen, måste dras i sidled eller är avklippt
+- ingen text krockar med annan text
+- exempeltexten ryms i fälten, och texten i dem är minst 16 px (annars zoomar en iPhone in)
+- varje dialog har en knapp längst ner, nära tummen
+
+Varje fel blir en egen rad i resultatet. **Bygger du en ny sida eller dialog: lägg till en rad i `test/mobil.mjs`.** `mobil-bredder` tar alla sidor i 390 och 430 px bredd, den senare i mörkt läge. `mobil-en-hand` provar det man gör med tummen och med tangentbordet uppe. Bilderna är till för att titta på. De jämförs inte med äldre bilder, eftersom exempeldatan räknas från dagens datum.
+
+Testerna använder samma typsnitt som appen, Atkinson Hyperlegible. Här installeras det från npm, eftersom testerna inte går ut på nätet.
 
 Den simulerade databasen (`test/mock.js`) beter sig som artefaktens: hämtad data går inte att ändra på plats, och en egen ändring syns i appen redan innan sparandet är klart. `window.__dbReads` räknar läsningarna som appen gör själv. Filer som appen laddar ner hamnar i `test/shots`, där också filer från tidigare körningar ligger kvar. Ett test som kontrollerar en nedladdning ska därför hämta filen med `savedFile(namn)`, som bara ser filer från det test som körs.
 

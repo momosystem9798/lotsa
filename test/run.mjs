@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from '
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
 
 /* Sökvägar räknas från testmappen. Playwright och Chrome kan pekas ut med PLAYWRIGHT och CHROME. */
 const TEST = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(TEST);
@@ -26,6 +27,14 @@ const LIB = [
   [/jsdelivr.*qrcode/, nm('qrcode-generator/qrcode.js')],
   [/jsQR/i, nm('jsqr/dist/jsQR.js')]
 ];
+/* Appens två typsnitt kommer från Google Fonts. Testerna läser samma typsnitt från npm, så att skärmbilderna ser ut som
+   hos användaren och måtten blir desamma på alla datorer. */
+const FONTS = Object.fromEntries(['Next', 'Mono'].map(v => {
+  const dir = 'atkinson-hyperlegible-' + v.toLowerCase(), file = nm(`@fontsource-variable/${dir}/files/${dir}-latin-wght-normal.woff2`);
+  return [v, existsSync(file) ? `@font-face{font-family:"Atkinson Hyperlegible ${v}";font-weight:200 800;src:url(data:font/woff2;base64,${readFileSync(file, 'base64')})}` : ''];
+}));
+if (Object.values(FONTS).includes('')) console.log('Appens typsnitt saknas. Kör npm install här i test/, annars kan testerna mobil-* mäta fel.\n');
+const fontCss = (route, url) => route.fulfill({ body: FONTS[/Mono/.test(url) ? 'Mono' : 'Next'], contentType: 'text/css' });
 const only = process.argv[2] || '';
 /* DEL=2/4 kör vart fjärde test med början på det andra, så att sviten kan delas upp på samtidiga körningar. */
 const [part, parts] = (process.env.DEL || '1/1').split('/').map(Number);
@@ -70,7 +79,7 @@ async function open(browser, { mock = {}, noClaude = false, viewport = { width: 
     const url = route.request().url();
     if (api && /api\.anthropic\.com|127\.0\.0\.1:9999/.test(url)) return api(route);
     for (const [re, file] of LIB) if (re.test(url) && existsSync(file)) return route.fulfill({ path: file, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } });
-    if (/fonts\.googleapis/.test(url)) return route.fulfill({ body: '', contentType: 'text/css' });
+    if (/fonts\.googleapis/.test(url)) return fontCss(route, url);
     return route.abort();
   });
   await page.exposeFunction('__saveFile', (name, b64) => {
@@ -82,6 +91,7 @@ async function open(browser, { mock = {}, noClaude = false, viewport = { width: 
   if (!noClaude) { await page.addInitScript(o => { window.__MOCK_OPTS = o; }, mock); await page.addInitScript({ path: join(TEST, 'mock.js') }); }
   await page.goto(DIST + hash);
   await page.waitForFunction(() => !document.querySelector('#view > .skel'), null, { timeout: 15000 });
+  await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())));
   await page.waitForTimeout(150);
   return { ctx, page };
 }
@@ -914,7 +924,7 @@ await test('pdf-utan-bakgrundstrad', async () => {
   await page.route(/^https?:\/\//, route => {
     const url = route.request().url();
     for (const [re, file] of LIB) if (re.test(url) && existsSync(file)) return route.fulfill({ path: file, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } });
-    if (/fonts\.googleapis/.test(url)) return route.fulfill({ body: '', contentType: 'text/css' });
+    if (/fonts\.googleapis/.test(url)) return fontCss(route, url);
     return route.abort();
   });
   await page.addInitScript(() => { window.Worker = class { constructor() {} postMessage() {} addEventListener() {} removeEventListener() {} terminate() {} }; });
@@ -3013,6 +3023,44 @@ await test('guide-bakat', async () => {
   await ctx.close();
 });
 
+/* Bakåt i en Android-telefon ber webbläsaren att stänga det som ligger överst. I Chromium på en dator gör Esc samma sak,
+   så här stängs appens egen lyssnare på Esc av. I demon ska Bakåt i stället gå till förra steget. */
+await test('dialog-bakat', async () => {
+  const { ctx, page } = await open(browser, { ctx: await phone(browser), mock: { seed: { 'devices/egen': { name: 'Egen pump', category: 'pump', dept: 'IVA' } } } });
+  const deaf = on => page.evaluate(x => { if (!window.__deaf) addEventListener('keydown', e => { if (window.__deaf.on) e.stopImmediatePropagation(); }, true); window.__deaf = { on: x }; }, on);
+  const back = async () => { await deaf(true); await page.keyboard.press('Escape'); await page.waitForTimeout(100); await deaf(false); };
+  const now = () => page.evaluate(() => `${document.querySelector('#overlays').children.length} ${location.hash} ${document.activeElement.dataset.act || ''}`);
+  await visit(page, '#enhet-flow300');
+  for (const act of ['ticketNew', 'more']) {
+    await tap(page, `#devHead [data-act="${act}"], #tabbar [data-act="${act}"]`);
+    expect((await now()).startsWith('1 '), 'dialogen är öppen: ' + act);
+    await back();
+    expect(await now() === `0 #enhet-flow300 ${act}`, `Bakåt stänger dialogen, sidan är kvar och fokus är på knappen: ${await now()}`);
+  }
+  await page.evaluate(() => { window.__under = new CloseWatcher(); window.__under.onclose = () => { window.__under = 'klar'; }; });
+  await tap(page, '#devHead [data-act="ticketNew"]');
+  await tap(page, '.modal-f [data-act="closeOverlay"]');
+  await back();
+  expect(await page.evaluate(() => window.__under === 'klar'), 'efter Avbryt går Bakåt vidare till det som ligger under, här testets egen bevakare');
+  await asRole(page, 'admin');
+  await visit(page, '#enhet-egen');
+  await tap(page, '#devHead [data-act="editDevice"]');
+  await tap(page, '.modal [data-act="deleteDevice"]');
+  expect((await now()).startsWith('2 #enhet-egen'), 'frågan om att ta bort ligger ovanpå dialogen: ' + await now());
+  await back();
+  expect(await now() === '1 #enhet-egen deleteDevice', 'Bakåt stänger bara frågan: ' + await now());
+  await back();
+  expect(await now() === '0 #enhet-egen editDevice', 'Bakåt en gång till stänger dialogen: ' + await now());
+  await visit(page, '#om');
+  await tap(page, '#view [data-act="demo"]');
+  await demoStep(page, 1);
+  let n = 1;
+  while (!(await page.locator('#overlays > *').count())) await demoNext(page, ++n);
+  await back();
+  expect(await page.locator('#overlays > *').count() === 1 && await page.locator('.tour-pop').count() === 1, `dialogen i demons steg ${n} stängs inte av Bakåt`);
+  await ctx.close();
+});
+
 /* Demon väntar på det som håller på att sparas och startar inte medan AI:n arbetar. Annars hamnar svaret i demon. */
 await test('demo-vantar', async () => {
   const a = await open(browser, { hash: '#enhet-flow300', mock: { slow: 500 }, ctx: await demoCtx() });
@@ -3069,6 +3117,116 @@ await test('ryms-pa-skarmen', async () => {
     expect(!bad.length, `${width} px: sidor som sticker ut (px i sidled/px nedåt/px i sidled i #main): ${bad.join(', ')}`);
     await ctx.close();
   }
+});
+
+/* Mobilgenomgången (mobil.mjs): varje scen visas, sparas som skärmbild och mäts. Varje fel blir en egen rad i resultatet. */
+const walk = async (page, scenes, prefix = 'mobil') => {
+  await page.addStyleTag({ content: '*{-webkit-tap-highlight-color:transparent}' }); /* annars syns det senaste trycket på bilden */
+  for (const [name, steps] of scenes) {
+    try { await steps(page); } catch (e) { throw new Error(`Scenen ${name} gick inte att visa. ${e.message}`); }
+    await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+    await page.screenshot({ path: `${SHOTS}/${prefix}-${name}.png` });
+    (await page.evaluate(measure)).forEach(x => errors.push(`${name}: ${x}`));
+  }
+};
+for (const [name, role, scenes] of [['mobil-personal', 'staff', STAFF], ['mobil-ansvarig', 'admin', ADMIN], ['mobil-fristaende', '', SOLO]]) {
+  await test(name, async () => {
+    const { ctx, page } = await open(browser, { noClaude: !role, ctx: await phone(browser) });
+    if (role) await asRole(page, role);
+    await walk(page, scenes);
+    await ctx.close();
+  });
+}
+
+/* Alla sidor en gång till i två vanliga bredder, den ena i mörkt läge. */
+await test('mobil-bredder', async () => {
+  for (const [width, height, colorScheme] of [[390, 844, 'light'], [430, 932, 'dark']]) {
+    const { ctx, page } = await open(browser, { ctx: await phone(browser, { width, height, colorScheme }) });
+    await asRole(page, 'admin');
+    await walk(page, ALL_ROUTES.map(r => [r, async p => { await visit(p, '#' + r); await p.waitForTimeout(150); }]), 'mobil-' + width);
+    await ctx.close();
+  }
+});
+
+/* Med en hand och tangentbordet framme: det man letar efter syns utan att man rullar, och knapparna ligger vid tummen.
+   430 px är ungefär det som blir kvar av höjden när tangentbordet är uppe. */
+await test('mobil-en-hand', async () => {
+  const boxes = (page, ...sels) => page.evaluate(l => l.map(q => { const b = document.querySelector(q).getBoundingClientRect(); return { x: b.left, y: b.top, right: b.right, bottom: b.bottom }; }), sels);
+  const low = await open(browser, { ctx: await phone(browser, { height: 430, width: 390 }) });
+  const seen = async (sel, what) => {
+    const [b, m] = await boxes(low.page, sel, '#main'), end = Math.min(b.bottom, b.y + 120); /* det räcker att början av ett långt svar syns */
+    expect(b.y >= m.y - 1 && end <= m.bottom + 1, `${what} syns utan att man rullar: ${Math.round(b.y)} till ${Math.round(end)} i en yta från ${Math.round(m.y)} till ${Math.round(m.bottom)}`);
+  };
+  const code = async (field, answer, what) => { await low.page.fill(field, 'E-23'); await low.page.keyboard.press('Enter'); await low.page.waitForSelector(answer); await low.page.waitForTimeout(100); await seen(answer, what); };
+  await visit(low.page, '#hem');
+  await low.page.fill('#omni', 'flow');
+  await low.page.waitForSelector('.omni-sug button, .omni-sug a');
+  await seen('#omni', 'sökfältet');
+  await seen('.omni-sug button, .omni-sug a', 'det första förslaget');
+  await low.page.screenshot({ path: SHOTS + '/mobil-lag-forslag.png' });
+  await visit(low.page, '#larm');
+  await code('#alCode', '#alOut .alarm-card', 'larmsvaret');
+  await low.page.screenshot({ path: SHOTS + '/mobil-lag-larm.png' });
+  await visit(low.page, '#enhet-flow300');
+  await tap(low.page, '.composer textarea');
+  await seen('.composer', 'frågerutan');
+  await tap(low.page, '#devTabs [data-tab="larm"]');
+  await code('#devPanel [name="code"]', '#devPanel .alarm-card', 'larmsvaret på enhetens sida');
+  await visit(low.page, '#natt');
+  await tap(low.page, '.nbtn[data-k="alarm"]');
+  await code('#nCode', '.nview .alarm-card', 'larmsvaret i nattläget');
+  await low.ctx.close();
+
+  const { ctx, page } = await open(browser, { ctx: await phone(browser) }), H = 740;
+  /* Källan: bläddra och stäng längst ner, även när sidan är lång. Fokus stannar på knappen man trycker på. */
+  await visit(page, '#enhet-flow300');
+  await tap(page, '#devPanel .shortcut');
+  await tap(page, '#devPanel .excerpt');
+  await page.waitForSelector('.drawer .paper');
+  const at = await txt(page, '.drawer-n');
+  await tap(page, '.drawer-f [data-pg="1"]');
+  expect(at === '3 av 10' && await txt(page, '.drawer-n') === '4 av 10' && await page.evaluate(() => document.activeElement.dataset.pg === '1'), `nästa sida: från ${at} till ${await txt(page, '.drawer-n')}`);
+  await tap(page, '.drawer-f .m-only');
+  expect(!(await page.locator('.drawer').count()), 'Stäng längst ner stänger källan');
+  /* Felanmälan: dialogen ligger längst ner i hela bredden, med knapparna vid tummen. */
+  await tap(page, '#devHead [data-act="ticketNew"]');
+  const [m, ...btns] = await boxes(page, '.modal', '.modal-f .btn:first-child', '.modal-f .btn-primary');
+  expect(m.x === 0 && m.right === 360 && m.bottom === H && btns.every(b => b.y > H - 80 && b.bottom <= H), 'dialogen ligger längst ner: ' + JSON.stringify([m, ...btns]));
+  await tap(page, '.modal-f .btn:first-child');
+  /* Menyn Mer ryms utan att rullas, för båda rollerna, och stängs längst ner. Aviseringen täcker varken frågerutan eller menyraden. */
+  for (const role of ['admin', 'staff']) {
+    await tap(page, '#tabbar [data-act="more"]');
+    await tap(page, `.sheet [data-role="${role}"]`);
+    await page.waitForSelector('.toast');
+    const [t, c] = await boxes(page, '.toast', '.composer');
+    expect(t.bottom < c.y, `aviseringen (${Math.round(t.bottom)}) ligger ovanför frågerutan (${Math.round(c.y)})`);
+    if (!(await page.locator('.sheet').count())) await tap(page, '#tabbar [data-act="more"]');
+    const [sheet, close] = await boxes(page, '.sheet', '.sheet-x');
+    expect(sheet.y >= 0 && close.bottom <= H && await page.evaluate(() => { const s = document.querySelector('.sheet'); return s.scrollHeight <= s.clientHeight; }), `menyn ryms (${role}): ${JSON.stringify([sheet, close])}`);
+    await tap(page, '.sheet-x');
+    expect(!(await page.locator('.sheet').count()) && await page.evaluate(() => document.activeElement.dataset.act === 'more'), 'menyn stängs och fokus går tillbaka till Mer');
+  }
+  await tap(page, '#devTabs [data-tab="larm"]');
+  await page.evaluate(() => { document.querySelector('#main').scrollTop = 0; });
+  const [look, bar] = await boxes(page, '#devPanel .alarm-form .btn-primary', '#tabbar');
+  expect(look.bottom <= bar.y, `knappen Slå upp på enhetens sida (${Math.round(look.bottom)}) syns ovanför menyraden (${Math.round(bar.y)}) utan att man rullar`);
+  await ctx.close();
+
+  /* I 340 px lämnade Chromium ärendedialogens rundade hörn omålade. Regeln filter på .modal i styles.css hindrar det. */
+  const small = await open(browser, { ctx: await phone(browser, { width: 340 }) });
+  await asRole(small.page, 'admin');
+  await visit(small.page, '#arenden');
+  await tap(small.page, '.tk-row');
+  await small.page.waitForSelector('.modal .tk-status');
+  await small.page.waitForTimeout(300);
+  const holes = await small.page.evaluate(async src => {
+    const img = new Image(); img.src = src; await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d');
+    c.drawImage(img, 0, 0);
+    return c.getImageData(0, 0, img.width, img.height).data.filter((v, i) => i % 4 === 3 && v < 255).length;
+  }, 'data:image/png;base64,' + (await small.page.screenshot({ path: SHOTS + '/mobil-340-arende.png' })).toString('base64'));
+  expect(!holes, `hela skärmen är målad, även dialogens hörn: ${holes} omålade bildpunkter`);
+  await small.ctx.close();
 });
 
 await test('om-ljust', async () => {

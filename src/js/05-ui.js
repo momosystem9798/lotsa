@@ -5,6 +5,8 @@ const devIcon = (d, cls = '') => html`<span class="devic ${cls}">${icon('cat-' +
 const demoBadge = x => (x && x.demo ? html`<span class="badge b-demo">Exempel</span>` : '');
 const statusBadge = m => { const s = manualStatus(m); return html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>`; };
 const telHref = p => 'tel:' + String(p || '').replace(/[^\d+]/g, '');
+/* Telefonnumret i MT-kortet och på enhetens sida. I mobilen är det en knapp med en lur. */
+const telLink = p => html`<a class="tel" href="${telHref(p)}">${icon('phone', 'ic-s m-only')}${p}</a>`;
 const makerLine = d => [d.manufacturer, d.model].filter(Boolean).join(' ');
 const dots = () => raw('<span class="dots"><i></i><i></i><i></i></span>');
 const phiNote = (txt = 'Skriv aldrig namn, personnummer eller andra patientuppgifter. Svaren bygger på manualen och ersätter inte klinisk bedömning.') => html`<p class="phi">${icon('shield')}<span>${txt}</span></p>`;
@@ -23,24 +25,31 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
   const d = drawer(html`
     <div class="drawer-h"><div><h2 class="h3">${m.title || 'Bruksanvisning'}</h2><p class="small muted">${verLine(m)}</p></div>
       <button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-    <div class="drawer-b"></div>`);
-  const body = $('.drawer-b', d.body);
+    <div class="drawer-b"></div><div class="drawer-f"></div>`);
+  const body = $('.drawer-b', d.body), foot = $('.drawer-f', d.body);
   const draw = () => {
     const i = Math.max(0, pages.findIndex(x => x.n === st.n)), p = pages[i], here = p.n === page && range;
     setHTML(body, html`
       ${moved ? html`<div class="notice crit">${icon('warn')}<div><strong>Manualen har bytts ut</strong>Svaret byggde på en tidigare version. Citatet markeras inte här. Ställ frågan igen.</div></div>` : ''}
       ${stt.key === 'stale' ? html`<div class="notice warn">${icon('clock')}<div>Manualen är äldre än ${S.settings.staleMonths} månader. Kontrollera att det är gällande version.</div></div>` : ''}
       <div class="paper-head"><strong>Sida ${p.n}</strong>${p.n === page && section ? html`<span class="muted">${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}Citatet står här</span>` : ''}${p.ocr ? html`<span class="badge">Tolkad med OCR</span>` : ''}</div>
-      <div class="paper" tabindex="0">${here ? markRange(p.text, range) : p.text}</div>
-      <div class="paper-pager"><button class="btn btn-s" data-pg="-1" ${i <= 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}Föregående</button><span class="sp"></span><span class="small muted num">${i + 1} av ${pages.length}</span><span class="sp"></span><button class="btn btn-s" data-pg="1" ${i >= pages.length - 1 ? 'disabled' : ''}>Nästa${icon('right', 'ic-s')}</button></div>`);
+      <div class="paper" tabindex="0">${here ? markRange(p.text, range) : p.text}</div>`);
+    /* Bläddringen ligger fast längst ner, så att den syns även när sidan är lång. I mobilen är knapparna bara pilar. */
+    setHTML(foot, html`<button class="btn btn-s" data-pg="-1" aria-label="Föregående sida" ${i <= 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}<span class="lbl">Föregående</span></button>
+      <span class="drawer-n small muted num">${i + 1} av ${pages.length}</span>
+      <button class="btn btn-s" data-pg="1" aria-label="Nästa sida" ${i >= pages.length - 1 ? 'disabled' : ''}><span class="lbl">Nästa</span>${icon('right', 'ic-s')}</button>
+      <button class="btn m-only" data-act="closeOverlay">Stäng</button>`);
     const mk = $('mark', body);
     if (mk && mk.scrollIntoView) mk.scrollIntoView({ block: 'center' }); else body.scrollTop = 0;
   };
-  body.addEventListener('click', e => {
+  foot.addEventListener('click', e => {
     const b = e.target.closest('[data-pg]');
     if (!b) return;
     const i = pages.findIndex(x => x.n === st.n) + Number(b.dataset.pg);
-    if (pages[i]) { st.n = pages[i].n; draw(); }
+    if (!pages[i]) return;
+    st.n = pages[i].n; draw();
+    /* Fokus stannar på samma knapp, eller på den andra när det inte finns fler sidor åt det hållet. */
+    ($(`[data-pg="${b.dataset.pg}"]:not(:disabled)`, foot) || $('[data-pg]:not(:disabled)', foot)).focus();
   });
   draw();
 }
@@ -87,8 +96,8 @@ function mtCard(dev, { why = '', soft = false, code = '', steps = [], mid = '', 
     <div class="mtcard-h">${icon('wrench')}Kontakta medicinteknik (MT)</div>
     ${why ? html`<p>${why}</p>` : ''}
     <div class="mtcard-rows">
-      ${c.mt.phone ? html`<div class="mtcard-row"><span>${c.mt.name || 'MT-jour'}</span><a class="tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>${c.mt.hours ? html`<span class="small muted">${c.mt.hours}</span>` : ''}</div>` : html`<p class="small">Inget nummer till MT är inlagt${dev ? ' för enheten' : ''}. Följ avdelningens rutin.</p>`}
-      ${c.support.phone ? html`<div class="mtcard-row"><span>${c.support.name || 'Tillverkarens support'}</span><a class="tel" href="${telHref(c.support.phone)}">${c.support.phone}</a>${c.support.hours ? html`<span class="small muted">${c.support.hours}</span>` : ''}</div>` : ''}
+      ${c.mt.phone ? html`<div class="mtcard-row"><span>${c.mt.name || 'MT-jour'}</span>${telLink(c.mt.phone)}${c.mt.hours ? html`<span class="small muted">${c.mt.hours}</span>` : ''}</div>` : html`<p class="small">Inget nummer till MT är inlagt${dev ? ' för enheten' : ''}. Följ avdelningens rutin.</p>`}
+      ${c.support.phone ? html`<div class="mtcard-row"><span>${c.support.name || 'Tillverkarens support'}</span>${telLink(c.support.phone)}${c.support.hours ? html`<span class="small muted">${c.support.hours}</span>` : ''}</div>` : ''}
     </div>
     <div><button class="btn btn-s" data-act="report" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Anmäl till MT</button></div>
   </div>`;
@@ -174,7 +183,18 @@ async function runAlarm(code, deviceId, out) {
   const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
     label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   setHTML(out, res.results.length ? html`${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}` : html`<article class="msg-a">${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}</article>`);
+  if (!quiet) revealResult(out);
   if (deviceId && !quiet) touchRecent(deviceId);
+}
+/* Visar det som just har kommit fram: svaret efter ett uppslag och förslagen under sökrutan. I mobilen, särskilt med
+   tangentbordet uppe, hamnar det annars nedanför skärmen. from är det som ska ligga överst. Ligger innehållet redan i
+   övre halvan, eller syns det i sin helhet, står sidan stilla. */
+function revealResult(out, from = out) {
+  const main = $('#main'), vv = window.visualViewport;
+  if (!main || !main.contains(out)) return;
+  const m = main.getBoundingClientRect(), r = out.getBoundingClientRect();
+  const bottom = vv ? Math.min(m.bottom, vv.offsetTop + vv.height) : m.bottom; /* Safari låter tangentbordet täcka sidan */
+  if (r.top < m.top || (r.top > (m.top + bottom) / 2 && r.bottom > bottom)) main.scrollTop += from.getBoundingClientRect().top - m.top - 14;
 }
 FORM.alarm = f => {
   const code = f.elements.code.value, scope = f.dataset.scope || (f.elements.scope ? f.elements.scope.value : '');
@@ -212,7 +232,7 @@ function chatTpl(key, { placeholder = '' } = {}) {
     <div class="chat-log" id="log-${key}" aria-live="polite"></div>
     <div class="composer-wrap">
       <form class="composer" data-form="ask" data-key="${key}" data-tour="composer">
-        <textarea id="q-${key}" name="q" rows="1" maxlength="1200" placeholder="${placeholder || (dev ? 'Fråga om ' + dev.name : 'Fråga manualerna')}" data-input="grow" enterkeyhint="send" aria-label="Din fråga"></textarea>
+        <textarea id="q-${key}" name="q" rows="1" maxlength="1200" placeholder="${placeholder || (dev ? 'Fråga om enheten' : 'Fråga manualerna')}" data-input="grow" enterkeyhint="send" aria-label="Din fråga"></textarea>
         ${photoBtn('chat')}
         ${micBtn('q-' + key, 'btn-quiet')}
         <button class="btn btn-primary btn-icon" aria-label="Skicka frågan">${icon('send')}</button>

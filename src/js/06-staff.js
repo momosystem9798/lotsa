@@ -24,13 +24,13 @@ V.hem = {
       <h1 class="h1">Vad behöver du hjälp med?</h1>
       <div class="omni" data-tour="omni">
         <form class="omni-box" data-form="omni">${icon('search', 'ic-l')}
-          <input id="omni" name="q" type="search" autocomplete="off" placeholder="Sök enhet, larmkod eller ställ en fråga" data-input="omni" aria-label="Sök enhet, skriv en larmkod eller ställ en fråga">
+          <input id="omni" name="q" type="search" autocomplete="off" placeholder="Enhet, larmkod, fråga" data-input="omni" aria-label="Sök enhet, skriv en larmkod eller ställ en fråga">
           ${micBtn('omni', 'btn-quiet')}<button class="btn btn-primary">Sök</button></form>
         <div id="omniSug"></div>
       </div>
       <div class="quick" data-tour="quick">
         <a href="#larm">${icon('bell', 'ic-l')}<span>Larmkod<small>Betydelse, orsak och åtgärd</small></span></a>
-        <button data-act="scanQR">${icon('qr', 'ic-l')}<span>Skanna QR-kod<small>Fota etiketten på enheten</small></span></button>
+        <button data-act="scanQR">${icon('qr', 'ic-l')}<span>Skanna <span class="nowrap">QR-kod</span><small>Fota etiketten på enheten</small></span></button>
         <a href="#natt">${icon('moon', 'ic-l')}<span>Nattläge<small>Stora knappar, dämpat ljus</small></span></a>
         <a href="#fraga">${icon('chat', 'ic-l')}<span>Fråga manualerna<small>Sök i alla enheter</small></span></a>
       </div>
@@ -79,6 +79,7 @@ INPUT.omni = async el => {
     ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}</span><span class="sub">${d.dept || ''}</span></a>`)}
     ${!codeHits.length && !evidence?.textHits && q.length > 2 ? html`<button data-act="omniAsk">${icon('chat')}<span>Fråga manualerna: ”${trunc(q, 60)}”</span><span class="sub">Alla enheter</span></button>` : ''}
   </div>`);
+  revealResult(out, el.form);
 };
 ACT.omniCode = el => { UI.pendingAlarm = { code: el.dataset.code, dev: el.dataset.id || '' }; location.hash = '#larm'; };
 ACT.omniAsk = () => {
@@ -106,7 +107,7 @@ V.enheter = {
   render(el) {
     setHTML(el, html`
       <div class="page-head"><h1 class="h1">Utrustning</h1>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload">${icon('plus')}Lägg till enhet</button>` : ''}</div>
-      <div class="rowflex" data-tour="filters"><div class="searchbox">${icon('search')}<input class="input" id="devSearch" type="search" placeholder="Sök namn, tillverkare, modell eller inventarienummer" value="${UI.q}" data-input="devSearch" aria-label="Sök utrustning"></div></div>
+      <div class="rowflex" data-tour="filters"><div class="searchbox">${icon('search')}<input class="input" id="devSearch" type="search" placeholder="Namn, modell, inventarienummer" value="${UI.q}" data-input="devSearch" aria-label="Sök utrustning"></div></div>
       <div class="chips" id="deptChips" style="margin:12px 0 18px"></div>
       <div id="devList"></div>`);
     this.update();
@@ -185,7 +186,7 @@ V.enhet = {
     }
     touchRecent(d.id);
     warmLocal(d.id); /* lokal AI: läs in manualen i förväg så att första frågan går fortare */
-    setHTML(el, html`<a class="back" href="#enheter">${icon('left', 'ic-s')}Utrustning</a><div id="devHead"></div><div class="tabs" role="tablist" id="devTabs"></div><div id="devPanel"></div>`);
+    setHTML(el, html`<a class="back" href="#enheter">${icon('left', 'ic-s')}Utrustning</a><div id="devHead"></div><div class="tabs tabs-grid" role="tablist" id="devTabs"></div><div id="devPanel"></div>`);
     drawDevHead(d); drawDevTabs(d); drawDevPanel(d);
   },
   update() {
@@ -297,7 +298,7 @@ function alarmPanel(d, m) {
   const entries = Object.entries(alarmsOf(m));
   return html`<div data-alarmbox>
     <form class="alarm-form" data-form="alarm" data-scope="${d.id}" data-out="alOut-${d.id}">
-      <div class="field"><label for="al-${d.id}">Larm- eller felkod</label><input class="input alarm-input" id="al-${d.id}" name="code" placeholder="t.ex. ${entries.length ? entries[0][0] : 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
+      <div class="field"><label for="al-${d.id}">Larm- eller felkod</label><input class="input alarm-input" id="al-${d.id}" name="code" placeholder="t.ex. ${entries.length ? entries[0][0] : 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
       <p class="hint">Skriv koden som den står på displayen. Finns den i registret visas svaret direkt, annars söker ${BRAND} i manualen.</p>
       <button class="btn btn-primary btn-lg">Slå upp</button>
     </form>
@@ -361,7 +362,7 @@ function manualPanel(d, m) {
         <p class="hint mt14">När en ny version laddas upp jämförs larmkoderna, och larmregister och snabbkort nollställs så att inget bygger på gammal text.</p></div>
     </div>
     <section class="sect"><div class="sect-head"><h2 class="h2">Sök i manualen</h2></div>
-      <div class="searchbox">${icon('search')}<input class="input" type="search" id="ms-${d.id}" placeholder="Sök ett ord eller en fras, till exempel batteri" data-input="manualSearch" data-id="${d.id}" aria-label="Sök i manualen"></div>
+      <div class="searchbox">${icon('search')}<input class="input" type="search" id="ms-${d.id}" placeholder="Ord eller fras, till exempel batteri" data-input="manualSearch" data-id="${d.id}" aria-label="Sök i manualen"></div>
       <div id="msOut-${d.id}" class="stack mt14"></div></section>`;
 }
 INPUT.manualSearch = debounce(async el => {
@@ -389,7 +390,7 @@ function deviceUrl(d) {
 }
 function infoPanel(d) {
   const c = contactsOf(d), url = deviceUrl(d);
-  const contact = (x, fallback) => html`<div class="contact"><span class="small muted">${x.name || fallback}</span>${x.phone ? html`<a class="tel" href="${telHref(x.phone)}">${x.phone}</a>` : html`<span class="muted">Telefonnummer saknas</span>`}${x.hours ? html`<span class="small">${x.hours}</span>` : ''}${x.email ? html`<a class="small" href="mailto:${x.email}">${x.email}</a>` : ''}</div>`;
+  const contact = (x, fallback) => html`<div class="contact"><span class="small muted">${x.name || fallback}</span>${x.phone ? telLink(x.phone) : html`<span class="muted">Telefonnummer saknas</span>`}${x.hours ? html`<span class="small">${x.hours}</span>` : ''}${x.email ? html`<a class="small" href="mailto:${x.email}">${x.email}</a>` : ''}</div>`;
   return html`<div class="two">
     <div class="panel" data-tour="qr"><div class="panel-h"><h2 class="h3">QR-kod till enheten</h2></div>
       <div class="qrbox"><div class="qr" id="qr-${d.id}" aria-label="QR-kod"></div>
@@ -426,7 +427,7 @@ V.larm = {
       <p class="page-sub">Skriv koden som den står på displayen${photoOn() ? ', eller fotografera displayen' : ''}. Du får betydelse, trolig orsak och åtgärd, med sidan i manualen.</p>
       <div data-alarmbox data-tour="alarm">
         <form class="alarm-form ${photoOn() ? 'has-photo' : ''}" data-form="alarm" data-out="alOut">
-          <div class="field"><label for="alCode">Larm- eller felkod</label><input class="input alarm-input" id="alCode" name="code" placeholder="t.ex. E-23" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
+          <div class="field"><label for="alCode">Larm- eller felkod</label><input class="input alarm-input" id="alCode" name="code" placeholder="t.ex. E-23" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
           <div class="field"><label for="alScope">Enhet</label><select class="select" id="alScope" name="scope" data-change="alarmScope" style="min-height:64px"><option value="">Alla enheter</option>${withManual.map(d => html`<option value="${d.id}" ${UI.alarmDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select></div>
           <button class="btn btn-primary btn-lg" style="min-height:64px">Slå upp</button>
           ${photoOn() ? html`<button type="button" class="btn btn-lg alarm-photo" style="min-height:64px" data-act="photo" data-from="larm" aria-label="Fotografera displayen" title="Fotografera displayen">${icon('camera')}<span class="lbl">Fotografera</span></button>` : ''}
@@ -499,7 +500,7 @@ function drawNightOut() {
   if (k === 'alarm') {
     const keys = Object.keys(alarmsOf(m));
     setHTML(out, html`<div data-alarmbox><form class="alarm-form" style="grid-template-columns:minmax(0,1fr) auto" data-form="alarm" data-scope="${d.id}" data-out="nAl">
-        <div class="field"><label for="nCode">Larm- eller felkod på displayen</label><input class="input alarm-input" id="nCode" name="code" placeholder="t.ex. ${keys[0] || 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
+        <div class="field"><label for="nCode">Larm- eller felkod på displayen</label><input class="input alarm-input" id="nCode" name="code" placeholder="t.ex. ${keys[0] || 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
         <button class="btn btn-primary btn-lg" style="min-height:84px">Slå upp</button></form>
       ${keys.length ? html`<div class="codechips">${keys.map(x => html`<button class="codechip" data-act="codechip" data-code="${x.split('–')[0]}">${x}</button>`)}</div>` : ''}
       <div id="nAl" class="stack" style="margin-top:16px"></div></div>`);

@@ -6,7 +6,7 @@ Statusar: `[ ]` att bygga · `[~]` påbörjad (med länk till pull request) · `
 
 ## Att bygga (i prioritetsordning)
 
-1. [ ] **Mobilgenomgång.** Gå igenom alla vyer i 360–430 px bredd. Stora tryckytor (minst 44 px), inget som hamnar utanför skärmen, snabbt att använda med en hand. Rätta det som hittas och lägg till skärmbildstester i mobilbredd.
+1. [~] **Mobilgenomgång.** Gå igenom alla vyer i 360–430 px bredd. Stora tryckytor (minst 44 px), inget som hamnar utanför skärmen, snabbt att använda med en hand. Rätta det som hittas och lägg till skärmbildstester i mobilbredd. Väntar på godkännande i [pull request 8](https://github.com/momosystem9798/lotsa/pull/8).
 2. [ ] **Tillgänglighetsgranskning (WCAG 2.1 AA).** Kontrast, tangentbordsnavigering, fokusmarkering, etiketter för skärmläsare och respekt för "reducerad rörelse". Rätta det som hittas.
 3. [ ] **Påminnelser om kompetensintyg.** Visa i appen för personal och MT när ett intyg går ut inom 30 dagar eller blir ogiltigt efter en ny manualversion. Inga e-postutskick ännu.
 4. [ ] **Uppladdning av flera manualer på en gång.** Välj flera PDF:er, se förlopp per fil och koppla varje manual till en apparat. Felhantering när OCR eller tolkning misslyckas.

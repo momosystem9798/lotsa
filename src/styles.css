@@ -419,8 +419,6 @@ img,svg{max-width:100%}
 .paper{background:var(--paper);color:var(--paper-ink);border:1px solid var(--paper-line);border-radius:3px;padding:22px 24px;font-size:15.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 0 var(--paper-line),0 3px 0 -1px var(--paper),0 4px 0 -1px var(--paper-line)}
 .paper mark{background:var(--marker);color:var(--marker-ink);padding:2px 1px;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .paper-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:10px}
-.paper-pager{display:flex;align-items:center;gap:8px;margin-top:12px}
-.paper-pager .sp{flex:1}
 
 /* ---------- Larm ---------- */
 .alarm-form{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:10px;align-items:end}
@@ -511,6 +509,7 @@ img,svg{max-width:100%}
 .drawer-h{display:flex;align-items:flex-start;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
 .drawer-h>div{margin-right:auto;min-width:0}
 .drawer-b{flex:1;overflow:auto;padding:18px;display:grid;gap:14px;align-content:start}
+.drawer-f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 @media (max-width:640px){.drawer{top:auto;left:0;width:100%;max-height:88%;border-radius:18px 18px 0 0;animation:rise .2s}}
 @keyframes rise{from{transform:translateY(24px);opacity:0}}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--surface);border-radius:18px 18px 0 0;padding:10px 12px 16px;box-shadow:var(--shadow);max-height:86%;overflow:auto;animation:rise .2s}
@@ -550,7 +549,7 @@ img,svg{max-width:100%}
 @media (max-width:640px){.ngrid{grid-template-columns:minmax(0,1fr)}.nbtn{min-height:92px;grid-auto-flow:column;align-content:center;align-items:center;justify-content:start;font-size:23px}}
 .npick{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .npick button{display:flex;align-items:center;gap:14px;min-height:84px;padding:14px 18px;border:1.5px solid var(--line-2);border-radius:18px;background:var(--surface);text-align:left;font-size:19px;font-weight:700;line-height:1.2}
-.npick button span{display:block;font-size:15px;font-weight:400;color:var(--ink-2);margin-top:3px}
+.npick button div span{display:block;font-size:15px;font-weight:400;color:var(--ink-2);margin-top:3px}
 .nout{display:grid;gap:14px}
 .nout .a-body{font-size:21px;line-height:1.45;max-width:none}
 .nout .a-body ol>li{padding-left:52px;min-height:38px}
@@ -561,8 +560,8 @@ img,svg{max-width:100%}
 .ncall strong{font:700 26px/1.1 var(--font-code)}
 .ncall span{display:block;color:var(--ink-2)}
 .ncall .ic{color:var(--brand)}
-.night .alarm-input{min-height:84px;font-size:40px}
 .night .input,.night .composer textarea{font-size:19px}
+.night .alarm-input{min-height:84px;font-size:40px}
 .night .codechip{min-height:56px;font-size:21px;padding:8px 20px}
 .night .btn{min-height:54px;font-size:18px}
 .night .btn-s{min-height:46px;font-size:16px}
@@ -614,6 +613,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .meter-name small{display:block;color:var(--ink-3);font-size:13px}
 .meter-val{font-weight:700;font-variant-numeric:tabular-nums}
 .meter-bar{grid-column:1/-1;height:8px;border-radius:0 4px 4px 0;background:var(--viz-1);min-width:2px}
+.heat-wrap{overflow-x:auto}
 .heat{width:100%;border-collapse:separate;border-spacing:2px;font-size:14px}
 .heat th{font-weight:600;font-size:13.5px;color:var(--ink-2);text-align:left;padding:4px 6px}
 .heat thead th{text-align:center}
@@ -844,7 +844,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .tour-on .scrim,.tour-on .modal,.tour-on .drawer,.tour-on .drawer-scrim{animation:none}
 @media (min-width:1100px){.tour-on .scrim{padding-right:420px}}
 @media (max-width:1099px){.tour-on .scrim{padding-bottom:calc(var(--tour-h) + 36px)}.tour-on .drawer{bottom:calc(var(--tour-h) + 36px)}}
-@media (max-width:640px){.tour-on .drawer{max-height:calc(94% - var(--tour-h) - 36px);border-radius:18px}.tour-on .modal-f{display:none}}
+@media (max-width:640px){.tour-on .drawer{max-height:calc(94% - var(--tour-h) - 36px);border-radius:18px}.tour-on .modal{border-radius:18px}.tour-on .modal-f,.tour-on .drawer-f{display:none}}
 .tour-prog{font-size:13.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
 @media (prefers-reduced-motion:reduce){
@@ -862,3 +862,116 @@ a.kpi:hover{background:var(--brand-soft)}
 .dash-col{display:grid;gap:16px;align-content:start}
 .dev-actions{flex-wrap:wrap}
 .dev-actions .btn{white-space:nowrap}
+
+/* ---------- Mobil ----------
+   I mobilen används appen stående, ofta med en hand och ibland med handskar. Två gränser:
+   899 px: menyraden ligger längst ner (samma gräns som i Skal). Allt som går att trycka på är minst 44 x 44 px.
+   640 px: en kolumn. Inget behöver dras i sidled och dialogerna ligger längst ner, nära tummen.
+   Testerna mobil-* mäter båda delarna i alla vyer (test/mobil.mjs). */
+button,a,summary,label,input,select,textarea{touch-action:manipulation}
+/* Ett drag nedåt längst upp i en lista laddar inte om sidan. Då försvinner konversationen. */
+.main,.modal,.drawer-b,.sheet{overscroll-behavior:contain}
+/* m-only syns bara i mobilen, m-no överallt annars. */
+@media (min-width:641px){.m-only{display:none}}
+@media (max-width:640px){.m-no{display:none}}
+.sheet .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+.sheet .nav-group{grid-column:1/-1;padding:12px 4px 6px}
+.sheet .nav a,.sheet .nav button{gap:8px;padding:8px 4px}
+.sheet-x{margin-top:10px}
+@media (max-width:899px){
+  .topbar{padding:4px 12px}
+  .topbar .brand{min-height:44px}
+  .btn-s,.seg button,.chip,.codechip,.switch{min-height:44px}
+  .btn-icon{flex:none}
+  .btn-icon.btn-s{width:44px}
+  .star{width:44px;height:44px}
+  .back{min-height:44px;margin:-8px 0 2px}
+  .check{padding:10px 0}
+  .hits-more summary,.kwrong summary{margin:0;padding:10px 0}
+  /* Länkar och textknappar får luft runt om. Den negativa marginalen håller raderna på plats. */
+  .linkbtn{position:relative;min-width:44px;padding:12px 0;margin:-12px 0}
+  .linkbtn.qsrc{padding:13px 0;margin:-5px 0 -13px}
+  .linkbtn.warnline{margin:0;padding:11px 0}
+  .sect-head a,.panel-h a:not(.btn),.contact a.small{position:relative;z-index:1;padding:12px 0;margin:-12px 0}
+  .row-main>.tile-name:not(:has(.stretch)){position:relative;z-index:1;padding:11px 0;margin:-11px 0}
+  .page-sub a,.assume a,.hint .tk-tel{padding-block:12px}
+  /* Telefonnummer är knappar: de ska gå att träffa på första försöket. */
+  .contact .tel,.mtcard .tel,.notice .tk-tel{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px 16px;border:1px solid var(--line-2);border-radius:var(--r-m);background:var(--surface)}
+  .mtcard-row{align-items:center}
+  .nview{padding:0 0 24px}
+}
+@media (max-width:640px){
+  /* Alla flikar syns på en gång. Enhetens sex flikar ligger i två rader. */
+  .tabs{gap:0;overflow:visible}
+  .tabs button{flex:1 1 auto;flex-wrap:wrap;justify-content:center;gap:2px 6px;padding:8px 4px;line-height:1.2;white-space:normal}
+  .tabs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 14px;border-bottom:0}
+  .tabs-grid button{flex-wrap:nowrap;min-height:48px;margin:0;padding:4px 6px;border:1px solid var(--line-2);border-radius:var(--r-m);background:var(--surface);font-size:14.5px;line-height:1.15}
+  .tabs-grid button.is-on{background:var(--brand-soft);border-color:var(--brand)}
+  /* Slå upp ligger direkt under fältet, så att knappen syns utan att man rullar. Förklaringen kommer efter. */
+  .alarm-form .hint{order:1}
+  .rowflex>.grow{flex-basis:auto}
+  .ktools .rowflex{width:100%;gap:8px}
+  .ktools .btn{flex:1 1 auto;padding-inline:8px}
+  .ktools .btn:first-child{flex-basis:100%}
+  .dev-actions .btn{flex:1 1 auto}
+  .omni-box{padding-left:12px}
+  .omni-box>.ic{display:none}
+  .omni-box input{font-size:17px}
+  .quick a,.quick button{gap:10px;padding:12px}
+  .input,.omni-box input{text-overflow:ellipsis}
+  /* Raderna: märken och knappar står i linje med texten, och pilen till höger. */
+  .row.wrap-s:not(:has(>.devic)) .row-meta{padding-left:0}
+  .row.wrap-s .row-meta>.ic{margin-left:auto}
+  .row.wrap-s .row-meta:has(>.ic:only-child){width:auto;padding-left:0}
+  .solved-q,.solved.is-no .grow{flex:1 1 100%;margin:0}
+  .solved .btn,.alarm-foot .btn{flex:1 1 auto}
+  .alarm-foot .btn{padding-inline:10px}
+  .alarm-foot .sp{display:none}
+  /* Dialogerna kommer upp nerifrån, så att knapparna hamnar vid tummen. */
+  .scrim{place-items:end stretch;padding:24px 0 0}
+  .modal,.modal.wide{width:100%;max-height:100%;border-radius:18px 18px 0 0;animation:rise .2s}
+  /* Utan filter lämnar Chromium de rundade hörnen omålade (svarta) när dialogen har en egen rullbar ruta. */
+  .modal{filter:opacity(1)}
+  .modal-f{padding:12px 16px 14px}
+  .modal-f .btn{flex:1 1 auto;padding-inline:12px}
+  .drawer-f{justify-content:flex-start;padding:10px 14px 12px}
+  .drawer-f .lbl{display:none}
+  .drawer-f [data-pg]{width:56px}
+  .drawer-f .m-only{margin-left:auto}
+  .drawer-n{min-width:64px;text-align:center}
+  /* Aviseringar visas högst upp, så att de inte täcker frågerutan eller dialogens knappar. */
+  .toasts{top:10px;bottom:auto}
+  /* Breda tabeller blir rader. Rubrikraden finns kvar för skärmläsare. */
+  .tcards thead,.regtable thead,.kmatrix thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tcards,.tcards tbody,.regtable,.regtable tbody,.kmatrix,.kmatrix tbody{display:block}
+  .tcards tr,.regtable tr,.kmatrix tbody tr{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .tcards tr:last-child,.regtable tr:last-child,.kmatrix tbody tr:last-child{border-bottom:0}
+  .tcards td,.regtable td,.kmatrix tbody th,.kmatrix td{padding:0;border:0}
+  .tcards tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;color:var(--ink-2)}
+  .tcards td.wide{flex:1 1 100%;min-width:0;font-size:16px;color:var(--ink);overflow-wrap:anywhere}
+  .tcards td:empty{display:none}
+  .regtable tr{display:grid;grid-template-columns:6.4em minmax(0,1fr) auto;gap:2px 10px}
+  .regtable td:first-child{white-space:normal;overflow-wrap:anywhere}
+  .regtable td:nth-child(3){grid-area:2/2}
+  .regtable td:nth-child(4){grid-area:1/3}
+  .regtable td:nth-child(4)::before{content:"sida ";color:var(--ink-3)}
+  .kmatrix tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 10px}
+  .kmatrix tbody th,.kmatrix td{white-space:normal}
+  .kmatrix td:nth-child(2){color:var(--ink-2)}
+  .kmatrix td:last-child{grid-area:1/2/3/3}
+  .kmatrix .kcell{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:8px}
+  .kmatrix .kcell::before{content:attr(data-l);flex:1 1 130px}
+  .kmatrix .kcell.is-none{display:none}
+  .kmatrix .kdate{margin:0}
+  .segbar>div{justify-content:center;padding:0}
+  .rep-table{font-size:13px}
+  .rep-table th,.rep-table td{padding:8px 5px;font-size:13px;white-space:normal;vertical-align:bottom}
+  .heat,.heat tbody{display:block}
+  .heat tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+  .heat thead th{padding:4px 0}
+  .heat thead th:first-child{display:none}
+  .heat tbody th{grid-column:1/-1;padding:10px 0 2px}
+  .heat td{min-width:0}
+}
+/* I de smalaste mobilerna får texten i flikarna och sökrutan mer plats. */
+@media (max-width:384px){.tabs-grid .ic{display:none}.omni-box input{font-size:16px}.omni-box .btn-primary{padding-inline:12px}}

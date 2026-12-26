@@ -353,6 +353,7 @@ function ticketTpl(r) {
     ${d ? html`<a class="btn" href="#enhet-${d.id}">Visa enheten</a>` : ''}
     ${to ? html`<a class="btn" href="${mailLink(r, d, to).href}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}E-post</a>` : ''}
     <button type="button" class="btn" data-act="ticketCopy" data-id="${r.id}">${icon('copy')}Kopiera sammanfattning</button>
+    <button type="button" class="btn m-only" data-act="closeOverlay">Stäng</button>
   </div>`;
 }
 ACT.ticketOpen = el => {

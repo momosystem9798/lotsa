@@ -24,6 +24,28 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-26 – Mobilgenomgång
+**Gren:** `auto/2026-12-26-mobilgenomgang` (från `demo-lank`, pull request 7), [pull request 8](https://github.com/momosystem9798/lotsa/pull/8) · **Av:** Claude, nattlig byggkörning
+**Vad:** punkten "Mobilgenomgång" i `BACKLOG.md`. Alla sidor, flikar, dialoger och lägen är genomgångna i 360 px bredd, och alla sidor också i 390 och 430 px. Före ändringen hittade mätningen 886 fel, varav 805 för små tryckytor (samma knapp räknas en gång per vy). Nu är det noll. Reglerna ligger sist i `src/styles.css`, under "Mobil".
+- **Tryckytor:** allt som går att trycka på är minst 44 x 44 px, utom länkar mitt i en mening. Numren till MT och support är knappar i telefonen (`telLink` i `src/js/05-ui.js`).
+- **Bredd:** inget behöver dras i sidled. Enhetens sex flikar låg till mer än hälften utanför skärmen och ligger nu i två rader. Kompetensmatrisen, loggarna och larmregistret visas som rader i stället för breda tabeller. Kurser som inte krävs för en person visas inte i mobilen.
+- **En hand:** dialogerna kommer upp nerifrån och har sina knappar längst ner, även Stäng. I källan ligger bläddringen fast längst ner. Efter ett uppslag rullas svaret fram, så att det inte hamnar under tangentbordet (`revealResult` i `src/js/05-ui.js`). På enhetens sida ligger Slå upp direkt under fältet. Aviseringar visas högst upp, så att de inte täcker frågerutan. Bakåt i en Android-telefon stänger dialogen i stället för att byta sida (`openOverlay` i `src/js/01-util.js`).
+- **Äldre fel i utseendet**, nu rättade: larmkodens fält i nattläget hade mindre text än tänkt, ikonerna i nattlägets lista över enheter låg snett, och ärendedialogens rundade hörn blev svarta i smala telefoner.
+- **På en dator** märks det här: bläddringen i källan ligger fast längst ner, exempeltexterna i fälten är kortare ("Fråga om enheten" i stället för enhetens namn), svaret rullas fram om det hamnar nedanför skärmen, och nattlägets rättningar.
+- **Tester:** fem nya som heter `mobil-*`, och `dialog-bakat`. Scenerna och måtten står i `test/mobil.mjs`. Testerna använder nu appens riktiga typsnitt, som installeras från npm: kör `npm install` i `test/` igen.
+
+`README.md` ("Tester") och `CLAUDE.md` ("Konventioner") är uppdaterade: nya sidor och dialoger ska få en rad i `test/mobil.mjs`.
+**Varför:** appen används vid apparaten, ofta i telefonen, stressat och ibland med handskar (`VISION.md`).
+**Testat:** `node build.mjs` och hela testsviten, där alla 77 tester gick igenom. Mot den förra versionen av appen misslyckas alla fem `mobil-*`, som de ska. För att pröva testerna lades 17 fel in ett i taget i en kopia, och alla hittades. Skärmbilderna är granskade. Vyerna är också mätta med Roboto, Inter och ett typsnitt med Arials bredd, ifall Google Fonts inte går att nå, utan fel. *Inte testat:* på en riktig telefon, i Safari eller med ett riktigt tangentbord på skärmen.
+**Kvar att göra / att veta:**
+- Slå ihop pull request 7 (`demo-lank`) först. Den här grenen bygger på den, så att de inte krockar.
+- I webbläsare utan `CloseWatcher`, till exempel Safari så vitt jag vet, byter Bakåt fortfarande sida när en dialog är öppen.
+- Mellan 641 och 899 px (surfplatta på höjden) är tryckytorna stora, men flikar och breda tabeller dras fortfarande i sidled. Från 900 px gäller datorns storlekar.
+- I kursredigeraren är svarsalternativen fält på en rad, så långa alternativ syns inte i sin helhet i mobilen.
+- Till punkten om tillgänglighet: prova tabellerna som nu visas som rader med en skärmläsare, och appen med förstorad text.
+
+---
+
 ## 2026-12-26 – Länk som startar demon direkt
 **Gren:** `demo-lank` · **Av:** Claude-session på uppdrag av repots ägare
 **Vad:** `#demo` sist i adressen startar demon så fort appen har laddats: `https://momosystem9798.github.io/lotsa/#demo`. Det fungerar också i en app som redan är öppen. Funktionen heter `takeDemoLink` i `src/js/15-demo.js` och anropas i `src/js/99-start.js` och `src/js/10-app.js`. Adressen byts genast till `#hem`, så att demon inte startar om när den är slut. `README.md` är uppdaterad.
