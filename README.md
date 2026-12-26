@@ -56,6 +56,7 @@ För skarp drift med delad data och utan nycklar hos användarna behövs en egen
 **Demon** visar Cleamu på ungefär tre minuter, till exempel på en mässa. Den följer ett pass på en påhittad avdelning i tolv steg: en fråga om ett larm, fotografera displayen, felanmälan, kompetensmatrisen och Värderapporten. Den behöver varken API-nyckel eller nät, och fungerar även när `dist/index.html` öppnas som en lokal fil.
 
 - **Starta:** knappen **Starta demon, 3 minuter** finns på startsidan och på Om-sidan. I menyn (under **Mer** i mobilen) heter den **Demo, 3 minuter**. Är exempeldatan avstängd finns knappen bara på Om-sidan.
+- **Länk direkt till demon:** lägg till `#demo` sist i adressen, alltså `https://momosystem9798.github.io/lotsa/#demo`. Demon startar när appen har laddats, även om exempeldatan är avstängd. När den är slut visas startsidan.
 - **Styra:** Nästa och Tillbaka, piltangenterna, eller Page Up och Page Down, som de flesta fjärrkontroller för presentationer skickar. Webbläsarens Bakåt går till förra steget. Esc avslutar. Sista steget har knappen Kör igen.
 - **Märkning:** varje steg är märkt "Demo med påhittade uppgifter", och en banderoll överst på sidan säger att inget sparas.
 - **Egna uppgifter varken syns eller ändras.** Medan demon visas är `S.sandbox` sant. Då använder appen ett tomt minne i stället för databasen, och AI:n är avstängd. När demon är slut läggs allt tillbaka. Demon väntar in det som håller på att sparas och startar inte medan AI:n arbetar.
