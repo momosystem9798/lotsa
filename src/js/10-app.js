@@ -92,7 +92,7 @@ function route() {
   const main = $('#main');
   if (main) main.scrollTop = 0;
 }
-window.addEventListener('hashchange', () => { route(); tourNav(); });
+window.addEventListener('hashchange', () => { const demo = takeDemoLink(); route(); tourNav(); if (demo) ACT.demo(); });
 
 ACT.role = el => {
   const role = el.dataset.role === 'admin' ? 'admin' : 'staff';

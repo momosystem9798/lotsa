@@ -2957,6 +2957,32 @@ await test('demo-mobil', async () => {
   }
 });
 
+/* Länken #demo startar demon direkt, både när appen öppnas och när den redan är öppen. */
+await test('demo-lank', async () => {
+  const hash = page => page.evaluate(() => location.hash);
+  const { ctx, page } = await open(browser, { noClaude: true, hash: '#demo', ctx: await demoCtx(390, 800) });
+  await demoStep(page, 1);
+  expect(await hash(page) === '#hem', 'adressen är startsidans: ' + await hash(page));
+  await demoNext(page, 2);
+  await page.keyboard.press('Escape');
+  await demoGone(page);
+  expect(await hash(page) === '#hem' && !(await page.locator('#banner .banner').filter({ hasText: 'Demo' }).count()), 'startsidan visas när demon är slut');
+  await page.reload();
+  await page.waitForFunction(() => !document.querySelector('#view > .skel'));
+  await page.waitForTimeout(600);
+  expect(!(await page.locator('.tour-pop').count()), 'demon startar inte om när sidan laddas om');
+  await go(page, '#larm');
+  await page.evaluate(() => { location.hash = '#Demo'; });
+  await demoStep(page, 1);
+  await page.keyboard.press('Escape');
+  await demoGone(page);
+  expect(await hash(page) === '#hem', 'startsidan visas efter länken i en öppen app');
+  await ctx.close();
+  const b = await open(browser, { hash: '#demo', mock: { seed: { 'settings/app': { demoMode: false } } }, ctx: await demoCtx() });
+  await demoStep(b.page, 1);
+  await b.ctx.close();
+});
+
 /* Webbläsarens Bakåt, i mobilen ofta en svepning, går till förra steget. I första steget avslutar det demon. */
 await test('guide-bakat', async () => {
   const { ctx, page } = await open(browser, { hash: '#larm', ctx: await demoCtx(390, 800) });
