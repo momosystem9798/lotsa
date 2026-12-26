@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Cleamu – tekniskt användarstöd för medicinteknisk utrustning</title>
 <meta name="description" content="Cleamu är ett tekniskt användarstöd för vårdpersonal. Svaren kommer ur tillverkarens bruksanvisning, med sidhänvisning.">
 <meta name="application-name" content="Cleamu">
@@ -432,8 +432,6 @@ img,svg{max-width:100%}
 .paper{background:var(--paper);color:var(--paper-ink);border:1px solid var(--paper-line);border-radius:3px;padding:22px 24px;font-size:15.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 0 var(--paper-line),0 3px 0 -1px var(--paper),0 4px 0 -1px var(--paper-line)}
 .paper mark{background:var(--marker);color:var(--marker-ink);padding:2px 1px;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .paper-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:10px}
-.paper-pager{display:flex;align-items:center;gap:8px;margin-top:12px}
-.paper-pager .sp{flex:1}
 
 /* ---------- Larm ---------- */
 .alarm-form{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:10px;align-items:end}
@@ -524,6 +522,7 @@ img,svg{max-width:100%}
 .drawer-h{display:flex;align-items:flex-start;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
 .drawer-h>div{margin-right:auto;min-width:0}
 .drawer-b{flex:1;overflow:auto;padding:18px;display:grid;gap:14px;align-content:start}
+.drawer-f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 @media (max-width:640px){.drawer{top:auto;left:0;width:100%;max-height:88%;border-radius:18px 18px 0 0;animation:rise .2s}}
 @keyframes rise{from{transform:translateY(24px);opacity:0}}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--surface);border-radius:18px 18px 0 0;padding:10px 12px 16px;box-shadow:var(--shadow);max-height:86%;overflow:auto;animation:rise .2s}
@@ -563,7 +562,7 @@ img,svg{max-width:100%}
 @media (max-width:640px){.ngrid{grid-template-columns:minmax(0,1fr)}.nbtn{min-height:92px;grid-auto-flow:column;align-content:center;align-items:center;justify-content:start;font-size:23px}}
 .npick{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .npick button{display:flex;align-items:center;gap:14px;min-height:84px;padding:14px 18px;border:1.5px solid var(--line-2);border-radius:18px;background:var(--surface);text-align:left;font-size:19px;font-weight:700;line-height:1.2}
-.npick button span{display:block;font-size:15px;font-weight:400;color:var(--ink-2);margin-top:3px}
+.npick button div span{display:block;font-size:15px;font-weight:400;color:var(--ink-2);margin-top:3px}
 .nout{display:grid;gap:14px}
 .nout .a-body{font-size:21px;line-height:1.45;max-width:none}
 .nout .a-body ol>li{padding-left:52px;min-height:38px}
@@ -574,8 +573,8 @@ img,svg{max-width:100%}
 .ncall strong{font:700 26px/1.1 var(--font-code)}
 .ncall span{display:block;color:var(--ink-2)}
 .ncall .ic{color:var(--brand)}
-.night .alarm-input{min-height:84px;font-size:40px}
 .night .input,.night .composer textarea{font-size:19px}
+.night .alarm-input{min-height:84px;font-size:40px}
 .night .codechip{min-height:56px;font-size:21px;padding:8px 20px}
 .night .btn{min-height:54px;font-size:18px}
 .night .btn-s{min-height:46px;font-size:16px}
@@ -627,6 +626,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .meter-name small{display:block;color:var(--ink-3);font-size:13px}
 .meter-val{font-weight:700;font-variant-numeric:tabular-nums}
 .meter-bar{grid-column:1/-1;height:8px;border-radius:0 4px 4px 0;background:var(--viz-1);min-width:2px}
+.heat-wrap{overflow-x:auto}
 .heat{width:100%;border-collapse:separate;border-spacing:2px;font-size:14px}
 .heat th{font-weight:600;font-size:13.5px;color:var(--ink-2);text-align:left;padding:4px 6px}
 .heat thead th{text-align:center}
@@ -857,7 +857,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .tour-on .scrim,.tour-on .modal,.tour-on .drawer,.tour-on .drawer-scrim{animation:none}
 @media (min-width:1100px){.tour-on .scrim{padding-right:420px}}
 @media (max-width:1099px){.tour-on .scrim{padding-bottom:calc(var(--tour-h) + 36px)}.tour-on .drawer{bottom:calc(var(--tour-h) + 36px)}}
-@media (max-width:640px){.tour-on .drawer{max-height:calc(94% - var(--tour-h) - 36px);border-radius:18px}.tour-on .modal-f{display:none}}
+@media (max-width:640px){.tour-on .drawer{max-height:calc(94% - var(--tour-h) - 36px);border-radius:18px}.tour-on .modal{border-radius:18px}.tour-on .modal-f,.tour-on .drawer-f{display:none}}
 .tour-prog{font-size:13.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
 @media (prefers-reduced-motion:reduce){
@@ -875,6 +875,119 @@ a.kpi:hover{background:var(--brand-soft)}
 .dash-col{display:grid;gap:16px;align-content:start}
 .dev-actions{flex-wrap:wrap}
 .dev-actions .btn{white-space:nowrap}
+
+/* ---------- Mobil ----------
+   I mobilen används appen stående, ofta med en hand och ibland med handskar. Två gränser:
+   899 px: menyraden ligger längst ner (samma gräns som i Skal). Allt som går att trycka på är minst 44 x 44 px.
+   640 px: en kolumn. Inget behöver dras i sidled och dialogerna ligger längst ner, nära tummen.
+   Testerna mobil-* mäter båda delarna i alla vyer (test/mobil.mjs). */
+button,a,summary,label,input,select,textarea{touch-action:manipulation}
+/* Ett drag nedåt längst upp i en lista laddar inte om sidan. Då försvinner konversationen. */
+.main,.modal,.drawer-b,.sheet{overscroll-behavior:contain}
+/* m-only syns bara i mobilen, m-no överallt annars. */
+@media (min-width:641px){.m-only{display:none}}
+@media (max-width:640px){.m-no{display:none}}
+.sheet .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+.sheet .nav-group{grid-column:1/-1;padding:12px 4px 6px}
+.sheet .nav a,.sheet .nav button{gap:8px;padding:8px 4px}
+.sheet-x{margin-top:10px}
+@media (max-width:899px){
+  .topbar{padding:4px 12px}
+  .topbar .brand{min-height:44px}
+  .btn-s,.seg button,.chip,.codechip,.switch{min-height:44px}
+  .btn-icon{flex:none}
+  .btn-icon.btn-s{width:44px}
+  .star{width:44px;height:44px}
+  .back{min-height:44px;margin:-8px 0 2px}
+  .check{padding:10px 0}
+  .hits-more summary,.kwrong summary{margin:0;padding:10px 0}
+  /* Länkar och textknappar får luft runt om. Den negativa marginalen håller raderna på plats. */
+  .linkbtn{position:relative;min-width:44px;padding:12px 0;margin:-12px 0}
+  .linkbtn.qsrc{padding:13px 0;margin:-5px 0 -13px}
+  .linkbtn.warnline{margin:0;padding:11px 0}
+  .sect-head a,.panel-h a:not(.btn),.contact a.small{position:relative;z-index:1;padding:12px 0;margin:-12px 0}
+  .row-main>.tile-name:not(:has(.stretch)){position:relative;z-index:1;padding:11px 0;margin:-11px 0}
+  .page-sub a,.assume a,.hint .tk-tel{padding-block:12px}
+  /* Telefonnummer är knappar: de ska gå att träffa på första försöket. */
+  .contact .tel,.mtcard .tel,.notice .tk-tel{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px 16px;border:1px solid var(--line-2);border-radius:var(--r-m);background:var(--surface)}
+  .mtcard-row{align-items:center}
+  .nview{padding:0 0 24px}
+}
+@media (max-width:640px){
+  /* Alla flikar syns på en gång. Enhetens sex flikar ligger i två rader. */
+  .tabs{gap:0;overflow:visible}
+  .tabs button{flex:1 1 auto;flex-wrap:wrap;justify-content:center;gap:2px 6px;padding:8px 4px;line-height:1.2;white-space:normal}
+  .tabs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 14px;border-bottom:0}
+  .tabs-grid button{flex-wrap:nowrap;min-height:48px;margin:0;padding:4px 6px;border:1px solid var(--line-2);border-radius:var(--r-m);background:var(--surface);font-size:14.5px;line-height:1.15}
+  .tabs-grid button.is-on{background:var(--brand-soft);border-color:var(--brand)}
+  /* Slå upp ligger direkt under fältet, så att knappen syns utan att man rullar. Förklaringen kommer efter. */
+  .alarm-form .hint{order:1}
+  .rowflex>.grow{flex-basis:auto}
+  .ktools .rowflex{width:100%;gap:8px}
+  .ktools .btn{flex:1 1 auto;padding-inline:8px}
+  .ktools .btn:first-child{flex-basis:100%}
+  .dev-actions .btn{flex:1 1 auto}
+  .omni-box{padding-left:12px}
+  .omni-box>.ic{display:none}
+  .omni-box input{font-size:17px}
+  .quick a,.quick button{gap:10px;padding:12px}
+  .input,.omni-box input{text-overflow:ellipsis}
+  /* Raderna: märken och knappar står i linje med texten, och pilen till höger. */
+  .row.wrap-s:not(:has(>.devic)) .row-meta{padding-left:0}
+  .row.wrap-s .row-meta>.ic{margin-left:auto}
+  .row.wrap-s .row-meta:has(>.ic:only-child){width:auto;padding-left:0}
+  .solved-q,.solved.is-no .grow{flex:1 1 100%;margin:0}
+  .solved .btn,.alarm-foot .btn{flex:1 1 auto}
+  .alarm-foot .btn{padding-inline:10px}
+  .alarm-foot .sp{display:none}
+  /* Dialogerna kommer upp nerifrån, så att knapparna hamnar vid tummen. */
+  .scrim{place-items:end stretch;padding:24px 0 0}
+  .modal,.modal.wide{width:100%;max-height:100%;border-radius:18px 18px 0 0;animation:rise .2s}
+  /* Utan filter lämnar Chromium de rundade hörnen omålade (svarta) när dialogen har en egen rullbar ruta. */
+  .modal{filter:opacity(1)}
+  .modal-f{padding:12px 16px 14px}
+  .modal-f .btn{flex:1 1 auto;padding-inline:12px}
+  .drawer-f{justify-content:flex-start;padding:10px 14px 12px}
+  .drawer-f .lbl{display:none}
+  .drawer-f [data-pg]{width:56px}
+  .drawer-f .m-only{margin-left:auto}
+  .drawer-n{min-width:64px;text-align:center}
+  /* Aviseringar visas högst upp, så att de inte täcker frågerutan eller dialogens knappar. */
+  .toasts{top:10px;bottom:auto}
+  /* Breda tabeller blir rader. Rubrikraden finns kvar för skärmläsare. */
+  .tcards thead,.regtable thead,.kmatrix thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tcards,.tcards tbody,.regtable,.regtable tbody,.kmatrix,.kmatrix tbody{display:block}
+  .tcards tr,.regtable tr,.kmatrix tbody tr{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .tcards tr:last-child,.regtable tr:last-child,.kmatrix tbody tr:last-child{border-bottom:0}
+  .tcards td,.regtable td,.kmatrix tbody th,.kmatrix td{padding:0;border:0}
+  .tcards tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;color:var(--ink-2)}
+  .tcards td.wide{flex:1 1 100%;min-width:0;font-size:16px;color:var(--ink);overflow-wrap:anywhere}
+  .tcards td:empty{display:none}
+  .regtable tr{display:grid;grid-template-columns:6.4em minmax(0,1fr) auto;gap:2px 10px}
+  .regtable td:first-child{white-space:normal;overflow-wrap:anywhere}
+  .regtable td:nth-child(3){grid-area:2/2}
+  .regtable td:nth-child(4){grid-area:1/3}
+  .regtable td:nth-child(4)::before{content:"sida ";color:var(--ink-3)}
+  .kmatrix tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 10px}
+  .kmatrix tbody th,.kmatrix td{white-space:normal}
+  .kmatrix td:nth-child(2){color:var(--ink-2)}
+  .kmatrix td:last-child{grid-area:1/2/3/3}
+  .kmatrix .kcell{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:8px}
+  .kmatrix .kcell::before{content:attr(data-l);flex:1 1 130px}
+  .kmatrix .kcell.is-none{display:none}
+  .kmatrix .kdate{margin:0}
+  .segbar>div{justify-content:center;padding:0}
+  .rep-table{font-size:13px}
+  .rep-table th,.rep-table td{padding:8px 5px;font-size:13px;white-space:normal;vertical-align:bottom}
+  .heat,.heat tbody{display:block}
+  .heat tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+  .heat thead th{padding:4px 0}
+  .heat thead th:first-child{display:none}
+  .heat tbody th{grid-column:1/-1;padding:10px 0 2px}
+  .heat td{min-width:0}
+}
+/* I de smalaste mobilerna får texten i flikarna och sökrutan mer plats. */
+@media (max-width:384px){.tabs-grid .ic{display:none}.omni-box input{font-size:16px}.omni-box .btn-primary{padding-inline:12px}}
 
 </style>
 </head>
@@ -2567,21 +2680,25 @@ function focusSel(el) {
 }
 function openOverlay(node, { onClose } = {}) {
   const prev = document.activeElement, sel = focusSel(prev);
+  let back = null;
   $('#overlays').append(node);
   const o = {
     node,
     close() {
       if (!node.isConnected) return;
       node.remove();
+      if (back) back.destroy();
       const i = overlays.indexOf(o);
       if (i >= 0) overlays.splice(i, 1);
       if (onClose) onClose();
       /* Fokus går tillbaka dit personen var, även om listan har ritats om medan rutan var öppen. */
-      const back = prev && prev.isConnected ? prev : sel && $(sel);
-      if (back && back.focus) back.focus();
+      const from = prev && prev.isConnected ? prev : sel && $(sel);
+      if (from && from.focus) from.focus();
     }
   };
   overlays.push(o);
+  /* Bakåt i en Android-telefon stänger rutan i stället för att byta sida. I guiden går Bakåt till förra steget. */
+  if (window.CloseWatcher && !TOUR.on) { back = new CloseWatcher(); back.onclose = () => o.close(); }
   node.tabIndex = -1;
   const stops = overlayTabStops(node);
   (stops.find(el => el.hasAttribute('autofocus')) || stops[0] || node).focus();
@@ -2641,7 +2758,8 @@ async function copyText(text, okMsg = 'Kopierat') {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch (e) {
     modal(html`<div class="modal-h"><h2 class="h2">Kopiera texten</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-      <div class="modal-b"><p class="hint">Automatisk kopiering tilläts inte här. Markera texten och kopiera den.</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>`);
+      <div class="modal-b"><p class="hint">Automatisk kopiering tilläts inte här. Markera texten och kopiera den.</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>
+      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">Stäng</button></div>`);
   }
 }
 
@@ -4161,6 +4279,8 @@ const devIcon = (d, cls = '') => html`<span class="devic ${cls}">${icon('cat-' +
 const demoBadge = x => (x && x.demo ? html`<span class="badge b-demo">Exempel</span>` : '');
 const statusBadge = m => { const s = manualStatus(m); return html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>`; };
 const telHref = p => 'tel:' + String(p || '').replace(/[^\d+]/g, '');
+/* Telefonnumret i MT-kortet och på enhetens sida. I mobilen är det en knapp med en lur. */
+const telLink = p => html`<a class="tel" href="${telHref(p)}">${icon('phone', 'ic-s m-only')}${p}</a>`;
 const makerLine = d => [d.manufacturer, d.model].filter(Boolean).join(' ');
 const dots = () => raw('<span class="dots"><i></i><i></i><i></i></span>');
 const phiNote = (txt = 'Skriv aldrig namn, personnummer eller andra patientuppgifter. Svaren bygger på manualen och ersätter inte klinisk bedömning.') => html`<p class="phi">${icon('shield')}<span>${txt}</span></p>`;
@@ -4179,24 +4299,31 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
   const d = drawer(html`
     <div class="drawer-h"><div><h2 class="h3">${m.title || 'Bruksanvisning'}</h2><p class="small muted">${verLine(m)}</p></div>
       <button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-    <div class="drawer-b"></div>`);
-  const body = $('.drawer-b', d.body);
+    <div class="drawer-b"></div><div class="drawer-f"></div>`);
+  const body = $('.drawer-b', d.body), foot = $('.drawer-f', d.body);
   const draw = () => {
     const i = Math.max(0, pages.findIndex(x => x.n === st.n)), p = pages[i], here = p.n === page && range;
     setHTML(body, html`
       ${moved ? html`<div class="notice crit">${icon('warn')}<div><strong>Manualen har bytts ut</strong>Svaret byggde på en tidigare version. Citatet markeras inte här. Ställ frågan igen.</div></div>` : ''}
       ${stt.key === 'stale' ? html`<div class="notice warn">${icon('clock')}<div>Manualen är äldre än ${S.settings.staleMonths} månader. Kontrollera att det är gällande version.</div></div>` : ''}
       <div class="paper-head"><strong>Sida ${p.n}</strong>${p.n === page && section ? html`<span class="muted">${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}Citatet står här</span>` : ''}${p.ocr ? html`<span class="badge">Tolkad med OCR</span>` : ''}</div>
-      <div class="paper" tabindex="0">${here ? markRange(p.text, range) : p.text}</div>
-      <div class="paper-pager"><button class="btn btn-s" data-pg="-1" ${i <= 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}Föregående</button><span class="sp"></span><span class="small muted num">${i + 1} av ${pages.length}</span><span class="sp"></span><button class="btn btn-s" data-pg="1" ${i >= pages.length - 1 ? 'disabled' : ''}>Nästa${icon('right', 'ic-s')}</button></div>`);
+      <div class="paper" tabindex="0">${here ? markRange(p.text, range) : p.text}</div>`);
+    /* Bläddringen ligger fast längst ner, så att den syns även när sidan är lång. I mobilen är knapparna bara pilar. */
+    setHTML(foot, html`<button class="btn btn-s" data-pg="-1" aria-label="Föregående sida" ${i <= 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}<span class="lbl">Föregående</span></button>
+      <span class="drawer-n small muted num">${i + 1} av ${pages.length}</span>
+      <button class="btn btn-s" data-pg="1" aria-label="Nästa sida" ${i >= pages.length - 1 ? 'disabled' : ''}><span class="lbl">Nästa</span>${icon('right', 'ic-s')}</button>
+      <button class="btn m-only" data-act="closeOverlay">Stäng</button>`);
     const mk = $('mark', body);
     if (mk && mk.scrollIntoView) mk.scrollIntoView({ block: 'center' }); else body.scrollTop = 0;
   };
-  body.addEventListener('click', e => {
+  foot.addEventListener('click', e => {
     const b = e.target.closest('[data-pg]');
     if (!b) return;
     const i = pages.findIndex(x => x.n === st.n) + Number(b.dataset.pg);
-    if (pages[i]) { st.n = pages[i].n; draw(); }
+    if (!pages[i]) return;
+    st.n = pages[i].n; draw();
+    /* Fokus stannar på samma knapp, eller på den andra när det inte finns fler sidor åt det hållet. */
+    ($(`[data-pg="${b.dataset.pg}"]:not(:disabled)`, foot) || $('[data-pg]:not(:disabled)', foot)).focus();
   });
   draw();
 }
@@ -4243,8 +4370,8 @@ function mtCard(dev, { why = '', soft = false, code = '', steps = [], mid = '', 
     <div class="mtcard-h">${icon('wrench')}Kontakta medicinteknik (MT)</div>
     ${why ? html`<p>${why}</p>` : ''}
     <div class="mtcard-rows">
-      ${c.mt.phone ? html`<div class="mtcard-row"><span>${c.mt.name || 'MT-jour'}</span><a class="tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>${c.mt.hours ? html`<span class="small muted">${c.mt.hours}</span>` : ''}</div>` : html`<p class="small">Inget nummer till MT är inlagt${dev ? ' för enheten' : ''}. Följ avdelningens rutin.</p>`}
-      ${c.support.phone ? html`<div class="mtcard-row"><span>${c.support.name || 'Tillverkarens support'}</span><a class="tel" href="${telHref(c.support.phone)}">${c.support.phone}</a>${c.support.hours ? html`<span class="small muted">${c.support.hours}</span>` : ''}</div>` : ''}
+      ${c.mt.phone ? html`<div class="mtcard-row"><span>${c.mt.name || 'MT-jour'}</span>${telLink(c.mt.phone)}${c.mt.hours ? html`<span class="small muted">${c.mt.hours}</span>` : ''}</div>` : html`<p class="small">Inget nummer till MT är inlagt${dev ? ' för enheten' : ''}. Följ avdelningens rutin.</p>`}
+      ${c.support.phone ? html`<div class="mtcard-row"><span>${c.support.name || 'Tillverkarens support'}</span>${telLink(c.support.phone)}${c.support.hours ? html`<span class="small muted">${c.support.hours}</span>` : ''}</div>` : ''}
     </div>
     <div><button class="btn btn-s" data-act="report" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Anmäl till MT</button></div>
   </div>`;
@@ -4330,7 +4457,18 @@ async function runAlarm(code, deviceId, out) {
   const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
     label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   setHTML(out, res.results.length ? html`${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}` : html`<article class="msg-a">${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}</article>`);
+  if (!quiet) revealResult(out);
   if (deviceId && !quiet) touchRecent(deviceId);
+}
+/* Visar det som just har kommit fram: svaret efter ett uppslag och förslagen under sökrutan. I mobilen, särskilt med
+   tangentbordet uppe, hamnar det annars nedanför skärmen. from är det som ska ligga överst. Ligger innehållet redan i
+   övre halvan, eller syns det i sin helhet, står sidan stilla. */
+function revealResult(out, from = out) {
+  const main = $('#main'), vv = window.visualViewport;
+  if (!main || !main.contains(out)) return;
+  const m = main.getBoundingClientRect(), r = out.getBoundingClientRect();
+  const bottom = vv ? Math.min(m.bottom, vv.offsetTop + vv.height) : m.bottom; /* Safari låter tangentbordet täcka sidan */
+  if (r.top < m.top || (r.top > (m.top + bottom) / 2 && r.bottom > bottom)) main.scrollTop += from.getBoundingClientRect().top - m.top - 14;
 }
 FORM.alarm = f => {
   const code = f.elements.code.value, scope = f.dataset.scope || (f.elements.scope ? f.elements.scope.value : '');
@@ -4368,7 +4506,7 @@ function chatTpl(key, { placeholder = '' } = {}) {
     <div class="chat-log" id="log-${key}" aria-live="polite"></div>
     <div class="composer-wrap">
       <form class="composer" data-form="ask" data-key="${key}" data-tour="composer">
-        <textarea id="q-${key}" name="q" rows="1" maxlength="1200" placeholder="${placeholder || (dev ? 'Fråga om ' + dev.name : 'Fråga manualerna')}" data-input="grow" enterkeyhint="send" aria-label="Din fråga"></textarea>
+        <textarea id="q-${key}" name="q" rows="1" maxlength="1200" placeholder="${placeholder || (dev ? 'Fråga om enheten' : 'Fråga manualerna')}" data-input="grow" enterkeyhint="send" aria-label="Din fråga"></textarea>
         ${photoBtn('chat')}
         ${micBtn('q-' + key, 'btn-quiet')}
         <button class="btn btn-primary btn-icon" aria-label="Skicka frågan">${icon('send')}</button>
@@ -4682,13 +4820,13 @@ V.hem = {
       <h1 class="h1">Vad behöver du hjälp med?</h1>
       <div class="omni" data-tour="omni">
         <form class="omni-box" data-form="omni">${icon('search', 'ic-l')}
-          <input id="omni" name="q" type="search" autocomplete="off" placeholder="Sök enhet, larmkod eller ställ en fråga" data-input="omni" aria-label="Sök enhet, skriv en larmkod eller ställ en fråga">
+          <input id="omni" name="q" type="search" autocomplete="off" placeholder="Enhet, larmkod, fråga" data-input="omni" aria-label="Sök enhet, skriv en larmkod eller ställ en fråga">
           ${micBtn('omni', 'btn-quiet')}<button class="btn btn-primary">Sök</button></form>
         <div id="omniSug"></div>
       </div>
       <div class="quick" data-tour="quick">
         <a href="#larm">${icon('bell', 'ic-l')}<span>Larmkod<small>Betydelse, orsak och åtgärd</small></span></a>
-        <button data-act="scanQR">${icon('qr', 'ic-l')}<span>Skanna QR-kod<small>Fota etiketten på enheten</small></span></button>
+        <button data-act="scanQR">${icon('qr', 'ic-l')}<span>Skanna <span class="nowrap">QR-kod</span><small>Fota etiketten på enheten</small></span></button>
         <a href="#natt">${icon('moon', 'ic-l')}<span>Nattläge<small>Stora knappar, dämpat ljus</small></span></a>
         <a href="#fraga">${icon('chat', 'ic-l')}<span>Fråga manualerna<small>Sök i alla enheter</small></span></a>
       </div>
@@ -4737,6 +4875,7 @@ INPUT.omni = async el => {
     ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}</span><span class="sub">${d.dept || ''}</span></a>`)}
     ${!codeHits.length && !evidence?.textHits && q.length > 2 ? html`<button data-act="omniAsk">${icon('chat')}<span>Fråga manualerna: ”${trunc(q, 60)}”</span><span class="sub">Alla enheter</span></button>` : ''}
   </div>`);
+  revealResult(out, el.form);
 };
 ACT.omniCode = el => { UI.pendingAlarm = { code: el.dataset.code, dev: el.dataset.id || '' }; location.hash = '#larm'; };
 ACT.omniAsk = () => {
@@ -4764,7 +4903,7 @@ V.enheter = {
   render(el) {
     setHTML(el, html`
       <div class="page-head"><h1 class="h1">Utrustning</h1>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload">${icon('plus')}Lägg till enhet</button>` : ''}</div>
-      <div class="rowflex" data-tour="filters"><div class="searchbox">${icon('search')}<input class="input" id="devSearch" type="search" placeholder="Sök namn, tillverkare, modell eller inventarienummer" value="${UI.q}" data-input="devSearch" aria-label="Sök utrustning"></div></div>
+      <div class="rowflex" data-tour="filters"><div class="searchbox">${icon('search')}<input class="input" id="devSearch" type="search" placeholder="Namn, modell, inventarienummer" value="${UI.q}" data-input="devSearch" aria-label="Sök utrustning"></div></div>
       <div class="chips" id="deptChips" style="margin:12px 0 18px"></div>
       <div id="devList"></div>`);
     this.update();
@@ -4843,7 +4982,7 @@ V.enhet = {
     }
     touchRecent(d.id);
     warmLocal(d.id); /* lokal AI: läs in manualen i förväg så att första frågan går fortare */
-    setHTML(el, html`<a class="back" href="#enheter">${icon('left', 'ic-s')}Utrustning</a><div id="devHead"></div><div class="tabs" role="tablist" id="devTabs"></div><div id="devPanel"></div>`);
+    setHTML(el, html`<a class="back" href="#enheter">${icon('left', 'ic-s')}Utrustning</a><div id="devHead"></div><div class="tabs tabs-grid" role="tablist" id="devTabs"></div><div id="devPanel"></div>`);
     drawDevHead(d); drawDevTabs(d); drawDevPanel(d);
   },
   update() {
@@ -4955,7 +5094,7 @@ function alarmPanel(d, m) {
   const entries = Object.entries(alarmsOf(m));
   return html`<div data-alarmbox>
     <form class="alarm-form" data-form="alarm" data-scope="${d.id}" data-out="alOut-${d.id}">
-      <div class="field"><label for="al-${d.id}">Larm- eller felkod</label><input class="input alarm-input" id="al-${d.id}" name="code" placeholder="t.ex. ${entries.length ? entries[0][0] : 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
+      <div class="field"><label for="al-${d.id}">Larm- eller felkod</label><input class="input alarm-input" id="al-${d.id}" name="code" placeholder="t.ex. ${entries.length ? entries[0][0] : 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
       <p class="hint">Skriv koden som den står på displayen. Finns den i registret visas svaret direkt, annars söker ${BRAND} i manualen.</p>
       <button class="btn btn-primary btn-lg">Slå upp</button>
     </form>
@@ -5019,7 +5158,7 @@ function manualPanel(d, m) {
         <p class="hint mt14">När en ny version laddas upp jämförs larmkoderna, och larmregister och snabbkort nollställs så att inget bygger på gammal text.</p></div>
     </div>
     <section class="sect"><div class="sect-head"><h2 class="h2">Sök i manualen</h2></div>
-      <div class="searchbox">${icon('search')}<input class="input" type="search" id="ms-${d.id}" placeholder="Sök ett ord eller en fras, till exempel batteri" data-input="manualSearch" data-id="${d.id}" aria-label="Sök i manualen"></div>
+      <div class="searchbox">${icon('search')}<input class="input" type="search" id="ms-${d.id}" placeholder="Ord eller fras, till exempel batteri" data-input="manualSearch" data-id="${d.id}" aria-label="Sök i manualen"></div>
       <div id="msOut-${d.id}" class="stack mt14"></div></section>`;
 }
 INPUT.manualSearch = debounce(async el => {
@@ -5047,7 +5186,7 @@ function deviceUrl(d) {
 }
 function infoPanel(d) {
   const c = contactsOf(d), url = deviceUrl(d);
-  const contact = (x, fallback) => html`<div class="contact"><span class="small muted">${x.name || fallback}</span>${x.phone ? html`<a class="tel" href="${telHref(x.phone)}">${x.phone}</a>` : html`<span class="muted">Telefonnummer saknas</span>`}${x.hours ? html`<span class="small">${x.hours}</span>` : ''}${x.email ? html`<a class="small" href="mailto:${x.email}">${x.email}</a>` : ''}</div>`;
+  const contact = (x, fallback) => html`<div class="contact"><span class="small muted">${x.name || fallback}</span>${x.phone ? telLink(x.phone) : html`<span class="muted">Telefonnummer saknas</span>`}${x.hours ? html`<span class="small">${x.hours}</span>` : ''}${x.email ? html`<a class="small" href="mailto:${x.email}">${x.email}</a>` : ''}</div>`;
   return html`<div class="two">
     <div class="panel" data-tour="qr"><div class="panel-h"><h2 class="h3">QR-kod till enheten</h2></div>
       <div class="qrbox"><div class="qr" id="qr-${d.id}" aria-label="QR-kod"></div>
@@ -5084,7 +5223,7 @@ V.larm = {
       <p class="page-sub">Skriv koden som den står på displayen${photoOn() ? ', eller fotografera displayen' : ''}. Du får betydelse, trolig orsak och åtgärd, med sidan i manualen.</p>
       <div data-alarmbox data-tour="alarm">
         <form class="alarm-form ${photoOn() ? 'has-photo' : ''}" data-form="alarm" data-out="alOut">
-          <div class="field"><label for="alCode">Larm- eller felkod</label><input class="input alarm-input" id="alCode" name="code" placeholder="t.ex. E-23" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
+          <div class="field"><label for="alCode">Larm- eller felkod</label><input class="input alarm-input" id="alCode" name="code" placeholder="t.ex. E-23" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
           <div class="field"><label for="alScope">Enhet</label><select class="select" id="alScope" name="scope" data-change="alarmScope" style="min-height:64px"><option value="">Alla enheter</option>${withManual.map(d => html`<option value="${d.id}" ${UI.alarmDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select></div>
           <button class="btn btn-primary btn-lg" style="min-height:64px">Slå upp</button>
           ${photoOn() ? html`<button type="button" class="btn btn-lg alarm-photo" style="min-height:64px" data-act="photo" data-from="larm" aria-label="Fotografera displayen" title="Fotografera displayen">${icon('camera')}<span class="lbl">Fotografera</span></button>` : ''}
@@ -5157,7 +5296,7 @@ function drawNightOut() {
   if (k === 'alarm') {
     const keys = Object.keys(alarmsOf(m));
     setHTML(out, html`<div data-alarmbox><form class="alarm-form" style="grid-template-columns:minmax(0,1fr) auto" data-form="alarm" data-scope="${d.id}" data-out="nAl">
-        <div class="field"><label for="nCode">Larm- eller felkod på displayen</label><input class="input alarm-input" id="nCode" name="code" placeholder="t.ex. ${keys[0] || 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
+        <div class="field"><label for="nCode">Larm- eller felkod på displayen</label><input class="input alarm-input" id="nCode" name="code" placeholder="t.ex. ${keys[0] || 'E-23'}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
         <button class="btn btn-primary btn-lg" style="min-height:84px">Slå upp</button></form>
       ${keys.length ? html`<div class="codechips">${keys.map(x => html`<button class="codechip" data-act="codechip" data-code="${x.split('–')[0]}">${x}</button>`)}</div>` : ''}
       <div id="nAl" class="stack" style="margin-top:16px"></div></div>`);
@@ -5422,7 +5561,7 @@ function dashTpl(st) {
         table: html`<table class="table"><thead><tr><th>Timme</th><th class="r">Frågor</th></tr></thead><tbody>${st.byHour.map((v, h) => html`<tr><td>${pad(h)}–${pad((h + 1) % 24)}</td><td class="r num">${v}</td></tr>`)}</tbody></table>` })}
       </div>
       ${chartCard({ cls: 'w7', title: 'Utbildningsbehov', sub: 'Frågor per enhet och typ. Mörkare ruta betyder fler frågor.',
-        body: html`<div style="overflow-x:auto"><table class="heat"><thead><tr><th></th>${kinds.map(k => html`<th>${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th>${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}" tabindex="0" data-tip="${v} frågor|${name(id)}, ${KINDS[k].toLowerCase()}">${v || ''}</td>`; })}</tr>`)}</tbody></table></div>
+        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><th></th>${kinds.map(k => html`<th>${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th>${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}" tabindex="0" data-tip="${v} frågor|${name(id)}, ${KINDS[k].toLowerCase()}">${v || ''}</td>`; })}</tr>`)}</tbody></table></div>
           <div class="scale mt8"><span>Färre</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>Fler</span></div>` })}
       <div class="panel w5"><div class="panel-h"><h2 class="h3">Manualer att se över</h2><a href="#manualer">Visa manualer</a></div>
         ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? `${verLine(x.m)}${x.s.months !== null ? ', ' + ageLabel(x.s.months) + ' gammal' : ''}` : 'Ingen manual uppladdad'}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">Alla manualer är aktuella.</p>`}</div>
@@ -5579,7 +5718,7 @@ V.logg = {
     if (UI.logTab === 'a') {
       const rows = await loadAudit(), body = $('#logBody');
       if (!body) return;
-      setHTML(body, rows.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tid</th><th>Typ</th><th>Enhet</th><th>Händelse</th></tr></thead><tbody>${rows.slice(0, 200).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${AUDIT_LABEL[r.type] || r.type}</td><td>${r.d ? name(r.d) : ''}</td><td>${r.text}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td></tr>`)}</tbody></table></div>
+      setHTML(body, rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>Tid</th><th>Typ</th><th>Enhet</th><th>Händelse</th></tr></thead><tbody>${rows.slice(0, 200).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${AUDIT_LABEL[r.type] || r.type}</td><td>${r.d ? name(r.d) : ''}</td><td class="wide">${r.text}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td></tr>`)}</tbody></table></div>
         <p class="hint mt8">Händelseloggen visar vad som har ändrats och när: manualversioner, godkända tips och snabbkort, flaggor och felanmälningar.</p>` : html`<div class="empty"><p>Inga händelser än.</p></div>`);
       return;
     }
@@ -5591,8 +5730,8 @@ V.logg = {
         <select class="select" style="width:auto" data-change="logDev" aria-label="Filtrera på enhet"><option value="">Alla enheter</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select>
         <select class="select" style="width:auto" data-change="logSt" aria-label="Filtrera på utfall"><option value="">Alla utfall</option>${Object.entries(ST_LABEL).map(([k, v]) => html`<option value="${k}" ${UI.logSt === k ? 'selected' : ''}>${v[0]}</option>`)}</select>
         <span class="muted small num">${rows.length} frågor</span></div>
-      ${rows.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tid</th><th>Enhet</th><th>Fråga</th><th>Typ</th><th>Utfall</th><th>Omdöme</th></tr></thead><tbody>
-        ${rows.slice(0, 300).map(r => { const s = ST_LABEL[r.st] || ST_LABEL.ok; return html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q">${r.q}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td><td>${KINDS[r.k] || 'Övrigt'}</td><td><span class="badge ${s[1]}">${s[0]}</span>${r.mt ? html` <span class="badge b-crit">MT</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">Flaggat</span>` : r.fb === 1 ? icon('thumb-up', 'ic-s') : r.fb === -1 ? icon('thumb-down', 'ic-s') : ''}</td></tr>`; })}
+      ${rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>Tid</th><th>Enhet</th><th>Fråga</th><th>Typ</th><th>Utfall</th><th>Omdöme</th></tr></thead><tbody>
+        ${rows.slice(0, 300).map(r => { const s = ST_LABEL[r.st] || ST_LABEL.ok; return html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q wide">${r.q}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td><td>${KINDS[r.k] || 'Övrigt'}</td><td><span class="badge ${s[1]}">${s[0]}</span>${r.mt ? html` <span class="badge b-crit">MT</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">Flaggat</span>` : r.fb === 1 ? icon('thumb-up', 'ic-s') : r.fb === -1 ? icon('thumb-down', 'ic-s') : ''}</td></tr>`; })}
       </tbody></table></div>` : html`<div class="empty"><p>Inga frågor matchar filtret.</p></div>`}`);
   },
   update() { /* loggen laddas om vid tabbyte och filter, inte vid varje ändring */ }
@@ -6592,7 +6731,8 @@ ACT.more = () => {
   setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-label="Mer">
     <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
       <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}Rundtur</button><a href="#om">${icon('info')}Om ${BRAND}</a></nav>
-    <div class="role" style="margin-top:12px"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div></div>`);
+    <div class="role" style="margin-top:12px"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div>
+    <button class="btn btn-block sheet-x" data-act="closeOverlay">Stäng</button></div>`);
   openOverlay(w);
 };
 
@@ -6924,7 +7064,7 @@ V.korkort = {
   title: 'Apparatkörkort',
   render(el) {
     setHTML(el, html`<div class="page-head"><h1 class="h1">Apparatkörkort</h1></div>
-      <p class="page-sub">Korta kurser om utrustningen, byggda på tillverkarens bruksanvisning och granskade av ansvarig. Klarar du provet med minst 80 % rätt får du ett kompetensintyg som PDF.</p>
+      <p class="page-sub">Korta kurser om utrustningen, byggda på tillverkarens bruksanvisning och granskade av ansvarig. Klarar du provet med minst 80 % rätt får du ett kompetensintyg som PDF.</p>
       <section class="sect" id="kkMe"></section><section class="sect" id="kkList"></section>`);
     this.update();
   },
@@ -7230,9 +7370,9 @@ function matrixTpl() {
       : !rows.length ? html`<div class="empty"><p>Ingen personal ${UI.kompDept ? 'på ' + UI.kompDept : ''} än. Lägg till personer eller vänta tills någon har gjort en kurs.</p></div>`
       : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">Kompetensintyg per person och utrustning</caption>
         <thead><tr><th scope="col">Namn</th><th scope="col">Avdelning</th>${cols.map(x => html`<th scope="col">${x.d.name}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? 'Ny manual, kursen görs om' : x.c.version}</span></th>`)}<th scope="col"><span class="sr">Ta bort</span></th></tr></thead>
-        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map(s => html`<td>${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">Krävs inte</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || 'Äldre version') + ', ' + fmtDate(s.z.at) : 'till ' + fmtDate(s.z.validUntil)}</span>` : ''}`}</td>`)}
+        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${cols[i].d.name}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">Krävs inte</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || 'Äldre version') + ', ' + fmtDate(s.z.at) : 'till ' + fmtDate(s.z.validUntil)}</span>` : ''}`}</td>`)}
           <td><button class="btn btn-s btn-icon btn-quiet" data-act="kompRemove" data-key="${r.p.key}" aria-label="Ta bort ${r.p.name}">${icon('x', 'ic-s')}</button></td></tr>`)}</tbody></table></div>`}
-    <p class="hint mt8">Saknas betyder att kursen krävs för personens avdelning men att intyg saknas. Streck betyder att kursen inte krävs. ${BRAND} sparar bara namn och avdelning, aldrig provresultat.</p>`;
+    <p class="hint mt8">Saknas betyder att kursen krävs för personens avdelning men att intyg saknas. <span class="m-no">Streck betyder att kursen inte krävs.</span><span class="m-only">Kurser som inte krävs visas inte.</span> ${BRAND} sparar bara namn och avdelning, aldrig provresultat.</p>`;
 }
 ACT.kompAdd = () => {
   const m = modal(html`<form data-form="kompAdd">
@@ -7387,7 +7527,7 @@ function drawEditor(el, d, m) {
     <form class="stack kedit" data-form="courseSave" data-input="kaDirty" data-change="kaDirty">
       <section class="panel kreq"><div class="panel-h"><h2 class="h3">Vem ska ha körkortet</h2></div>
         <fieldset class="kdepts"><legend class="label">Krävs för avdelningarna</legend>${ds.map(x => html`<label class="check"><input type="checkbox" name="dept" value="${x}" ${(c.depts || []).includes(x) ? 'checked' : ''}><span>${x}</span></label>`)}</fieldset>
-        <div class="field mt14"><label for="kaMonths">Intygets giltighetstid</label><select class="select" id="kaMonths" name="months"><option value="0" ${!c.months ? 'selected' : ''}>Enligt inställningarna (${S.settings.certMonths || 12} månader)</option>${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${c.months === n ? 'selected' : ''}>${n} månader</option>`)}</select></div>
+        <div class="field mt14"><label for="kaMonths">Intygets giltighetstid</label><select class="select" id="kaMonths" name="months"><option value="0" ${!c.months ? 'selected' : ''}>Enligt inställningarna (${S.settings.certMonths || 12} mån)</option>${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${c.months === n ? 'selected' : ''}>${n} månader</option>`)}</select></div>
         <div class="rowflex mt14"><button type="button" class="btn btn-s" data-act="courseReq">Spara krav och giltighet</button><span class="hint">Ändrar inte kursens innehåll eller status.</span></div></section>
       <section class="sect"><div class="sect-head"><h2 class="h2">Moduler (${c.modules.length})</h2></div>
         <div class="stack">${c.modules.map((x, i) => moduleEditTpl(m, x, i, c))}</div></section>
@@ -7818,7 +7958,7 @@ function repTpl(st, prev) {
     <div class="dash">
       ${chartCard({ cls: 'w12', title: `Frågor och utfall per ${st.unit}`, sub: `Stapelns höjd är antalet frågor. Delarna visar svaret på "Löste det problemet?".${partial ? ' Blekare stapel är en ofullständig period.' : ''}`,
         body: html`<div data-rchart="trend"></div><div class="legend">${TREND_PARTS.map(p => html`<span><i style="background:var(${p[2]})"></i>${p[1]}</span>`)}</div>`,
-        table: html`<table class="table"><thead><tr><th>${st.unit === 'dag' ? 'Dag' : st.unit === 'vecka' ? 'Vecka' : 'Månad'}</th><th class="r">Frågor</th><th class="r">Ja</th><th class="r">Nej</th><th class="r">Inget svar</th><th class="r">Lösta utan MT</th></tr></thead>
+        table: html`<table class="table rep-table"><thead><tr><th>${st.unit === 'dag' ? 'Dag' : st.unit === 'vecka' ? 'Vecka' : 'Månad'}</th><th class="r">Frågor</th><th class="r">Ja</th><th class="r">Nej</th><th class="r">Inget svar</th><th class="r">Lösta utan MT</th></tr></thead>
           <tbody>${st.bk.map(b => html`<tr><td>${b.long}${b.part ? ' (ofullständig)' : ''}</td><td class="r num">${b.n}</td><td class="r num">${b.yes}</td><td class="r num">${b.no}</td><td class="r num">${b.n - b.yes - b.no}</td><td class="r num">${b.yes + b.no ? pc(b.yes, b.yes + b.no) + ' %' : '–'}</td></tr>`).reverse()}</tbody></table>` })}
       ${chartCard({ title: 'Mest efterfrågade enheter', sub: 'Antal frågor per enhet under perioden',
         body: devs.length ? html`<div class="meters" data-k="devs">${devs.map(([id, x]) => html`<div class="meter" tabindex="0" data-tip="${x.n} frågor|${name(id)}${x.yes + x.no ? `, ${pc(x.yes, x.yes + x.no)} % lösta utan MT` : ''}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga frågor under perioden.</p>` })}
@@ -8091,7 +8231,8 @@ function photoTpl(state, msg) {
         ${S.settings.demoMode ? html`<div><h3 class="h3">Prova utan kamera</h3><p class="small muted">Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.</p>
           <div class="photo-demos">${PHOTO_DEMOS.filter(d => !d.guide).map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
         <p><button type="button" class="linkbtn" data-act="photoManual">Välj apparat själv i stället</button></p>
-      </div>`;
+      </div>
+      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">Stäng</button></div>`;
   }
   if (state === 'preview') {
     const demo = PHOTO_DEMOS.find(d => d.id === PHOTO.demo);
@@ -8707,6 +8848,7 @@ function ticketTpl(r) {
     ${d ? html`<a class="btn" href="#enhet-${d.id}">Visa enheten</a>` : ''}
     ${to ? html`<a class="btn" href="${mailLink(r, d, to).href}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}E-post</a>` : ''}
     <button type="button" class="btn" data-act="ticketCopy" data-id="${r.id}">${icon('copy')}Kopiera sammanfattning</button>
+    <button type="button" class="btn m-only" data-act="closeOverlay">Stäng</button>
   </div>`;
 }
 ACT.ticketOpen = el => {

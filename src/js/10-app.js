@@ -108,7 +108,8 @@ ACT.more = () => {
   setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-label="Mer">
     <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
       <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}Rundtur</button><a href="#om">${icon('info')}Om ${BRAND}</a></nav>
-    <div class="role" style="margin-top:12px"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div></div>`);
+    <div class="role" style="margin-top:12px"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div>
+    <button class="btn btn-block sheet-x" data-act="closeOverlay">Stäng</button></div>`);
   openOverlay(w);
 };
 

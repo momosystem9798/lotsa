@@ -144,21 +144,25 @@ function focusSel(el) {
 }
 function openOverlay(node, { onClose } = {}) {
   const prev = document.activeElement, sel = focusSel(prev);
+  let back = null;
   $('#overlays').append(node);
   const o = {
     node,
     close() {
       if (!node.isConnected) return;
       node.remove();
+      if (back) back.destroy();
       const i = overlays.indexOf(o);
       if (i >= 0) overlays.splice(i, 1);
       if (onClose) onClose();
       /* Fokus går tillbaka dit personen var, även om listan har ritats om medan rutan var öppen. */
-      const back = prev && prev.isConnected ? prev : sel && $(sel);
-      if (back && back.focus) back.focus();
+      const from = prev && prev.isConnected ? prev : sel && $(sel);
+      if (from && from.focus) from.focus();
     }
   };
   overlays.push(o);
+  /* Bakåt i en Android-telefon stänger rutan i stället för att byta sida. I guiden går Bakåt till förra steget. */
+  if (window.CloseWatcher && !TOUR.on) { back = new CloseWatcher(); back.onclose = () => o.close(); }
   node.tabIndex = -1;
   const stops = overlayTabStops(node);
   (stops.find(el => el.hasAttribute('autofocus')) || stops[0] || node).focus();
@@ -218,7 +222,8 @@ async function copyText(text, okMsg = 'Kopierat') {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch (e) {
     modal(html`<div class="modal-h"><h2 class="h2">Kopiera texten</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-      <div class="modal-b"><p class="hint">Automatisk kopiering tilläts inte här. Markera texten och kopiera den.</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>`);
+      <div class="modal-b"><p class="hint">Automatisk kopiering tilläts inte här. Markera texten och kopiera den.</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>
+      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">Stäng</button></div>`);
   }
 }
 

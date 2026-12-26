@@ -318,7 +318,7 @@ V.korkort = {
   title: 'Apparatkörkort',
   render(el) {
     setHTML(el, html`<div class="page-head"><h1 class="h1">Apparatkörkort</h1></div>
-      <p class="page-sub">Korta kurser om utrustningen, byggda på tillverkarens bruksanvisning och granskade av ansvarig. Klarar du provet med minst 80 % rätt får du ett kompetensintyg som PDF.</p>
+      <p class="page-sub">Korta kurser om utrustningen, byggda på tillverkarens bruksanvisning och granskade av ansvarig. Klarar du provet med minst 80 % rätt får du ett kompetensintyg som PDF.</p>
       <section class="sect" id="kkMe"></section><section class="sect" id="kkList"></section>`);
     this.update();
   },
@@ -624,9 +624,9 @@ function matrixTpl() {
       : !rows.length ? html`<div class="empty"><p>Ingen personal ${UI.kompDept ? 'på ' + UI.kompDept : ''} än. Lägg till personer eller vänta tills någon har gjort en kurs.</p></div>`
       : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">Kompetensintyg per person och utrustning</caption>
         <thead><tr><th scope="col">Namn</th><th scope="col">Avdelning</th>${cols.map(x => html`<th scope="col">${x.d.name}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? 'Ny manual, kursen görs om' : x.c.version}</span></th>`)}<th scope="col"><span class="sr">Ta bort</span></th></tr></thead>
-        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map(s => html`<td>${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">Krävs inte</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || 'Äldre version') + ', ' + fmtDate(s.z.at) : 'till ' + fmtDate(s.z.validUntil)}</span>` : ''}`}</td>`)}
+        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${cols[i].d.name}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">Krävs inte</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || 'Äldre version') + ', ' + fmtDate(s.z.at) : 'till ' + fmtDate(s.z.validUntil)}</span>` : ''}`}</td>`)}
           <td><button class="btn btn-s btn-icon btn-quiet" data-act="kompRemove" data-key="${r.p.key}" aria-label="Ta bort ${r.p.name}">${icon('x', 'ic-s')}</button></td></tr>`)}</tbody></table></div>`}
-    <p class="hint mt8">Saknas betyder att kursen krävs för personens avdelning men att intyg saknas. Streck betyder att kursen inte krävs. ${BRAND} sparar bara namn och avdelning, aldrig provresultat.</p>`;
+    <p class="hint mt8">Saknas betyder att kursen krävs för personens avdelning men att intyg saknas. <span class="m-no">Streck betyder att kursen inte krävs.</span><span class="m-only">Kurser som inte krävs visas inte.</span> ${BRAND} sparar bara namn och avdelning, aldrig provresultat.</p>`;
 }
 ACT.kompAdd = () => {
   const m = modal(html`<form data-form="kompAdd">
@@ -781,7 +781,7 @@ function drawEditor(el, d, m) {
     <form class="stack kedit" data-form="courseSave" data-input="kaDirty" data-change="kaDirty">
       <section class="panel kreq"><div class="panel-h"><h2 class="h3">Vem ska ha körkortet</h2></div>
         <fieldset class="kdepts"><legend class="label">Krävs för avdelningarna</legend>${ds.map(x => html`<label class="check"><input type="checkbox" name="dept" value="${x}" ${(c.depts || []).includes(x) ? 'checked' : ''}><span>${x}</span></label>`)}</fieldset>
-        <div class="field mt14"><label for="kaMonths">Intygets giltighetstid</label><select class="select" id="kaMonths" name="months"><option value="0" ${!c.months ? 'selected' : ''}>Enligt inställningarna (${S.settings.certMonths || 12} månader)</option>${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${c.months === n ? 'selected' : ''}>${n} månader</option>`)}</select></div>
+        <div class="field mt14"><label for="kaMonths">Intygets giltighetstid</label><select class="select" id="kaMonths" name="months"><option value="0" ${!c.months ? 'selected' : ''}>Enligt inställningarna (${S.settings.certMonths || 12} mån)</option>${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${c.months === n ? 'selected' : ''}>${n} månader</option>`)}</select></div>
         <div class="rowflex mt14"><button type="button" class="btn btn-s" data-act="courseReq">Spara krav och giltighet</button><span class="hint">Ändrar inte kursens innehåll eller status.</span></div></section>
       <section class="sect"><div class="sect-head"><h2 class="h2">Moduler (${c.modules.length})</h2></div>
         <div class="stack">${c.modules.map((x, i) => moduleEditTpl(m, x, i, c))}</div></section>

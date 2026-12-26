@@ -213,7 +213,7 @@ function dashTpl(st) {
         table: html`<table class="table"><thead><tr><th>Timme</th><th class="r">Frågor</th></tr></thead><tbody>${st.byHour.map((v, h) => html`<tr><td>${pad(h)}–${pad((h + 1) % 24)}</td><td class="r num">${v}</td></tr>`)}</tbody></table>` })}
       </div>
       ${chartCard({ cls: 'w7', title: 'Utbildningsbehov', sub: 'Frågor per enhet och typ. Mörkare ruta betyder fler frågor.',
-        body: html`<div style="overflow-x:auto"><table class="heat"><thead><tr><th></th>${kinds.map(k => html`<th>${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th>${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}" tabindex="0" data-tip="${v} frågor|${name(id)}, ${KINDS[k].toLowerCase()}">${v || ''}</td>`; })}</tr>`)}</tbody></table></div>
+        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><th></th>${kinds.map(k => html`<th>${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th>${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}" tabindex="0" data-tip="${v} frågor|${name(id)}, ${KINDS[k].toLowerCase()}">${v || ''}</td>`; })}</tr>`)}</tbody></table></div>
           <div class="scale mt8"><span>Färre</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>Fler</span></div>` })}
       <div class="panel w5"><div class="panel-h"><h2 class="h3">Manualer att se över</h2><a href="#manualer">Visa manualer</a></div>
         ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? `${verLine(x.m)}${x.s.months !== null ? ', ' + ageLabel(x.s.months) + ' gammal' : ''}` : 'Ingen manual uppladdad'}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">Alla manualer är aktuella.</p>`}</div>
@@ -370,7 +370,7 @@ V.logg = {
     if (UI.logTab === 'a') {
       const rows = await loadAudit(), body = $('#logBody');
       if (!body) return;
-      setHTML(body, rows.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tid</th><th>Typ</th><th>Enhet</th><th>Händelse</th></tr></thead><tbody>${rows.slice(0, 200).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${AUDIT_LABEL[r.type] || r.type}</td><td>${r.d ? name(r.d) : ''}</td><td>${r.text}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td></tr>`)}</tbody></table></div>
+      setHTML(body, rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>Tid</th><th>Typ</th><th>Enhet</th><th>Händelse</th></tr></thead><tbody>${rows.slice(0, 200).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${AUDIT_LABEL[r.type] || r.type}</td><td>${r.d ? name(r.d) : ''}</td><td class="wide">${r.text}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td></tr>`)}</tbody></table></div>
         <p class="hint mt8">Händelseloggen visar vad som har ändrats och när: manualversioner, godkända tips och snabbkort, flaggor och felanmälningar.</p>` : html`<div class="empty"><p>Inga händelser än.</p></div>`);
       return;
     }
@@ -382,8 +382,8 @@ V.logg = {
         <select class="select" style="width:auto" data-change="logDev" aria-label="Filtrera på enhet"><option value="">Alla enheter</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select>
         <select class="select" style="width:auto" data-change="logSt" aria-label="Filtrera på utfall"><option value="">Alla utfall</option>${Object.entries(ST_LABEL).map(([k, v]) => html`<option value="${k}" ${UI.logSt === k ? 'selected' : ''}>${v[0]}</option>`)}</select>
         <span class="muted small num">${rows.length} frågor</span></div>
-      ${rows.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tid</th><th>Enhet</th><th>Fråga</th><th>Typ</th><th>Utfall</th><th>Omdöme</th></tr></thead><tbody>
-        ${rows.slice(0, 300).map(r => { const s = ST_LABEL[r.st] || ST_LABEL.ok; return html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q">${r.q}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td><td>${KINDS[r.k] || 'Övrigt'}</td><td><span class="badge ${s[1]}">${s[0]}</span>${r.mt ? html` <span class="badge b-crit">MT</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">Flaggat</span>` : r.fb === 1 ? icon('thumb-up', 'ic-s') : r.fb === -1 ? icon('thumb-down', 'ic-s') : ''}</td></tr>`; })}
+      ${rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>Tid</th><th>Enhet</th><th>Fråga</th><th>Typ</th><th>Utfall</th><th>Omdöme</th></tr></thead><tbody>
+        ${rows.slice(0, 300).map(r => { const s = ST_LABEL[r.st] || ST_LABEL.ok; return html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q wide">${r.q}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td><td>${KINDS[r.k] || 'Övrigt'}</td><td><span class="badge ${s[1]}">${s[0]}</span>${r.mt ? html` <span class="badge b-crit">MT</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">Flaggat</span>` : r.fb === 1 ? icon('thumb-up', 'ic-s') : r.fb === -1 ? icon('thumb-down', 'ic-s') : ''}</td></tr>`; })}
       </tbody></table></div>` : html`<div class="empty"><p>Inga frågor matchar filtret.</p></div>`}`);
   },
   update() { /* loggen laddas om vid tabbyte och filter, inte vid varje ändring */ }
