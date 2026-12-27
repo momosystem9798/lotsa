@@ -26,6 +26,27 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-27 – Veckans idéer: fyra förslag i IDEER.md
+**Gren:** `auto/2026-12-27-ideer` (från `main`) · **Av:** Claude, veckovis forskningskörning
+**Vad:** den första omgången förslag i `IDEER.md`. Ingen kod är ändrad.
+- **1. Orsak när ett ärende stängs**, så att Värderapporten visar varför ärendena kommer in.
+- **2. Svar till avdelningen som felanmälde**, eftersom personalen i dag inte får veta hur det gick.
+- **3. Praktiskt moment i apparatkörkortet**, som en superanvändare bockar av.
+- **4. Säkerhetsmeddelanden på enhetens sida**, inlagda av MT. Det är inte tillverkarportalen, som ägaren har valt att vänta med.
+
+**Varför:** forskningskörningen som går en gång i veckan enligt `CLAUDE.md`. Förslagen bygger på granskningar från Region Stockholms revisorer och Riksrevisionen, Socialstyrelsens föreskrift HSLF-FS 2021:52 och studier. Länkarna står vid varje förslag.
+**Testat:** inga tester är körda, eftersom bara `IDEER.md` och den här filen är ändrade. Siffror, sidnummer och citat är kontrollerade mot källorna, och det som förslagen säger om appen är kontrollerat i koden på `main`. *Inte gjort:* de långa rapporterna är lästa i de delar som gäller förslagen, inte från början till slut.
+**Kvar att göra / att veta:**
+- Ägaren väljer vad som flyttas till `BACKLOG.md`. Förslag 1 och 2 ändrar samma steg och byggs enklast tillsammans.
+- Pull request 16 har också en ny post överst i den här filen. Den som slås ihop sist får en konflikt här. Behåll båda posterna.
+- *Till nästa forskningskörning:* det här prövades men blev inget förslag.
+  - Underlag för att anmäla tillbud till Läkemedelsverket. Underrapporteringen är belagd ([RiR 2024:23](https://data.riksdagen.se/dokument/HCB523.html), s. 37–38), men en anmälan beskriver vad som hände patienten. Det är för nära gränsen om patientdata i `VISION.md`.
+  - Introduktion för inhyrd personal. Regionernas [gemensamma krav på hyrpersonal](https://anskaffelser.no/sites/default/files/2025-08/bilaga-kravspecifikation-v4.pdf) (avsnitt 3.13) räknar med två timmars introduktion på arbetsplatsen och nämner bara hjärtstartare och akutvagn av utrustningen. En källa som visar att det leder till fel med apparater saknas.
+  - Kontrollista före användning och rengöringsmedel per enhet. Snabbkorten för uppstart och rengöring täcker det mesta.
+- *Tunna spår:* sökningen på regionernas upphandlingar gav annonser utan själva kraven. ECRI:s lista över teknikrisker i vården för 2027 var inte publicerad. 2026 års lista kom den 21 januari.
+
+---
+
 ## 2026-12-27 – Engelska, del 2: resten av appen
 **Gren:** `auto/2026-12-27-engelska-resten` (från `main`), [pull request 15](https://github.com/momosystem9798/lotsa/pull/15) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Engelska, del 2: resten av appen" i `BACKLOG.md`.
