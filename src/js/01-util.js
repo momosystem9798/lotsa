@@ -20,10 +20,11 @@ function part(v) {
   if (isRaw(v)) return v.__raw;
   return esc(v);
 }
-/* Mallsträng som alltid escapar insatta värden. Text från databasen, manualer och AI går aldrig in som HTML. */
+/* Mallsträng som alltid escapar insatta värden. Text från databasen, manualer och AI går aldrig in som HTML. Sant och
+   falskt ritas inte, utom i ett aria-attribut: aria-pressed="" säger inget till skärmläsaren. */
 function html(strings, ...vals) {
   let out = '';
-  strings.forEach((s, i) => { out += s; if (i < vals.length) out += part(vals[i]); });
+  strings.forEach((s, i) => { out += s; if (i < vals.length) out += typeof vals[i] === 'boolean' && /\saria-[a-z]+="$/.test(s) ? vals[i] : part(vals[i]); });
   return raw(out);
 }
 /* Ritar en mall i ett element. Fokus stannar på samma knapp eller fält när det ritas om, se keepFocus. */
@@ -318,10 +319,27 @@ function tieNames(el) {
     if (!h.id) h.id = f.id + '-h';
     f.setAttribute('aria-describedby', h.id);
   }
+  watchTables(el);
   const d = el.closest('[role="dialog"]') || $('[role="dialog"]', el), h = d && !d.hasAttribute('aria-label') && $(HEADS, d);
   if (!h) return;
   if (!h.id) h.id = 'dlg-' + uid();
   d.setAttribute('aria-labelledby', h.id);
+}
+/* En tabell som är bredare än sin ruta rullas i sidled. Finns det inget att tabba till i den blir rutan ett tabbstopp som
+   heter som rubriken ovanför, så att den går att rulla med piltangenterna. */
+let tables = null;
+function watchTables(el) {
+  const list = $$('.table-wrap', el);
+  if (!list.length) return;
+  tables = tables || new ResizeObserver(all => all.forEach(({ target: b }) => {
+    if (!b.isConnected) { tables.unobserve(b); return; }
+    const on = b.scrollWidth > b.clientWidth + 1 && !$('a,button', b), h = on && headsOver(b, b.closest('[role="dialog"],#view') || document.body)[0];
+    for (const a of ['tabindex', 'role', 'aria-labelledby']) b.removeAttribute(a);
+    if (!h) return;
+    if (!h.id) h.id = 'h-' + uid();
+    b.tabIndex = 0; b.setAttribute('role', 'region'); b.setAttribute('aria-labelledby', h.id);
+  }));
+  list.forEach(b => tables.observe(b));
 }
 /* Flikar: namn på raden, och kopplingen mellan den valda fliken och innehållet. Anropas när flikarna är ritade. */
 function linkTabs(list, panel) {
@@ -436,9 +454,13 @@ function openOverlay(node, { onClose } = {}) {
   /* Bakåt i en Android-telefon stänger rutan i stället för att byta sida. I guiden går Bakåt till förra steget. */
   if (window.CloseWatcher && !TOUR.on) { back = new CloseWatcher(); back.onclose = () => o.close(); }
   node.tabIndex = -1;
+  focusFirst(node);
+  return o;
+}
+/* När en ruta har öppnats: fokus på det som har autofocus, annars på det första som går att trycka på. */
+function focusFirst(node) {
   const stops = overlayTabStops(node);
   (stops.find(el => el.hasAttribute('autofocus')) || stops[0] || node).focus();
-  return o;
 }
 function closeAllOverlays() { [...overlays].reverse().forEach(o => o.close()); }
 /* Under rundturen och demon ligger guidens ruta över dialogerna och har tangentbordet (09-about-tour.js). */

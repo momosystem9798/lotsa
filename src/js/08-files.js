@@ -436,6 +436,7 @@ function openUpload(deviceId) {
     }
   });
   draw();
+  focusFirst(m.body); /* rutan var tom när den öppnades */
 }
 
 /* ----- QR-koder ----- */

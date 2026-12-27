@@ -44,7 +44,7 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
       <button class="btn btn-s" data-pg="1" aria-label="${T('ui.nextPage')}" ${i >= pages.length - 1 ? 'disabled' : ''}><span class="lbl">${T('common.next')}</span>${icon('right', 'ic-s')}</button>
       <button class="btn m-only" data-act="closeOverlay">${T('common.close')}</button>`);
     const mk = $('mark', body);
-    if (mk && mk.scrollIntoView) mk.scrollIntoView({ block: 'center' }); else body.scrollTop = 0;
+    if (mk && mk.scrollIntoView) mk.scrollIntoView({ block: 'center' }); else d.body.scrollTop = body.scrollTop = 0; /* i en låg ruta rullar hela rutan */
   };
   foot.addEventListener('click', e => {
     const b = e.target.closest('[data-pg]');
@@ -80,7 +80,7 @@ function openSteps({ title, sub = '', steps, m = null }) {
   const draw = () => {
     setHTML(now, html`<div class="steps-dots">${steps.map((_, i) => raw(`<i class="${i <= st.i ? 'done' : ''}"></i>`))}</div>
       <div class="steps-n">${T('ui.stepOf', { i: st.i + 1, of: steps.length })}</div><p class="steps-t" ${inLang(m)}>${steps[st.i]}</p>`);
-    now.scrollTop = 0;
+    now.scrollTop = 0; el.scrollTop = now.offsetTop; /* i en låg ruta rullar hela rutan */
     next.textContent = st.i === steps.length - 1 ? T('common.done') : T('ui.stepDone');
     if (!st.i && document.activeElement === back) next.focus();
     back.disabled = !st.i;

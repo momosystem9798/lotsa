@@ -866,7 +866,7 @@ ACT.kaMod = el => {
   ED.dirty = true; redrawEditor();
   if (op === 'del') { parkEdit('.kmodedit', i); return; }
   const at = $$(`[data-act="kaMod"][data-i="${j}"]:not([data-op="del"]):not(:disabled)`), b = at.find(x => x.dataset.op === op) || at[0];
-  if (b) b.focus({ preventScroll: true });
+  if (b) b.focus();
 };
 function parkEdit(sel, i) {
   const all = $$('#view ' + sel);
@@ -893,7 +893,7 @@ async function edStore(doc) {
   redrawEditor();
   /* Fokus på nästa steg: att godkänna, eller läget överst när kursen redan är godkänd. */
   const next = ROUTE.name === 'kursadmin' && ($('[data-act="courseApprove"]:not(:disabled)') || $('#kaState'));
-  if (next) next.focus({ preventScroll: true });
+  if (next) next.focus();
   return true;
 }
 async function saveCourseReq() {
