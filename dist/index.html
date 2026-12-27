@@ -532,6 +532,7 @@ img,svg{max-width:100%}
 .toast{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:var(--r-m);background:var(--ink);color:var(--bg);box-shadow:var(--shadow);animation:pop .16s;pointer-events:auto}
 .toast.crit{background:var(--crit);color:var(--crit-ink)}
 .toast .ic{margin-top:2px}
+.toast a{display:inline-block;margin:-10px -6px;padding:10px 6px;color:inherit;font-weight:600;text-decoration:underline}
 
 /* ---------- Steg för steg ---------- */
 .steps{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:fade .15s}
@@ -2769,13 +2770,14 @@ function loadScript(src) {
 }
 
 /* ----- Aviseringar och överlägg ----- */
+/* msg är text eller en mall med en länk. En länk ska hinna läsas och tryckas på, så den visas längre. */
 function toast(msg, kind = '') {
   const el = document.createElement('div');
   el.className = 'toast ' + kind;
   el.setAttribute('role', kind === 'crit' ? 'alert' : 'status');
   setHTML(el, html`${icon(kind === 'crit' ? 'warn' : 'check')}<span>${msg}</span>`);
   $('#toasts').append(el);
-  setTimeout(() => el.remove(), kind === 'crit' ? 6500 : 3800);
+  setTimeout(() => el.remove(), isRaw(msg) ? 9000 : kind === 'crit' ? 6500 : 3800);
 }
 const overlays = [];
 function overlayTabStops(node) {
@@ -5890,8 +5892,7 @@ V.manualer = {
   update() {
     const el = $('#manList');
     if (!el) return;
-    const wait = batchUnsaved().length; /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
-    setHTML($('#manBatch'), wait ? html`<div class="notice" style="margin-bottom:14px">${icon('info')}<div><strong>${wait === 1 ? '1 manual' : wait + ' manualer'} är inte ${wait === 1 ? 'sparad' : 'sparade'} än</strong>Filerna finns kvar tills du stänger sidan.<br><a class="btn btn-s" href="#uppladdning">Fortsätt uppladdningen</a></div></div>` : '');
+    batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     setHTML(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
       <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? html`${verLine(m)}${s.months !== null ? ', ' + ageLabel(s.months) + ' gammal' : ''}. ${m.pageCount || (m.pages ? m.pages.length : 0)} sidor på ${LANG[m.lang || '']}${m.ocrPages ? ', varav ' + m.ocrPages + ' tolkade med OCR' : ''}.` : 'Ingen manual uppladdad.'}</span></div>
@@ -6099,55 +6100,58 @@ function textFromItems(items) {
   }
   return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim();
 }
-/* Öppnar PDF:en i en bakgrundstråd. Svarar den inte körs tolkningen i sidans egen tråd i stället. Har tråden klarat en
-   annan fil är det den här filen som är felet. Då stoppas den, annars skulle den kunna låsa hela sidan. */
-let pdfMainThread = false, pdfWorkerOk = false;
-async function openPdfDoc(lib, bytes) {
-  const open = () => lib.getDocument({ data: bytes.slice(), isEvalSupported: false });
-  if (!pdfMainThread && !window.pdfjsWorker) {
-    const task = open();
-    let timer;
-    try {
-      const doc = await Promise.race([task.promise, new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('pdf-worker-timeout')), pdfWorkerOk ? 60000 : 15000); })]);
-      pdfWorkerOk = true;
-      return doc;
-    } catch (e) {
-      if (e && /Password|InvalidPDF|MissingPDF/.test(e.name || '')) { pdfWorkerOk = true; throw e; }
-      try { task.destroy(); } catch (e2) { /* redan avslutad */ }
-      if (pdfWorkerOk) throw e && e.message === 'pdf-worker-timeout' ? fileErr('slow') : e;
-      pdfMainThread = true;
-      await loadScript(lib.GlobalWorkerOptions.workerSrc).catch(() => { throw fileErr('lib'); });
-    } finally { clearTimeout(timer); }
-  }
-  return open().promise;
-}
-/* Väntar på p, men högst ms och inte längre än tills personen avbryter. En skadad fil kan få tolkningen att hänga sig. */
+/* Väntar på p, men högst ms och inte längre än tills personen avbryter. En skadad fil kan få tolkningen att hänga sig.
+   Tiden räknas en sekund i taget medan sidan är igång. En telefon som har legat låst en stund ger annars upp direkt när
+   den väcks. */
 function within(p, ms, signal) {
   return new Promise((res, rej) => {
-    const end = fn => v => { clearTimeout(timer); if (signal) signal.removeEventListener('abort', stop); fn(v); };
-    const stop = () => end(rej)({ code: 'cancelled' }), timer = setTimeout(() => end(rej)(fileErr('slow')), ms);
+    let left = ms;
+    const end = fn => v => { clearInterval(timer); if (signal) signal.removeEventListener('abort', stop); fn(v); };
+    const stop = () => end(rej)({ code: 'cancelled' }), timer = setInterval(() => { left -= 1000; if (left <= 0) end(rej)(fileErr('slow')); }, Math.min(1000, ms));
     p.then(end(res), end(rej)); /* alltid, även när det redan är avbrutet: annars blir ett senare fel i p ohanterat */
     if (signal && signal.aborted) stop(); else if (signal) signal.addEventListener('abort', stop);
   });
 }
-/* En sida som inte går att läsa blir tom och räknas upp i bad, så att resten av manualen går att använda. */
+/* Öppnar PDF:en i en bakgrundstråd. Svarar den inte körs tolkningen i sidans egen tråd i stället. Har tråden klarat en
+   annan fil är det den här filen som är felet. Då stoppas den, annars skulle den kunna låsa hela sidan.
+   Innehållet flyttas till tråden i stället för att kopieras, så filen läses på nytt om den måste öppnas igen. */
+let pdfMainThread = false, pdfWorkerOk = false;
+async function openPdfDoc(lib, file, signal) {
+  const open = async () => lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+  if (!pdfMainThread && !window.pdfjsWorker) {
+    const task = await open();
+    try {
+      const doc = await within(task.promise, pdfWorkerOk ? 60000 : 15000, signal);
+      pdfWorkerOk = true;
+      return doc;
+    } catch (e) {
+      if (e && /Password|InvalidPDF|MissingPDF/.test(e.name || '')) { pdfWorkerOk = true; throw e; }
+      task.destroy().catch(() => { /* redan avslutad */ });
+      if (pdfWorkerOk || (e && e.code === 'cancelled')) throw e;
+      pdfMainThread = true;
+      await loadScript(lib.GlobalWorkerOptions.workerSrc).catch(() => { throw fileErr('lib'); });
+    }
+  }
+  return (await open()).promise;
+}
+/* Några sidor begärs i förväg, så att bakgrundstråden alltid har något att göra. Sidorna tas emot i ordning.
+   En sida som inte går att läsa blir tom och räknas upp i bad, så att resten av manualen går att använda. */
+const PAGES_AHEAD = 4;
 async function extractPdf(file, onProgress, signal) {
-  const lib = await loadPdfJs(), bytes = new Uint8Array(await file.arrayBuffer());
-  const doc = await openPdfDoc(lib, bytes), pages = [], bad = [];
+  const doc = await openPdfDoc(await loadPdfJs(), file, signal), pages = [], bad = [], queue = [];
+  const read = async n => { const page = await doc.getPage(n), t = await page.getTextContent(); page.cleanup(); return t.items; };
   try {
     for (let i = 1; i <= doc.numPages; i++) {
+      for (let n = i + queue.length; n <= doc.numPages && queue.length < PAGES_AHEAD; n++) { const p = read(n); p.catch(() => { /* visas när sidan står på tur */ }); queue.push(p); }
       let text = '';
-      try {
-        const page = await within(doc.getPage(i), 30000, signal);
-        text = textFromItems((await within(page.getTextContent(), 30000, signal)).items);
-        page.cleanup();
-      } catch (e) {
+      try { text = textFromItems(await within(queue.shift(), 60000, signal)); }
+      catch (e) {
         if (e && (e.code === 'cancelled' || e.code === 'slow')) throw e;
         console.warn('PDF-sida', i, e); bad.push(i);
       }
       pages.push({ n: i, text });
       onProgress(i, doc.numPages);
-      if (i % 3 === 0) await sleep(0);
+      await breathe();
     }
     if (bad.length && bad.length === pages.length) throw fileErr('damaged');
   } catch (e) { doc.destroy(); throw e; }
@@ -6231,9 +6235,9 @@ function fileCode(e) {
 const fileFail = e => (e && e.code === 'cancelled' ? '' : FILE_FAIL[fileCode(e)]);
 /* En bruksanvisning ska inte innehålla patientuppgifter. Allt som ser ut som ett personnummer tas bort ur texten innan
    den kan skickas till AI:n eller sparas. Svarar med sidorna det gällde, så att personen får veta det. */
-function maskPages(pages) {
+async function maskPages(pages) {
   const hit = [];
-  for (const p of pages) { const r = maskPNR(p.text); if (r.count) { p.text = r.text; hit.push(p.n); } }
+  for (const p of pages) { const r = maskPNR(p.text); if (r.count) { p.text = r.text; hit.push(p.n); } await breathe(); }
   return hit;
 }
 /* Läser en PDF eller en textfil till sidor. doc är den öppna PDF:en, som OCR behöver. Den som anropar stänger den. */
@@ -6243,11 +6247,24 @@ async function readManualFile(file, onProgress, signal) {
   if (!file.size) throw fileErr('empty');
   const { doc, pages, bad } = plain ? { doc: null, pages: splitText(await file.text()), bad: [] } : await extractPdf(file, onProgress, signal);
   if (!pages.length) { if (doc) doc.destroy(); throw fileErr('empty'); }
-  return { doc, pages, bad, masked: maskPages(pages), scanned: doc ? blankPages(pages) : [], lang: detectLang(pages.map(p => p.text).join(' ')), ...guessVersion(pages) };
+  const masked = await maskPages(pages);
+  if (signal && signal.aborted) { if (doc) doc.destroy(); throw { code: 'cancelled' }; }
+  return { doc, pages, bad, masked, scanned: doc ? blankPages(pages) : [], lang: detectLang(pages.map(p => p.text).join(' ')), ...guessVersion(pages) };
+}
+/* Startar läsningen och svarar med ett jobb: ctl avbryter den och p är resultatet. say(andel, text) visar förloppet och
+   kan bytas under tiden. Därför kan guiden lämna över läsningen till sidan för flera manualer utan att börja om.
+   Förloppet visas högst tio gånger i sekunden. Att rita det för varje sida tar mer kraft än att läsa sidan. */
+function startRead(file, say, ctl = new AbortController()) {
+  const job = { ctl, say };
+  let at = 0;
+  job.p = readManualFile(file, (i, n) => { if (i < n && Math.abs(Date.now() - at) < 100) return; at = Date.now(); job.say(i / n, `Läser sida ${i} av ${n}`); }, ctl.signal);
+  return job;
 }
 /* Vad som skiljer larmkoderna i den nya texten från dem i den nuvarande manualen. */
 async function codeDiff(oldM, pages) {
-  const was = extractCodes(await pagesOf(oldM)), now = extractCodes(pages);
+  const before = await pagesOf(oldM);
+  if (!before.length) return 'Larmkoderna kunde inte jämföras, eftersom den nuvarande manualens text inte gick att läsa in.';
+  const was = extractCodes(before), now = extractCodes(pages);
   const a = new Set([...was, ...Object.keys(oldM.alarms || {}).filter(k => !(oldM.alarms[k] || {}).range)].map(canonCode)), b = new Set(now.map(canonCode));
   const shown = new Map(now.concat(was).map(c => [canonCode(c), c])), only = (x, y) => [...x].filter(c => !y.has(c)).map(c => shown.get(c) || c).join(', ');
   const added = only(b, a), gone = only(a, b);
@@ -6328,7 +6345,7 @@ async function saveManual({ dev, x, fileName, pages: all }) {
   }
   /* Manualen är sparad. Den gamla texten används inte längre, så det gör inget om den inte går att ta bort nu. */
   await deleteParts(manualId, now).catch(e => console.warn('Gammal manualtext:', e));
-  pageCache.clear(); indexCache.clear();
+  forgetText(manualId);
   audit('manual', deviceId, oldM ? `Ny manualversion: ${x.version} ersätter ${oldM.version || 'tidigare version'}. ${note} Larmregister och snabbkort nollställda.${hadCourse ? ' Apparatkörkortet behöver göras om.' : ''}${lost ? ` ${lost} kompetensintyg gäller inte längre.` : ''}` : `Manual uppladdad: ${x.version}, ${all.length} sidor${ocr ? ', ' + ocr + ' tolkade med OCR' : ''}.`);
   return { deviceId, lost, hadCourse };
 }
@@ -6339,9 +6356,10 @@ ACT.upload = el => openUpload(el.dataset.id || '');
 function openUpload(deviceId) {
   if (!isAdmin()) { toast('Byt till ansvarig för att ladda upp manualer.'); return; }
   const dev = deviceId ? deviceById(deviceId) : null, oldM = dev ? manualFor(dev) : null;
-  const st = { step: 1, dev, oldM, file: null, pages: null, pdf: null, scanned: [], masked: [], bad: [], busy: '', prog: 0, progText: '', err: '', ctl: null, note: '', savedId: '', closed: false,
+  const st = { step: 1, dev, oldM, file: null, pages: null, pdf: null, scanned: [], masked: [], bad: [], busy: '', prog: 0, progText: '', err: '', ctl: null, link: null, moved: false, note: '', savedId: '', closed: false,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
-  const m = modal(html`<div class="up-root"></div>`, { wide: true, onClose: () => { st.closed = true; if (st.ctl) st.ctl.abort(); shut(); } });
+  /* En läsning som har lämnats över till sidan för flera manualer går vidare när guiden stängs. */
+  const m = modal(html`<div class="up-root"></div>`, { wide: true, onClose: () => { st.closed = true; if (st.moved && st.link) return; if (st.ctl) st.ctl.abort(); shut(); } });
   const shut = () => { if (st.pdf) st.pdf.destroy(); st.pdf = null; };
   const root = $('.up-root', m.body);
   const title = dev ? (oldM ? 'Ny manualversion' : 'Ladda upp manual') : 'Lägg till enhet';
@@ -6354,7 +6372,8 @@ function openUpload(deviceId) {
       setHTML(root, html`${head}<div class="modal-b">${steps(1)}${devCard()}
         ${!st.pages && !st.busy ? html`<label class="drop" id="upDrop"><input type="file" id="upFile" accept="${FILE_TYPES}" class="sr" ${dev ? '' : 'multiple'}>${icon('upload', 'ic-xl')}<strong>Välj tillverkarens bruksanvisning</strong><span class="hint">${localAi() ? 'Välj en PDF med sökbar text eller en textfil (.txt). Dra filen hit eller tryck för att välja.' : 'PDF eller textfil (.txt). Dra filen hit eller tryck för att välja. Skannade PDF-sidor kan tolkas med OCR när AI är tillgänglig.'}</span></label>
           ${dev ? '' : html`<p class="small">Har du flera manualer? <a href="#uppladdning">Ladda upp dem på en gång</a></p>`}` : ''}
-        ${st.busy ? html`<div class="stack"><div class="typing">${dots()}<span id="upProgText">${st.progText}</span><span class="sp"></span>${st.ctl ? html`<button class="btn btn-s" data-u="stop">Avbryt</button>` : ''}</div><div class="progress"><i id="upProgBar" style="width:${st.prog}%"></i></div></div>` : ''}
+        ${st.busy ? html`<div class="stack"><div class="typing">${dots()}<span id="upProgText">${st.progText}</span><span class="sp"></span>${st.ctl ? html`<button class="btn btn-s" data-u="stop">Avbryt</button>` : ''}</div><div class="progress"><i id="upProgBar" style="width:${st.prog}%"></i></div>
+          <div class="rowflex"><button type="button" class="btn btn-s" data-u="later">Använd appen under tiden</button><span class="hint">Filen ${st.busy === 'ocr' ? 'tolkas' : 'läses'} klart i bakgrunden. Stäng inte sidan.</span></div></div>` : ''}
         ${st.err ? html`<div class="notice crit">${icon('warn')}<div>${st.err}</div></div>` : ''}
         ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${st.pages.length} ${st.pages.length === 1 ? 'sida' : 'sidor'}, ${nf(chars)} tecken text, ${LANG[st.meta.lang || '']}</div></div><button class="btn btn-s" data-u="reset">Byt fil</button></div>
           ${maskedNote(st.masked)}${badNote(st.bad)}
@@ -6397,16 +6416,19 @@ function openUpload(deviceId) {
   };
   const handleFile = async file => {
     if (findPNR(file.name).length) { toast(FILE_FAIL.pnr, 'crit'); return; }
-    Object.assign(st, { file, err: '', busy: 'read', prog: 0, progText: 'Läser ' + file.name, ctl: new AbortController() });
+    const link = startRead(file, step);
+    Object.assign(st, { file, link, ctl: link.ctl, err: '', busy: 'read', prog: 0, progText: 'Läser ' + file.name });
     draw();
     try {
-      const r = await readManualFile(file, (i, n) => step(i / n, `Läser sida ${i} av ${n}`), st.ctl.signal);
+      const r = await link.p;
+      if (st.moved) return;
       Object.assign(st, { pdf: r.doc, pages: r.pages, scanned: r.scanned, masked: r.masked, bad: r.bad });
       if (st.closed) { shut(); return; }
+      st.link = null;
       st.meta.lang = r.lang;
       st.meta.version = st.meta.version || r.version; st.meta.issued = st.meta.issued || r.issued;
       if (oldM) st.note = await codeDiff(oldM, r.pages);
-    } catch (e) { shut(); st.pages = null; st.err = fileFail(e); console.warn('Uppladdning:', e); }
+    } catch (e) { if (st.moved) return; shut(); st.pages = null; st.err = fileFail(e); console.warn('Uppladdning:', e); }
     st.busy = ''; st.ctl = null; draw();
   };
   /* Flera filer på en gång hör hemma på sidan för flera manualer. Den som laddar upp en ny version väljer en fil. */
@@ -6416,13 +6438,23 @@ function openUpload(deviceId) {
     else if (files[0]) handleFile(files[0]);
   };
   const runOcr = async () => {
+    const nums = st.scanned.slice(0, OCR_MAX);
     Object.assign(st, { err: '', busy: 'ocr', prog: 0, progText: 'Förbereder sidorna', ctl: new AbortController() });
     draw();
-    st.err = await ocrInto(st.pages, st.pdf, st.scanned.slice(0, OCR_MAX), step, st.ctl.signal);
-    st.masked = [...new Set([...st.masked, ...maskPages(st.pages)])];
+    st.err = await ocrInto(st.pages, st.pdf, nums, step, st.ctl.signal);
+    st.masked = [...new Set([...st.masked, ...await maskPages(st.pages)])];
     st.scanned = blankPages(st.pages);
     if (!st.meta.lang) st.meta.lang = detectLang(st.pages.map(p => p.text).join(' '));
+    if (st.moved) { batchTake(st, nums.filter(n => st.scanned.includes(n))); return; }
     st.busy = ''; st.ctl = null; draw();
+  };
+  /* Läsningen lämnas över som den är. OCR avbryts här och fortsätter där med sidorna som är kvar (runOcr). */
+  const later = () => {
+    const ocr = st.busy === 'ocr';
+    st.moved = true;
+    m.close();
+    if (!ocr) batchTake(st);
+    toast(html`Filen ${ocr ? 'tolkas' : 'läses'} klart i bakgrunden. <a href="#uppladdning">Visa förloppet</a>`);
   };
   const keep = () => { const f = $('form', root); if (f) Object.assign(st.meta, formData(f)); };
   const save = async () => {
@@ -6446,6 +6478,7 @@ function openUpload(deviceId) {
     if (!b || b.tagName === 'FORM') return;
     const a = b.dataset.u;
     if (a === 'stop') { if (st.ctl) st.ctl.abort(); }
+    else if (a === 'later') later();
     else if (a === 'reset') { shut(); Object.assign(st, { pages: null, file: null, scanned: [], err: '' }); draw(); }
     else if (a === 'ocr') runOcr();
     else if (a === 'next') { st.step = 2; st.err = ''; draw(); }
@@ -7570,6 +7603,7 @@ ACT.kStart = async el => {
   if (!c || !m || courseStale(c, m) || (!courseLive(c) && !isAdmin())) return;
   el.disabled = true;
   const pages = await pagesOf(m);
+  if (!pages.length) { toast(NO_TEXT, 'crit'); el.disabled = false; return; }
   Object.assign(PLAY, { c: clone(c), m, d, pages, step: 'mod', i: 0, saved: null, preview: !courseLive(c) });
   Object.assign(PLAY, { order: freshOrder(), picks: PLAY.c.questions.map(() => null) });
   playGo();
@@ -7849,8 +7883,15 @@ function drawEditor(el, d, m) {
       ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}Skapa kursen ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`);
     return;
   }
+  const stale = courseStale(c, m);
+  /* Utan manualens text går varken modulerna eller frågorna att kontrollera, och alla skulle se ut att vara fel. */
+  if (!stale && !ED.pages.length) {
+    ED.sig = '';
+    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${NO_TEXT}<br><button type="button" class="btn btn-s" data-act="kaReload">Försök igen</button></div></div>`);
+    return;
+  }
   ED.sig = edSig(c, m);
-  const stale = courseStale(c, m), issues = stale ? [] : courseIssues(c, m, ED.pages), live = c.status === 'approved' && !stale;
+  const issues = stale ? [] : courseIssues(c, m, ED.pages), live = c.status === 'approved' && !stale;
   const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort((a, b) => a.localeCompare(b, 'sv'));
   setHTML(el, html`${head}
     <div class="stack"><p class="page-sub">Skapad ${fmtDate(c.madeAt)} ur ${m.title || 'bruksanvisningen'}, ${c.version || 'okänd version'}.${c.status === 'approved' && c.approvedAt ? ' Godkänd ' + fmtDate(c.approvedAt) + '.' : ''} Modulerna är manualens egen text. Frågorna är formulerade av AI och kontrolleras mot manualen: citatet ska stå ordagrant och rätt svar får inte säga emot det.</p>
@@ -7903,6 +7944,7 @@ function edSync(f) {
   ED.c.months = Number(fd.get('months')) || 0;
   ED.c.questions = ED.c.questions.map((q, i) => (fd.has('q' + i) ? { ...q, q: g('q' + i), options: [0, 1, 2, 3].map(k => g(`o${i}_${k}`)), correct: fd.get('r' + i) === null ? -1 : Number(fd.get('r' + i)), page: Number(fd.get('p' + i)) || 0, quote: g('c' + i) } : q));
 }
+ACT.kaReload = () => V.kursadmin.render($('#view'), ROUTE);
 const redrawEditor = () => { const d = deviceById(ED.id); if (d && ROUTE.name === 'kursadmin') drawEditor($('#view'), d, manualFor(d)); };
 INPUT.kaDirty = (el, e) => {
   if (e && e.target && e.target.closest('.kreq')) return;
@@ -9411,7 +9453,7 @@ const nameOf = d => d.name + (d.dept ? ` (${d.dept})` : '');
 /* En fil vars namn innehåller ett personnummer läses aldrig, och namnet visas utan numret. */
 function batchItem(file) {
   const pnr = findPNR(file.name).length > 0;
-  return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name).text, job: pnr ? '' : 'read', on: false, ctl: null, prog: 0, progText: '',
+  return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
     err: pnr ? FILE_FAIL.pnr : '', again: false, note: '', saveErr: '', pages: null, bad: [], masked: [], scanned: [],
     target: '', hint: '', guess: { target: '' }, diff: '', diffKey: '', saving: false, done: null,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
@@ -9498,7 +9540,9 @@ const LANES = { read: ['read'], ai: ['ocr', 'fill'] };
 const JOBS = {
   read: { wait: 'Väntar på att läsas', text: 'Läser filen', badge: 'Läser',
     async run(it) {
-      const r = await readManualFile(it.file, (i, n) => batchStep(it, i / n, `Läser sida ${i} av ${n}`), it.ctl.signal);
+      const say = (k, text) => batchStep(it, k, text), link = Object.assign(it.link || startRead(it.file, say, it.ctl), { say });
+      it.link = null; /* Försök igen läser filen från början */
+      const r = await link.p;
       if (r.doc) r.doc.destroy();
       Object.assign(it, { pages: r.pages, bad: r.bad, masked: r.masked, scanned: r.scanned });
       batchGuess(it, r);
@@ -9508,10 +9552,10 @@ const JOBS = {
     async run(it) {
       let doc = null;
       try {
-        doc = await openPdfDoc(await loadPdfJs(), new Uint8Array(await it.file.arrayBuffer()));
-        it.note = await ocrInto(it.pages, doc, it.scanned.slice(0, OCR_MAX), (k, text) => batchStep(it, k, text), it.ctl.signal);
-      } finally { if (doc) doc.destroy(); }
-      it.masked = [...new Set([...it.masked, ...maskPages(it.pages)])];
+        doc = await openPdfDoc(await loadPdfJs(), it.file, it.ctl.signal);
+        it.note = await ocrInto(it.pages, doc, it.left.length ? it.left : it.scanned.slice(0, OCR_MAX), (k, text) => batchStep(it, k, text), it.ctl.signal);
+      } finally { it.left = []; if (doc) doc.destroy(); }
+      it.masked = [...new Set([...it.masked, ...await maskPages(it.pages)])];
       it.scanned = blankPages(it.pages);
       batchGuess(it, { ...guessVersion(it.pages), lang: detectLang(it.pages.map(p => p.text).join(' ')) });
     },
@@ -9530,7 +9574,7 @@ async function batchLane(lane) {
   BATCH.lanes.add(lane);
   for (let it; (it = BATCH.items.find(x => LANES[lane].includes(x.job)));) {
     const job = JOBS[it.job];
-    Object.assign(it, { on: true, ctl: new AbortController(), prog: 0, progText: job.text });
+    Object.assign(it, { on: true, ctl: it.ctl || new AbortController(), prog: 0, progText: job.text });
     batchSoon();
     try { await job.run(it); }
     catch (e) { console.warn('Flera manualer:', e); job.fail(it, e); }
@@ -9538,7 +9582,14 @@ async function batchLane(lane) {
     batchSoon();
   }
   BATCH.lanes.delete(lane);
-  if (lane === 'read' && ROUTE.name !== 'uppladdning' && isAdmin() && !S.sandbox && batchUnsaved().length) toast('Manualerna är lästa. Gå till Manualer för att spara dem.');
+  if (!batchBusy()) batchReady();
+}
+/* Den som har gått vidare i appen får veta när filerna är klara, och kommer tillbaka med ett tryck. */
+function batchReady() {
+  const n = batchUnsaved().length, bad = BATCH.items.filter(x => x.err).length;
+  if (ROUTE.name === 'uppladdning' || !isAdmin() || S.sandbox || !(n || bad)) return;
+  const say = [n && (n === 1 ? '1 manual är läst' : `${n} manualer är lästa`), bad && (bad === 1 ? '1 fil kunde inte läsas' : `${bad} filer kunde inte läsas`)].filter(Boolean).join(', ');
+  toast(html`${say}. <a href="#uppladdning">${n ? 'Kontrollera och spara' : 'Visa felet'}</a>`, n ? '' : 'crit');
 }
 function batchQueue(items, job) {
   items.forEach(it => Object.assign(it, { job, note: '', err: '', saveErr: '' }));
@@ -9562,6 +9613,23 @@ function batchAdd(files) {
 }
 /* Från guiden Lägg till enhet, när flera filer väljs där. */
 function batchOpen(files) { location.hash = '#uppladdning'; batchAdd(files); }
+/* Från guiden, när någon vill använda appen medan filen läses eller tolkas. st är guidens läge: antingen en läsning som
+   pågår (link) eller sidorna som är lästa, där nums är de som är kvar att tolka. Det som är ifyllt följer med. */
+function batchTake(st, nums = []) {
+  const it = batchItem(st.file);
+  it.target = st.dev ? st.dev.id : '';
+  if (st.link) {
+    Object.assign(it, { link: st.link, ctl: st.link.ctl });
+    st.link.p.then(r => { if (r.doc) r.doc.destroy(); r.doc = null; }, () => { /* felet visas på kortet */ });
+  } else {
+    Object.assign(it, { job: '', pages: st.pages, bad: st.bad, masked: st.masked, scanned: st.scanned, left: nums });
+    batchGuess(it, { ...guessVersion(it.pages), lang: st.meta.lang });
+    Object.entries(st.meta).forEach(([k, v]) => { if (v) it.meta[k] = v; });
+  }
+  if (!BATCH.saving) BATCH.items = BATCH.items.filter(x => !x.done);
+  BATCH.items.push(it);
+  if (it.link || nums.length) batchQueue([it], it.link ? 'read' : 'ocr'); else batchDraw();
+}
 /* Vilka larmkoder skiljer den nya manualen från den som ersätts? Räknas om när enheten byts eller sidor har tolkats. */
 function batchDiff(it) {
   const m = it.pages && !it.done && it.target !== 'new' ? manualFor(deviceById(it.target)) : null, key = m ? [m.id, manRev(m), it.pages.filter(p => p.ocr).length].join() : '';
@@ -9689,7 +9757,7 @@ function batchTools(n) {
 }
 function batchDraw() {
   const list = $('#bList');
-  if (!list) return;
+  if (!list) { batchNotice(); return; }
   const n = { wait: 0, busy: 0, fail: 0, todo: 0, ok: 0, save: 0, done: 0 };
   BATCH.items.forEach(it => { n[batchState(it)]++; });
   repaint($('#bTools'), batchTools(n));
@@ -9703,6 +9771,11 @@ function batchDraw() {
   if (s.textContent !== text) s.textContent = text; /* samma element hela tiden, så att skärmläsare läser upp ändringen */
   repaint($('#bNext'), n.todo ? html`<button type="button" class="linkbtn" data-act="batchNext">Visa nästa som saknar uppgifter</button>` : '');
   repaint($('#bGo'), left > n.fail ? html`<button type="button" class="btn btn-primary" data-act="batchSave" ${n.ok && !BATCH.saving ? '' : 'disabled'}>${n.ok === 1 ? 'Spara 1 manual' : n.ok ? `Spara ${n.ok} manualer` : 'Spara'}</button>` : '');
+}
+/* På sidan Manualer: filer som läses eller väntar på att sparas. */
+function batchNotice() {
+  const n = batchUnsaved().length;
+  repaint($('#manBatch'), n ? html`<div class="notice" style="margin-bottom:14px">${icon('info')}<div><strong>${n === 1 ? '1 manual är inte sparad än' : `${n} manualer är inte sparade än`}</strong>${batchBusy() ? 'Arbetet fortsätter i bakgrunden. Du kan använda appen under tiden, men stäng inte sidan.' : 'Filerna finns kvar tills du stänger sidan.'}<br><a class="btn btn-s" href="#uppladdning">Fortsätt uppladdningen</a></div></div>` : '');
 }
 /* Filfältet ligger utanför delarna som ritas om. Byts det ut medan filväljaren är öppen kommer filerna aldrig fram. */
 V.uppladdning = {

@@ -162,13 +162,14 @@ function loadScript(src) {
 }
 
 /* ----- Aviseringar och överlägg ----- */
+/* msg är text eller en mall med en länk. En länk ska hinna läsas och tryckas på, så den visas längre. */
 function toast(msg, kind = '') {
   const el = document.createElement('div');
   el.className = 'toast ' + kind;
   el.setAttribute('role', kind === 'crit' ? 'alert' : 'status');
   setHTML(el, html`${icon(kind === 'crit' ? 'warn' : 'check')}<span>${msg}</span>`);
   $('#toasts').append(el);
-  setTimeout(() => el.remove(), kind === 'crit' ? 6500 : 3800);
+  setTimeout(() => el.remove(), isRaw(msg) ? 9000 : kind === 'crit' ? 6500 : 3800);
 }
 const overlays = [];
 function overlayTabStops(node) {

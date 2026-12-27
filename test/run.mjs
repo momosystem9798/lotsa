@@ -3308,8 +3308,10 @@ await test('uppladdning-flera-sidor', async () => {
   expect(!(await warns()), 'sidan kan stängas utan fråga när inget väntar');
   await page.setInputFiles('#bFile', [all[0], all[5]]);
   await go(page, '#hem');
-  await page.locator('.toast', { hasText: 'Manualerna är lästa. Gå till Manualer för att spara dem.' }).waitFor({ timeout: 20000 });
+  await page.locator('.toast', { hasText: '2 manualer är lästa. Kontrollera och spara' }).waitFor({ timeout: 20000 });
   expect(await warns(), 'webbläsaren frågar innan osparade manualer försvinner');
+  await page.locator('.toast a').click();
+  await batchSay(page, '2 klara att spara.');
   await go(page, '#manualer');
   expect((await txt(page, '#manBatch')).includes('2 manualer är inte sparade än'), 'sidan Manualer påminner: ' + await txt(page, '#manBatch'));
   /* Demon har sin egen tomma omgång, så att inget sparas i den av misstag. */
