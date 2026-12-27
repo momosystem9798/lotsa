@@ -1,6 +1,7 @@
-/* Mobilgenomgången: alla sidor, flikar, dialoger och lägen i appen, och måtten som ska hålla i mobilbredd.
-   Testerna mobil-* i run.mjs visar scenerna i ordning, sparar en skärmbild av var och en (test/shots/mobil-<namn>.png)
-   och mäter dem med measure(). Tillkommer en sida, en dialog eller ett läge: lägg till en rad här. */
+/* Genomgången: alla sidor, flikar, dialoger och lägen i appen, och måtten som ska hålla i mobilbredd.
+   Testerna mobil-* och dator-* i run.mjs visar scenerna i ordning, sparar en skärmbild av var och en
+   (test/shots/mobil-<namn>.png) och kontrollerar dem med measure() och med accessible() i a11y.mjs.
+   Tillkommer en sida, en dialog eller ett läge: lägg till en rad här. */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { batchFiles, holdPdf } from './filer.mjs';
@@ -135,7 +136,7 @@ export const STAFF = [
   ['kurs-intyg', async p => { await p.fill('#kcName', 'Testa Testsson'); await p.fill('#kcDept', await say(p, 'IVA', 'ICU')); await tap(p, '[data-form="kCert"] .btn-primary'); await see(p, '[data-act="certPdf"]'); }],
   ['korkort-mina', p => visit(p, '#korkort')],
   ['om', p => visit(p, '#om')],
-  ['rundtur', async p => { await tap(p, '#topbar [data-act="tour"]'); await see(p, '.tour-pop'); await tap(p, '.tour-pop [data-t="next"]'); await p.waitForFunction(() => document.querySelector('.tour-pop .tour-prog').textContent.startsWith('2 ')); await rest(p, 200); }]
+  ['rundtur', async p => { await tap(p, '[data-act="tour"]:visible'); await see(p, '.tour-pop'); await tap(p, '.tour-pop [data-t="next"]'); await p.waitForFunction(() => document.querySelector('.tour-pop .tour-prog').textContent.startsWith('2 ')); await rest(p, 200); }]
 ];
 
 export const ADMIN = [

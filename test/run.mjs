@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
+import { accessible } from './a11y.mjs';
 import { pdfFile, textFile, broken, locked, batchFiles, bigManual, holdPdf, UNIK } from './filer.mjs';
 import { LANG_CODES, SAVED, appBox, langTexts, formsOf, namesIn, codeUse, wordsOf, shownText, strange, swedishInCode } from './sprak.mjs';
 
@@ -4184,17 +4185,17 @@ await test('ryms-pa-skarmen', async () => {
   }
 });
 
-/* Mobilgenomgången (mobil.mjs): varje scen visas, sparas som skärmbild och mäts. Varje fel blir en egen rad i resultatet.
-   check är en kontroll till, som svarar med felet eller med en tom text. */
-const walk = async (page, scenes, prefix = 'mobil', check = null) => {
+/* Genomgången av scenerna i mobil.mjs: varje scen visas, sparas som skärmbild och kontrolleras. fits är måtten för en
+   telefon och accessible det som går att mäta av tillgängligheten (a11y.mjs). En kontroll svarar med en lista med fel eller
+   med ett fel som text, och varje fel blir en egen rad i resultatet. */
+const fits = page => page.evaluate(measure);
+const walk = async (page, scenes, prefix = 'mobil', checks = [fits, accessible]) => {
   await page.addStyleTag({ content: '*{-webkit-tap-highlight-color:transparent}' }); /* annars syns det senaste trycket på bilden */
   for (const [name, steps] of scenes) {
     try { await steps(page); } catch (e) { throw new Error(`Scenen ${name} gick inte att visa. ${e.message}`); }
     await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
     await page.screenshot({ path: `${SHOTS}/${prefix}-${name}.png` });
-    (await page.evaluate(measure)).forEach(x => errors.push(`${name}: ${x}`));
-    const more = check && await check(page);
-    if (more) errors.push(`${name}: ${more}`);
+    for (const check of checks) for (const x of [await check(page)].flat()) if (x) errors.push(`${name}: ${x}`);
   }
 };
 for (const [name, role, scenes] of [['mobil-personal', 'staff', STAFF], ['mobil-ansvarig', 'admin', ADMIN], ['mobil-fristaende', '', SOLO]]) {
@@ -4206,16 +4207,16 @@ for (const [name, role, scenes] of [['mobil-personal', 'staff', STAFF], ['mobil-
   });
 }
 
-/* Samma scener en gång till på engelska: varje sida, dialog och läge i appen. Engelska ord är ibland längre än de svenska,
-   så måtten mäts igen, och varje ord på skärmen ska vara engelskt. TYPED är det som scenerna och den simulerade AI:n själva
+/* Samma scener en gång till på engelska, i mörkt läge: varje sida, dialog och läge i appen. Engelska ord är ibland längre än
+   de svenska, så måtten mäts igen, och varje ord på skärmen ska vara engelskt. TYPED är det som scenerna och den simulerade AI:n själva
    skriver. kurs-utan-text är inte med: den behöver den svenska exempelmanualens utgåva. */
 const TYPED = ['zzzz', 'What dose should I give?', 'The display is black.', 'Testa Testsson', 'Testpump X1', 'testpump.pdf', 'Fingera Medical', 'Lux 7', '230 V ~ 50 Hz, 90 VA'];
 for (const [name, role, scenes] of [['mobil-engelska-personal', 'staff', STAFF], ['mobil-engelska-ansvarig', 'admin', ADMIN], ['mobil-engelska-fristaende', '', SOLO]]) {
   await test(name, async () => {
     const files = (await batchFiles()).map(f => f.name), known = [...files, ...TYPED];
-    const { ctx, page } = await open(browser, { noClaude: !role, ctx: await phone(browser, { locale: 'en-GB' }) });
+    const { ctx, page } = await open(browser, { noClaude: !role, ctx: await phone(browser, { locale: 'en-GB', colorScheme: 'dark' }) });
     if (role) await asRole(page, role);
-    await walk(page, scenes.filter(([scene]) => scene !== 'kurs-utan-text'), 'mobil-en', p => notEnglish(p, known));
+    await walk(page, scenes.filter(([scene]) => scene !== 'kurs-utan-text'), 'mobil-en', [fits, p => notEnglish(p, known), accessible]);
     await ctx.close();
   });
 }
@@ -4229,6 +4230,17 @@ await test('mobil-bredder', async () => {
     await ctx.close();
   }
 });
+
+/* Samma scener i ett brett fönster på en dator, utan måtten för en telefon. Menyn Mer finns bara i mobilen. Ansvariga ser
+   appen i mörkt läge, så att båda lägenas färger mäts även här. */
+for (const [name, role, scenes, colorScheme] of [['dator-personal', 'staff', STAFF, 'light'], ['dator-ansvarig', 'admin', ADMIN, 'dark']]) {
+  await test(name, async () => {
+    const { ctx, page } = await open(browser, { ctx: await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 900 }, hasTouch: true, reducedMotion: 'reduce', colorScheme }) });
+    await asRole(page, role);
+    await walk(page, scenes.filter(([scene]) => !/mer$/.test(scene)), 'dator', [accessible]);
+    await ctx.close();
+  });
+}
 
 /* Med en hand och tangentbordet framme: det man letar efter syns utan att man rullar, och knapparna ligger vid tummen.
    430 px är ungefär det som blir kvar av höjden när tangentbordet är uppe. */
