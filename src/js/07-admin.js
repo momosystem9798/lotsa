@@ -64,7 +64,7 @@ function niceMax(v) {
   for (const m of [1, 2, 4, 5, 10]) if (v <= m * p) return m * p;
   return 10 * p;
 }
-const dayLabel = (d, i, n) => (i === n - 1 ? 'i dag' : `${d.getDate()} ${MONTHS[d.getMonth()]}`);
+const dayLabel = (d, i, n) => (i === n - 1 ? 'i dag' : `${d.getDate()} ${monthName(d)}`);
 
 /* ----- Diagram. Ritas i containerns verkliga bredd så att texten alltid är läsbar. ----- */
 function lineSvg(W, values, dates) {
@@ -143,7 +143,7 @@ function wireLine(svg, values, dates) {
     endv.setAttribute('visibility', 'hidden');
     const r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width;
     const d = dates[cur];
-    vizTip.show(r.left + px * k, r.top + py * k, `${values[cur]} frågor`, cur === n - 1 ? 'I dag' : `${['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'][d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`);
+    vizTip.show(r.left + px * k, r.top + py * k, `${values[cur]} frågor`, cur === n - 1 ? 'I dag' : `${['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'][d.getDay()]} ${d.getDate()} ${monthName(d)}`);
   };
   const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); vizTip.hide(); const px = L + w, py = T + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
   svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });

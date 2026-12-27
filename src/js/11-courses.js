@@ -82,7 +82,7 @@ function people() {
     const map = new Map();
     for (const p of all('staff')) { const k = personKey(p.name, p.dept); if (kstr(p.name) && !map.has(k)) map.set(k, { key: k, name: kstr(p.name), dept: kstr(p.dept), demo: !!p.demo }); }
     for (const z of certs()) { const k = personKey(z.name, z.dept); if (!map.has(k)) map.set(k, { key: k, name: kstr(z.name), dept: kstr(z.dept), demo: !!z.demo }); }
-    return [...map.values()].sort((a, b) => a.dept.localeCompare(b.dept, 'sv') || a.name.localeCompare(b.name, 'sv'));
+    return [...map.values()].sort((a, b) => byText(a.dept, b.dept) || byText(a.name, b.name));
   });
 }
 /* Det senaste intyget per person och enhet. */
@@ -95,7 +95,7 @@ function cellStatus(p, c) {
   if (z) return { ...certStatus(z, manualFor(deviceById(c.deviceId))), z };
   return requiredFor(c, p.dept) ? CERT_ST.missing : CERT_ST.none;
 }
-const allDepts = () => memo('allDepts', () => [...new Set([...depts(), ...people().map(p => p.dept), ...courses().flatMap(c => c.depts || [])].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv')));
+const allDepts = () => memo('allDepts', () => [...new Set([...depts(), ...people().map(p => p.dept), ...courses().flatMap(c => c.depts || [])].filter(Boolean))].sort(byText));
 /* En känd avdelning skriven med annan skiftläge får den stavning som redan används, så att den inte blir två. */
 const knownDept = (s, list = allDepts()) => { const k = normKey(s); return list.find(x => normKey(x) === k) || kstr(s); };
 const meKey = () => (S.prefs.me && S.prefs.me.name ? personKey(S.prefs.me.name, S.prefs.me.dept) : '');
@@ -589,7 +589,7 @@ UI.kompTab = 'intyg'; UI.kompDept = '';
 /* Kolumnerna: enheter med en publicerad kurs eller med utfärdade intyg. */
 function matrixRows(dept) {
   const cols = courses().filter(c => c.status === 'approved' || certs().some(z => z.deviceId === c.deviceId)).map(c => ({ c, d: deviceById(c.deviceId) })).filter(x => x.d)
-    .sort((a, b) => String(a.d.name).localeCompare(String(b.d.name), 'sv'));
+    .sort((a, b) => byText(a.d.name, b.d.name));
   const rows = people().filter(p => !dept || normKey(p.dept) === normKey(dept)).map(p => ({ p, cells: cols.map(x => cellStatus(p, x.c)) }));
   return { cols, rows };
 }
@@ -613,7 +613,7 @@ V.kompetens = {
 ACT.kompTab = el => { UI.kompTab = el.dataset.tab; V.kompetens.update(); };
 ACT.kompDept = el => { UI.kompDept = el.dataset.dept; V.kompetens.update(); };
 function matrixTpl() {
-  const { cols, rows } = matrixRows(UI.kompDept), ps = people(), ds = [...new Set(ps.map(p => p.dept))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const { cols, rows } = matrixRows(UI.kompDept), ps = people(), ds = [...new Set(ps.map(p => p.dept))].sort(byText);
   const counts = {};
   rows.forEach(r => r.cells.forEach(s => { counts[s.key] = (counts[s.key] || 0) + 1; }));
   const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${n}</span></button>`;
@@ -780,7 +780,7 @@ function drawEditor(el, d, m) {
   }
   ED.sig = edSig(c, m);
   const issues = stale ? [] : courseIssues(c, m, ED.pages), live = c.status === 'approved' && !stale;
-  const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort((a, b) => a.localeCompare(b, 'sv'));
+  const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort(byText);
   setHTML(el, html`${head}
     <div class="stack"><p class="page-sub">Skapad ${fmtDate(c.madeAt)} ur ${m.title || 'bruksanvisningen'}, ${c.version || 'okänd version'}.${c.status === 'approved' && c.approvedAt ? ' Godkänd ' + fmtDate(c.approvedAt) + '.' : ''} Modulerna är manualens egen text. Frågorna är formulerade av AI och kontrolleras mot manualen: citatet ska stå ordagrant och rätt svar får inte säga emot det.</p>
     ${stale ? html`<div class="notice crit">${icon('warn')}<div><strong>Kursen bygger på en äldre manual</strong>Kursen gjordes ur ${c.version || 'en tidigare version'}. Manualen är nu ${m.version || 'utbytt'}. Intygen för den gamla versionen gäller inte längre. Skapa om kursen ur den nya manualen och godkänn den.${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa om ur manualen</button>` : html` ${aiWhyBtn()}`}</div></div>` : ''}

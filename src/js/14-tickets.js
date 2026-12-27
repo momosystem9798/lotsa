@@ -274,7 +274,7 @@ V.arenden = {
   title: 'Ärenden',
   render(el) {
     if (adminGate(el)) return;
-    const all = reports(), ds = [...new Set([...depts(), ...all.map(ticketDept)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+    const all = reports(), ds = [...new Set([...depts(), ...all.map(ticketDept)].filter(Boolean))].sort(byText);
     const devs = devices().filter(d => all.some(r => r.deviceId === d.id));
     if (!ds.includes(UI.tk.dept)) UI.tk.dept = '';
     if (!devs.some(d => d.id === UI.tk.dev)) UI.tk.dev = '';
@@ -415,7 +415,7 @@ ACT.ticketCopy = el => { const r = reports().find(x => x.id === el.dataset.id), 
 /* ----- Inställningar: hur ärenden skickas ----- */
 function ticketSettingsTpl() {
   const s = S.settings, mode = s.ticketMode === 'mail' ? 'mail' : 'app', list = s.ticketMail || [];
-  const ds = [...new Set([...depts(), ...list.map(x => x.dept)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const ds = [...new Set([...depts(), ...list.map(x => x.dept)].filter(Boolean))].sort(byText);
   const addr = d => (list.find(x => x.dept === d) || {}).to || '';
   return html`<form class="panel mt20" id="tkSettings" data-form="ticketSettings" style="max-width:820px">
     <div class="panel-h"><h2 class="h3">Felanmälningar till MT</h2></div>

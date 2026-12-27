@@ -124,6 +124,7 @@ img,svg{max-width:100%}
 .topbar .brand svg{width:30px;height:30px}
 .topbar .brand-name{font-size:21px}
 .topbar .sp{flex:1}
+#topbarRight{display:flex;align-items:center;gap:2px}
 /* position håller kvar dold text (.sr) i den rullande ytan. Utan den går hela sidan att rulla förbi slutet. */
 .main{position:relative;overflow:auto;min-width:0;outline:none;scroll-padding-top:16px}
 .view{max-width:1120px;padding:28px 32px 72px}

@@ -9,7 +9,7 @@ const PDF = join(dirname(fileURLToPath(import.meta.url)), 'testpump.pdf');
 
 /* En telefon med pekskärm. 360 px är den smalaste bredden som är vanlig. Utan rörelser är allt på plats direkt. */
 export const phone = (browser, { width = 360, height = 740, colorScheme = 'light' } = {}) =>
-  browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce', colorScheme });
+  browser.newContext({ locale: 'sv-SE', viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce', colorScheme });
 
 const rest = (p, ms = 80) => p.waitForTimeout(ms);
 const see = (p, sel) => p.waitForSelector(sel, { timeout: 8000 });

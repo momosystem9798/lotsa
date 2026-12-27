@@ -65,7 +65,7 @@ const note = (name, r) => { if (!rows.has(name)) rows.set(name, []); rows.get(na
 const median = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
 /* En hel telefon: tomt bibliotek utan exempeldata. */
-const phone = () => browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+const phone = () => browser.newContext({ locale: 'sv-SE', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
 /* Lägger manualer direkt i webbläsarens lagring, i samma form som appen sparar dem. */
 const seed = (page, list) => page.evaluate(async docs => {
   const db = await new Promise((res, rej) => { const r = indexedDB.open('lotsa', 1); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });

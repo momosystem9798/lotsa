@@ -137,6 +137,7 @@ img,svg{max-width:100%}
 .topbar .brand svg{width:30px;height:30px}
 .topbar .brand-name{font-size:21px}
 .topbar .sp{flex:1}
+#topbarRight{display:flex;align-items:center;gap:2px}
 /* position håller kvar dold text (.sr) i den rullande ytan. Utan den går hela sidan att rulla förbi slutet. */
 .main{position:relative;overflow:auto;min-width:0;outline:none;scroll-padding-top:16px}
 .view{max-width:1120px;padding:28px 32px 72px}
@@ -1056,6 +1057,7 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5s1.2-6.1 3.6-8.5Z"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
 <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="m8.6 13.4-1.6 7.1 5-2.6 5 2.6-1.6-7.1"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
@@ -1092,16 +1094,16 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
 <symbol id="i-cat-other" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M14 10.500h3M14 13.500h3"/></symbol>
 </defs></svg>
 <div class="app" id="app">
-  <aside class="rail" id="rail" aria-label="Meny">
-    <a class="brand" href="#hem" aria-label="Cleamu, till startsidan">
+  <aside class="rail" id="rail" data-label="nav.menu" aria-label="Meny">
+    <a class="brand" href="#hem" data-label="nav.toHome" aria-label="Cleamu, till startsidan">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--brand)"/><path d="M19.450 11.050a7 7 0 1 0 0 9.900" fill="none" stroke="var(--brand-ink)" stroke-width="3.200" stroke-linecap="round"/><circle cx="22.600" cy="16" r="2.600" fill="var(--beacon)"/></svg>
-      <span><span class="brand-name">Cleamu</span><span class="brand-tag">Manualen som svarar</span></span>
+      <span><span class="brand-name">Cleamu</span><span class="brand-tag" data-text="nav.tagline">Manualen som svarar</span></span>
     </a>
-    <nav class="nav" id="nav" aria-label="Huvudmeny"></nav>
+    <nav class="nav" id="nav" data-label="nav.mainMenu" aria-label="Huvudmeny"></nav>
     <div class="rail-foot" id="railFoot"></div>
   </aside>
   <header class="topbar" id="topbar">
-    <a class="brand" href="#hem" aria-label="Cleamu, till startsidan">
+    <a class="brand" href="#hem" data-label="nav.toHome" aria-label="Cleamu, till startsidan">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--brand)"/><path d="M19.450 11.050a7 7 0 1 0 0 9.900" fill="none" stroke="var(--brand-ink)" stroke-width="3.200" stroke-linecap="round"/><circle cx="22.600" cy="16" r="2.600" fill="var(--beacon)"/></svg>
       <span class="brand-name">Cleamu</span>
     </a>
@@ -1112,7 +1114,7 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
     <div id="banner"></div>
     <div class="view" id="view"></div>
   </main>
-  <nav class="tabbar" id="tabbar" aria-label="Snabbmeny"></nav>
+  <nav class="tabbar" id="tabbar" data-label="nav.quickMenu" aria-label="Snabbmeny"></nav>
 </div>
 <div id="overlays"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -2175,9 +2177,924 @@ Support: support@testura.example`)
   window.LOTSA_DEMO = { devices, manuals, tips, flags, reports, courses, certs, staff, stats };
 })();
 
+window.LOTSA_DEMO_TEXTS = {};
+
 </script>
 <script>
 (function(){
+'use strict';
+/* ===== Cleamu: gränssnittets texter på svenska =====
+   Varje språk har en egen fil, src/lang/<kod>.js, med samma nycklar. Koden hämtar en text med T('avsnitt.nyckel', { värden })
+   (01-util.js). Svenskan är grunden och läses in först.
+   - {namn} i texten byts mot ett värde. {brand} är appens namn och {n} ett tal.
+   - { one: '…', other: '…' } är en text som böjs efter talet n. Språk med fler former än två har fler, se Intl.PluralRules.
+   - Skriv hela meningar. Ordföljden skiljer mellan språk, så en mening får inte sättas ihop av flera nycklar i koden.
+   - Manualens text, exempeldatan (src/demo.js och src/demo-<kod>.js) och prompterna till AI:n ligger inte här.
+   Så läggs ett språk till: README, avsnittet Språk. Testet sprak-enhet jämför filerna med varandra och med koden. */
+const LANGS = {};
+LANGS.sv = {
+  name: 'Svenska',
+  locale: 'sv-SE',
+  switchTo: 'Byt till svenska',
+  /* Ord och knappar som används på flera ställen */
+  common: {
+    close: 'Stäng',
+    cancel: 'Avbryt',
+    save: 'Spara',
+    remove: 'Ta bort',
+    edit: 'Ändra',
+    retry: 'Försök igen',
+    back: 'Tillbaka',
+    next: 'Nästa',
+    done: 'Klar',
+    yes: 'Ja',
+    no: 'Nej',
+    show: 'Visa',
+    copied: 'Kopierat',
+    and: 'och',
+    more: 'Mer',
+    device: 'Enhet',
+    equipment: 'Utrustning',
+    dept: 'Avdelning',
+    manual: 'Manual',
+    maker: 'Tillverkare',
+    model: 'Modell',
+    name: 'Namn',
+    alarm: 'Larm',
+    alarmCode: 'Larmkod',
+    question: 'Fråga',
+    questions: 'Frågor',
+    type: 'Typ',
+    missing: 'Saknas',
+    sample: 'Exempel',
+    sampleData: 'Exempeldata',
+    allDevices: 'Alla enheter',
+    allDepts: 'Alla avdelningar',
+    unknownDevice: 'Okänd enhet',
+    mtOnCall: 'MT-jour',
+    page: 'Sida',
+    pageN: 'Sida {page}',
+    licence: 'Apparatkörkort',
+    nightMode: 'Nattläge',
+    quickCard: 'Snabbkort',
+    pnrText: 'Texten ser ut att innehålla ett personnummer. Ta bort det.',
+    ocr: 'OCR',
+    copyTitle: 'Kopiera texten',
+    copyHelp: 'Automatisk kopiering tilläts inte här. Markera texten och kopiera den.'
+  },
+  /* Datum och tid */
+  time: {
+    today: 'i dag {time}',
+    yesterday: 'i går {time}',
+    daysAgo: '{n} dagar sedan, {time}',
+    ageUnknown: 'okänd ålder',
+    ageNew: 'under en månad',
+    nYears: { one: '{n} år', other: '{n} år' },
+    nMonths: { one: '{n} mån', other: '{n} mån' },
+    months: ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'],
+    monthsLong: ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
+  },
+  /* Menyn, ramen runt sidorna och API-nyckeln (10-app.js) */
+  nav: {
+    ask: 'Fråga',
+    worksAnyway: 'Manualer, larmkoder och snabbkort fungerar ändå.',
+    language: 'Språk',
+    nowIn: 'Appen visas nu på svenska.',
+    title: '{brand} – tekniskt användarstöd för medicinteknisk utrustning',
+    description: '{brand} är ett tekniskt användarstöd för vårdpersonal. Svaren kommer ur tillverkarens bruksanvisning, med sidhänvisning.',
+    menu: 'Meny',
+    mainMenu: 'Huvudmeny',
+    quickMenu: 'Snabbmeny',
+    toHome: '{brand}, till startsidan',
+    tagline: 'Manualen som svarar',
+    role: 'Roll',
+    staff: 'Personal',
+    admin: 'Ansvarig',
+    demo: 'Demo, 3 minuter',
+    viewAs: 'Visa appen som',
+    tour: 'Rundtur',
+    startTour: 'Starta rundturen',
+    inDemo: 'Demo med påhittad avdelning och påhittade uppgifter. Inget sparas.',
+    slow: 'Lagringen svarar inte ännu. Exempeldatan visas, men sparade manualer och tips kan saknas tills den svarar.',
+    noStore: 'Den här visningen har ingen lagring. Det du lägger till finns kvar tills sidan stängs.',
+    readOnly: 'Skrivskyddad visning. Det du lägger till finns kvar tills sidan stängs.',
+    addKey: 'Lägg in nyckel',
+    notNow: 'Inte nu',
+    keyTitle: 'API-nyckel för AI-svar',
+    keyInfo: 'Utanför Claude hämtar {brand} sina AI-svar direkt från Anthropic API. Skapa en nyckel i Claude Console (console.anthropic.com) och klistra in den här.',
+    keyWhere: 'Nyckeln sparas bara i den här webbläsaren och skickas bara till Anthropic. Varje person och dator behöver en egen. Använd en nyckel med en låg kostnadsgräns och lägg inte in den på delade datorer.',
+    key: 'API-nyckel',
+    keyRemove: 'Ta bort nyckeln',
+    keyEmpty: 'Klistra in nyckeln först.',
+    keyWrong: 'Det ser inte ut som en API-nyckel från Anthropic. Den börjar med sk-ant-.',
+    keyNotSaved: 'Nyckeln kunde inte sparas i den här webbläsaren.',
+    keySaved: 'Nyckeln är sparad. AI-svar är påslagna.',
+    keyGone: 'Nyckeln är borttagen.',
+    nowAdmin: 'Du ser nu appen som ansvarig.',
+    nowStaff: 'Du ser nu appen som personal.',
+    pages: {
+      hem: 'Hem',
+      enheter: 'Utrustning',
+      fraga: 'Fråga manualerna',
+      larm: 'Larmkod',
+      natt: 'Nattläge',
+      korkort: 'Apparatkörkort',
+      oversikt: 'Översikt',
+      rapport: 'Värderapport',
+      arenden: 'Ärenden',
+      granska: 'Granska',
+      kompetens: 'Kompetens',
+      manualer: 'Manualer',
+      logg: 'Logg',
+      installningar: 'Inställningar',
+      om: 'Om {brand}'
+    }
+  },
+  /* Om-sidan (09-about-tour.js) */
+  about: {
+    exQuote: '”{alarm} (hög prioritet)”',
+    exAlarm: 'E-23 OCKLUSION NEDSTRÖMS',
+    hours: { one: '{n} timme', other: '{n} timmar' },
+    heroTitle: 'Rätt handgrepp, direkt ur manualen',
+    lead: 'Klockan tre på natten finns ingen att ringa. {brand} är ett tekniskt användarstöd för medicinteknisk utrustning. Det visar hur utrustningen startas, vad larmet betyder och hur den rengörs, och alltid sidan i tillverkarens bruksanvisning som svaret bygger på.',
+    startDemo: 'Starta demon, 3 minuter',
+    openApp: 'Öppna appen',
+    exQ: 'Pumpen visar E-23. Vad gör jag?',
+    exCause: 'Stopp i slangen mellan pumpen och patienten.',
+    exStopped: 'Infusionen har stoppats.',
+    exStep1: 'Tryck på TYSTA LARM.',
+    exStep2: 'Följ slangen och kontrollera klämmor, kranar och veck.',
+    exStep3: 'Åtgärda hindret och tryck på START.',
+    exWhere: 'Sida 7, 5.1 Larmkoder',
+    exChecked: 'Citat kontrollerat',
+    problem: 'Problemet',
+    p1Title: 'Lappar på maskinerna',
+    p1Text: 'Handskrivna lathundar tejpas upp, blir gamla och stämmer till slut inte med gällande bruksanvisning.',
+    p2Title: 'Funktioner som inte används',
+    p2Text: 'Utrustningen kan mer än personalen hinner lära sig. Manualen ligger i en pärm eller långt ner på intranätet.',
+    p3Title: 'Ingen att fråga på natten',
+    p3Text: 'Medicinteknik och tillverkarens support har stängt. Larmet går ändå, och patienten väntar.',
+    how: 'Så fungerar det',
+    h1Title: 'Ladda upp manualen',
+    h1Text: 'Tillverkarens PDF kopplas till enhet, avdelning och version. Skannade sidor tolkas med OCR.',
+    h2Title: 'Fråga eller skriv larmkoden',
+    h2Text: 'I mobilen, på surfplattan eller via QR-koden på enheten. Nattläget har stora knappar.',
+    h3Title: 'Svar på svenska med källa',
+    h3Text: 'Numrerade steg, sida och avsnitt. Citatet kontrolleras ordagrant mot manualtexten.',
+    h4Title: 'Ansvariga ser behoven',
+    h4Text: 'Vanligaste frågorna, kunskapsluckor och gamla manualer samlas i en översikt.',
+    benefit: 'Nyttan',
+    b1Text: 'uppskattad sparad tid per månad på fem enheter, när varje svar sparar {min} minuters letande',
+    b2Text: 'av frågorna besvarade direkt ur manualen, utan samtal till MT eller kollega',
+    b3Text: 'av frågorna ställs mellan 22 och 06, när ingen annan svarar',
+    b4Text: 'Siffrorna kommer från appens påhittade exempeldata och visar hur nyttan redovisas för en verksamhet. De är inte uppmätta resultat.',
+    safety: 'Säkerhet och regelefterlevnad',
+    s1Title: 'Inga patientuppgifter',
+    s1Text: 'Skriv aldrig patientuppgifter i {brand}. Appen kontrollerar fritextfält och stoppar text som ser ut att innehålla personnummer innan den sparas eller skickas till AI.',
+    s2Title: 'Bara manualen som källa',
+    s2Text: 'Svaret är tillverkarens egen text ur bruksanvisningen, ordagrant. AI:n väljer bara ut avsnittet och skriver aldrig något själv. Hittas inget avsnitt visas inget svar, bara sökträffar och kontakt till MT.',
+    s3Title: 'Källhänvisning',
+    s3Text: 'Varje utdrag anger manual, version och sida och öppnar sidan i manualen. AI:n kan bara peka på rader som finns i manualen.',
+    s4Title: 'Inga kliniska bedömningar',
+    s4Text: 'Frågor om dosering och patientinställningar får ett fast besked som hänvisar till ordination och lokala rutiner.',
+    s5Title: 'Hänvisning till medicinteknik',
+    s5Text: 'Vid fel som kan påverka patientsäkerheten visas ”Kontakta medicinteknik” med numret till MT-jouren.',
+    s6Title: 'Versionshantering',
+    s6Text: 'Varje svar visar manualens version. Gamla manualer flaggas, och larmregister och snabbkort nollställs när en ny version laddas upp.',
+    s7Title: 'Mänsklig granskning',
+    s7Text: 'Lokala tips visas först när en ansvarig har godkänt dem. AI-skapade snabbkort är utkast tills de har granskats, och kan först då skrivas ut.',
+    s8Title: 'Spårbarhet',
+    s8Text: 'Händelseloggen visar vad som ändrats och när. Frågeloggen är anonym och sparar aldrig vem som frågade.',
+    features: 'Funktioner',
+    f1Title: 'Fråga manualen',
+    f1Text: 'Per enhet eller över alla. Svaret är avsnittet ur manualen, ordagrant.',
+    f2Title: 'Larmkodsläge',
+    f2Text: 'Betydelse, orsak och åtgärd direkt ur larmregistret.',
+    f3Title: 'Fotografera displayen',
+    f3Text: 'Läser av tillverkare, modell och larmkod och öppnar rätt apparat. Bilden sparas aldrig.',
+    f4Title: 'Källvisare',
+    f4Text: 'Manualsidan visas med utdraget överstruket.',
+    f5Title: 'Steg för steg',
+    f5Text: 'Granskade snabbkort och larmkort, ett handgrepp i taget med stor text.',
+    f6Text: 'Stora knappar, dämpat ljus och tre genvägar.',
+    f7Text: 'Ersätter de tejpade lapparna och skrivs ut med QR-kod.',
+    f8Title: 'Lokala tips',
+    f8Text: 'Från personalen, tydligt märkta och godkända av ansvarig.',
+    f9Text: 'Korta kurser ur manualen med prov och kompetensintyg som PDF. Granskas av ansvarig.',
+    f10Title: 'Felanmälan till MT',
+    f10Text: 'Förifylld med enhet, larmkod och det som redan har provats. MT följer ärendet i en ärendekö med status och kommentarer.',
+    f11Text: 'Frågor, sparad tid, utbildningsbehov och manualer att se över.',
+    f12Text: 'Lösta problem utan MT och uppskattad besparing per period, som PDF på en sida.',
+    f13Title: 'Reservläge utan AI',
+    f13Text: 'Snabbkort, larmregister och sökning fungerar ändå.',
+    noteTitle: 'Det här är en demo',
+    noteText: 'Enheter, tillverkare, manualer och statistik är påhittade. {brand} är en prototyp. Tjänsten är inte CE-märkt och inte validerad för kliniskt bruk. Inför skarp drift behövs regulatorisk bedömning, informationssäkerhetsgranskning och inloggning via vårdgivarens system.'
+  },
+  /* Rundturen och guidens ruta (09-about-tour.js) */
+  tour: {
+    progress: '{i} av {of}',
+    omni: {
+      title: 'Ett fält för allt',
+      text: 'Sök en enhet, skriv en larmkod eller ställ en fråga. Svaren kommer bara ur tillverkarnas bruksanvisningar.'
+    },
+    devices: {
+      title: 'Utrustningsbiblioteket',
+      text: 'Alla enheter med sina manualer. Sök på namn eller filtrera per avdelning. Märkningen visar om en manual behöver ses över eller om en enhet har en öppen felanmälan.'
+    },
+    ask: {
+      title: 'Fråga manualen',
+      text: 'Svaret är avsnittet ur tillverkarens bruksanvisning, ordagrant, med de rader som besvarar frågan markerade. {brand} skriver aldrig egen text. Står det inte i manualen visas inget svar.'
+    },
+    source: {
+      title: 'Källan går att kontrollera',
+      text: 'Varje utdrag anger enhet, manual, version, sida och avsnitt. Ett tryck på utdraget öppnar manualsidan med stycket överstruket.'
+    },
+    alarm: {
+      title: 'Larmkodsläge',
+      text: 'Skriv koden från displayen och få manualens eget larmstycke direkt, med orsak och åtgärd som tillverkaren skrivit dem. Kräver felet tekniker visas numret till MT-jouren.'
+    },
+    card: {
+      title: 'Snabbkort i stället för lappar',
+      text: 'Uppstart, vanliga larm och rengöring med manualens egna rader. AI:n väljer bara ut raderna. Kortet granskas av en ansvarig och skrivs ut med QR-kod till enheten.'
+    },
+    night: {
+      text: 'Stora knappar, dämpat ljus och tre genvägar. Uppstart och rengöring visas direkt från snabbkortet, utan väntan.'
+    },
+    review: {
+      title: 'Ansvariga godkänner',
+      text: 'Tips från personalen visas först när MT eller vårdenhetschef har godkänt dem. Här hamnar också flaggade svar och frågor som manualen inte kunde besvara. Felanmälningar till MT har en egen ärendekö.'
+    },
+    value: {
+      title: 'Nyttan i siffror',
+      text: 'Vad personalen frågar om, vilka enheter som kräver mest stöd, uppskattad sparad tid och när på dygnet behovet finns. Underlag för utbildning och inköp.'
+    },
+    versions: {
+      title: 'Versionskontroll',
+      text: 'Varje svar visar vilken manualversion det bygger på. Gamla manualer flaggas, och larmkoderna jämförs när en ny version laddas upp.'
+    },
+    end: {
+      title: 'Det var rundturen',
+      text: 'Prova själv: ställ en egen fråga, ladda upp en PDF som ansvarig eller skriv ut en QR-etikett. Den här sidan sammanfattar problemet, lösningen och säkerheten.'
+    },
+    needsSample: 'Rundturen använder exempeldatan. Slå på den under Inställningar.',
+    stop: 'Avsluta',
+    again: 'Kör igen'
+  },
+  /* Demon (15-demo.js) */
+  demo: {
+    question: 'Pumpen visar E-23. Vad gör jag?',
+    start: {
+      title: 'Ett pass på {dept}',
+      text: 'Demon tar ungefär tre minuter och följer personalen från ett larm till verksamhetens siffror. Avdelningen, utrustningen, personalen och siffrorna är påhittade. Inget av det som visas sparas.'
+    },
+    ask: {
+      title: 'Fråga om ett larm',
+      text: 'En infusionspump larmar och visar E-23. Personalen frågar med egna ord. Svaret är tillverkarens egen text ur bruksanvisningen, ordagrant, med orsak och åtgärd.'
+    },
+    source: {
+      text: 'Ett tryck öppnar sidan i manualen med stycket markerat. {brand} skriver aldrig egna råd. Står svaret inte i manualen säger appen det och hänvisar till medicinteknik (MT).'
+    },
+    solved: {
+      title: 'Löst utan att ringa MT',
+      text: 'Slangen hade ett veck. Personalen svarar Ja på frågan om problemet löstes. Svaret är anonymt och räknas i Värderapporten.'
+    },
+    photo: {
+      text: 'Senare under passet visar pumpen ett larm som ingen känner igen. Personalen fotograferar displayen. Appen påminner om att inga patientuppgifter får synas, och bilden sparas aldrig.'
+    },
+    read: {
+      title: 'Appen läser av bilden',
+      text: 'Tillverkare, modell och larmkod läses av, och rätt apparat hittas i biblioteket. Personalen ser alltid vad som lästes av och kan rätta det. I demon är avläsningen förberedd, annars gör AI:n den.'
+    },
+    tech: {
+      title: 'Det här larmet kräver en tekniker',
+      text: 'Enligt manualen är E-90 till E-99 tekniska fel. Pumpen ska tas ur drift och MT kontaktas. Numret till MT-jouren och knappen för felanmälan finns på larmkortet.'
+    },
+    form: {
+      title: 'Felanmälan är nästan ifylld',
+      text: 'Enheten, inventarienumret, larmkoden och en beskrivning följer med. Personalen kryssar i vad som är gjort och hur bråttom det är. Text som ser ut att innehålla ett personnummer stoppas.'
+    },
+    queue: {
+      title: 'MT får ärendet i sin kö',
+      text: 'MT ser vad som har hänt, vad som är gjort och hur bråttom det är. När MT ändrar status ser personalen det på enhetens sida.'
+    },
+    comp: {
+      title: 'Vem kan utrustningen?',
+      text: 'Personalen går korta kurser ur manualen och får kompetensintyg. Matrisen visar vem på {dept} som har ett giltigt intyg. När en ny version av manualen kommer behöver kursen göras om.'
+    },
+    value: {
+      title: 'Värdet i siffror',
+      text: 'Värderapporten visar hur många problem som löstes utan MT och vad det motsvarar i tid och pengar. Den går att ladda ner som PDF på en sida. Siffrorna här är påhittade exempel, inte uppmätta resultat.'
+    },
+    end: {
+      title: 'Det var demon',
+      text: 'Från larm till svar, felanmälan och uppföljning, med tillverkarens manual som enda källa. Tryck på Klar för att prova själv, eller kör demon igen.'
+    },
+    starting: 'Appen startar. Försök igen om en stund.',
+    reading: 'Manualer läses in. Starta demon när det är klart.',
+    aiBusy: 'AI:n arbetar fortfarande. Starta demon när den är klar.',
+    saving: 'Appen sparar fortfarande. Försök igen om en stund.',
+    label: 'Demo',
+    badge: 'Demo med påhittade uppgifter'
+  },
+  /* Inställningar (07-admin.js) */
+  settings: {
+    orgDefault: 'Demosjukhuset'
+  },
+  /* Delar som flera sidor använder: svar, källvisare, larmkort, snabbkort (05-ui.js) */
+  ui: {
+    unread: { one: 'Texten i manualen för {names} kunde inte läsas in. Försök igen eller ladda om sidan.', other: 'Texten i manualerna för {names} kunde inte läsas in. Försök igen eller ladda om sidan.' },
+    nMore: '{n} till',
+    ifuIn: 'bruksanvisning',
+    stepDone: 'Klart, nästa steg',
+    noMt: 'Inget nummer till MT är inlagt. Följ avdelningens rutin.',
+    noMtDev: 'Inget nummer till MT är inlagt för enheten. Följ avdelningens rutin.',
+    alarmFoot: 'Kod, rubrik och prioritet ur larmregistret.',
+    shouldCheck: 'bör kontrolleras',
+    aiUnreviewed: 'tolkad av AI och inte granskad',
+    stepsSub: '{device}, ur manualen sida {page}',
+    ocrPage: 'OCR, maskinellt tolkad sida',
+    ocrScan: 'OCR, maskinellt tolkad skannad sida',
+    fromManual: 'Ur manualen, ordagrant',
+    fromManualOcr: 'Ur manualen (sidor märkta OCR är tolkade maskinellt)',
+    codeInText: 'Koden finns inte i larmregistret, men nämns i manualen. Här är manualens egen text.',
+    codeInTextFor: 'Koden finns inte i larmregistret för {devices}, men nämns i manualen. Här är manualens egen text.',
+    devPage: '{device}, sida {page}',
+    pageIn: 'sida {page}',
+    codeNotInDev: 'Koden {code} finns inte i manualen för {device}. Kontrollera att koden är rätt avläst.',
+    codeNotInAny: 'Koden {code} finns inte i någon av manualerna. Kontrollera att koden är rätt avläst.',
+    codeNotInRead: 'Koden {code} finns inte i någon av manualerna som gick att läsa in. Kontrollera att koden är rätt avläst.',
+    insteadDev: 'Du får i stället de sidor i manualen som matchar frågan bäst, och du kan slå upp larmkoder.',
+    insteadAll: 'Du får i stället de sidor i manualerna som matchar frågan bäst.',
+    askAll: { one: 'Ställ en fråga så söker {brand} i manualen. Nämn gärna vilken utrustning det gäller.', other: 'Ställ en fråga så söker {brand} i alla {n} manualer. Nämn gärna vilken utrustning det gäller.' },
+    earlierVer: 'tidigare version',
+    replacedVer: '{version} (ersatt)',
+    basedOn: 'Bygger på {docs}',
+    searchedIn: { one: 'Sökte i {n} manual', other: 'Sökte i {n} manualer' },
+    textOcr: 'Text ur tillverkarens bruksanvisning. Sidor märkta OCR är skannade och tolkade maskinellt, jämför med originalet.',
+    textPlain: 'Text ur tillverkarens bruksanvisning, oförändrad.',
+    pickedAuto: 'Urvalet av avsnitt är automatiskt. Öppna sidan för att läsa hela avsnittet.',
+    searchSelf: { one: 'Sök själv i manualen ({n} sida med orden i frågan)', other: 'Sök själv i manualen ({n} sidor med orden i frågan)' },
+    moreHits: 'Fler sökträffar i manualen ({n})',
+    tipsForDev: { one: '{n} lokalt tips finns för enheten', other: '{n} lokala tips finns för enheten' },
+    copyOcr: 'Text ur tillverkarens bruksanvisning. Sidor märkta OCR är tolkade maskinellt.',
+    copyPlain: 'Text ur tillverkarens bruksanvisning. Urvalet av avsnitt är automatiskt.',
+    reasons: {
+      wrong: 'Stämmer inte med manualen',
+      unclear: 'Otydligt eller ofullständigt',
+      device: 'Fel enhet eller fel avsnitt',
+      other: 'Annat'
+    },
+    excerpt: 'Utdrag',
+    cats: {
+      infusion: 'Infusion',
+      monitor: 'Patientövervakning',
+      suction: 'Sug',
+      diathermy: 'Diatermi',
+      ventilator: 'Ventilator',
+      ecg: 'EKG',
+      defib: 'Defibrillator',
+      other: 'Övrigt'
+    },
+    kinds: {
+      start: 'Uppstart',
+      alarm: 'Larm och fel',
+      clean: 'Rengöring'
+    },
+    notAll: 'Alla manualer är inte med',
+    phi: 'Skriv aldrig namn, personnummer eller andra patientuppgifter. Svaren bygger på manualen och ersätter inte klinisk bedömning.',
+    gone: 'Manualen finns inte längre.',
+    ifu: 'Bruksanvisning',
+    replaced: 'Manualen har bytts ut',
+    replacedInfo: 'Svaret byggde på en tidigare version. Citatet markeras inte här. Ställ frågan igen.',
+    old: 'Manualen är äldre än {n} månader. Kontrollera att det är gällande version.',
+    quoteHere: 'Citatet står här',
+    readByOcr: 'Tolkad med OCR',
+    prevPage: 'Föregående sida',
+    prev: 'Föregående',
+    nextPage: 'Nästa sida',
+    steps: 'Steg för steg',
+    stepOf: 'Steg {i} av {of}',
+    contactMt: 'Kontakta medicinteknik (MT)',
+    support: 'Tillverkarens support',
+    report: 'Anmäl till MT',
+    fromPage: 'Ur manualen, sida {page}, ordagrant',
+    noBlock: 'Larmstycket hittades inte i manualtexten. Öppna manualen på sidan {page} och läs där.',
+    needsTech: 'Enligt larmregistret ska utrustningen tas ur drift eller kontrolleras av tekniker.',
+    notVerified: 'Citatet kunde inte kontrolleras mot manualtexten. Läs sidan i manualen innan du agerar.',
+    readPage: 'Läs i manualen, sida {page}',
+    notInManual: 'Det står inte i manualen',
+    ifRight: 'Stämmer koden: kontakta MT eller tillverkarens support.',
+    onlyCode: 'Skriv bara larmkoden, inga personuppgifter.',
+    lookingUp: 'Slår upp {code}',
+    lookupStopped: 'Uppslaget avbröts.',
+    shortcuts: {
+      start: 'Hur startar jag?',
+      startQ: 'Hur startar jag enheten och gör den klar för användning?',
+      alarm: 'Larm eller fel',
+      cleanQ: 'Hur rengör och desinfekterar jag enheten efter användning, och vilka medel får jag använda?'
+    },
+    askDevice: 'Fråga om enheten',
+    yourQ: 'Din fråga',
+    sendQ: 'Skicka frågan',
+    noPatient: 'Skriv aldrig patientuppgifter.',
+    askLead: 'Fråga om {device}. {brand} visar avsnittet ur bruksanvisningen som besvarar frågan, med sidhänvisning. Det ersätter inte klinisk bedömning.',
+    examples: {
+      clean: 'Hur rengör jag patientmonitorn mellan patienter?',
+      vacuum: 'Sugen når inte fullt vakuum, vad kontrollerar jag?',
+      check: 'Hur gör jag kontroll före användning på ventilatorn?'
+    },
+    olderThan: 'Manualen är äldre än {n} månader',
+    ocrPageLong: 'Sidan är skannad och tolkad maskinellt (OCR). Jämför med originalsidan.',
+    sameWarnings: 'Varningar i samma avsnitt av manualen',
+    noManual: 'Det finns ingen manual att söka i',
+    noneInPart: 'Inget utdrag i de sökta avsnitten av manualen besvarar frågan',
+    noneFound: 'Inget utdrag i manualen besvarar frågan',
+    noClinical: 'Ingen klinisk bedömning',
+    replacedSince: 'Manualen har bytts ut sedan svaret gavs',
+    replacedSinceInfo: 'Utdraget kommer från en tidigare version. Ställ frågan igen innan du agerar.',
+    readOrCall: 'Läs i manualen eller kontakta MT eller tillverkarens support.',
+    rightSec: 'Rätt avsnitt',
+    wrongSec: 'Fel avsnitt',
+    flagged: 'Flaggat',
+    flagBtn: 'Flagga fel',
+    copyEx: 'Kopiera utdraget',
+    searching: 'Söker i manualen',
+    hitsTitle: 'Sökträffar i manualen',
+    notSent: 'Frågan skickades inte',
+    notSentPnr: 'Texten ser ut att innehålla ett personnummer. Ta bort alla patientuppgifter och ställ frågan igen.',
+    noAi: 'Sökning utan AI',
+    bestPages: 'Här är de sidor i manualen som matchar frågan bäst.',
+    noPages: 'Inga sidor i manualen matchar frågan.',
+    wrong: 'Något gick fel.',
+    patientQ: '(patientfråga, texten sparas inte)',
+    lookingUpCode: 'Slår upp larmkoden',
+    stopped: 'Frågan avbröts.',
+    copyReplaced: 'VARNING: Manualen har bytts ut sedan utdraget hämtades.',
+    copiedEx: 'Utdraget är kopierat',
+    flagTitle: 'Flagga svaret som felaktigt',
+    flagInfo: 'Frågan, svaret och manualversionen sparas så att en ansvarig kan granska. Inga uppgifter om dig sparas.',
+    flagWhat: 'Vad är fel?',
+    comment: 'Kommentar',
+    flagPh: 'Beskriv kort vad som borde stå. Inga patientuppgifter.',
+    flagSend: 'Flagga svaret',
+    commentPnr: 'Kommentaren ser ut att innehålla ett personnummer. Ta bort det.',
+    flagNotSaved: 'Flaggningen kunde inte sparas. Försök igen.',
+    flagThanks: 'Tack. Svaret är flaggat för granskning.'
+  }
+};
+
+/* ===== Cleamu: gränssnittets texter på engelska =====
+   Reglerna står i sv.js. Brittisk stavning, 24-timmarsklocka och korta meningar. Samma ord för samma sak överallt:
+   tekniskt användarstöd = technical user support     medicinteknisk utrustning = medical equipment
+   medicinteknik (MT) = biomedical engineering, i korta texter biomed     MT-jour = biomed on call
+   enhet = device     bruksanvisning = instructions for use, i korta texter manual
+   larmkod = alarm code     larmregister = alarm register     felanmälan = fault report     ärende = ticket
+   snabbkort = quick card     apparatkörkort = device training     kompetensintyg = competence certificate
+   personal = staff     ansvarig = manager     personnummer = personal identity number     ordagrant = word for word
+   Skriv aldrig diagnosis, treatment eller clinical decision support om appen, se CLAUDE.md. */
+LANGS.en = {
+  name: 'English',
+  locale: 'en-GB',
+  switchTo: 'Switch to English',
+  common: {
+    close: 'Close',
+    cancel: 'Cancel',
+    save: 'Save',
+    remove: 'Remove',
+    edit: 'Edit',
+    retry: 'Try again',
+    back: 'Back',
+    next: 'Next',
+    done: 'Done',
+    yes: 'Yes',
+    no: 'No',
+    show: 'Show',
+    copied: 'Copied',
+    and: 'and',
+    more: 'More',
+    device: 'Device',
+    equipment: 'Equipment',
+    dept: 'Department',
+    manual: 'Manual',
+    maker: 'Manufacturer',
+    model: 'Model',
+    name: 'Name',
+    alarm: 'Alarm',
+    alarmCode: 'Alarm code',
+    question: 'Question',
+    questions: 'Questions',
+    type: 'Type',
+    missing: 'Missing',
+    sample: 'Sample',
+    sampleData: 'Sample data',
+    allDevices: 'All devices',
+    allDepts: 'All departments',
+    unknownDevice: 'Unknown device',
+    mtOnCall: 'Biomed on call',
+    page: 'Page',
+    pageN: 'Page {page}',
+    licence: 'Device training',
+    nightMode: 'Night mode',
+    quickCard: 'Quick card',
+    pnrText: 'The text seems to contain a personal identity number. Remove it.',
+    ocr: 'OCR',
+    copyTitle: 'Copy the text',
+    copyHelp: 'Automatic copying is not allowed here. Select the text and copy it.'
+  },
+  time: {
+    today: 'today {time}',
+    yesterday: 'yesterday {time}',
+    daysAgo: '{n} days ago, {time}',
+    ageUnknown: 'unknown age',
+    ageNew: 'less than a month',
+    nYears: { one: '{n} year', other: '{n} years' },
+    nMonths: { one: '{n} month', other: '{n} months' },
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  },
+  nav: {
+    ask: 'Ask',
+    worksAnyway: 'Manuals, alarm codes and quick cards still work.',
+    language: 'Language',
+    nowIn: 'The app is now shown in English.',
+    title: '{brand} – technical user support for medical equipment',
+    description: "{brand} is technical user support for healthcare staff. The answers come from the manufacturer's instructions for use, with page references.",
+    menu: 'Menu',
+    mainMenu: 'Main menu',
+    quickMenu: 'Quick menu',
+    toHome: '{brand}, go to the start page',
+    tagline: 'The manual that answers',
+    role: 'Role',
+    staff: 'Staff',
+    admin: 'Manager',
+    demo: 'Demo, 3 minutes',
+    viewAs: 'View the app as',
+    tour: 'Tour',
+    startTour: 'Start the tour',
+    inDemo: 'Demo with an invented ward and invented data. Nothing is saved.',
+    slow: 'The storage is not responding yet. Sample data is shown, but saved manuals and tips may be missing until it responds.',
+    noStore: 'This view has no storage. What you add stays until the page is closed.',
+    readOnly: 'Read-only view. What you add stays until the page is closed.',
+    addKey: 'Add key',
+    notNow: 'Not now',
+    keyTitle: 'API key for AI answers',
+    keyInfo: 'Outside Claude, {brand} gets its AI answers directly from the Anthropic API. Create a key in the Claude Console (console.anthropic.com) and paste it here.',
+    keyWhere: 'The key is only saved in this browser and is only sent to Anthropic. Each person and computer needs their own. Use a key with a low spending limit and do not add it on shared computers.',
+    key: 'API key',
+    keyRemove: 'Remove the key',
+    keyEmpty: 'Paste the key first.',
+    keyWrong: 'That does not look like an API key from Anthropic. It starts with sk-ant-.',
+    keyNotSaved: 'The key could not be saved in this browser.',
+    keySaved: 'The key is saved. AI answers are on.',
+    keyGone: 'The key has been removed.',
+    nowAdmin: 'You are now viewing the app as a manager.',
+    nowStaff: 'You are now viewing the app as staff.',
+    pages: {
+      hem: 'Home',
+      enheter: 'Equipment',
+      fraga: 'Ask the manuals',
+      larm: 'Alarm code',
+      natt: 'Night mode',
+      korkort: 'Device training',
+      oversikt: 'Overview',
+      rapport: 'Value report',
+      arenden: 'Tickets',
+      granska: 'Review',
+      kompetens: 'Competence',
+      manualer: 'Manuals',
+      logg: 'Log',
+      installningar: 'Settings',
+      om: 'About {brand}'
+    }
+  },
+  about: {
+    exQuote: '“{alarm} (high priority)”',
+    exAlarm: 'E-23 DOWNSTREAM OCCLUSION',
+    hours: { one: '{n} hour', other: '{n} hours' },
+    heroTitle: 'The right steps, straight from the manual',
+    lead: "At three in the morning there is no one to call. {brand} is technical user support for medical equipment. It shows how to start the equipment, what an alarm means and how to clean the device, and always the page in the manufacturer's instructions for use that the answer is based on.",
+    startDemo: 'Start the demo, 3 minutes',
+    openApp: 'Open the app',
+    exQ: 'The pump shows E-23. What do I do?',
+    exCause: 'Blockage in the line between the pump and the patient.',
+    exStopped: 'The infusion has been stopped.',
+    exStep1: 'Press SILENCE ALARM.',
+    exStep2: 'Follow the line and check clamps, stopcocks and kinks.',
+    exStep3: 'Clear the blockage and press START.',
+    exWhere: 'Page 7, 5.1 Alarm codes',
+    exChecked: 'Quote verified',
+    problem: 'The problem',
+    p1Title: 'Notes taped to the machines',
+    p1Text: 'Handwritten cheat sheets are taped up, get old and in the end no longer match the current instructions for use.',
+    p2Title: 'Features nobody uses',
+    p2Text: 'The equipment can do more than the staff have time to learn. The manual is in a binder or deep down on the intranet.',
+    p3Title: 'No one to ask at night',
+    p3Text: "Biomedical engineering and the manufacturer's support are closed. The alarm still sounds, and the patient is waiting.",
+    how: 'How it works',
+    h1Title: 'Upload the manual',
+    h1Text: "The manufacturer's PDF is linked to a device, a department and a version. Scanned pages are read with OCR.",
+    h2Title: 'Ask or enter the alarm code',
+    h2Text: 'On a phone, a tablet or with the QR code on the device. Night mode has large buttons.',
+    h3Title: 'Answers with their source',
+    h3Text: 'Numbered steps, page and section. The quote is checked word for word against the text of the manual.',
+    h4Title: 'Managers see the needs',
+    h4Text: 'The most common questions, knowledge gaps and old manuals in one overview.',
+    benefit: 'The benefit',
+    b1Text: 'estimated time saved per month on five devices, when each answer saves {min} minutes of searching',
+    b2Text: 'of the questions answered directly from the manual, without a call to biomed or a colleague',
+    b3Text: 'of the questions are asked between 22:00 and 06:00, when no one else answers',
+    b4Text: "The figures come from the app's invented sample data and show how the benefit is presented to an organisation. They are not measured results.",
+    safety: 'Safety and compliance',
+    s1Title: 'No patient information',
+    s1Text: 'Never enter patient information in {brand}. The app checks free-text fields and stops text that seems to contain a personal identity number before it is saved or sent to the AI.',
+    s2Title: 'The manual is the only source',
+    s2Text: "The answer is the manufacturer's own text from the instructions for use, word for word. The AI only selects the section and never writes anything itself. If no section is found, no answer is shown, only search results and the contact details for biomed.",
+    s3Title: 'Source reference',
+    s3Text: 'Every excerpt gives the manual, version and page, and opens the page in the manual. The AI can only point to lines that exist in the manual.',
+    s4Title: 'No clinical judgements',
+    s4Text: 'Questions about doses and patient settings get a fixed reply that refers to the prescription and local routines.',
+    s5Title: 'Referral to biomedical engineering',
+    s5Text: 'For faults that may affect patient safety, the app shows “Contact biomedical engineering” with the on-call number.',
+    s6Title: 'Version control',
+    s6Text: 'Every answer shows the version of the manual. Old manuals are flagged, and the alarm register and quick cards are reset when a new version is uploaded.',
+    s7Title: 'Human review',
+    s7Text: 'Local tips are shown only after a manager has approved them. Quick cards made by the AI are drafts until they have been reviewed, and only then can they be printed.',
+    s8Title: 'Traceability',
+    s8Text: 'The event log shows what was changed and when. The question log is anonymous and never records who asked.',
+    features: 'Features',
+    f1Title: 'Ask the manual',
+    f1Text: 'For one device or across all. The answer is the section from the manual, word for word.',
+    f2Title: 'Alarm code mode',
+    f2Text: 'Meaning, cause and action straight from the alarm register.',
+    f3Title: 'Photograph the display',
+    f3Text: 'Reads the manufacturer, model and alarm code and opens the right device. The photo is never saved.',
+    f4Title: 'Source viewer',
+    f4Text: 'Shows the manual page with the excerpt highlighted.',
+    f5Title: 'Step by step',
+    f5Text: 'Reviewed quick cards and alarm cards, one step at a time in large text.',
+    f6Text: 'Large buttons, dimmed light and three shortcuts.',
+    f7Text: 'Replaces the taped notes and is printed with a QR code.',
+    f8Title: 'Local tips',
+    f8Text: 'From the staff, clearly marked and approved by a manager.',
+    f9Text: 'Short courses from the manual with a test and a competence certificate as a PDF. Reviewed by a manager.',
+    f10Title: 'Fault report to biomed',
+    f10Text: 'Filled in with the device, the alarm code and what has already been tried. Biomed follows the ticket in a queue with status and comments.',
+    f11Text: 'Questions, time saved, training needs and manuals to check.',
+    f12Text: 'Problems solved without biomed and estimated savings per period, as a one-page PDF.',
+    f13Title: 'Works without AI',
+    f13Text: 'Quick cards, the alarm register and search still work.',
+    noteTitle: 'This is a demo',
+    noteText: "Devices, manufacturers, manuals and statistics are invented. {brand} is a prototype. The service is not CE-marked and not validated for clinical use. Live operation requires a regulatory assessment, an information security review and login through the healthcare provider's system."
+  },
+  tour: {
+    progress: '{i} of {of}',
+    omni: {
+      title: 'One field for everything',
+      text: "Search for a device, enter an alarm code or ask a question. The answers only come from the manufacturers' instructions for use."
+    },
+    devices: {
+      title: 'The equipment library',
+      text: 'All devices with their manuals. Search by name or filter by department. The badges show whether a manual needs checking or a device has an open fault report.'
+    },
+    ask: {
+      title: 'Ask the manual',
+      text: "The answer is the section from the manufacturer's instructions for use, word for word, with the lines that answer the question highlighted. {brand} never writes text of its own. If it is not in the manual, no answer is shown."
+    },
+    source: {
+      title: 'The source can be checked',
+      text: 'Every excerpt gives the device, manual, version, page and section. Tap the excerpt to open the manual page with the passage highlighted.'
+    },
+    alarm: {
+      title: 'Alarm code mode',
+      text: "Enter the code from the display and get the manual's own alarm section straight away, with the cause and action as the manufacturer wrote them. If the fault needs a technician, the number to biomed on call is shown."
+    },
+    card: {
+      title: 'Quick cards instead of notes',
+      text: "Start-up, common alarms and cleaning in the manual's own lines. The AI only selects the lines. The card is reviewed by a manager and printed with a QR code to the device."
+    },
+    night: {
+      text: 'Large buttons, dimmed light and three shortcuts. Start-up and cleaning are shown directly from the quick card, without waiting.'
+    },
+    review: {
+      title: 'Managers approve',
+      text: 'Tips from the staff are shown only after biomed or the ward manager has approved them. Flagged answers and questions that the manual could not answer also end up here. Fault reports to biomed have their own ticket queue.'
+    },
+    value: {
+      title: 'The benefit in figures',
+      text: 'What the staff ask about, which devices need the most support, estimated time saved and when in the day the need arises. A basis for training and purchasing.'
+    },
+    versions: {
+      title: 'Version control',
+      text: 'Every answer shows which version of the manual it is based on. Old manuals are flagged, and the alarm codes are compared when a new version is uploaded.'
+    },
+    end: {
+      title: 'That was the tour',
+      text: 'Try it yourself: ask a question of your own, upload a PDF as a manager or print a QR label. This page sums up the problem, the solution and the safety.'
+    },
+    needsSample: 'The tour uses the sample data. Turn it on under Settings.',
+    stop: 'End',
+    again: 'Run again'
+  },
+  demo: {
+    question: 'The pump shows E-23. What do I do?',
+    start: {
+      title: 'A shift on {dept}',
+      text: 'The demo takes about three minutes and follows the staff from an alarm to the figures for the organisation. The ward, the equipment, the staff and the figures are invented. Nothing shown here is saved.'
+    },
+    ask: {
+      title: 'Ask about an alarm',
+      text: "An infusion pump sounds an alarm and shows E-23. The staff ask in their own words. The answer is the manufacturer's own text from the instructions for use, word for word, with cause and action."
+    },
+    source: {
+      text: 'One tap opens the page in the manual with the passage highlighted. {brand} never writes advice of its own. If the answer is not in the manual, the app says so and refers to biomedical engineering (biomed).'
+    },
+    solved: {
+      title: 'Solved without calling biomed',
+      text: 'The line had a kink. The staff answer Yes to the question of whether the problem was solved. The answer is anonymous and counts towards the Value report.'
+    },
+    photo: {
+      text: 'Later in the shift the pump shows an alarm that no one recognises. The staff photograph the display. The app reminds them that no patient information may be visible, and the photo is never saved.'
+    },
+    read: {
+      title: 'The app reads the photo',
+      text: 'The manufacturer, model and alarm code are read, and the right device is found in the library. The staff always see what was read and can correct it. In the demo the reading is prepared, otherwise the AI does it.'
+    },
+    tech: {
+      title: 'This alarm needs a technician',
+      text: 'According to the manual, E-90 to E-99 are technical faults. The pump must be taken out of use and biomed contacted. The number to biomed on call and the button for a fault report are on the alarm card.'
+    },
+    form: {
+      title: 'The fault report is almost filled in',
+      text: 'The device, the asset number, the alarm code and a description are included. The staff tick what has been done and how urgent it is. Text that seems to contain a personal identity number is stopped.'
+    },
+    queue: {
+      title: 'Biomed gets the ticket in their queue',
+      text: "Biomed see what happened, what has been done and how urgent it is. When biomed change the status, the staff see it on the device's page."
+    },
+    comp: {
+      title: 'Who knows the equipment?',
+      text: 'The staff take short courses based on the manual and get competence certificates. The matrix shows who on {dept} has a valid certificate. When a new version of the manual arrives, the course has to be taken again.'
+    },
+    value: {
+      title: 'The value in figures',
+      text: 'The Value report shows how many problems were solved without biomed and what that means in time and money. It can be downloaded as a one-page PDF. The figures here are invented examples, not measured results.'
+    },
+    end: {
+      title: 'That was the demo',
+      text: "From alarm to answer, fault report and follow-up, with the manufacturer's manual as the only source. Press Done to try it yourself, or run the demo again."
+    },
+    starting: 'The app is starting. Try again in a moment.',
+    reading: 'Manuals are being read. Start the demo when it is finished.',
+    aiBusy: 'The AI is still working. Start the demo when it is finished.',
+    saving: 'The app is still saving. Try again in a moment.',
+    label: 'Demo',
+    badge: 'Demo with invented data'
+  },
+  settings: {
+    orgDefault: 'Demo Hospital'
+  },
+  ui: {
+    unread: { one: 'The text of the manual for {names} could not be loaded. Try again or reload the page.', other: 'The text of the manuals for {names} could not be loaded. Try again or reload the page.' },
+    nMore: '{n} more',
+    ifuIn: 'instructions for use',
+    stepDone: 'Done, next step',
+    noMt: 'No phone number for biomed has been added. Follow the routine of the department.',
+    noMtDev: 'No phone number for biomed has been added for the device. Follow the routine of the department.',
+    alarmFoot: 'Code, heading and priority from the alarm register.',
+    shouldCheck: 'should be checked',
+    aiUnreviewed: 'read by AI and not reviewed',
+    stepsSub: '{device}, from the manual, page {page}',
+    ocrPage: 'OCR, machine-read page',
+    ocrScan: 'OCR, machine-read scanned page',
+    fromManual: 'From the manual, word for word',
+    fromManualOcr: 'From the manual (pages marked OCR are machine-read)',
+    codeInText: "The code is not in the alarm register, but it is mentioned in the manual. Here is the manual's own text.",
+    codeInTextFor: "The code is not in the alarm register for {devices}, but it is mentioned in the manual. Here is the manual's own text.",
+    devPage: '{device}, page {page}',
+    pageIn: 'page {page}',
+    codeNotInDev: 'The code {code} is not in the manual for {device}. Check that you have read the code correctly.',
+    codeNotInAny: 'The code {code} is not in any of the manuals. Check that you have read the code correctly.',
+    codeNotInRead: 'The code {code} is not in any of the manuals that could be loaded. Check that you have read the code correctly.',
+    insteadDev: 'Instead you get the pages of the manual that best match the question, and you can look up alarm codes.',
+    insteadAll: 'Instead you get the pages of the manuals that best match the question.',
+    askAll: { one: 'Ask a question and {brand} searches the manual. It helps to mention which equipment it is about.', other: 'Ask a question and {brand} searches all {n} manuals. It helps to mention which equipment it is about.' },
+    earlierVer: 'earlier version',
+    replacedVer: '{version} (replaced)',
+    basedOn: 'Based on {docs}',
+    searchedIn: { one: 'Searched {n} manual', other: 'Searched {n} manuals' },
+    textOcr: "Text from the manufacturer's instructions for use. Pages marked OCR are scanned and machine-read, compare with the original.",
+    textPlain: "Text from the manufacturer's instructions for use, unchanged.",
+    pickedAuto: 'The section was selected automatically. Open the page to read the whole section.',
+    searchSelf: { one: 'Search the manual yourself ({n} page with the words in the question)', other: 'Search the manual yourself ({n} pages with the words in the question)' },
+    moreHits: 'More search results in the manual ({n})',
+    tipsForDev: { one: '{n} local tip for the device', other: '{n} local tips for the device' },
+    copyOcr: "Text from the manufacturer's instructions for use. Pages marked OCR are machine-read.",
+    copyPlain: "Text from the manufacturer's instructions for use. The section was selected automatically.",
+    reasons: {
+      wrong: 'Does not match the manual',
+      unclear: 'Unclear or incomplete',
+      device: 'Wrong device or wrong section',
+      other: 'Other'
+    },
+    excerpt: 'Excerpt',
+    cats: {
+      infusion: 'Infusion',
+      monitor: 'Patient monitoring',
+      suction: 'Suction',
+      diathermy: 'Diathermy',
+      ventilator: 'Ventilator',
+      ecg: 'ECG',
+      defib: 'Defibrillator',
+      other: 'Other'
+    },
+    kinds: {
+      start: 'Start-up',
+      alarm: 'Alarms and faults',
+      clean: 'Cleaning'
+    },
+    notAll: 'Not all manuals are included',
+    phi: 'Never enter names, personal identity numbers or other patient information. The answers are based on the manual and do not replace clinical judgement.',
+    gone: 'The manual no longer exists.',
+    ifu: 'Instructions for use',
+    replaced: 'The manual has been replaced',
+    replacedInfo: 'The answer was based on an earlier version. The quote is not highlighted here. Ask the question again.',
+    old: 'The manual is more than {n} months old. Check that it is the current version.',
+    quoteHere: 'The quote is here',
+    readByOcr: 'Read with OCR',
+    prevPage: 'Previous page',
+    prev: 'Previous',
+    nextPage: 'Next page',
+    steps: 'Step by step',
+    stepOf: 'Step {i} of {of}',
+    contactMt: 'Contact biomedical engineering (biomed)',
+    support: 'Manufacturer support',
+    report: 'Report to biomed',
+    fromPage: 'From the manual, page {page}, word for word',
+    noBlock: 'The alarm section was not found in the text of the manual. Open the manual at page {page} and read it there.',
+    needsTech: 'According to the alarm register, the equipment must be taken out of use or checked by a technician.',
+    notVerified: 'The quote could not be checked against the text of the manual. Read the page in the manual before you act.',
+    readPage: 'Read in the manual, page {page}',
+    notInManual: 'It is not in the manual',
+    ifRight: "If the code is correct: contact biomed or the manufacturer's support.",
+    onlyCode: 'Enter only the alarm code, no personal information.',
+    lookingUp: 'Looking up {code}',
+    lookupStopped: 'The lookup was cancelled.',
+    shortcuts: {
+      start: 'How do I start it?',
+      startQ: 'How do I start the device and get it ready for use?',
+      alarm: 'Alarm or fault',
+      cleanQ: 'How do I clean and disinfect the device after use, and which agents may I use?'
+    },
+    askDevice: 'Ask about the device',
+    yourQ: 'Your question',
+    sendQ: 'Send the question',
+    noPatient: 'Never enter patient information.',
+    askLead: 'Ask about {device}. {brand} shows the section of the instructions for use that answers the question, with a page reference. It does not replace clinical judgement.',
+    examples: {
+      clean: 'How do I clean the patient monitor between patients?',
+      vacuum: 'The suction unit does not reach full vacuum, what do I check?',
+      check: 'How do I check the ventilator before use?'
+    },
+    olderThan: 'The manual is more than {n} months old',
+    ocrPageLong: 'The page is scanned and machine-read (OCR). Compare with the original page.',
+    sameWarnings: 'Warnings in the same section of the manual',
+    noManual: 'There is no manual to search',
+    noneInPart: 'No excerpt in the searched sections of the manual answers the question',
+    noneFound: 'No excerpt in the manual answers the question',
+    noClinical: 'No clinical judgement',
+    replacedSince: 'The manual has been replaced since the answer was given',
+    replacedSinceInfo: 'The excerpt comes from an earlier version. Ask the question again before you act.',
+    readOrCall: "Read the manual or contact biomed or the manufacturer's support.",
+    rightSec: 'Right section',
+    wrongSec: 'Wrong section',
+    flagged: 'Flagged',
+    flagBtn: 'Flag an error',
+    copyEx: 'Copy the excerpt',
+    searching: 'Searching the manual',
+    hitsTitle: 'Search results in the manual',
+    notSent: 'The question was not sent',
+    notSentPnr: 'The text seems to contain a personal identity number. Remove all patient information and ask the question again.',
+    noAi: 'Search without AI',
+    bestPages: 'Here are the pages of the manual that best match the question.',
+    noPages: 'No pages in the manual match the question.',
+    wrong: 'Something went wrong.',
+    patientQ: '(patient question, the text is not saved)',
+    lookingUpCode: 'Looking up the alarm code',
+    stopped: 'The question was cancelled.',
+    copyReplaced: 'WARNING: The manual has been replaced since the excerpt was retrieved.',
+    copiedEx: 'The excerpt has been copied',
+    flagTitle: 'Flag the answer as incorrect',
+    flagInfo: 'The question, the answer and the manual version are saved so that a manager can review them. No information about you is saved.',
+    flagWhat: 'What is wrong?',
+    comment: 'Comment',
+    flagPh: 'Briefly describe what it should say. No patient information.',
+    flagSend: 'Flag the answer',
+    commentPnr: 'The comment seems to contain a personal identity number. Remove it.',
+    flagNotSaved: 'The flag could not be saved. Try again.',
+    flagThanks: 'Thank you. The answer has been flagged for review.'
+  }
+};
+
 'use strict';
 /* ===== Cleamu: fristående läge =====
    När appen körs som Claude-artefakt finns window.claude med lagring, AI och nedladdning.
@@ -2608,9 +3525,9 @@ const STANDALONE = (() => {
 
 'use strict';
 /* ===== Cleamu: grundfunktioner ===== */
-/* Exempeldatan heter window.LOTSA_DEMO från tiden då appen hette Lotsa. Namnet syns aldrig för
-   användaren, och demo.js, build.mjs och testerna använder det, så det behålls. */
-const DEMO = window.LOTSA_DEMO || { devices: [], manuals: [], tips: [], flags: [], reports: [], courses: [], certs: [], staff: [], stats: null };
+/* Exempeldatan på det språk som visas. Den heter window.LOTSA_DEMO från tiden då appen hette Lotsa. Namnet syns
+   aldrig för användaren, och demo.js, build.mjs och testerna använder det, så det behålls. Byts i useDemo (02-store.js). */
+let DEMO = window.LOTSA_DEMO || { devices: [], manuals: [], tips: [], flags: [], reports: [], courses: [], certs: [], staff: [], stats: null };
 for (const k of ['courses', 'certs', 'staff']) if (!Array.isArray(DEMO[k])) DEMO[k] = [];
 /* Appens adress (artefakten, eller sidan själv i fristående läge). Används i QR-koder. Kan ändras under Inställningar. */
 const ARTIFACT_URL = STANDALONE && /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://claude.ai/artifact/Ld1mdvoVqrePFL7QeFHrdD';
@@ -2639,22 +3556,22 @@ const icon = (name, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 24 24"
 
 const pad = n => String(n).padStart(2, '0');
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const monthName = d => I18N.texts['time.months'][d.getMonth()];
 function fmtDate(v) {
   if (!v) return '';
   const d = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T12:00:00') : new Date(v);
   if (isNaN(d)) return '';
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return `${d.getDate()} ${monthName(d)} ${d.getFullYear()}`;
 }
 const fmtTime = v => { const d = new Date(v); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 function fmtWhen(v) {
   if (!v) return '';
   const d = new Date(v), now = new Date();
   const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-  if (days === 0) return `i dag ${fmtTime(d)}`;
-  if (days === 1) return `i går ${fmtTime(d)}`;
-  if (days < 7) return `${days} dagar sedan, ${fmtTime(d)}`;
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : ''} ${fmtTime(d)}`;
+  if (days === 0) return T('time.today', { time: fmtTime(d) });
+  if (days === 1) return T('time.yesterday', { time: fmtTime(d) });
+  if (days < 7) return T('time.daysAgo', { n: days, time: fmtTime(d) });
+  return `${d.getDate()} ${monthName(d)}${d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : ''} ${fmtTime(d)}`;
 }
 function relToMs(rel) {
   if (!rel) return 0;
@@ -2673,12 +3590,12 @@ function monthsSince(iso) {
   return Math.max(0, (n.getFullYear() - d.getFullYear()) * 12 + (n.getMonth() - d.getMonth()) - (n.getDate() < d.getDate() ? 1 : 0));
 }
 function ageLabel(m) {
-  if (m === null) return 'okänd ålder';
-  if (m < 1) return 'under en månad';
+  if (m === null) return T('time.ageUnknown');
+  if (m < 1) return T('time.ageNew');
   const y = Math.floor(m / 12), r = m % 12;
-  return [y ? `${y} år` : '', r ? `${r} mån` : ''].filter(Boolean).join(' ');
+  return [y ? T('time.nYears', { n: y }) : '', r ? T('time.nMonths', { n: r }) : ''].filter(Boolean).join(' ');
 }
-const nf = n => Number(n).toLocaleString('sv-SE');
+const nf = n => Number(n).toLocaleString(I18N.locale);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-5);
 const slug = s => String(s).toLowerCase().replace(/[åä]/g, 'a').replace(/ö/g, 'o').replace(/é/g, 'e').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28) || 'enhet';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -2687,6 +3604,47 @@ const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+/* ----- Språk -----
+   Texten i gränssnittet ligger i en fil per språk, src/lang/<kod>.js, och hämtas med T('avsnitt.nyckel', { värden }).
+   - {namn} i texten byts mot värdet med samma namn. {brand} är alltid appens namn, och {n} skrivs som ett tal.
+   - Har texten formerna one och other väljs form efter talet n.
+   - Är ett värde en mall, till exempel en länk, blir svaret en mall. Texten runt den är fortfarande ren text.
+   Slå upp texten när den ska visas. En text som sparas i en konstant följer inte med när språket byts. I en tabell med
+   texter går det att skriva get label() { return T('…'); }.
+   Manualens text, exempeldatan och prompterna till AI:n ligger inte i språkfilerna. */
+const LANG_CODES = Object.keys(LANGS);
+const TEXTS = Object.fromEntries(LANG_CODES.map(c => [c, flatTexts(LANGS[c])]));
+const I18N = { code: '', texts: {}, locale: '', plural: null };
+/* Ett avsnitt, eller en text med böjningsformer: { one: '…', other: '…' }. */
+function flatTexts(o, pre = '', out = {}) {
+  for (const [k, v] of Object.entries(o)) {
+    if (isObj(v) && !Object.keys(v).every(x => /^(zero|one|two|few|many|other)$/.test(x))) flatTexts(v, pre + k + '.', out);
+    else out[pre + k] = v;
+  }
+  return out;
+}
+function setLang(code) {
+  const texts = TEXTS[code];
+  Object.assign(I18N, { code, texts, locale: texts.locale, plural: new Intl.PluralRules(texts.locale) });
+}
+setLang('sv');
+function T(key, p = {}) {
+  let t = I18N.texts[key];
+  if (t === undefined) { console.error(`Texten ${key} saknas i src/lang/${I18N.code}.js`); t = TEXTS.sv[key] ?? key; }
+  if (isObj(t)) t = t[I18N.plural.select(Number(p.n))] || t.other;
+  if (!t.includes('{')) return t;
+  /* Vartannat stycke är ett namn. */
+  const bits = t.split(/\{(\w+)\}/), vals = bits.map((k, i) => {
+    if (i % 2 === 0) return k;
+    if (k === 'brand') return BRAND;
+    if (!(k in p) || p[k] === undefined) { console.error(`Värdet ${k} saknas till texten ${key}`); return ''; }
+    return k === 'n' && typeof p.n === 'number' ? nf(p.n) : p[k];
+  });
+  return vals.some(v => isRaw(v) || Array.isArray(v)) ? raw(vals.map(part).join('')) : vals.map(v => (v === null || v === false ? '' : v)).join('');
+}
+/* Bokstavsordning på det språk som visas. */
+const byText = (a, b) => String(a).localeCompare(String(b), I18N.locale);
 
 /* ----- Långa arbeten i korta bitar -----
    Webbläsaren kan varken rita eller ta emot tryck medan ett skript räknar. En manual på 500 sidor tar några tiondels
@@ -2736,7 +3694,7 @@ function deepMerge(a, b) {
   return o;
 }
 const hashKey = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'k' + h.toString(36); };
-const listText = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' och ' + a[a.length - 1] : a.join(''));
+const listText = a => (a.length > 1 ? `${a.slice(0, -1).join(', ')} ${T('common.and')} ${a[a.length - 1]}` : a.join(''));
 const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 /* Samma innehåll ger samma text, oavsett i vilken ordning fälten står. */
 const canon = v => JSON.stringify(v, (k, x) => (isObj(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x));
@@ -2864,7 +3822,7 @@ function confirmBox({ title, text, ok = 'OK', danger = false }) {
     const m = modal(html`
       <div class="modal-h"><h2 class="h2">${title}</h2></div>
       <div class="modal-b">${isRaw(text) ? text : html`<p>${text}</p>`}</div>
-      <div class="modal-f"><button class="btn" data-x="no">Avbryt</button><button class="btn ${danger ? 'btn-crit' : 'btn-primary'}" data-x="yes" autofocus>${ok}</button></div>`,
+      <div class="modal-f"><button class="btn" data-x="no">${T('common.cancel')}</button><button class="btn ${danger ? 'btn-crit' : 'btn-primary'}" data-x="yes" autofocus>${ok}</button></div>`,
       { onClose: () => { if (!done) resolve(false); } });
     m.body.addEventListener('click', e => {
       const b = e.target.closest('[data-x]');
@@ -2873,12 +3831,12 @@ function confirmBox({ title, text, ok = 'OK', danger = false }) {
     });
   });
 }
-async function copyText(text, okMsg = 'Kopierat') {
+async function copyText(text, okMsg = T('common.copied')) {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch (e) {
-    modal(html`<div class="modal-h"><h2 class="h2">Kopiera texten</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-      <div class="modal-b"><p class="hint">Automatisk kopiering tilläts inte här. Markera texten och kopiera den.</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>
-      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">Stäng</button></div>`);
+    modal(html`<div class="modal-h"><h2 class="h2">${T('common.copyTitle')}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
+      <div class="modal-b"><p class="hint">${T('common.copyHelp')}</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>
+      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">${T('common.close')}</button></div>`);
   }
 }
 
@@ -2919,15 +3877,18 @@ const formData = f => Object.fromEntries([...new FormData(f).entries()].map(([k,
 /* ===== Cleamu: tillstånd, lagring och exempeldata ===== */
 const COLLS = ['devices', 'manuals', 'tips', 'flags', 'reports', 'courses', 'certs', 'staff'];
 const DEFAULT_SETTINGS = {
-  orgName: 'Demosjukhuset', staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
-  baseUrl: '', mtName: 'MT-jour', mtPhone: '', mtHours: '', gapsDone: {}, certMonths: 12,
+  /* Namnen är exempel på det språk som visas, tills någon har sparat egna. */
+  get orgName() { return T('settings.orgDefault'); }, get mtName() { return T('common.mtOnCall'); },
+  staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
+  baseUrl: '', mtPhone: '', mtHours: '', gapsDone: {}, certMonths: 12,
   /* Värderapportens antaganden: tid och timkostnad för ett MT-ärende som personalen löste själv. */
   mtMinutes: 20, hourCost: 450,
   /* Felanmälningar: app (bara i appen) eller mail (också e-post), adress per avdelning och en standardadress. */
   ticketMode: 'app', ticketMailDefault: '', ticketMail: []
 };
-/* Personliga val innan något har sparats. Demon (15-demo.js) börjar också från dem. */
-const DEFAULT_PREFS = { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null };
+/* Personliga val innan något har sparats. Demon (15-demo.js) börjar också från dem. lang är tomt tills personen har
+   valt språk, se myLang i 10-app.js. */
+const DEFAULT_PREFS = { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null, lang: '' };
 const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },
   ready: false, live: false, readOnly: false, canWrite: null, slow: false,
@@ -3132,7 +4093,9 @@ function startData(onReady) {
   }
 }
 function applySettings() {
-  const doc = mergedColl('settings').get('app') || {};
+  const doc = { ...(mergedColl('settings').get('app') || {}) };
+  /* Formuläret sparar alla fält. Ett exempelnamn som har följt med är inte valt av någon och ska följa språket. */
+  for (const [k, key] of [['orgName', 'settings.orgDefault'], ['mtName', 'common.mtOnCall']]) if (LANG_CODES.some(c => TEXTS[c][key] === doc[k])) delete doc[k];
   S.settings = { ...DEFAULT_SETTINGS, ...doc, gapsDone: { ...(doc.gapsDone || {}) } };
   dataRev++;
 }
@@ -3142,13 +4105,61 @@ async function saveSettings(patch) {
   applySettings();
 }
 
-/* ----- Exempeldata: tider räknas om från i dag så att demon alltid känns aktuell ----- */
-const DEMO_IDS = {};
+/* ----- Exempeldata -----
+   Svaren är manualens egna ord, så exempeldatan finns på varje språk i appen. Den svenska (src/demo.js) är grunden.
+   De andra (src/demo-<kod>.js) har bara texterna: tider, sidor, larmkoder och rätta svar kommer från den svenska.
+   Enheterna och personalen har samma id på alla språk, så att det som sparas i appen hör till samma enhet. Allt annat får
+   språket sist i sitt id, till exempel m-flow300-en. Ändras ett exempel på ett språk hamnar texten då inte i det andra. */
+const DEMO_IDS = {}, DEMO_SETS = {}, DEMO_SHARED = ['devices', 'staff'];
+const demoRev = m => 1 + parseInt(hashKey(JSON.stringify([m.version, m.pages])).slice(1), 36); /* se manRev */
+function demoSets() {
+  if (DEMO_SETS.sv) return;
+  DEMO.manuals.forEach(m => { m.rev = demoRev(m); });
+  DEMO_SETS.sv = DEMO;
+  for (const [code, texts] of Object.entries(window.LOTSA_DEMO_TEXTS || {})) {
+    if (!LANG_CODES.includes(code)) continue;
+    const set = DEMO_SETS[code] = clone(DEMO);
+    for (const c of COLLS) set[c].forEach((x, i) => {
+      set[c][i] = { ...demoMerge(x, (texts[c] || {})[x.id]), id: DEMO_SHARED.includes(c) ? x.id : demoId(x.id, code) };
+    });
+    set.stats = demoMerge(set.stats, texts.stats);
+  }
+  for (const c of COLLS) DEMO_IDS[c] = new Set(Object.values(DEMO_SETS).flatMap(d => d[c].map(x => x.id)));
+}
+const demoId = (id, code) => (code === 'sv' ? id : `${id}-${code}`);
+/* Lägger texterna b över exemplet a. I en lista hör texten ihop med raden på samma plats. En ren text i stället för ett
+   objekt är radens text. */
+function demoMerge(a, b) {
+  if (b === undefined) return a;
+  if (isObj(a) && typeof b === 'string') return { ...a, text: b };
+  if (Array.isArray(a) && a.some(isObj)) return a.map((x, i) => demoMerge(x, b[i]));
+  if (isObj(a) && isObj(b)) return Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, demoMerge(a[k], b[k])]));
+  return b;
+}
+/* Samma exempel på ett annat språk, om det som sparats där gäller på alla språk: exemplet är borttaget, eller så har
+   enheten fått en egen manual eller en egen kurs i stället för exemplet. */
+function demoElsewhere(coll, b, over) {
+  if (DEMO_SHARED.includes(coll)) return null;
+  const base = I18N.code === 'sv' ? b.id : b.id.slice(0, -(I18N.code.length + 1));
+  for (const c of LANG_CODES) {
+    const id = demoId(base, c), o = id !== b.id && over.get(id);
+    if (o && (o.deleted || (coll === 'manuals' && o.bundled === false) || (coll === 'courses' && !sameRev(o.rev, DEMO.manuals.find(m => m.deviceId === b.deviceId))))) return { ...o, id };
+  }
+  return null;
+}
+/* Byter exempeldatan till språket code. */
+function useDemo(code) {
+  demoSets();
+  DEMO = DEMO_SETS[code] || DEMO_SETS.sv;
+  hydrateDemo();
+}
+/* Tiderna räknas om från i dag, så att exemplen alltid känns aktuella. Görs en gång per språk. */
 function hydrateDemo() {
-  for (const c of COLLS) DEMO_IDS[c] = new Set(DEMO[c].map(x => x.id));
+  demoSets();
+  if (DEMO.hydrated) return;
+  DEMO.hydrated = true;
   DEMO.manuals.forEach(m => {
     m.uploadedAt = relToMs(m.uploadedRel);
-    m.rev = 1 + parseInt(hashKey(JSON.stringify([m.version, m.pages])).slice(1), 36); /* se manRev */
     if (m.card) { m.card.madeAt = relToMs(m.card.madeRel); if (m.card.approvedRel) m.card.approvedAt = relToMs(m.card.approvedRel); m.card = verbatimCard(m); }
     (m.history || []).forEach(h => { h.replacedAt = relToMs(h.replacedRel); });
   });
@@ -3170,8 +4181,9 @@ function all(coll) {
     const over = mergedColl(coll), out = [];
     if (S.settings.demoMode) {
       for (const b of DEMO[coll]) {
-        const o = over.get(b.id);
-        if (!o) out.push({ ...b, demo: true });
+        const o = over.get(b.id), own = o ? null : demoElsewhere(coll, b, over);
+        if (own) { if (!own.deleted) out.push(own); }
+        else if (!o) out.push({ ...b, demo: true });
         else if (!o.deleted) out.push(coll === 'manuals' ? mergeManual(b, o) : { ...b, ...o, id: b.id, demo: true });
       }
     }
@@ -3182,7 +4194,7 @@ function all(coll) {
     return out;
   });
 }
-const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'sv')));
+const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => byText(a.name, b.name)));
 const deviceById = id => devices().find(d => d.id === id) || null;
 const manuals = () => memo('manuals', () => { const ids = new Set(devices().map(d => d.id)); return all('manuals').filter(m => ids.has(m.deviceId)); });
 const manualFor = dev => (dev ? manuals().find(m => m.deviceId === dev.id) || null : null);
@@ -3191,7 +4203,7 @@ const forDevices = coll => memo('fd:' + coll, () => { const ids = new Set(device
 const tips = () => forDevices('tips');
 const flags = () => forDevices('flags');
 const reports = () => forDevices('reports');
-const depts = () => memo('depts', () => [...new Set(devices().map(d => d.dept).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv')));
+const depts = () => memo('depts', () => [...new Set(devices().map(d => d.dept).filter(Boolean))].sort(byText));
 /* Felanmälningar har status new (Ny), doing (Pågår) eller done (Klar). Äldre anmälningar har open och closed. */
 const TICKET_STATUS = { new: 'Ny', doing: 'Pågår', done: 'Klar' };
 const ticketStatus = r => (r.status === 'open' ? 'new' : r.status === 'closed' ? 'done' : TICKET_STATUS[r.status] ? r.status : 'new');
@@ -3264,7 +4276,7 @@ async function loadPrefs() {
   }
   /* Nyckeln lotsa-prefs behålls från det gamla namnet, annars försvinner sparade favoriter och roll. */
   if (!p) { try { p = JSON.parse(localStorage.getItem('lotsa-prefs') || 'null'); } catch (e) { p = null; } }
-  if (p) Object.assign(S.prefs, p);
+  if (p) Object.assign(S.prefs, { lang: '' }, p);
 }
 let prefsRO = false;
 /* Får med sig valen som ska sparas. En sparning som väntar när demon startar sparar då personens egna val, inte demons. */
@@ -3339,6 +4351,7 @@ async function loadAudit() {
 function demoTimes(coll, id) {
   if (!['tips', 'flags', 'reports'].includes(coll) || !DEMO_IDS[coll].has(id)) return {};
   const b = DEMO[coll].find(x => x.id === id), o = mergedColl(coll).get(id) || {}, out = {};
+  if (!b) return {}; /* ett exempel på ett annat språk */
   for (const k of ['createdAt', 'updatedAt', 'decidedAt']) if (b[k] && o[k] === undefined) out[k] = b[k];
   const notes = Object.entries(b.comments || {}).filter(([k]) => !(o.comments || {})[k]);
   if (notes.length) out.comments = Object.fromEntries(notes.map(([k, { rel, ...n }]) => [k, n]));
@@ -4466,10 +5479,10 @@ if (STANDALONE && /[?&]eval=1(&|$)/.test(location.search)) {
 }
 
 /* ===== Cleamu: gemensamma delar i gränssnittet ===== */
-const CATS = { infusion: 'Infusion', monitor: 'Patientövervakning', suction: 'Sug', diathermy: 'Diatermi', ventilator: 'Ventilator', ecg: 'EKG', defib: 'Defibrillator', other: 'Övrigt' };
-const KINDS = { start: 'Uppstart', alarm: 'Larm och fel', clean: 'Rengöring', other: 'Övrigt' };
+const CATS = { get infusion() { return T('ui.cats.infusion'); }, get monitor() { return T('ui.cats.monitor'); }, get suction() { return T('ui.cats.suction'); }, get diathermy() { return T('ui.cats.diathermy'); }, get ventilator() { return T('ui.cats.ventilator'); }, get ecg() { return T('ui.cats.ecg'); }, get defib() { return T('ui.cats.defib'); }, get other() { return T('ui.cats.other'); } };
+const KINDS = { get start() { return T('ui.kinds.start'); }, get alarm() { return T('ui.kinds.alarm'); }, get clean() { return T('ui.kinds.clean'); }, get other() { return T('ui.cats.other'); } };
 const devIcon = (d, cls = '') => html`<span class="devic ${cls}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'), cls === 'lg' ? 'ic-l' : '')}</span>`;
-const demoBadge = x => (x && x.demo ? html`<span class="badge b-demo">Exempel</span>` : '');
+const demoBadge = x => (x && x.demo ? html`<span class="badge b-demo">${T('common.sample')}</span>` : '');
 const statusBadge = m => { const s = manualStatus(m); return html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>`; };
 const telHref = p => 'tel:' + String(p || '').replace(/[^\d+]/g, '');
 /* Telefonnumret i MT-kortet och på enhetens sida. I mobilen är det en knapp med en lur. */
@@ -4477,13 +5490,13 @@ const telLink = p => html`<a class="tel" href="${telHref(p)}">${icon('phone', 'i
 const makerLine = d => [d.manufacturer, d.model].filter(Boolean).join(' ');
 const dots = () => raw('<span class="dots"><i></i><i></i><i></i></span>');
 /* Vid sökning i alla manualer: gick någon inte att läsa in kan svaret stå just där, och det ska personen få veta. */
-const unreadTpl = (names = []) => (names.length ? html`<div class="notice warn">${icon('warn')}<div><strong>Alla manualer är inte med</strong>Texten i manual${names.length > 1 ? 'erna' : 'en'} för ${listText(names.length > 5 ? [...names.slice(0, 4), `${names.length - 4} till`] : names)} kunde inte läsas in. Försök igen eller ladda om sidan.</div></div>` : '');
-const phiNote = (txt = 'Skriv aldrig namn, personnummer eller andra patientuppgifter. Svaren bygger på manualen och ersätter inte klinisk bedömning.') => html`<p class="phi">${icon('shield')}<span>${txt}</span></p>`;
+const unreadTpl = (names = []) => (names.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${T('ui.notAll')}</strong>${T('ui.unread', { n: names.length, names: listText(names.length > 5 ? [...names.slice(0, 4), T('ui.nMore', { n: names.length - 4 })] : names) })}</div></div>` : '');
+const phiNote = (txt = T('ui.phi')) => html`<p class="phi">${icon('shield')}<span>${txt}</span></p>`;
 
 /* ----- Källvisare: manualsidan som papper med citatet överstruket ----- */
 async function openSource({ manualId, page, range = null, section = '', rev = null }) {
   const m = manualById(manualId);
-  if (!m) { toast('Manualen finns inte längre.'); return; }
+  if (!m) { toast(T('ui.gone')); return; }
   /* Svaret byggde på en tidigare uppladdning av manualen: samma teckenposition kan vara en annan text nu. */
   const moved = rev != null && rev !== '' && !sameRev(rev, m);
   if (moved) range = null;
@@ -4492,22 +5505,22 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
   const st = { n: pages.some(p => p.n === page) ? page : pages[0].n };
   const stt = manualStatus(m);
   const d = drawer(html`
-    <div class="drawer-h"><div><h2 class="h3">${m.title || 'Bruksanvisning'}</h2><p class="small muted">${verLine(m)}</p></div>
-      <button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="drawer-h"><div><h2 class="h3">${m.title || T('ui.ifu')}</h2><p class="small muted">${verLine(m)}</p></div>
+      <button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="drawer-b"></div><div class="drawer-f"></div>`);
   const body = $('.drawer-b', d.body), foot = $('.drawer-f', d.body);
   const draw = () => {
     const i = Math.max(0, pages.findIndex(x => x.n === st.n)), p = pages[i], here = p.n === page && range;
     setHTML(body, html`
-      ${moved ? html`<div class="notice crit">${icon('warn')}<div><strong>Manualen har bytts ut</strong>Svaret byggde på en tidigare version. Citatet markeras inte här. Ställ frågan igen.</div></div>` : ''}
-      ${stt.key === 'stale' ? html`<div class="notice warn">${icon('clock')}<div>Manualen är äldre än ${S.settings.staleMonths} månader. Kontrollera att det är gällande version.</div></div>` : ''}
-      <div class="paper-head"><strong>Sida ${p.n}</strong>${p.n === page && section ? html`<span class="muted">${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}Citatet står här</span>` : ''}${p.ocr ? html`<span class="badge">Tolkad med OCR</span>` : ''}</div>
+      ${moved ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.replaced')}</strong>${T('ui.replacedInfo')}</div></div>` : ''}
+      ${stt.key === 'stale' ? html`<div class="notice warn">${icon('clock')}<div>${T('ui.old', { n: S.settings.staleMonths })}</div></div>` : ''}
+      <div class="paper-head"><strong>${T('common.pageN', { page: p.n })}</strong>${p.n === page && section ? html`<span class="muted">${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}${T('ui.quoteHere')}</span>` : ''}${p.ocr ? html`<span class="badge">${T('ui.readByOcr')}</span>` : ''}</div>
       <div class="paper" tabindex="0">${here ? markRange(p.text, range) : p.text}</div>`);
     /* Bläddringen ligger fast längst ner, så att den syns även när sidan är lång. I mobilen är knapparna bara pilar. */
-    setHTML(foot, html`<button class="btn btn-s" data-pg="-1" aria-label="Föregående sida" ${i <= 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}<span class="lbl">Föregående</span></button>
-      <span class="drawer-n small muted num">${i + 1} av ${pages.length}</span>
-      <button class="btn btn-s" data-pg="1" aria-label="Nästa sida" ${i >= pages.length - 1 ? 'disabled' : ''}><span class="lbl">Nästa</span>${icon('right', 'ic-s')}</button>
-      <button class="btn m-only" data-act="closeOverlay">Stäng</button>`);
+    setHTML(foot, html`<button class="btn btn-s" data-pg="-1" aria-label="${T('ui.prevPage')}" ${i <= 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}<span class="lbl">${T('ui.prev')}</span></button>
+      <span class="drawer-n small muted num">${T('tour.progress', { i: i + 1, of: pages.length })}</span>
+      <button class="btn btn-s" data-pg="1" aria-label="${T('ui.nextPage')}" ${i >= pages.length - 1 ? 'disabled' : ''}><span class="lbl">${T('common.next')}</span>${icon('right', 'ic-s')}</button>
+      <button class="btn m-only" data-act="closeOverlay">${T('common.close')}</button>`);
     const mk = $('mark', body);
     if (mk && mk.scrollIntoView) mk.scrollIntoView({ block: 'center' }); else body.scrollTop = 0;
   };
@@ -4532,14 +5545,14 @@ function openSteps({ title, sub = '', steps }) {
   const el = document.createElement('div');
   el.className = 'steps';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'Steg för steg');
+  el.setAttribute('aria-label', T('ui.steps'));
   const o = openOverlay(el);
   const draw = () => {
     setHTML(el, html`
-      <div class="steps-h"><div><strong>${title}</strong>${sub ? html`<div class="small muted">${sub}</div>` : ''}</div><button class="btn btn-icon" data-s="x" aria-label="Stäng">${icon('x')}</button></div>
+      <div class="steps-h"><div><strong>${title}</strong>${sub ? html`<div class="small muted">${sub}</div>` : ''}</div><button class="btn btn-icon" data-s="x" aria-label="${T('common.close')}">${icon('x')}</button></div>
       <div class="steps-b"><div class="steps-dots">${steps.map((_, i) => raw(`<i class="${i <= st.i ? 'done' : ''}"></i>`))}</div>
-        <div class="steps-n">Steg ${st.i + 1} av ${steps.length}</div><p class="steps-t">${steps[st.i]}</p></div>
-      <div class="steps-f"><button class="btn" data-s="p" ${st.i === 0 ? 'disabled' : ''}>Tillbaka</button><button class="btn btn-primary" data-s="n" autofocus>${st.i === steps.length - 1 ? 'Klar' : 'Klart, nästa steg'}</button></div>`);
+        <div class="steps-n">${T('ui.stepOf', { i: st.i + 1, of: steps.length })}</div><p class="steps-t">${steps[st.i]}</p></div>
+      <div class="steps-f"><button class="btn" data-s="p" ${st.i === 0 ? 'disabled' : ''}>${T('common.back')}</button><button class="btn btn-primary" data-s="n" autofocus>${st.i === steps.length - 1 ? T('common.done') : T('ui.stepDone')}</button></div>`);
     const nb = $('[data-s="n"]', el);
     if (nb) nb.focus();
   };
@@ -4562,13 +5575,13 @@ function mtCard(dev, { why = '', soft = false, code = '', steps = [], mid = '', 
   const c = contactsOf(dev), ctx = uid();
   REPORT_CTX.set(ctx, { deviceId: dev ? dev.id : '', code, steps, mid, source, label, mt });
   return html`<div class="mtcard ${soft ? 'soft' : ''}">
-    <div class="mtcard-h">${icon('wrench')}Kontakta medicinteknik (MT)</div>
+    <div class="mtcard-h">${icon('wrench')}${T('ui.contactMt')}</div>
     ${why ? html`<p>${why}</p>` : ''}
     <div class="mtcard-rows">
-      ${c.mt.phone ? html`<div class="mtcard-row"><span>${c.mt.name || 'MT-jour'}</span>${telLink(c.mt.phone)}${c.mt.hours ? html`<span class="small muted">${c.mt.hours}</span>` : ''}</div>` : html`<p class="small">Inget nummer till MT är inlagt${dev ? ' för enheten' : ''}. Följ avdelningens rutin.</p>`}
-      ${c.support.phone ? html`<div class="mtcard-row"><span>${c.support.name || 'Tillverkarens support'}</span>${telLink(c.support.phone)}${c.support.hours ? html`<span class="small muted">${c.support.hours}</span>` : ''}</div>` : ''}
+      ${c.mt.phone ? html`<div class="mtcard-row"><span>${c.mt.name || T('common.mtOnCall')}</span>${telLink(c.mt.phone)}${c.mt.hours ? html`<span class="small muted">${c.mt.hours}</span>` : ''}</div>` : html`<p class="small">${T(dev ? 'ui.noMtDev' : 'ui.noMt')}</p>`}
+      ${c.support.phone ? html`<div class="mtcard-row"><span>${c.support.name || T('ui.support')}</span>${telLink(c.support.phone)}${c.support.hours ? html`<span class="small muted">${c.support.hours}</span>` : ''}</div>` : ''}
     </div>
-    <div><button class="btn btn-s" data-act="report" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Anmäl till MT</button></div>
+    <div><button class="btn btn-s" data-act="report" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}${T('ui.report')}</button></div>
   </div>`;
 }
 
@@ -4582,18 +5595,18 @@ function alarmCard(r, { shown = '', mid = '' } = {}) {
   const b = r.block, steps = b ? b.steps : [];
   return html`<article class="alarm-card ${pr ? pr.cls : ''}">
     <div class="alarm-top"><span class="alarm-code">${code}</span>
-      <div class="grow"><div class="alarm-label">${b ? b.head || 'Larm' : (e.ai ? 'Larm' : e.label || 'Larm')}</div>
+      <div class="grow"><div class="alarm-label">${(b ? b.head : !e.ai && e.label) || T('common.alarm')}</div>
         <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${dev.name}</span></div></div></div>
-    ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">Ur manualen, sida ${b.page}, ordagrant</span>${b.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</div><div class="excerpt-text">${b.text}</div></div>`
-      : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? NO_TEXT : html`Larmstycket hittades inte i manualtexten. Öppna manualen på sidan ${e.sida || '?'} och läs där.`}</div></div>`}
-    ${e.mt ? mtCard(dev, { why: 'Enligt larmregistret ska utrustningen tas ur drift eller kontrolleras av tekniker.', code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
-    ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>Citatet kunde inte kontrolleras mot manualtexten. Läs sidan i manualen innan du agerar.</div></div>` : ''}
+    ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">${T('ui.fromPage', { page: b.page })}</span>${b.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</div><div class="excerpt-text">${b.text}</div></div>`
+      : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? NO_TEXT : html`${T('ui.noBlock', { page: e.sida || '?' })}`}</div></div>`}
+    ${e.mt ? mtCard(dev, { why: T('ui.needsTech'), code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
+    ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>${T('ui.notVerified')}</div></div>` : ''}
     <div class="alarm-foot">
-      <button class="btn btn-s" data-act="alarmSrc" data-ctx="${ctx}">${icon('book', 'ic-s')}Läs i manualen, sida ${e.sida || '?'}</button>
-      <span class="small muted">Kod, rubrik och prioritet ur larmregistret. ${m.version || ''}${st.key === 'stale' ? ', bör kontrolleras' : ''}${e.ai ? ', tolkad av AI och inte granskad' : ''}</span>
+      <button class="btn btn-s" data-act="alarmSrc" data-ctx="${ctx}">${icon('book', 'ic-s')}${T('ui.readPage', { page: e.sida || '?' })}</button>
+      <span class="small muted">${T('ui.alarmFoot')} ${[m.version, st.key === 'stale' && T('ui.shouldCheck'), e.ai && T('ui.aiUnreviewed')].filter(Boolean).join(', ')}</span>
       <span class="sp"></span>
-      ${steps.length > 1 ? html`<button class="btn btn-s btn-primary" data-act="alarmSteps" data-ctx="${ctx}">${icon('steps', 'ic-s')}Steg för steg</button>` : ''}
-      ${!e.mt ? html`<button class="btn btn-s" data-act="alarmReport" data-ctx="${ctx}" data-code="${code}" data-mid="${mid}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>` : ''}
+      ${steps.length > 1 ? html`<button class="btn btn-s btn-primary" data-act="alarmSteps" data-ctx="${ctx}">${icon('steps', 'ic-s')}${T('ui.steps')}</button>` : ''}
+      ${!e.mt ? html`<button class="btn btn-s" data-act="alarmReport" data-ctx="${ctx}" data-code="${code}" data-mid="${mid}">${icon('clipboard', 'ic-s')}${T('ui.report')}</button>` : ''}
     </div>
   </article>`;
 }
@@ -4608,7 +5621,7 @@ ACT.alarmSrc = async el => {
   if (!range) for (const p of pages) { const rg = tryPage(p); if (rg) { page = p.n; range = rg; break; } }
   openSource({ manualId: r.manual.id, page, range });
 };
-ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: `${r.device.name}, ur manualen sida ${r.block ? r.block.page : r.entry.sida}${r.block && r.block.ocr ? ' (OCR, maskinellt tolkad sida)' : ''}`, steps: r.block ? r.block.steps : [] }); };
+ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: T('ui.stepsSub', { device: r.device.name, page: r.block ? r.block.page : r.entry.sida }) + (r.block && r.block.ocr ? ` (${T('ui.ocrPage')})` : ''), steps: r.block ? r.block.steps : [] }); };
 ACT.alarmReport = el => {
   const r = ALARM_CTX.get(el.dataset.ctx), m = el.dataset.mid ? findMsg(el.dataset.mid) : null;
   if (!r) return;
@@ -4619,32 +5632,32 @@ ACT.alarmReport = el => {
 function alarmResultTpl(res, { deviceId = null, code = '', mid = '', lost = [] } = {}) {
   const dev = deviceId ? deviceById(deviceId) : null;
   const hits = res.textHits || [];
-  const textInner = hits.length ? html`<div class="notice">${icon('book')}<div><strong>Ur manualen${hits.some(h => h.pages.slice(0, 2).some(p => p.ocr)) ? ' (sidor märkta OCR är tolkade maskinellt)' : ', ordagrant'}</strong>Koden finns inte i larmregistret${res.results.length ? ' för ' + hits.map(h => h.device.name).join(' och ') : ''}, men nämns i manualen. Här är manualens egen text.</div></div>
+  const textInner = hits.length ? html`<div class="notice">${icon('book')}<div><strong>${T(hits.some(h => h.pages.slice(0, 2).some(p => p.ocr)) ? 'ui.fromManualOcr' : 'ui.fromManual')}</strong>${res.results.length ? T('ui.codeInTextFor', { devices: listText(hits.map(h => h.device.name)) }) : T('ui.codeInText')}</div></div>
       ${hits.map(h => h.pages.slice(0, 2).map(p => {
         const m = p.text.match(codeRegex(code)), i = m ? m.index + m[1].length : 0;
         const rg = m ? (alarmBlock(p.text, p.text.slice(i, i + m[2].length)) || { start: i, end: i + m[2].length }) : null;
-        return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${h.device.name}, sida ${p.n}${p.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
+        return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${T('ui.devPage', { device: h.device.name, page: p.n })}${p.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
   /* Utan registerträff ramar anroparen in texten. Med registerträffar får texten en egen ruta. */
   const textPart = textInner && res.results.length ? html`<article class="msg-a">${textInner}</article>` : textInner;
   if (res.results.length) return html`${unreadTpl(lost)}${res.results.map(r => alarmCard(r, { shown: code, mid }))}${textPart}`;
   if (hits.length) return html`${unreadTpl(lost)}${textPart}`;
-  return html`${unreadTpl(lost)}<div class="a-status saknas">${icon('search-x')}Det står inte i manualen</div>
-    <p>Koden <span class="code">${code}</span> finns inte i ${dev ? 'manualen för ' + dev.name : 'någon av manualerna' + (lost.length ? ' som gick att läsa in' : '')}. Kontrollera att koden är rätt avläst.</p>
-    ${mtCard(dev, { soft: true, why: 'Stämmer koden: kontakta MT eller tillverkarens support.', code, mid, source: 'saknas' })}`;
+  return html`${unreadTpl(lost)}<div class="a-status saknas">${icon('search-x')}${T('ui.notInManual')}</div>
+    <p>${T(dev ? 'ui.codeNotInDev' : lost.length ? 'ui.codeNotInRead' : 'ui.codeNotInAny', { code: html`<span class="code">${code}</span>`, device: dev && dev.name })}</p>
+    ${mtCard(dev, { soft: true, why: T('ui.ifRight'), code, mid, source: 'saknas' })}`;
 }
 async function runAlarm(code, deviceId, out) {
   code = String(code || '').trim();
   if (!code || !out) return;
-  if (findPNR(code).length) { toast('Skriv bara larmkoden, inga personuppgifter.', 'crit'); return; }
+  if (findPNR(code).length) { toast(T('ui.onlyCode'), 'crit'); return; }
   const shown = code.toUpperCase(), quiet = TOUR.on; /* uppslag i rundturen och demon loggas inte */
   /* Varje uppslag får ett löpnummer. Ett äldre uppslag som blir klart sent ritar inte över ett nyare. */
   const seq = String((Number(out.dataset.seq) || 0) + 1);
   out.dataset.seq = seq;
   const current = () => out.dataset.seq === seq && out.isConnected;
-  setHTML(out, html`<div class="typing">${dots()}<span>Slår upp ${shown}</span></div>`);
+  setHTML(out, html`<div class="typing">${dots()}<span>${T('ui.lookingUp', { code: shown })}</span></div>`);
   let res;
   try { res = await lookupAlarm(code, deviceId || null); }
-  catch (e) { if (current()) setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${aiFail(e) || 'Uppslaget avbröts.'}</div></div>`); return; }
+  catch (e) { if (current()) setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${aiFail(e) || T('ui.lookupStopped')}</div></div>`); return; }
   if (!current()) return;
   const lost = deviceId ? [] : unreadNames();
   const ref = quiet ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
@@ -4685,10 +5698,17 @@ ACT.codechip = el => {
 const CHATS = new Map();
 const chatOf = key => { if (!CHATS.has(key)) CHATS.set(key, { msgs: [], busy: false, ctl: null }); return CHATS.get(key); };
 const findMsg = mid => { for (const c of CHATS.values()) { const m = c.msgs.find(x => x.id === mid); if (m) return m; } return null; };
+/* När språket byts byts också exempelmanualerna. Ett svar ur en exempelmanual på det förra språket går inte längre att
+   öppna i källvisaren, så de chattarna börjar om. Chattar om egna manualer ligger kvar. */
+function dropOldChats() {
+  const ids = new Set(manuals().map(m => m.id));
+  const usedBy = m => [...((m.res && m.res.used) || []).map(u => u.manualId), ...(m.alarm ? [...m.alarm.results, ...(m.alarm.textHits || [])].map(r => r.manual.id) : []), ...(m.hits || []).map(h => h.m.id)];
+  for (const [key, c] of CHATS) if (c.msgs.some(m => usedBy(m).some(id => !ids.has(id)))) { if (c.ctl) c.ctl.abort(); CHATS.delete(key); }
+}
 const SHORTCUTS = {
-  start: { label: 'Hur startar jag?', q: 'Hur startar jag enheten och gör den klar för användning?', ic: 'power' },
-  alarm: { label: 'Larm eller fel', ic: 'bell' },
-  clean: { label: 'Rengöring', q: 'Hur rengör och desinfekterar jag enheten efter användning, och vilka medel får jag använda?', ic: 'spray' }
+  start: { get label() { return T('ui.shortcuts.start'); }, get q() { return T('ui.shortcuts.startQ'); }, ic: 'power' },
+  alarm: { get label() { return T('ui.shortcuts.alarm'); }, ic: 'bell' },
+  clean: { get label() { return T('ui.kinds.clean'); }, get q() { return T('ui.shortcuts.cleanQ'); }, ic: 'spray' }
 };
 function guessKind(t) {
   t = t.toLowerCase();
@@ -4703,12 +5723,12 @@ function chatTpl(key, { placeholder = '' } = {}) {
     <div class="chat-log" id="log-${key}" aria-live="polite"></div>
     <div class="composer-wrap">
       <form class="composer" data-form="ask" data-key="${key}" data-tour="composer">
-        <textarea id="q-${key}" name="q" rows="1" maxlength="1200" placeholder="${placeholder || (dev ? 'Fråga om enheten' : 'Fråga manualerna')}" data-input="grow" enterkeyhint="send" aria-label="Din fråga"></textarea>
+        <textarea id="q-${key}" name="q" rows="1" maxlength="1200" placeholder="${placeholder || (dev ? T('ui.askDevice') : T('nav.pages.fraga'))}" data-input="grow" enterkeyhint="send" aria-label="${T('ui.yourQ')}"></textarea>
         ${photoBtn('chat')}
         ${micBtn('q-' + key, 'btn-quiet')}
-        <button class="btn btn-primary btn-icon" aria-label="Skicka frågan">${icon('send')}</button>
+        <button class="btn btn-primary btn-icon" aria-label="${T('ui.sendQ')}">${icon('send')}</button>
       </form>
-      ${phiNote('Skriv aldrig patientuppgifter.')}
+      ${phiNote(T('ui.noPatient'))}
     </div>
   </div>`;
 }
@@ -4716,16 +5736,16 @@ function chatEmptyTpl(key) {
   const dev = key === 'alla' ? null : deviceById(key);
   if (dev) {
     return html`<div class="chat-empty">
-      <p class="lead">Fråga om ${dev.name}. ${BRAND} visar avsnittet ur bruksanvisningen som besvarar frågan, med sidhänvisning. Det ersätter inte klinisk bedömning.</p>
+      <p class="lead">${T('ui.askLead', { device: dev.name })}</p>
       <div class="shortcuts" data-tour="shortcuts">${Object.entries(SHORTCUTS).map(([k, s]) => html`<button class="shortcut" data-act="shortcut" data-key="${key}" data-k="${k}">${icon(s.ic)}${s.label}</button>`)}</div>
-      ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${aiWhyBtn()} Du får i stället de sidor i manualen som matchar frågan bäst, och du kan slå upp larmkoder.</div></div>` : ''}
+      ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${aiWhyBtn()} ${T('ui.insteadDev')}</div></div>` : ''}
     </div>`;
   }
-  const ex = S.settings.demoMode ? ['Hur rengör jag patientmonitorn mellan patienter?', 'Sugen når inte fullt vakuum, vad kontrollerar jag?', 'Hur gör jag kontroll före användning på ventilatorn?'] : [];
+  const ex = S.settings.demoMode ? [T('ui.examples.clean'), T('ui.examples.vacuum'), T('ui.examples.check')] : [];
   return html`<div class="chat-empty">
-    <p class="lead">Ställ en fråga så söker ${BRAND} i ${manuals().length === 1 ? 'manualen' : 'alla ' + manuals().length + ' manualer'}. Nämn gärna vilken utrustning det gäller.</p>
+    <p class="lead">${T('ui.askAll', { n: manuals().length })}</p>
     ${ex.length ? html`<div class="stack">${ex.map(q => html`<button class="shortcut" data-act="exampleQ" data-q="${q}">${icon('chat')}${q}</button>`)}</div>` : ''}
-    ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${aiWhyBtn()} Du får i stället de sidor i manualerna som matchar frågan bäst.</div></div>` : ''}
+    ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${aiWhyBtn()} ${T('ui.insteadAll')}</div></div>` : ''}
   </div>`;
 }
 function usedLine(r) {
@@ -4735,9 +5755,9 @@ function usedLine(r) {
   const cited = [...new Set(r.kallor.map(k => k.manualId))].map(manualById).filter(Boolean);
   const show = cited.length ? cited : (ms.length === 1 ? ms : []);
   /* Versionen som svaret byggde på, inte den som gäller nu (de skiljer sig om manualen bytts ut). */
-  const ver = m => { const u = r.used.find(x => x.manualId === m.id); return u && u.rev != null && !sameRev(u.rev, m) ? (u.version || 'tidigare version') + ' (ersatt)' : verLine(m); };
-  return html`<span>${show.length ? 'Bygger på ' + show.map(m => `${m.title || 'bruksanvisning'}, ${ver(m)}`).join(' och ') : `Sökte i ${ms.length} ${ms.length === 1 ? 'manual' : 'manualer'}`}</span>
-    ${show.some(m => stale.includes(m)) ? html`<span class="badge b-warn">${icon('clock')}Manualen är äldre än ${S.settings.staleMonths} månader</span>` : ''}`;
+  const ver = m => { const u = r.used.find(x => x.manualId === m.id); return u && u.rev != null && !sameRev(u.rev, m) ? T('ui.replacedVer', { version: u.version || T('ui.earlierVer') }) : verLine(m); };
+  return html`<span>${show.length ? T('ui.basedOn', { docs: listText(show.map(m => `${m.title || T('ui.ifuIn')}, ${ver(m)}`)) }) : T('ui.searchedIn', { n: ms.length })}</span>
+    ${show.some(m => stale.includes(m)) ? html`<span class="badge b-warn">${icon('clock')}${T('ui.olderThan', { n: S.settings.staleMonths })}</span>` : ''}`;
 }
 /* Lokalt läge: manualens egna stycken visas ordagrant, med det kontrollerade citatet markerat.
    Ett klick öppnar sidan i manualen. */
@@ -4755,13 +5775,13 @@ function excerptTpl(r) {
     marks.forEach(x => { parts.push(u.text.slice(at, x.start), html`<mark class="${x.cls}">${u.text.slice(x.start, x.end)}</mark>`); at = x.end; });
     parts.push(u.text.slice(at));
     const man = manualById(u.manualId), used = (r.used || []).find(x => x.manualId === u.manualId);
-    const doc = [man && man.title ? man.title : 'Bruksanvisning', used && used.version ? used.version : ''].filter(Boolean).join(', ');
+    const doc = [man && man.title ? man.title : T('ui.ifu'), used && used.version ? used.version : ''].filter(Boolean).join(', ');
     return html`<button class="excerpt" data-act="openPage" data-m="${u.manualId}" data-r="${revOf(r, u.manualId)}" data-p="${u.page}" data-s="${k ? k.range.start : ''}" data-e="${k ? k.range.end : ''}">
-      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">Sida ${u.page}${u.section ? ' · ' + u.section : ''}</span></span>
-      ${u.ocr ? html`<span class="ex-ocr">${icon('info', 'ic-s')}Sidan är skannad och tolkad maskinellt (OCR). Jämför med originalsidan.</span>` : ''}
+      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? ' · ' + u.section : ''}</span></span>
+      ${u.ocr ? html`<span class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</span>` : ''}
       <span class="excerpt-text">${parts}</span></button>`;
-  })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>Varningar i samma avsnitt av manualen</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}">${v.text} <span class="muted small">(sida ${v.page})</span>${v.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</button>`)}</div></div>` : ''}
-  <p class="hint">${r.utdrag.some(u => u.ocr) ? 'Text ur tillverkarens bruksanvisning. Sidor märkta OCR är skannade och tolkade maskinellt, jämför med originalet.' : 'Text ur tillverkarens bruksanvisning, oförändrad.'} Urvalet av avsnitt är automatiskt. Öppna sidan för att läsa hela avsnittet.</p></div>`;
+  })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}">${v.text} <span class="muted small">(${T('ui.pageIn', { page: v.page })})</span>${v.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</button>`)}</div></div>` : ''}
+  <p class="hint">${T(r.utdrag.some(u => u.ocr) ? 'ui.textOcr' : 'ui.textPlain')} ${T('ui.pickedAuto')}</p></div>`;
 }
 /* Svaret är alltid manualens egen text (utdrag) eller en fast rad från Cleamu. AI:n skriver ingenting. */
 function answerTpl(m) {
@@ -4770,34 +5790,34 @@ function answerTpl(m) {
   const okTips = dev ? tips().filter(t => t.deviceId === dev.id && t.status === 'approved').length : 0;
   const none = r.status === 'saknas';
   return html`
-    ${none ? html`<div class="a-status saknas">${icon('search-x')}${r.noManual ? 'Det finns ingen manual att söka i' : r.partial ? 'Inget utdrag i de sökta avsnitten av manualen besvarar frågan' : 'Inget utdrag i manualen besvarar frågan'}</div>` : ''}
-    ${r.status === 'avvisad' ? html`<div class="a-status avvisad">${icon('shield')}Ingen klinisk bedömning</div><p>${LOCAL_TEXT.avvisad}</p>` : ''}
+    ${none ? html`<div class="a-status saknas">${icon('search-x')}${r.noManual ? T('ui.noManual') : r.partial ? T('ui.noneInPart') : T('ui.noneFound')}</div>` : ''}
+    ${r.status === 'avvisad' ? html`<div class="a-status avvisad">${icon('shield')}${T('ui.noClinical')}</div><p>${LOCAL_TEXT.avvisad}</p>` : ''}
     ${r.status === 'besvarad' ? excerptTpl(r) : ''}
-    ${staleRev(r) ? html`<div class="notice crit">${icon('warn')}<div><strong>Manualen har bytts ut sedan svaret gavs</strong>Utdraget kommer från en tidigare version. Ställ frågan igen innan du agerar.</div></div>` : ''}
-    ${none && m.hits && m.hits.length ? html`<details class="hits-more"><summary>Sök själv i manualen (${m.hits.length} ${m.hits.length === 1 ? 'sida' : 'sidor'} med orden i frågan)</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
-    ${none && !r.noManual ? mtCard(dev, { soft: true, why: 'Läs i manualen eller kontakta MT eller tillverkarens support.', mid: m.id, source: 'saknas' }) : ''}
-    ${r.status === 'besvarad' && m.hits && m.hits.length ? html`<details class="hits-more"><summary>Fler sökträffar i manualen (${m.hits.length})</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
-    <div class="a-meta">${usedLine(r)}${okTips ? html`<button class="linkbtn" data-act="devTab" data-id="${dev.id}" data-tab="tips">${okTips} ${okTips === 1 ? 'lokalt tips' : 'lokala tips'} finns för enheten</button>` : ''}</div>
+    ${staleRev(r) ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.replacedSince')}</strong>${T('ui.replacedSinceInfo')}</div></div>` : ''}
+    ${none && m.hits && m.hits.length ? html`<details class="hits-more"><summary>${T('ui.searchSelf', { n: m.hits.length })}</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
+    ${none && !r.noManual ? mtCard(dev, { soft: true, why: T('ui.readOrCall'), mid: m.id, source: 'saknas' }) : ''}
+    ${r.status === 'besvarad' && m.hits && m.hits.length ? html`<details class="hits-more"><summary>${T('ui.moreHits', { n: m.hits.length })}</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
+    <div class="a-meta">${usedLine(r)}${okTips ? html`<button class="linkbtn" data-act="devTab" data-id="${dev.id}" data-tab="tips">${T('ui.tipsForDev', { n: okTips })}</button>` : ''}</div>
     <div class="a-actions">
-      <button class="btn btn-s btn-icon ${m.fb === 1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="1" aria-label="Rätt avsnitt" aria-pressed="${String(m.fb === 1)}">${icon('thumb-up', 'ic-s')}</button>
-      <button class="btn btn-s btn-icon ${m.fb === -1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="-1" aria-label="Fel avsnitt" aria-pressed="${String(m.fb === -1)}">${icon('thumb-down', 'ic-s')}</button>
-      <button class="btn btn-s ${m.flagged ? 'is-on' : ''}" data-act="flag" data-mid="${m.id}" ${m.flagged ? 'disabled' : ''}>${icon('flag', 'ic-s')}${m.flagged ? 'Flaggat' : 'Flagga fel'}</button>
+      <button class="btn btn-s btn-icon ${m.fb === 1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="1" aria-label="${T('ui.rightSec')}" aria-pressed="${String(m.fb === 1)}">${icon('thumb-up', 'ic-s')}</button>
+      <button class="btn btn-s btn-icon ${m.fb === -1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="-1" aria-label="${T('ui.wrongSec')}" aria-pressed="${String(m.fb === -1)}">${icon('thumb-down', 'ic-s')}</button>
+      <button class="btn btn-s ${m.flagged ? 'is-on' : ''}" data-act="flag" data-mid="${m.id}" ${m.flagged ? 'disabled' : ''}>${icon('flag', 'ic-s')}${m.flagged ? T('ui.flagged') : T('ui.flagBtn')}</button>
       <span class="sp"></span>
-      ${r.status === 'besvarad' ? html`<button class="btn btn-s btn-icon" data-act="copyMsg" data-mid="${m.id}" aria-label="Kopiera utdraget">${icon('copy', 'ic-s')}</button>` : ''}
+      ${r.status === 'besvarad' ? html`<button class="btn btn-s btn-icon" data-act="copyMsg" data-mid="${m.id}" aria-label="${T('ui.copyEx')}">${icon('copy', 'ic-s')}</button>` : ''}
     </div>`;
 }
-const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${h.d.name}, sida ${h.n}${h.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(h.text, h.range, 240)}</span></button>`;
+const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${T('ui.devPage', { device: h.d.name, page: h.n })}${h.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span>${snippetAround(h.text, h.range, 240)}</span></button>`;
 function msgTpl(m) {
   if (m.role === 'q') return html`<div class="msg-q">${m.text}</div>`;
   let inner;
-  const stop = html`<span class="sp"></span><button class="btn btn-s btn-quiet" data-act="stopAsk" data-key="${m.key}">Avbryt</button>`;
-  if (m.state === 'wait') inner = html`<div class="typing">${dots()}<span>${m.note || 'Söker i manualen'}</span>${stop}</div>${m.hits && m.hits.length ? html`<div class="hits-live"><div class="sources-h">Sökträffar i manualen</div>${m.hits.map(hitTpl)}</div>` : ''}`;
-  else if (m.state === 'blocked') inner = html`<div class="notice crit">${icon('shield')}<div><strong>Frågan skickades inte</strong>Texten ser ut att innehålla ett personnummer. Ta bort alla patientuppgifter och ställ frågan igen.</div></div>`;
+  const stop = html`<span class="sp"></span><button class="btn btn-s btn-quiet" data-act="stopAsk" data-key="${m.key}">${T('common.cancel')}</button>`;
+  if (m.state === 'wait') inner = html`<div class="typing">${dots()}<span>${m.note || T('ui.searching')}</span>${stop}</div>${m.hits && m.hits.length ? html`<div class="hits-live"><div class="sources-h">${T('ui.hitsTitle')}</div>${m.hits.map(hitTpl)}</div>` : ''}`;
+  else if (m.state === 'blocked') inner = html`<div class="notice crit">${icon('shield')}<div><strong>${T('ui.notSent')}</strong>${T('ui.notSentPnr')}</div></div>`;
   else if (m.state === 'alarm') inner = alarmResultTpl(m.alarm, { deviceId: m.deviceId, code: m.code || m.q.toUpperCase(), mid: m.id, lost: m.lost });
-  else if (m.state === 'fallback') inner = html`${unreadTpl(m.lost)}<div class="notice warn">${icon('info')}<div><strong>Sökning utan AI</strong>${m.why || ''} ${m.hits.length ? 'Här är de sidor i manualen som matchar frågan bäst.' : ''}</div></div>
-      ${m.hits.length ? m.hits.map(hitTpl) : html`<p>Inga sidor i manualen matchar frågan.</p>`}
-      ${aiReady() ? html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">Försök igen</button></div>` : ''}`;
-  else if (m.state === 'error') inner = html`<p class="muted">${m.err || 'Något gick fel.'}</p>${m.cancelled ? '' : html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">Försök igen</button></div>`}`;
+  else if (m.state === 'fallback') inner = html`${unreadTpl(m.lost)}<div class="notice warn">${icon('info')}<div><strong>${T('ui.noAi')}</strong>${m.why || ''} ${m.hits.length ? T('ui.bestPages') : ''}</div></div>
+      ${m.hits.length ? m.hits.map(hitTpl) : html`<p>${T('ui.noPages')}</p>`}
+      ${aiReady() ? html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">${T('common.retry')}</button></div>` : ''}`;
+  else if (m.state === 'error') inner = html`<p class="muted">${m.err || T('ui.wrong')}</p>${m.cancelled ? '' : html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">${T('common.retry')}</button></div>`}`;
   else inner = html`${unreadTpl(m.lost)}${answerTpl(m)}`;
   return html`<article class="msg-a ${m.state === 'alarm' && m.alarm.results.length ? 'bare' : ''}" id="m-${m.id}">${inner}${solvedOk(m) ? solvedTpl({ mid: m.id, v: m.solved || 0 }) : ''}</article>`;
 }
@@ -4846,7 +5866,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
     const res = { status: 'avvisad', svar: LOCAL_TEXT.avvisad, kallor: [], utdrag: [], used: [], ms: 0, tier: 'regel' };
     const ma = { id: uid(), role: 'a', key, deviceId, q: text, kind: 'annat', state: 'done', fb: 0, res };
     c.msgs.push({ id: uid(), role: 'q', text }, ma);
-    ma.logP = logQuestion({ d: deviceId || '', q: '(patientfråga, texten sparas inte)', k: 'annat', st: 'avvisad', m: 'chatt' });
+    ma.logP = logQuestion({ d: deviceId || '', q: T('ui.patientQ'), k: 'annat', st: 'avvisad', m: 'chatt' });
     renderLog(key); scrollToEnd();
     return true;
   }
@@ -4869,7 +5889,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
       if (!evidence.notFound) { code = candidate; break; }
     }
     if (code) {
-      m.note = 'Slår upp larmkoden'; m.kind = 'alarm'; m.code = code.toUpperCase();
+      m.note = T('ui.lookingUpCode'); m.kind = 'alarm'; m.code = code.toUpperCase();
       const res = await lookupAlarm(code, deviceId, { signal: ctl.signal, evidence });
       live();
       m.alarm = res; m.state = 'alarm';
@@ -4892,12 +5912,12 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
       m.logP = logQuestion({ d: dId, q: text, k: m.kind, st: res.status === 'besvarad' ? 'urval' : res.status, m: 'chatt', mt: res.mt ? 1 : 0, ver: res.used.length === 1 ? res.used[0].version : '', ms: res.ms, src: res.kallor.filter(k => k.ok).length });
     }
   } catch (e) {
-    if ((e && e.code === 'cancelled') || ctl.signal.aborted) { m.state = 'error'; m.err = 'Frågan avbröts.'; m.cancelled = true; }
+    if ((e && e.code === 'cancelled') || ctl.signal.aborted) { m.state = 'error'; m.err = T('ui.stopped'); m.cancelled = true; }
     else {
       const why = aiFail(e);
-      try { await askFallback(m, why); } catch (e2) { m.state = 'error'; m.err = why || 'Något gick fel.'; }
+      try { await askFallback(m, why); } catch (e2) { m.state = 'error'; m.err = why || T('ui.wrong'); }
       /* Avbröts frågan medan reservsökningen pågick visas inget reservsvar. */
-      if (ctl.signal.aborted) { m.state = 'error'; m.err = 'Frågan avbröts.'; m.cancelled = true; }
+      if (ctl.signal.aborted) { m.state = 'error'; m.err = T('ui.stopped'); m.cancelled = true; }
     }
   }
   c.busy = false; if (c.ctl === ctl) c.ctl = null;
@@ -4941,16 +5961,16 @@ ACT.copyMsg = el => {
   const m = findMsg(el.dataset.mid);
   if (!m || !m.res) return;
   const r = m.res, out = [];
-  if (staleRev(r)) out.push('VARNING: Manualen har bytts ut sedan utdraget hämtades.', '');
+  if (staleRev(r)) out.push(T('ui.copyReplaced'), '');
   if (r.status === 'besvarad') {
     for (const u of r.utdrag || []) {
       const used = (r.used || []).find(x => x.manualId === u.manualId), man = manualById(u.manualId);
-      out.push(`${u.device}, ${(used && used.title) || (man && man.title) || 'bruksanvisning'}${used && used.version ? ', ' + used.version : ''}, sida ${u.page}${u.section ? ', ' + u.section : ''}${u.ocr ? ' (OCR, maskinellt tolkad skannad sida)' : ''}:`, u.text, '');
+      out.push(`${[u.device, (used && used.title) || (man && man.title) || T('ui.ifuIn'), used && used.version, T('ui.pageIn', { page: u.page }), u.section].filter(Boolean).join(', ')}${u.ocr ? ` (${T('ui.ocrScan')})` : ''}:`, u.text, '');
     }
-    if (r.varningar && r.varningar.length) out.push('Varningar i samma avsnitt av manualen:', ...r.varningar.map(v => '- ' + v.text + ' (' + v.device + ', sida ' + v.page + (v.ocr ? ', OCR' : '') + ')'), '');
-    out.push([...(r.utdrag || []), ...(r.varningar || [])].some(u => u.ocr) ? 'Text ur tillverkarens bruksanvisning. Sidor märkta OCR är tolkade maskinellt.' : 'Text ur tillverkarens bruksanvisning. Urvalet av avsnitt är automatiskt.');
-  } else out.push(r.status === 'avvisad' ? LOCAL_TEXT.avvisad : r.noManual ? 'Det finns ingen manual att söka i.' : r.partial ? 'Inget utdrag i de sökta avsnitten av manualen besvarar frågan.' : LOCAL_TEXT.saknas);
-  copyText(out.join('\n').trim(), 'Utdraget är kopierat');
+    if (r.varningar && r.varningar.length) out.push(T('ui.sameWarnings') + ':', ...r.varningar.map(v => `- ${v.text} (${T('ui.devPage', { device: v.device, page: v.page })}${v.ocr ? ', ' + T('common.ocr') : ''})`), '');
+    out.push([...(r.utdrag || []), ...(r.varningar || [])].some(u => u.ocr) ? T('ui.copyOcr') : T('ui.copyPlain'));
+  } else out.push(r.status === 'avvisad' ? LOCAL_TEXT.avvisad : r.noManual ? T('ui.noManual') + '.' : r.partial ? T('ui.noneInPart') + '.' : LOCAL_TEXT.saknas);
+  copyText(out.join('\n').trim(), T('ui.copiedEx'));
 };
 ACT.fb = async el => {
   const m = findMsg(el.dataset.mid);
@@ -4960,35 +5980,38 @@ ACT.fb = async el => {
   updateMsg(m);
   logPatch(await m.logP, { fb: m.fb });
 };
+/* Skälet sparas som ett ord ur listan, så att det kan visas på alla språk. Äldre flaggningar har hela texten. */
+const FLAG_REASONS = ['wrong', 'unclear', 'device', 'other'];
+const flagReason = r => (FLAG_REASONS.includes(r) ? T('ui.reasons.' + r) : r || '');
 ACT.flag = el => {
   const m = findMsg(el.dataset.mid);
   if (!m || !m.res) return;
   modal(html`<form data-form="flag" data-mid="${m.id}">
-    <div class="modal-h"><h2 class="h2">Flagga svaret som felaktigt</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('ui.flagTitle')}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b">
-      <p class="hint">Frågan, svaret och manualversionen sparas så att en ansvarig kan granska. Inga uppgifter om dig sparas.</p>
-      <div class="field"><label for="flReason">Vad är fel?</label><select class="select" id="flReason" name="reason"><option>Stämmer inte med manualen</option><option>Otydligt eller ofullständigt</option><option>Fel enhet eller fel avsnitt</option><option>Annat</option></select></div>
-      <div class="field"><label for="flNote">Kommentar</label><textarea class="textarea" id="flNote" name="note" maxlength="500" placeholder="Beskriv kort vad som borde stå. Inga patientuppgifter."></textarea></div>
+      <p class="hint">${T('ui.flagInfo')}</p>
+      <div class="field"><label for="flReason">${T('ui.flagWhat')}</label><select class="select" id="flReason" name="reason">${FLAG_REASONS.map(k => html`<option value="${k}">${T('ui.reasons.' + k)}</option>`)}</select></div>
+      <div class="field"><label for="flNote">${T('ui.comment')}</label><textarea class="textarea" id="flNote" name="note" maxlength="500" placeholder="${T('ui.flagPh')}"></textarea></div>
     </div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Flagga svaret</button></div>
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('ui.flagSend')}</button></div>
   </form>`);
 };
 FORM.flag = once(async f => {
   const m = findMsg(f.dataset.mid), fd = formData(f);
   if (!m) return;
-  if (findPNR(fd.note).length) { toast('Kommentaren ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  if (findPNR(fd.note).length) { toast(T('ui.commentPnr'), 'crit'); return; }
   const r = m.res, k = r.kallor[0];
   const deviceId = m.deviceId || (k && k.deviceId) || (r.used[0] && r.used[0].deviceId) || '';
   try {
-    const refs = (r.utdrag || []).map(u => `${u.device}, sida ${u.page}${u.section ? ', ' + u.section : ''}`).join('; ');
-    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? '(patientfråga, texten sparas inte)' : m.q, a: trunc((refs ? 'Utdrag: ' + refs + '\n\n' : '') + (r.svar || ''), 1500), reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
-  } catch (e) { toast('Flaggningen kunde inte sparas. Försök igen.', 'crit'); return; }
+    const refs = (r.utdrag || []).map(u => T('ui.devPage', { device: u.device, page: u.page }) + (u.section ? ', ' + u.section : '')).join('; ');
+    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? T('ui.patientQ') : m.q, a: trunc((refs ? T('ui.excerpt') + ': ' + refs + '\n\n' : '') + (r.svar || ''), 1500), reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
+  } catch (e) { toast(T('ui.flagNotSaved'), 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });
-  audit('flag', deviceId, 'Svar flaggat: ' + fd.reason + '.', '');
+  audit('flag', deviceId, 'Svar flaggat: ' + flagReason(fd.reason) + '.', '');
   ACT.closeOverlay();
   updateMsg(m);
-  toast('Tack. Svaret är flaggat för granskning.');
+  toast(T('ui.flagThanks'));
 });
 ACT.fav = el => { toggleFav(el.dataset.id); emit(); };
 
@@ -5620,7 +6643,7 @@ function niceMax(v) {
   for (const m of [1, 2, 4, 5, 10]) if (v <= m * p) return m * p;
   return 10 * p;
 }
-const dayLabel = (d, i, n) => (i === n - 1 ? 'i dag' : `${d.getDate()} ${MONTHS[d.getMonth()]}`);
+const dayLabel = (d, i, n) => (i === n - 1 ? 'i dag' : `${d.getDate()} ${monthName(d)}`);
 
 /* ----- Diagram. Ritas i containerns verkliga bredd så att texten alltid är läsbar. ----- */
 function lineSvg(W, values, dates) {
@@ -5699,7 +6722,7 @@ function wireLine(svg, values, dates) {
     endv.setAttribute('visibility', 'hidden');
     const r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width;
     const d = dates[cur];
-    vizTip.show(r.left + px * k, r.top + py * k, `${values[cur]} frågor`, cur === n - 1 ? 'I dag' : `${['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'][d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`);
+    vizTip.show(r.left + px * k, r.top + py * k, `${values[cur]} frågor`, cur === n - 1 ? 'I dag' : `${['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'][d.getDay()]} ${d.getDate()} ${monthName(d)}`);
   };
   const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); vizTip.hide(); const px = L + w, py = T + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
   svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });
@@ -6750,7 +7773,7 @@ ACT.labelPdf = async el => {
 
 /* ===== Cleamu: Om tjänsten, guiden och rundturen ===== */
 V.om = {
-  title: 'Om ' + BRAND,
+  get title() { return T('nav.pages.om'); },
   render(el) {
     const ds = DEMO.stats, tot = ds ? sum(ds.questions.map(q => q.n)) : 0, ans = ds ? sum(ds.questions.filter(q => q.a).map(q => q.n)) : 0;
     const night = ds ? sum(ds.hours.filter((_, h) => h >= 22 || h < 6)) / sum(ds.hours) : 0;
@@ -6759,70 +7782,70 @@ V.om = {
     setHTML(el, html`
       <section class="about-hero">
         <div>
-          <h1 class="h1">Rätt handgrepp, direkt ur manualen</h1>
-          <p class="lead">Klockan tre på natten finns ingen att ringa. ${BRAND} är ett tekniskt användarstöd för medicinteknisk utrustning. Det visar hur utrustningen startas, vad larmet betyder och hur den rengörs, och alltid sidan i tillverkarens bruksanvisning som svaret bygger på.</p>
-          <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="demo">${icon('play')}Starta demon, 3 minuter</button><button class="btn btn-lg" data-act="tour">Rundtur</button><a class="btn btn-lg" href="#hem">Öppna appen</a></div>
+          <h1 class="h1">${T('about.heroTitle')}</h1>
+          <p class="lead">${T('about.lead')}</p>
+          <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="demo">${icon('play')}${T('about.startDemo')}</button><button class="btn btn-lg" data-act="tour">${T('nav.tour')}</button><a class="btn btn-lg" href="#hem">${T('about.openApp')}</a></div>
         </div>
         <div class="about-demo" aria-hidden="true">
-          <div class="msg-q">Pumpen visar E-23. Vad gör jag?</div>
-          <div class="msg-a"><div class="a-body"><p><strong>Stopp i slangen mellan pumpen och patienten.</strong> Infusionen har stoppats.</p><ol><li>Tryck på TYSTA LARM.</li><li>Följ slangen och kontrollera klämmor, kranar och veck.</li><li>Åtgärda hindret och tryck på START. <span class="cite">1</span></li></ol></div>
-            <div class="src" style="cursor:default"><span class="src-n">1</span><span class="src-where">Sida 7, 5.1 Larmkoder</span><span class="src-check ok">${icon('check')}Citat kontrollerat</span><span class="src-quote">”<mark>E-23 OCKLUSION NEDSTRÖMS</mark> (hög prioritet)”</span></div></div>
+          <div class="msg-q">${T('about.exQ')}</div>
+          <div class="msg-a"><div class="a-body"><p><strong>${T('about.exCause')}</strong> ${T('about.exStopped')}</p><ol><li>${T('about.exStep1')}</li><li>${T('about.exStep2')}</li><li>${T('about.exStep3')} <span class="cite">1</span></li></ol></div>
+            <div class="src" style="cursor:default"><span class="src-n">1</span><span class="src-where">${T('about.exWhere')}</span><span class="src-check ok">${icon('check')}${T('about.exChecked')}</span><span class="src-quote">${T('about.exQuote', { alarm: html`<mark>${T('about.exAlarm')}</mark>` })}</span></div></div>
         </div>
       </section>
 
-      <section class="sect"><div class="sect-head"><h2 class="h2">Problemet</h2></div>
+      <section class="sect"><div class="sect-head"><h2 class="h2">${T('about.problem')}</h2></div>
         <div class="trio">
-          <div><h3 class="h3">Lappar på maskinerna</h3><p>Handskrivna lathundar tejpas upp, blir gamla och stämmer till slut inte med gällande bruksanvisning.</p></div>
-          <div><h3 class="h3">Funktioner som inte används</h3><p>Utrustningen kan mer än personalen hinner lära sig. Manualen ligger i en pärm eller långt ner på intranätet.</p></div>
-          <div><h3 class="h3">Ingen att fråga på natten</h3><p>Medicinteknik och tillverkarens support har stängt. Larmet går ändå, och patienten väntar.</p></div>
+          <div><h3 class="h3">${T('about.p1Title')}</h3><p>${T('about.p1Text')}</p></div>
+          <div><h3 class="h3">${T('about.p2Title')}</h3><p>${T('about.p2Text')}</p></div>
+          <div><h3 class="h3">${T('about.p3Title')}</h3><p>${T('about.p3Text')}</p></div>
         </div></section>
 
-      <section class="sect"><div class="sect-head"><h2 class="h2">Så fungerar det</h2></div>
+      <section class="sect"><div class="sect-head"><h2 class="h2">${T('about.how')}</h2></div>
         <ol class="flow">
-          <li><strong>Ladda upp manualen</strong><span>Tillverkarens PDF kopplas till enhet, avdelning och version. Skannade sidor tolkas med OCR.</span></li>
-          <li><strong>Fråga eller skriv larmkoden</strong><span>I mobilen, på surfplattan eller via QR-koden på enheten. Nattläget har stora knappar.</span></li>
-          <li><strong>Svar på svenska med källa</strong><span>Numrerade steg, sida och avsnitt. Citatet kontrolleras ordagrant mot manualtexten.</span></li>
-          <li><strong>Ansvariga ser behoven</strong><span>Vanligaste frågorna, kunskapsluckor och gamla manualer samlas i en översikt.</span></li>
+          <li><strong>${T('about.h1Title')}</strong><span>${T('about.h1Text')}</span></li>
+          <li><strong>${T('about.h2Title')}</strong><span>${T('about.h2Text')}</span></li>
+          <li><strong>${T('about.h3Title')}</strong><span>${T('about.h3Text')}</span></li>
+          <li><strong>${T('about.h4Title')}</strong><span>${T('about.h4Text')}</span></li>
         </ol></section>
 
-      <section class="sect"><div class="sect-head"><h2 class="h2">Nyttan</h2><span class="badge b-demo">Exempeldata</span></div>
+      <section class="sect"><div class="sect-head"><h2 class="h2">${T('about.benefit')}</h2><span class="badge b-demo">${T('common.sampleData')}</span></div>
         <div class="proof">
-          <div><b>${nf(Math.round(ans * DEFAULT_SETTINGS.minutesPerAnswer / 60))} timmar</b><span>uppskattad sparad tid per månad på fem enheter, när varje svar sparar ${DEFAULT_SETTINGS.minutesPerAnswer} minuters letande</span></div>
-          <div><b>${tot ? Math.round(ans / tot * 100) : 0} %</b><span>av frågorna besvarade direkt ur manualen, utan samtal till MT eller kollega</span></div>
-          <div><b>${Math.round(night * 100)} %</b><span>av frågorna ställs mellan 22 och 06, när ingen annan svarar</span></div>
+          <div><b>${T('about.hours', { n: Math.round(ans * DEFAULT_SETTINGS.minutesPerAnswer / 60) })}</b><span>${T('about.b1Text', { min: DEFAULT_SETTINGS.minutesPerAnswer })}</span></div>
+          <div><b>${tot ? Math.round(ans / tot * 100) : 0} %</b><span>${T('about.b2Text')}</span></div>
+          <div><b>${Math.round(night * 100)} %</b><span>${T('about.b3Text')}</span></div>
         </div>
-        <p class="assume">Siffrorna kommer från appens påhittade exempeldata och visar hur nyttan redovisas för en verksamhet. De är inte uppmätta resultat.</p></section>
+        <p class="assume">${T('about.b4Text')}</p></section>
 
-      <section class="sect"><div class="sect-head"><h2 class="h2">Säkerhet och regelefterlevnad</h2></div>
+      <section class="sect"><div class="sect-head"><h2 class="h2">${T('about.safety')}</h2></div>
         <ul class="checks">
-          ${check('Inga patientuppgifter', 'Skriv aldrig patientuppgifter i ' + BRAND + '. Appen kontrollerar fritextfält och stoppar text som ser ut att innehålla personnummer innan den sparas eller skickas till AI.')}
-          ${check('Bara manualen som källa', 'Svaret är tillverkarens egen text ur bruksanvisningen, ordagrant. AI:n väljer bara ut avsnittet och skriver aldrig något själv. Hittas inget avsnitt visas inget svar, bara sökträffar och kontakt till MT.')}
-          ${check('Källhänvisning', 'Varje utdrag anger manual, version och sida och öppnar sidan i manualen. AI:n kan bara peka på rader som finns i manualen.')}
-          ${check('Inga kliniska bedömningar', 'Frågor om dosering och patientinställningar får ett fast besked som hänvisar till ordination och lokala rutiner.')}
-          ${check('Hänvisning till medicinteknik', 'Vid fel som kan påverka patientsäkerheten visas ”Kontakta medicinteknik” med numret till MT-jouren.')}
-          ${check('Versionshantering', 'Varje svar visar manualens version. Gamla manualer flaggas, och larmregister och snabbkort nollställs när en ny version laddas upp.')}
-          ${check('Mänsklig granskning', 'Lokala tips visas först när en ansvarig har godkänt dem. AI-skapade snabbkort är utkast tills de har granskats, och kan först då skrivas ut.')}
-          ${check('Spårbarhet', 'Händelseloggen visar vad som ändrats och när. Frågeloggen är anonym och sparar aldrig vem som frågade.')}
+          ${check(T('about.s1Title'), T('about.s1Text'))}
+          ${check(T('about.s2Title'), T('about.s2Text'))}
+          ${check(T('about.s3Title'), T('about.s3Text'))}
+          ${check(T('about.s4Title'), T('about.s4Text'))}
+          ${check(T('about.s5Title'), T('about.s5Text'))}
+          ${check(T('about.s6Title'), T('about.s6Text'))}
+          ${check(T('about.s7Title'), T('about.s7Text'))}
+          ${check(T('about.s8Title'), T('about.s8Text'))}
         </ul></section>
 
-      <section class="sect"><div class="sect-head"><h2 class="h2">Funktioner</h2></div>
+      <section class="sect"><div class="sect-head"><h2 class="h2">${T('about.features')}</h2></div>
         <div class="featlist">
-          ${feat('chat', 'Fråga manualen', 'Per enhet eller över alla. Svaret är avsnittet ur manualen, ordagrant.')}
-          ${feat('bell', 'Larmkodsläge', 'Betydelse, orsak och åtgärd direkt ur larmregistret.')}
-          ${feat('camera', 'Fotografera displayen', 'Läser av tillverkare, modell och larmkod och öppnar rätt apparat. Bilden sparas aldrig.')}
-          ${feat('book', 'Källvisare', 'Manualsidan visas med utdraget överstruket.')}
-          ${feat('steps', 'Steg för steg', 'Granskade snabbkort och larmkort, ett handgrepp i taget med stor text.')}
-          ${feat('moon', 'Nattläge', 'Stora knappar, dämpat ljus och tre genvägar.')}
-          ${feat('card', 'Snabbkort', 'Ersätter de tejpade lapparna och skrivs ut med QR-kod.')}
-          ${feat('note', 'Lokala tips', 'Från personalen, tydligt märkta och godkända av ansvarig.')}
-          ${feat('award', 'Apparatkörkort', 'Korta kurser ur manualen med prov och kompetensintyg som PDF. Granskas av ansvarig.')}
-          ${feat('clipboard', 'Felanmälan till MT', 'Förifylld med enhet, larmkod och det som redan har provats. MT följer ärendet i en ärendekö med status och kommentarer.')}
-          ${feat('chart', 'Översikt', 'Frågor, sparad tid, utbildningsbehov och manualer att se över.')}
-          ${feat('trend', 'Värderapport', 'Lösta problem utan MT och uppskattad besparing per period, som PDF på en sida.')}
-          ${feat('search', 'Reservläge utan AI', 'Snabbkort, larmregister och sökning fungerar ändå.')}
+          ${feat('chat', T('about.f1Title'), T('about.f1Text'))}
+          ${feat('bell', T('about.f2Title'), T('about.f2Text'))}
+          ${feat('camera', T('about.f3Title'), T('about.f3Text'))}
+          ${feat('book', T('about.f4Title'), T('about.f4Text'))}
+          ${feat('steps', T('about.f5Title'), T('about.f5Text'))}
+          ${feat('moon', T('common.nightMode'), T('about.f6Text'))}
+          ${feat('card', T('common.quickCard'), T('about.f7Text'))}
+          ${feat('note', T('about.f8Title'), T('about.f8Text'))}
+          ${feat('award', T('common.licence'), T('about.f9Text'))}
+          ${feat('clipboard', T('about.f10Title'), T('about.f10Text'))}
+          ${feat('chart', T('nav.pages.oversikt'), T('about.f11Text'))}
+          ${feat('trend', T('nav.pages.rapport'), T('about.f12Text'))}
+          ${feat('search', T('about.f13Title'), T('about.f13Text'))}
         </div></section>
 
-      <section class="sect"><div class="notice">${icon('info')}<div><strong>Det här är en demo</strong>Enheter, tillverkare, manualer och statistik är påhittade. ${BRAND} är en prototyp. Tjänsten är inte CE-märkt och inte validerad för kliniskt bruk. Inför skarp drift behövs regulatorisk bedömning, informationssäkerhetsgranskning och inloggning via vårdgivarens system.</div></div></section>`);
+      <section class="sect"><div class="notice">${icon('info')}<div><strong>${T('about.noteTitle')}</strong>${T('about.noteText')}</div></div></section>`);
   }
 };
 
@@ -6838,24 +7861,24 @@ function tourExample() {
   }
   renderLog('flow300');
 }
-const TOUR_STEPS = [
-  { route: '#hem', sel: '[data-tour="omni"]', title: 'Ett fält för allt', text: 'Sök en enhet, skriv en larmkod eller ställ en fråga. Svaren kommer bara ur tillverkarnas bruksanvisningar.' },
-  { route: '#enheter', sel: '#devList', title: 'Utrustningsbiblioteket', text: 'Alla enheter med sina manualer. Sök på namn eller filtrera per avdelning. Märkningen visar om en manual behöver ses över eller om en enhet har en öppen felanmälan.' },
-  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .excerpt', title: 'Fråga manualen', text: 'Svaret är avsnittet ur tillverkarens bruksanvisning, ordagrant, med de rader som besvarar frågan markerade. ' + BRAND + ' skriver aldrig egen text. Står det inte i manualen visas inget svar.' },
-  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .ex-ref', title: 'Källan går att kontrollera', text: 'Varje utdrag anger enhet, manual, version, sida och avsnitt. Ett tryck på utdraget öppnar manualsidan med stycket överstruket.' },
-  { route: '#larm', before: async () => { const i = $('#alCode'); if (i) i.value = 'E-23'; UI.alarmDev = ''; await runAlarm('E-23', null, $('#alOut')); }, sel: '#alOut', title: 'Larmkodsläge', text: 'Skriv koden från displayen och få manualens eget larmstycke direkt, med orsak och åtgärd som tillverkaren skrivit dem. Kräver felet tekniker visas numret till MT-jouren.' },
-  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'kort'; }, sel: '[data-tour="qcard"]', title: 'Snabbkort i stället för lappar', text: 'Uppstart, vanliga larm och rengöring med manualens egna rader. AI:n väljer bara ut raderna. Kortet granskas av en ansvarig och skrivs ut med QR-kod till enheten.' },
-  { route: '#natt', pre: () => { NIGHT.deviceId = 'flow300'; NIGHT.picking = false; NIGHT.mode = ''; }, sel: '[data-tour="ngrid"]', title: 'Nattläge', text: 'Stora knappar, dämpat ljus och tre genvägar. Uppstart och rengöring visas direkt från snabbkortet, utan väntan.' },
-  { route: '#granska', role: 'admin', pre: () => { UI.revTab = 'tips'; }, sel: '#revBody', title: 'Ansvariga godkänner', text: 'Tips från personalen visas först när MT eller vårdenhetschef har godkänt dem. Här hamnar också flaggade svar och frågor som manualen inte kunde besvara. Felanmälningar till MT har en egen ärendekö.' },
-  { route: '#oversikt', role: 'admin', sel: '[data-tour="kpis"]', title: 'Nyttan i siffror', text: 'Vad personalen frågar om, vilka enheter som kräver mest stöd, uppskattad sparad tid och när på dygnet behovet finns. Underlag för utbildning och inköp.' },
-  { route: '#manualer', role: 'admin', sel: '[data-tour="manuals"]', title: 'Versionskontroll', text: 'Varje svar visar vilken manualversion det bygger på. Gamla manualer flaggas, och larmkoderna jämförs när en ny version laddas upp.' },
-  { route: '#om', sel: null, title: 'Det var rundturen', text: 'Prova själv: ställ en egen fråga, ladda upp en PDF som ansvarig eller skriv ut en QR-etikett. Den här sidan sammanfattar problemet, lösningen och säkerheten.' }
+const tourSteps = () => [
+  { route: '#hem', sel: '[data-tour="omni"]', title: T('tour.omni.title'), text: T('tour.omni.text') },
+  { route: '#enheter', sel: '#devList', title: T('tour.devices.title'), text: T('tour.devices.text') },
+  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .excerpt', title: T('tour.ask.title'), text: T('tour.ask.text') },
+  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'fraga'; }, before: tourExample, sel: '#devPanel .msg-a .ex-ref', title: T('tour.source.title'), text: T('tour.source.text') },
+  { route: '#larm', before: async () => { const i = $('#alCode'); if (i) i.value = 'E-23'; UI.alarmDev = ''; await runAlarm('E-23', null, $('#alOut')); }, sel: '#alOut', title: T('tour.alarm.title'), text: T('tour.alarm.text') },
+  { route: '#enhet-flow300', pre: () => { UI.devTab.flow300 = 'kort'; }, sel: '[data-tour="qcard"]', title: T('tour.card.title'), text: T('tour.card.text') },
+  { route: '#natt', pre: () => { NIGHT.deviceId = 'flow300'; NIGHT.picking = false; NIGHT.mode = ''; }, sel: '[data-tour="ngrid"]', title: T('common.nightMode'), text: T('tour.night.text') },
+  { route: '#granska', role: 'admin', pre: () => { UI.revTab = 'tips'; }, sel: '#revBody', title: T('tour.review.title'), text: T('tour.review.text') },
+  { route: '#oversikt', role: 'admin', sel: '[data-tour="kpis"]', title: T('tour.value.title'), text: T('tour.value.text') },
+  { route: '#manualer', role: 'admin', sel: '[data-tour="manuals"]', title: T('tour.versions.title'), text: T('tour.versions.text') },
+  { route: '#om', sel: null, title: T('tour.end.title'), text: T('tour.end.text') }
 ];
 ACT.tour = () => {
   if (TOUR.on) return;
-  if (!S.settings.demoMode) { toast('Rundturen använder exempeldatan. Slå på den under Inställningar.'); return; }
+  if (!S.settings.demoMode) { toast(T('tour.needsSample')); return; }
   const role = S.prefs.role;
-  tourStart({ steps: TOUR_STEPS, label: 'Rundtur', onEnd: () => {
+  tourStart({ steps: tourSteps(), label: T('nav.tour'), onEnd: () => {
     S.prefs.tourSeen = true; S.prefs.introHidden = true;
     if (S.prefs.role !== role) { S.prefs.role = role; if (!isAdmin() && ADMIN_ROUTES.includes(ROUTE.name)) location.hash = '#hem'; }
     savePrefs();
@@ -6941,11 +7964,11 @@ async function tourGo(i) {
 function tourDraw() {
   const { i, steps, badge, again, pop } = TOUR, s = steps[i], last = i === steps.length - 1;
   setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h3 class="h3">${s.title}</h3><p>${s.text}</p>`);
-  setHTML($('.tour-foot', pop), html`<span class="tour-prog">${i + 1} av ${steps.length}</span><span class="sp"></span>
-    ${last && again ? '' : html`<button class="btn btn-s btn-quiet" data-t="end">Avsluta</button>`}
-    ${i > 0 ? html`<button class="btn btn-s" data-t="prev">Tillbaka</button>` : ''}
-    ${last && again ? html`<button class="btn btn-s" data-t="again">Kör igen</button>` : ''}
-    <button class="btn btn-s btn-primary" data-t="next">${last ? 'Klar' : 'Nästa'}</button>`);
+  setHTML($('.tour-foot', pop), html`<span class="tour-prog">${T('tour.progress', { i: i + 1, of: steps.length })}</span><span class="sp"></span>
+    ${last && again ? '' : html`<button class="btn btn-s btn-quiet" data-t="end">${T('tour.stop')}</button>`}
+    ${i > 0 ? html`<button class="btn btn-s" data-t="prev">${T('common.back')}</button>` : ''}
+    ${last && again ? html`<button class="btn btn-s" data-t="again">${T('tour.again')}</button>` : ''}
+    <button class="btn btn-s btn-primary" data-t="next">${last ? T('common.done') : T('common.next')}</button>`);
   /* Dialoger som guiden öppnar lämnar plats åt rutan, se .tour-on i styles.css. */
   document.documentElement.style.setProperty('--tour-h', pop.offsetHeight + 'px');
 }
@@ -7004,8 +8027,9 @@ document.addEventListener('keydown', e => {
 const ROUTE = { name: 'hem', id: '' };
 const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'manualer', 'uppladdning', 'logg', 'installningar', 'om'];
 const ADMIN_ROUTES = ['oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin', 'manualer', 'uppladdning', 'logg', 'installningar'];
-const NAV_STAFF = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga manualerna', 'chat'], ['larm', 'Larmkod', 'bell'], ['natt', 'Nattläge', 'moon'], ['korkort', 'Apparatkörkort', 'award']];
-const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['rapport', 'Värderapport', 'trend'], ['arenden', 'Ärenden', 'clipboard'], ['granska', 'Granska', 'inbox'], ['kompetens', 'Kompetens', 'award'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
+/* Sidorna i menyn med sin ikon. Namnen ligger i språkfilerna, under nav.pages. */
+const NAV_STAFF = [['hem', 'home'], ['enheter', 'grid'], ['fraga', 'chat'], ['larm', 'bell'], ['natt', 'moon'], ['korkort', 'award']];
+const NAV_ADMIN = [['oversikt', 'chart'], ['rapport', 'trend'], ['arenden', 'clipboard'], ['granska', 'inbox'], ['kompetens', 'award'], ['manualer', 'book'], ['logg', 'list'], ['installningar', 'gear']];
 /* Undersidor som markerar en annan sida i menyn: enhet-x hör till Utrustning, kursen till Apparatkörkort och uppladdning till Manualer. */
 const NAV_PARENT = { enhet: 'enheter', kurs: 'korkort', kursadmin: 'kompetens', uppladdning: 'manualer' };
 let curView = null, entered = '';
@@ -7023,27 +8047,32 @@ const todoCount = () => tips().filter(t => t.status === 'pending').length + flag
 /* Menyn räknar nya ärenden, alltså felanmälningar som MT inte har börjat med. */
 const newTickets = () => reports().filter(r => ticketStatus(r) === 'new').length;
 const adminCounts = () => ({ granska: todoCount(), arenden: newTickets(), kompetens: courseTodo() });
-const navLinks = (list, cur, counts = {}) => list.map(([k, label, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}" data-tour="nav-${k}">${icon(ic)}${label}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
-const roleSeg = admin => html`<div class="seg" role="group" aria-label="Roll"><button class="${!admin ? 'is-on' : ''}" data-act="role" data-role="staff">Personal</button><button class="${admin ? 'is-on' : ''}" data-act="role" data-role="admin">Ansvarig</button></div>`;
-const demoLink = () => (S.settings.demoMode ? html`<button data-act="demo">${icon('play')}Demo, 3 minuter</button>` : '');
+const navLinks = (list, cur, counts = {}) => list.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}" data-tour="nav-${k}">${icon(ic)}${T('nav.pages.' + k)}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
+const roleSeg = admin => html`<div class="seg" role="group" aria-label="${T('nav.role')}"><button class="${!admin ? 'is-on' : ''}" data-act="role" data-role="staff">${T('nav.staff')}</button><button class="${admin ? 'is-on' : ''}" data-act="role" data-role="admin">${T('nav.admin')}</button></div>`;
+/* Språken står alltid på sitt eget språk, så att den som har hamnat fel hittar tillbaka. I sidomenyn är det en växel,
+   i menyn Mer en rad per språk som går att byta till, och i mobilens överkant en knapp till nästa språk i listan. */
+const langSeg = () => html`<div class="seg" role="group" aria-label="${T('nav.language')}">${LANG_CODES.map(c => html`<button class="${I18N.code === c ? 'is-on' : ''}" data-act="lang" data-lang="${c}" lang="${c}">${LANGS[c].name}</button>`)}</div>`;
+const langRows = () => LANG_CODES.filter(c => c !== I18N.code).map(c => html`<button data-act="lang" data-lang="${c}" lang="${c}" aria-label="${LANGS[c].switchTo}">${icon('globe')}${LANGS[c].name}</button>`);
+const langBtn = () => { const c = LANG_CODES[(LANG_CODES.indexOf(I18N.code) + 1) % LANG_CODES.length]; return html`<button class="btn btn-s btn-quiet" data-act="lang" data-lang="${c}" lang="${c}" aria-label="${LANGS[c].switchTo}">${c.toUpperCase()}</button>`; };
+const demoLink = () => (S.settings.demoMode ? html`<button data-act="demo">${icon('play')}${T('nav.demo')}</button>` : '');
 function drawShell() {
   const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready && admin ? adminCounts() : {};
-  setHTML($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
-  setHTML($('#railFoot'), html`<div class="role"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div>
-    <nav class="nav" aria-label="Mer">${demoLink()}<button data-act="tour">${icon('steps')}Rundtur</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}Om ${BRAND}</a></nav>`);
-  setHTML($('#topbarRight'), html`<button class="btn btn-s" data-act="tour" aria-label="Starta rundturen">${icon('steps', 'ic-s')}Rundtur</button>`);
-  const tabs = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga', 'chat'], ['larm', 'Larmkod', 'bell']];
-  setHTML($('#tabbar'), html`${tabs.map(([k, l, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${l}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}Mer</button>`);
+  setHTML($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
+  setHTML($('#railFoot'), html`<div class="role"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}<span class="role-label">${T('nav.language')}</span>${langSeg()}</div>
+    <nav class="nav" aria-label="${T('common.more')}">${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}${T('nav.pages.om')}</a></nav>`);
+  setHTML($('#topbarRight'), html`${langBtn()}<button class="btn btn-s" data-act="tour" aria-label="${T('nav.startTour')}">${icon('steps', 'ic-s')}${T('nav.tour')}</button>`);
+  const tabs = NAV_STAFF.slice(0, 4);
+  setHTML($('#tabbar'), html`${tabs.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${T(k === 'fraga' ? 'nav.ask' : 'nav.pages.' + k)}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}${T('common.more')}</button>`);
   let b = '';
   if (S.ready) {
-    if (S.sandbox) b = 'Demo med påhittad avdelning och påhittade uppgifter. Inget sparas.';
-    else if (S.slow) b = 'Lagringen svarar inte ännu. Exempeldatan visas, men sparade manualer och tips kan saknas tills den svarar.';
-    else if (!S.live) b = 'Den här visningen har ingen lagring. Det du lägger till finns kvar tills sidan stängs.';
-    else if (S.readOnly) b = 'Skrivskyddad visning. Det du lägger till finns kvar tills sidan stängs.';
+    if (S.sandbox) b = T('nav.inDemo');
+    else if (S.slow) b = T('nav.slow');
+    else if (!S.live) b = T('nav.noStore');
+    else if (S.readOnly) b = T('nav.readOnly');
   }
   const keyBtn = S.ready && !b && needsKey() && !S.prefs.keyBannerHidden;
-  if (keyBtn) b = aiWhy() + ' Manualer, larmkoder och snabbkort fungerar ändå.';
-  setHTML($('#banner'), b ? html`<div class="banner" role="status">${icon('info')}<span>${b}</span>${keyBtn ? html`<button class="btn btn-s" data-act="apiKey">Lägg in nyckel</button><button class="btn btn-s btn-quiet" data-act="hideKeyBanner">Inte nu</button>` : ''}</div>` : '');
+  if (keyBtn) b = aiWhy() + ' ' + T('nav.worksAnyway');
+  setHTML($('#banner'), b ? html`<div class="banner" role="status">${icon('info')}<span>${b}</span>${keyBtn ? html`<button class="btn btn-s" data-act="apiKey">${T('nav.addKey')}</button><button class="btn btn-s btn-quiet" data-act="hideKeyBanner">${T('nav.notNow')}</button>` : ''}</div>` : '');
 }
 
 /* ----- Fristående läge: API-nyckel för AI-svar ----- */
@@ -7051,13 +8080,13 @@ ACT.apiKey = () => {
   if (!STANDALONE) return;
   const has = STANDALONE.hasKey();
   modal(html`<form data-form="apiKey">
-    <div class="modal-h"><h2 class="h2">API-nyckel för AI-svar</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('nav.keyTitle')}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b">
-      <p>Utanför Claude hämtar ${BRAND} sina AI-svar direkt från Anthropic API. Skapa en nyckel i Claude Console (console.anthropic.com) och klistra in den här.</p>
-      <p class="hint mt8">Nyckeln sparas bara i den här webbläsaren och skickas bara till Anthropic. Varje person och dator behöver en egen. Använd en nyckel med en låg kostnadsgräns och lägg inte in den på delade datorer.</p>
-      <div class="field mt14"><label for="akKey">API-nyckel</label><input class="input" id="akKey" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="${has ? STANDALONE.keyHint() : 'sk-ant-...'}"></div>
+      <p>${T('nav.keyInfo')}</p>
+      <p class="hint mt8">${T('nav.keyWhere')}</p>
+      <div class="field mt14"><label for="akKey">${T('nav.key')}</label><input class="input" id="akKey" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="${has ? STANDALONE.keyHint() : 'sk-ant-...'}"></div>
     </div>
-    <div class="modal-f">${has ? html`<button type="button" class="btn btn-danger" data-act="apiKeyClear">Ta bort nyckeln</button>` : ''}<button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara</button></div>
+    <div class="modal-f">${has ? html`<button type="button" class="btn btn-danger" data-act="apiKeyClear">${T('nav.keyRemove')}</button>` : ''}<button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div>
   </form>`);
 };
 async function applyKey() {
@@ -7068,12 +8097,12 @@ async function applyKey() {
 }
 FORM.apiKey = f => {
   const key = String(formData(f).key || '').trim();
-  if (!key) { toast('Klistra in nyckeln först.', 'crit'); return; }
-  if (!/^sk-ant-/.test(key)) { toast('Det ser inte ut som en API-nyckel från Anthropic. Den börjar med sk-ant-.', 'crit'); return; }
-  if (!STANDALONE.setKey(key)) { toast('Nyckeln kunde inte sparas i den här webbläsaren.', 'crit'); return; }
-  applyKey(); toast('Nyckeln är sparad. AI-svar är påslagna.');
+  if (!key) { toast(T('nav.keyEmpty'), 'crit'); return; }
+  if (!/^sk-ant-/.test(key)) { toast(T('nav.keyWrong'), 'crit'); return; }
+  if (!STANDALONE.setKey(key)) { toast(T('nav.keyNotSaved'), 'crit'); return; }
+  applyKey(); toast(T('nav.keySaved'));
 };
-ACT.apiKeyClear = () => { STANDALONE.setKey(''); applyKey(); toast('Nyckeln är borttagen.'); };
+ACT.apiKeyClear = () => { STANDALONE.setKey(''); applyKey(); toast(T('nav.keyGone')); };
 ACT.hideKeyBanner = () => { S.prefs.keyBannerHidden = true; savePrefs(); render(); };
 function render() {
   drawShell();
@@ -7094,24 +8123,59 @@ function route() {
   const main = $('#main');
   if (main) main.scrollTop = 0;
 }
-window.addEventListener('hashchange', () => { const demo = takeDemoLink(); route(); tourNav(); if (demo) ACT.demo(); });
+window.addEventListener('hashchange', () => { const demo = takeDemoLink(); route(); tourNav(); if (demo) startDemo(demo.lang); });
 
 ACT.role = el => {
   const role = el.dataset.role === 'admin' ? 'admin' : 'staff';
   if (S.prefs.role === role) return;
   S.prefs.role = role; savePrefs();
   closeAllOverlays();
-  toast(role === 'admin' ? 'Du ser nu appen som ansvarig.' : 'Du ser nu appen som personal.');
+  toast(role === 'admin' ? T('nav.nowAdmin') : T('nav.nowStaff'));
   if (role === 'staff' && ADMIN_ROUTES.includes(ROUTE.name)) location.hash = '#hem'; else render();
 };
+ACT.lang = el => {
+  const code = el.dataset.lang;
+  if (code === I18N.code) return;
+  /* Knappen ritas om. Fokus går till samma knapp igen, eller till menyknappen om valet gjordes i menyn Mer. */
+  const back = el.closest('#overlays') ? '#tabbar [data-act="more"]' : el.closest('.topbar') ? '.topbar [data-act="lang"]' : focusSel(el);
+  S.prefs.lang = code; savePrefs();
+  closeAllOverlays();
+  useLang(code);
+  dropOldChats();
+  Object.assign(UI, { dept: '', kompDept: '', tk: { ...UI.tk, dept: '' } }); /* exempelavdelningarna heter något annat nu */
+  render();
+  toast(T('nav.nowIn'));
+  const b = $(back);
+  if (b) b.focus({ preventScroll: true });
+};
+/* Byter språk på allt som visas: texterna, exempeldatan och det som står fast i index.html. Den som anropar ritar om. */
+function useLang(code) {
+  if (!LANG_CODES.includes(code)) code = 'sv';
+  setLang(code);
+  useDemo(code);
+  applySettings();
+  document.documentElement.lang = code;
+  document.title = T('nav.title');
+  $$('[data-text]').forEach(n => { n.textContent = T(n.dataset.text); });
+  $$('[data-label]').forEach(n => { n.setAttribute('aria-label', T(n.dataset.label)); });
+  const about = $('meta[name="description"]');
+  if (about) about.content = T('nav.description'); /* artefakten kan ha en egen sidram */
+}
+/* Personens eget val gäller först, sedan språket i en länk (#demo-en) och sist webbläsarens språk. Finns webbläsarens
+   språk inte i appen visas svenska. */
+let linkLang = '';
+function myLang() {
+  const own = [S.prefs.lang, linkLang, String(navigator.language || '').toLowerCase().split('-')[0]];
+  return own.find(c => LANG_CODES.includes(c)) || 'sv';
+}
 ACT.more = () => {
   const admin = isAdmin(), counts = admin ? adminCounts() : {}, cur = NAV_PARENT[ROUTE.name] || ROUTE.name;
   const w = document.createElement('div');
-  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-label="Mer">
-    <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">Ansvarig</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
-      <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}Rundtur</button><a href="#om">${icon('info')}Om ${BRAND}</a></nav>
-    <div class="role" style="margin-top:12px"><span class="role-label">Visa appen som</span>${roleSeg(admin)}</div>
-    <button class="btn btn-block sheet-x" data-act="closeOverlay">Stäng</button></div>`);
+  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-label="${T('common.more')}">
+    <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
+      <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om">${icon('info')}${T('nav.pages.om')}</a>${langRows()}</nav>
+    <div class="role" style="margin-top:12px"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}</div>
+    <button class="btn btn-block sheet-x" data-act="closeOverlay">${T('common.close')}</button></div>`);
   openOverlay(w);
 };
 
@@ -7207,7 +8271,7 @@ function people() {
     const map = new Map();
     for (const p of all('staff')) { const k = personKey(p.name, p.dept); if (kstr(p.name) && !map.has(k)) map.set(k, { key: k, name: kstr(p.name), dept: kstr(p.dept), demo: !!p.demo }); }
     for (const z of certs()) { const k = personKey(z.name, z.dept); if (!map.has(k)) map.set(k, { key: k, name: kstr(z.name), dept: kstr(z.dept), demo: !!z.demo }); }
-    return [...map.values()].sort((a, b) => a.dept.localeCompare(b.dept, 'sv') || a.name.localeCompare(b.name, 'sv'));
+    return [...map.values()].sort((a, b) => byText(a.dept, b.dept) || byText(a.name, b.name));
   });
 }
 /* Det senaste intyget per person och enhet. */
@@ -7220,7 +8284,7 @@ function cellStatus(p, c) {
   if (z) return { ...certStatus(z, manualFor(deviceById(c.deviceId))), z };
   return requiredFor(c, p.dept) ? CERT_ST.missing : CERT_ST.none;
 }
-const allDepts = () => memo('allDepts', () => [...new Set([...depts(), ...people().map(p => p.dept), ...courses().flatMap(c => c.depts || [])].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv')));
+const allDepts = () => memo('allDepts', () => [...new Set([...depts(), ...people().map(p => p.dept), ...courses().flatMap(c => c.depts || [])].filter(Boolean))].sort(byText));
 /* En känd avdelning skriven med annan skiftläge får den stavning som redan används, så att den inte blir två. */
 const knownDept = (s, list = allDepts()) => { const k = normKey(s); return list.find(x => normKey(x) === k) || kstr(s); };
 const meKey = () => (S.prefs.me && S.prefs.me.name ? personKey(S.prefs.me.name, S.prefs.me.dept) : '');
@@ -7714,7 +8778,7 @@ UI.kompTab = 'intyg'; UI.kompDept = '';
 /* Kolumnerna: enheter med en publicerad kurs eller med utfärdade intyg. */
 function matrixRows(dept) {
   const cols = courses().filter(c => c.status === 'approved' || certs().some(z => z.deviceId === c.deviceId)).map(c => ({ c, d: deviceById(c.deviceId) })).filter(x => x.d)
-    .sort((a, b) => String(a.d.name).localeCompare(String(b.d.name), 'sv'));
+    .sort((a, b) => byText(a.d.name, b.d.name));
   const rows = people().filter(p => !dept || normKey(p.dept) === normKey(dept)).map(p => ({ p, cells: cols.map(x => cellStatus(p, x.c)) }));
   return { cols, rows };
 }
@@ -7738,7 +8802,7 @@ V.kompetens = {
 ACT.kompTab = el => { UI.kompTab = el.dataset.tab; V.kompetens.update(); };
 ACT.kompDept = el => { UI.kompDept = el.dataset.dept; V.kompetens.update(); };
 function matrixTpl() {
-  const { cols, rows } = matrixRows(UI.kompDept), ps = people(), ds = [...new Set(ps.map(p => p.dept))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const { cols, rows } = matrixRows(UI.kompDept), ps = people(), ds = [...new Set(ps.map(p => p.dept))].sort(byText);
   const counts = {};
   rows.forEach(r => r.cells.forEach(s => { counts[s.key] = (counts[s.key] || 0) + 1; }));
   const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${n}</span></button>`;
@@ -7905,7 +8969,7 @@ function drawEditor(el, d, m) {
   }
   ED.sig = edSig(c, m);
   const issues = stale ? [] : courseIssues(c, m, ED.pages), live = c.status === 'approved' && !stale;
-  const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort((a, b) => a.localeCompare(b, 'sv'));
+  const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort(byText);
   setHTML(el, html`${head}
     <div class="stack"><p class="page-sub">Skapad ${fmtDate(c.madeAt)} ur ${m.title || 'bruksanvisningen'}, ${c.version || 'okänd version'}.${c.status === 'approved' && c.approvedAt ? ' Godkänd ' + fmtDate(c.approvedAt) + '.' : ''} Modulerna är manualens egen text. Frågorna är formulerade av AI och kontrolleras mot manualen: citatet ska stå ordagrant och rätt svar får inte säga emot det.</p>
     ${stale ? html`<div class="notice crit">${icon('warn')}<div><strong>Kursen bygger på en äldre manual</strong>Kursen gjordes ur ${c.version || 'en tidigare version'}. Manualen är nu ${m.version || 'utbytt'}. Intygen för den gamla versionen gäller inte längre. Skapa om kursen ur den nya manualen och godkänn den.${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa om ur manualen</button>` : html` ${aiWhyBtn()}`}</div></div>` : ''}
@@ -8183,11 +9247,10 @@ async function reportRows() {
 /* ----- Period och staplar ----- */
 const REP = { days: 90, from: '', to: '', st: null, prev: null };
 const REP_PRESETS = [[30, '30 dagar'], [90, '90 dagar'], [180, '180 dagar'], [365, '365 dagar'], [0, 'Egen period']];
-const MONTHS_LONG = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
 const WEEKDAYS = ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'];
 const dayStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const addDays = (t, k) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime(); };
-const dm = t => { const d = new Date(t); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const dm = t => { const d = new Date(t); return `${d.getDate()} ${monthName(d)}`; };
 /* Perioden slutar nu (förval) eller vid midnatt efter den valda slutdagen. */
 function repPeriod() {
   const now = Date.now();
@@ -8209,7 +9272,7 @@ function repBuckets(from, to) {
   }
   for (let a = from; a < end;) {
     const d = new Date(a), next = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), b = Math.min(next, end);
-    out.push({ a, b, short: !out.length || !d.getMonth() ? `${MONTHS[d.getMonth()]} ${d.getFullYear()}` : MONTHS[d.getMonth()], long: `${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`, part: d.getDate() !== 1 || b !== next });
+    out.push({ a, b, short: !out.length || !d.getMonth() ? `${monthName(d)} ${d.getFullYear()}` : monthName(d), long: `${I18N.texts['time.monthsLong'][d.getMonth()]} ${d.getFullYear()}`, part: d.getDate() !== 1 || b !== next });
     a = b;
   }
   return { unit: 'månad', list: out };
@@ -9157,7 +10220,7 @@ V.arenden = {
   title: 'Ärenden',
   render(el) {
     if (adminGate(el)) return;
-    const all = reports(), ds = [...new Set([...depts(), ...all.map(ticketDept)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+    const all = reports(), ds = [...new Set([...depts(), ...all.map(ticketDept)].filter(Boolean))].sort(byText);
     const devs = devices().filter(d => all.some(r => r.deviceId === d.id));
     if (!ds.includes(UI.tk.dept)) UI.tk.dept = '';
     if (!devs.some(d => d.id === UI.tk.dev)) UI.tk.dev = '';
@@ -9298,7 +10361,7 @@ ACT.ticketCopy = el => { const r = reports().find(x => x.id === el.dataset.id), 
 /* ----- Inställningar: hur ärenden skickas ----- */
 function ticketSettingsTpl() {
   const s = S.settings, mode = s.ticketMode === 'mail' ? 'mail' : 'app', list = s.ticketMail || [];
-  const ds = [...new Set([...depts(), ...list.map(x => x.dept)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const ds = [...new Set([...depts(), ...list.map(x => x.dept)].filter(Boolean))].sort(byText);
   const addr = d => (list.find(x => x.dept === d) || {}).to || '';
   return html`<form class="panel mt20" id="tkSettings" data-form="ticketSettings" style="max-width:820px">
     <div class="panel-h"><h2 class="h3">Felanmälningar till MT</h2></div>
@@ -9338,7 +10401,7 @@ FORM.ticketSettings = async f => {
    visas, och inget av det som redan finns i appen syns eller ändras. */
 const SHOW = { keep: null, waiting: false };
 const SHOW_DEV = 'flow300', SHOW_CODE = 'E-92', SHOW_TICKET = 'demo-felanmalan';
-const SHOW_DEPT = (DEMO.devices.find(d => d.id === SHOW_DEV) || {}).dept || '';
+const showDept = () => (DEMO.devices.find(d => d.id === SHOW_DEV) || {}).dept || '';
 
 /* Varje steg börjar från ett tomt minne och lägger själv till det som ska synas. Då blir det rätt även med Tillbaka
    och Kör igen. */
@@ -9353,7 +10416,7 @@ function showReset() {
 
 /* ----- Det som ska synas i stegen ----- */
 async function showQuestion(solved = 0) {
-  const q = 'Pumpen visar E-23. Vad gör jag?', alarm = await lookupAlarm('E-23', SHOW_DEV);
+  const q = T('demo.question'), alarm = await lookupAlarm('E-23', SHOW_DEV);
   UI.devTab[SHOW_DEV] = 'fraga';
   chatOf(SHOW_DEV).msgs = [{ id: uid(), role: 'q', text: q },
     { id: uid(), role: 'a', key: SHOW_DEV, deviceId: SHOW_DEV, q, kind: 'alarm', state: 'alarm', code: 'E-23', alarm, fb: 0, solved, logP: Promise.resolve(null) }];
@@ -9380,60 +10443,67 @@ async function showTicket() {
 }
 
 /* ----- Stegen (se guiden i 09-about-tour.js) ----- */
-const SHOW_STEPS = [
-  { route: '#hem', sel: null, title: 'Ett pass på ' + SHOW_DEPT,
-    text: `Demon tar ungefär tre minuter och följer personalen från ett larm till verksamhetens siffror. Avdelningen, utrustningen, personalen och siffrorna är påhittade. Inget av det som visas sparas.` },
-  { route: `#enhet-${SHOW_DEV}`, pre: () => showQuestion(), sel: '#devPanel .alarm-card', title: 'Fråga om ett larm',
-    text: 'En infusionspump larmar och visar E-23. Personalen frågar med egna ord. Svaret är tillverkarens egen text ur bruksanvisningen, ordagrant, med orsak och åtgärd.' },
-  { route: `#enhet-${SHOW_DEV}`, pre: () => showQuestion(), before: () => ACT.alarmSrc($('#devPanel [data-act="alarmSrc"]')), sel: '.drawer', title: 'Källan går att kontrollera',
-    text: `Ett tryck öppnar sidan i manualen med stycket markerat. ${BRAND} skriver aldrig egna råd. Står svaret inte i manualen säger appen det och hänvisar till medicinteknik (MT).` },
-  { route: `#enhet-${SHOW_DEV}`, pre: () => showQuestion(1), sel: '#devPanel .solved', title: 'Löst utan att ringa MT',
-    text: 'Slangen hade ett veck. Personalen svarar Ja på frågan om problemet löstes. Svaret är anonymt och räknas i Värderapporten.' },
-  { route: '#larm', before: showPhoto, sel: '.modal', title: 'Fotografera displayen',
-    text: 'Senare under passet visar pumpen ett larm som ingen känner igen. Personalen fotograferar displayen. Appen påminner om att inga patientuppgifter får synas, och bilden sparas aldrig.' },
-  { route: '#larm', keep: () => !!PHOTO.o, before: async () => { if (!PHOTO.o) showPhoto(); await ACT.photoRead(); }, sel: '.modal', title: 'Appen läser av bilden',
-    text: 'Tillverkare, modell och larmkod läses av, och rätt apparat hittas i biblioteket. Personalen ser alltid vad som lästes av och kan rätta det. I demon är avläsningen förberedd, annars gör AI:n den.' },
-  { route: '#larm', pre: () => { UI.alarmDev = SHOW_DEV; }, before: showAlarm, sel: '#alOut .alarm-card', title: 'Det här larmet kräver en tekniker',
-    text: 'Enligt manualen är E-90 till E-99 tekniska fel. Pumpen ska tas ur drift och MT kontaktas. Numret till MT-jouren och knappen för felanmälan finns på larmkortet.' },
-  { route: '#larm', pre: () => { UI.alarmDev = SHOW_DEV; }, before: async gone => { await showAlarm(); if (!gone()) showForm(); }, sel: '.modal', title: 'Felanmälan är nästan ifylld',
-    text: 'Enheten, inventarienumret, larmkoden och en beskrivning följer med. Personalen kryssar i vad som är gjort och hur bråttom det är. Text som ser ut att innehålla ett personnummer stoppas.' },
-  { route: '#arenden', role: 'admin', pre: showTicket, sel: `#tkList .tk-row[data-id="${SHOW_TICKET}"]`, title: 'MT får ärendet i sin kö',
-    text: 'MT ser vad som har hänt, vad som är gjort och hur bråttom det är. När MT ändrar status ser personalen det på enhetens sida.' },
-  { route: '#kompetens', role: 'admin', pre: async () => { UI.kompDept = SHOW_DEPT; await showTicket(); }, sel: '#kompBody .table-wrap', title: 'Vem kan utrustningen?',
-    text: `Personalen går korta kurser ur manualen och får kompetensintyg. Matrisen visar vem på ${SHOW_DEPT} som har ett giltigt intyg. När en ny version av manualen kommer behöver kursen göras om.` },
-  { route: '#rapport', role: 'admin', pre: showTicket, sel: '#repBody .rep-hero', title: 'Värdet i siffror',
-    text: 'Värderapporten visar hur många problem som löstes utan MT och vad det motsvarar i tid och pengar. Den går att ladda ner som PDF på en sida. Siffrorna här är påhittade exempel, inte uppmätta resultat.' },
-  { route: '#hem', sel: null, title: 'Det var demon',
-    text: 'Från larm till svar, felanmälan och uppföljning, med tillverkarens manual som enda källa. Tryck på Klar för att prova själv, eller kör demon igen.' }
+const showSteps = () => [
+  { route: '#hem', sel: null, title: T('demo.start.title', { dept: showDept() }),
+    text: T('demo.start.text') },
+  { route: `#enhet-${SHOW_DEV}`, pre: () => showQuestion(), sel: '#devPanel .alarm-card', title: T('demo.ask.title'),
+    text: T('demo.ask.text') },
+  { route: `#enhet-${SHOW_DEV}`, pre: () => showQuestion(), before: () => ACT.alarmSrc($('#devPanel [data-act="alarmSrc"]')), sel: '.drawer', title: T('tour.source.title'),
+    text: T('demo.source.text') },
+  { route: `#enhet-${SHOW_DEV}`, pre: () => showQuestion(1), sel: '#devPanel .solved', title: T('demo.solved.title'),
+    text: T('demo.solved.text') },
+  { route: '#larm', before: showPhoto, sel: '.modal', title: T('about.f3Title'),
+    text: T('demo.photo.text') },
+  { route: '#larm', keep: () => !!PHOTO.o, before: async () => { if (!PHOTO.o) showPhoto(); await ACT.photoRead(); }, sel: '.modal', title: T('demo.read.title'),
+    text: T('demo.read.text') },
+  { route: '#larm', pre: () => { UI.alarmDev = SHOW_DEV; }, before: showAlarm, sel: '#alOut .alarm-card', title: T('demo.tech.title'),
+    text: T('demo.tech.text') },
+  { route: '#larm', pre: () => { UI.alarmDev = SHOW_DEV; }, before: async gone => { await showAlarm(); if (!gone()) showForm(); }, sel: '.modal', title: T('demo.form.title'),
+    text: T('demo.form.text') },
+  { route: '#arenden', role: 'admin', pre: showTicket, sel: `#tkList .tk-row[data-id="${SHOW_TICKET}"]`, title: T('demo.queue.title'),
+    text: T('demo.queue.text') },
+  { route: '#kompetens', role: 'admin', pre: async () => { UI.kompDept = showDept(); await showTicket(); }, sel: '#kompBody .table-wrap', title: T('demo.comp.title'),
+    text: T('demo.comp.text', { dept: showDept() }) },
+  { route: '#rapport', role: 'admin', pre: showTicket, sel: '#repBody .rep-hero', title: T('demo.value.title'),
+    text: T('demo.value.text') },
+  { route: '#hem', sel: null, title: T('demo.end.title'),
+    text: T('demo.end.text') }
 ].map(s => ({ ...s, pre: async gone => { showReset(); if (s.pre) await s.pre(gone); } }));
 
 /* ----- Start och slut ----- */
 /* Arbete i bakgrunden som ska sparas när det är klart. Det får inte hamna i sandlådan. */
 const showBusy = () => GEN.busy || cardsBusy > 0 || [...CHATS.values()].some(c => c.busy);
-ACT.demo = async () => {
+ACT.demo = () => startDemo();
+/* lang är språket i länken. Utan språk visas demon på det språk som appen har. */
+async function startDemo(lang = '') {
   if (TOUR.on || SHOW.waiting) return;
-  if (!S.ready) { toast('Appen startar. Försök igen om en stund.'); return; }
+  if (!S.ready) { toast(T('demo.starting')); return; }
   SHOW.waiting = true;
   const saved = await storeIdle();
   SHOW.waiting = false;
   if (TOUR.on) return;
-  if (batchBusy()) { toast('Manualer läses in. Starta demon när det är klart.'); return; }
-  if (showBusy()) { toast('AI:n arbetar fortfarande. Starta demon när den är klar.'); return; }
-  if (!saved) { toast('Appen sparar fortfarande. Försök igen om en stund.'); return; }
+  if (batchBusy()) { toast(T('demo.reading')); return; }
+  if (showBusy()) { toast(T('demo.aiBusy')); return; }
+  if (!saved) { toast(T('demo.saving')); return; }
   closeAllOverlays();
   SHOW.keep = { mem: MEM, prefs: S.prefs, chats: [...CHATS], ui: { ...UI }, rep: { ...REP }, batch: BATCH.items, hash: location.hash || '#hem' };
   S.sandbox = true;
   BATCH.items = []; /* manualer som väntar på att sparas (16-batch.js) får inte sparas i sandlådan */
   S.prefs = { ...clone(DEFAULT_PREFS), introHidden: true };
+  if (lang && lang !== I18N.code) useLang(lang);
   showReset();
-  tourStart({ steps: SHOW_STEPS, label: 'Demo', badge: 'Demo med påhittade uppgifter', again: true, onEnd: showStop });
-};
-/* Länken #demo startar demon direkt. Adressen byts till startsidan, så att demon inte startar om när den är slut eller
-   när sidan laddas om. Pågår demon eller rundturen redan är länken en vanlig länk till startsidan. */
+  tourStart({ steps: showSteps(), label: T('demo.label'), badge: T('demo.badge'), again: true, onEnd: showStop });
+}
+/* Länken #demo startar demon direkt, och #demo-en startar den på engelska. Adressen byts till startsidan, så att demon
+   inte startar om när den är slut eller när sidan laddas om. Pågår demon eller rundturen redan är länken en vanlig länk
+   till startsidan. Svarar med språket i länken, eller null om det inte är en länk till demon. Den som inte har valt
+   språk får behålla länkens språk efter demon (myLang i 10-app.js). */
 function takeDemoLink() {
-  if (!/^#demo$/i.test(location.hash) || TOUR.on) return false;
-  try { history.replaceState(history.state, '', '#hem'); } catch (e) { return false; }
-  return true;
+  const m = location.hash.toLowerCase().match(/^#demo(?:-([a-z]{2}))?$/);
+  if (!m || TOUR.on) return null;
+  try { history.replaceState(history.state, '', '#hem'); } catch (e) { return null; }
+  if (LANG_CODES.includes(m[1])) linkLang = m[1];
+  return { lang: LANG_CODES.includes(m[1]) ? m[1] : '' };
 }
 /* Allt som fanns innan demon läggs tillbaka, och personen kommer tillbaka till sidan där den startades. */
 function showStop() {
@@ -9446,7 +10516,7 @@ function showStop() {
   Object.keys(UI).forEach(key => { delete UI[key]; });
   Object.assign(UI, k.ui);
   Object.assign(REP, k.rep, { st: null, prev: null });
-  applySettings();
+  useLang(myLang());
   /* Knappen som startade demon har ritats om. Fokus läggs på den nya, i första hand den på sidan. */
   const back = () => {
     const b = [...$$('#view [data-act="demo"]'), ...$$('[data-act="demo"]')].find(x => x.getClientRects().length);
@@ -9902,13 +10972,16 @@ window.addEventListener('beforeunload', e => { if (batchUnsaved().length || (SHO
 /* ===== Cleamu: start =====
    Körs sist i bygget (se build.mjs), när alla vyer och åtgärder i de andra filerna finns. */
 (async function init() {
-  hydrateDemo();
-  const demo = takeDemoLink(); /* länken #demo, se 15-demo.js */
+  const demo = takeDemoLink(); /* länkarna #demo och #demo-en, se 15-demo.js */
+  /* Språket läses direkt ur webblagringen, så att sidan inte först visas på fel språk. */
+  try { S.prefs.lang = (JSON.parse(localStorage.getItem('lotsa-prefs') || 'null') || {}).lang || ''; } catch (e) { /* utan webblagring gäller webbläsarens språk */ }
+  useLang((demo && demo.lang) || myLang());
   curView = V[parseHash().name];
   route();
   await initCaps();
   await loadPrefs();
-  startData(() => { route(); if (demo) ACT.demo(); });
+  if (!(demo && demo.lang) && myLang() !== I18N.code) useLang(myLang());
+  startData(() => { route(); if (demo) startDemo(demo.lang); });
 })();
 
 })();

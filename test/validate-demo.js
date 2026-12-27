@@ -7,7 +7,7 @@ ctx.window.LOTSA_DEMO = null;
 vm.createContext(ctx);
 vm.runInContext(src('demo.js'), ctx);
 vm.runInContext('var LOTSA_DEMO = window.LOTSA_DEMO;', ctx);
-vm.runInContext(src('js/01-util.js').replace("'use strict';", '') + '\n' + src('js/03-text.js') + '\nthis.T = { verifyQuote, alarmBlock, matchAlarm, findPNR, canonCode, looksLikeCode, codeRegex, terms, detectLang, extractCodes };', ctx);
+vm.runInContext(['lang/sv.js', 'lang/en.js', 'js/01-util.js', 'js/03-text.js'].map(src).join('\n').replace("'use strict';", '') + '\nthis.T = { verifyQuote, alarmBlock, matchAlarm, findPNR, canonCode, looksLikeCode, codeRegex, terms, detectLang, extractCodes };', ctx);
 const D = ctx.window.LOTSA_DEMO, T = ctx.T;
 let bad = 0;
 const fail = m => { bad++; console.log('FEL:', m); };

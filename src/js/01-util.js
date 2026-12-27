@@ -1,8 +1,8 @@
 'use strict';
 /* ===== Cleamu: grundfunktioner ===== */
-/* Exempeldatan heter window.LOTSA_DEMO från tiden då appen hette Lotsa. Namnet syns aldrig för
-   användaren, och demo.js, build.mjs och testerna använder det, så det behålls. */
-const DEMO = window.LOTSA_DEMO || { devices: [], manuals: [], tips: [], flags: [], reports: [], courses: [], certs: [], staff: [], stats: null };
+/* Exempeldatan på det språk som visas. Den heter window.LOTSA_DEMO från tiden då appen hette Lotsa. Namnet syns
+   aldrig för användaren, och demo.js, build.mjs och testerna använder det, så det behålls. Byts i useDemo (02-store.js). */
+let DEMO = window.LOTSA_DEMO || { devices: [], manuals: [], tips: [], flags: [], reports: [], courses: [], certs: [], staff: [], stats: null };
 for (const k of ['courses', 'certs', 'staff']) if (!Array.isArray(DEMO[k])) DEMO[k] = [];
 /* Appens adress (artefakten, eller sidan själv i fristående läge). Används i QR-koder. Kan ändras under Inställningar. */
 const ARTIFACT_URL = STANDALONE && /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://claude.ai/artifact/Ld1mdvoVqrePFL7QeFHrdD';
@@ -31,22 +31,22 @@ const icon = (name, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 24 24"
 
 const pad = n => String(n).padStart(2, '0');
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const monthName = d => I18N.texts['time.months'][d.getMonth()];
 function fmtDate(v) {
   if (!v) return '';
   const d = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T12:00:00') : new Date(v);
   if (isNaN(d)) return '';
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return `${d.getDate()} ${monthName(d)} ${d.getFullYear()}`;
 }
 const fmtTime = v => { const d = new Date(v); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 function fmtWhen(v) {
   if (!v) return '';
   const d = new Date(v), now = new Date();
   const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-  if (days === 0) return `i dag ${fmtTime(d)}`;
-  if (days === 1) return `i går ${fmtTime(d)}`;
-  if (days < 7) return `${days} dagar sedan, ${fmtTime(d)}`;
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : ''} ${fmtTime(d)}`;
+  if (days === 0) return T('time.today', { time: fmtTime(d) });
+  if (days === 1) return T('time.yesterday', { time: fmtTime(d) });
+  if (days < 7) return T('time.daysAgo', { n: days, time: fmtTime(d) });
+  return `${d.getDate()} ${monthName(d)}${d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : ''} ${fmtTime(d)}`;
 }
 function relToMs(rel) {
   if (!rel) return 0;
@@ -65,12 +65,12 @@ function monthsSince(iso) {
   return Math.max(0, (n.getFullYear() - d.getFullYear()) * 12 + (n.getMonth() - d.getMonth()) - (n.getDate() < d.getDate() ? 1 : 0));
 }
 function ageLabel(m) {
-  if (m === null) return 'okänd ålder';
-  if (m < 1) return 'under en månad';
+  if (m === null) return T('time.ageUnknown');
+  if (m < 1) return T('time.ageNew');
   const y = Math.floor(m / 12), r = m % 12;
-  return [y ? `${y} år` : '', r ? `${r} mån` : ''].filter(Boolean).join(' ');
+  return [y ? T('time.nYears', { n: y }) : '', r ? T('time.nMonths', { n: r }) : ''].filter(Boolean).join(' ');
 }
-const nf = n => Number(n).toLocaleString('sv-SE');
+const nf = n => Number(n).toLocaleString(I18N.locale);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-5);
 const slug = s => String(s).toLowerCase().replace(/[åä]/g, 'a').replace(/ö/g, 'o').replace(/é/g, 'e').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28) || 'enhet';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -79,6 +79,47 @@ const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+/* ----- Språk -----
+   Texten i gränssnittet ligger i en fil per språk, src/lang/<kod>.js, och hämtas med T('avsnitt.nyckel', { värden }).
+   - {namn} i texten byts mot värdet med samma namn. {brand} är alltid appens namn, och {n} skrivs som ett tal.
+   - Har texten formerna one och other väljs form efter talet n.
+   - Är ett värde en mall, till exempel en länk, blir svaret en mall. Texten runt den är fortfarande ren text.
+   Slå upp texten när den ska visas. En text som sparas i en konstant följer inte med när språket byts. I en tabell med
+   texter går det att skriva get label() { return T('…'); }.
+   Manualens text, exempeldatan och prompterna till AI:n ligger inte i språkfilerna. */
+const LANG_CODES = Object.keys(LANGS);
+const TEXTS = Object.fromEntries(LANG_CODES.map(c => [c, flatTexts(LANGS[c])]));
+const I18N = { code: '', texts: {}, locale: '', plural: null };
+/* Ett avsnitt, eller en text med böjningsformer: { one: '…', other: '…' }. */
+function flatTexts(o, pre = '', out = {}) {
+  for (const [k, v] of Object.entries(o)) {
+    if (isObj(v) && !Object.keys(v).every(x => /^(zero|one|two|few|many|other)$/.test(x))) flatTexts(v, pre + k + '.', out);
+    else out[pre + k] = v;
+  }
+  return out;
+}
+function setLang(code) {
+  const texts = TEXTS[code];
+  Object.assign(I18N, { code, texts, locale: texts.locale, plural: new Intl.PluralRules(texts.locale) });
+}
+setLang('sv');
+function T(key, p = {}) {
+  let t = I18N.texts[key];
+  if (t === undefined) { console.error(`Texten ${key} saknas i src/lang/${I18N.code}.js`); t = TEXTS.sv[key] ?? key; }
+  if (isObj(t)) t = t[I18N.plural.select(Number(p.n))] || t.other;
+  if (!t.includes('{')) return t;
+  /* Vartannat stycke är ett namn. */
+  const bits = t.split(/\{(\w+)\}/), vals = bits.map((k, i) => {
+    if (i % 2 === 0) return k;
+    if (k === 'brand') return BRAND;
+    if (!(k in p) || p[k] === undefined) { console.error(`Värdet ${k} saknas till texten ${key}`); return ''; }
+    return k === 'n' && typeof p.n === 'number' ? nf(p.n) : p[k];
+  });
+  return vals.some(v => isRaw(v) || Array.isArray(v)) ? raw(vals.map(part).join('')) : vals.map(v => (v === null || v === false ? '' : v)).join('');
+}
+/* Bokstavsordning på det språk som visas. */
+const byText = (a, b) => String(a).localeCompare(String(b), I18N.locale);
 
 /* ----- Långa arbeten i korta bitar -----
    Webbläsaren kan varken rita eller ta emot tryck medan ett skript räknar. En manual på 500 sidor tar några tiondels
@@ -128,7 +169,7 @@ function deepMerge(a, b) {
   return o;
 }
 const hashKey = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'k' + h.toString(36); };
-const listText = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' och ' + a[a.length - 1] : a.join(''));
+const listText = a => (a.length > 1 ? `${a.slice(0, -1).join(', ')} ${T('common.and')} ${a[a.length - 1]}` : a.join(''));
 const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 /* Samma innehåll ger samma text, oavsett i vilken ordning fälten står. */
 const canon = v => JSON.stringify(v, (k, x) => (isObj(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x));
@@ -256,7 +297,7 @@ function confirmBox({ title, text, ok = 'OK', danger = false }) {
     const m = modal(html`
       <div class="modal-h"><h2 class="h2">${title}</h2></div>
       <div class="modal-b">${isRaw(text) ? text : html`<p>${text}</p>`}</div>
-      <div class="modal-f"><button class="btn" data-x="no">Avbryt</button><button class="btn ${danger ? 'btn-crit' : 'btn-primary'}" data-x="yes" autofocus>${ok}</button></div>`,
+      <div class="modal-f"><button class="btn" data-x="no">${T('common.cancel')}</button><button class="btn ${danger ? 'btn-crit' : 'btn-primary'}" data-x="yes" autofocus>${ok}</button></div>`,
       { onClose: () => { if (!done) resolve(false); } });
     m.body.addEventListener('click', e => {
       const b = e.target.closest('[data-x]');
@@ -265,12 +306,12 @@ function confirmBox({ title, text, ok = 'OK', danger = false }) {
     });
   });
 }
-async function copyText(text, okMsg = 'Kopierat') {
+async function copyText(text, okMsg = T('common.copied')) {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch (e) {
-    modal(html`<div class="modal-h"><h2 class="h2">Kopiera texten</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
-      <div class="modal-b"><p class="hint">Automatisk kopiering tilläts inte här. Markera texten och kopiera den.</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>
-      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">Stäng</button></div>`);
+    modal(html`<div class="modal-h"><h2 class="h2">${T('common.copyTitle')}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
+      <div class="modal-b"><p class="hint">${T('common.copyHelp')}</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>
+      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">${T('common.close')}</button></div>`);
   }
 }
 

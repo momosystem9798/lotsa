@@ -110,11 +110,10 @@ async function reportRows() {
 /* ----- Period och staplar ----- */
 const REP = { days: 90, from: '', to: '', st: null, prev: null };
 const REP_PRESETS = [[30, '30 dagar'], [90, '90 dagar'], [180, '180 dagar'], [365, '365 dagar'], [0, 'Egen period']];
-const MONTHS_LONG = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
 const WEEKDAYS = ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'];
 const dayStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const addDays = (t, k) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime(); };
-const dm = t => { const d = new Date(t); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const dm = t => { const d = new Date(t); return `${d.getDate()} ${monthName(d)}`; };
 /* Perioden slutar nu (förval) eller vid midnatt efter den valda slutdagen. */
 function repPeriod() {
   const now = Date.now();
@@ -136,7 +135,7 @@ function repBuckets(from, to) {
   }
   for (let a = from; a < end;) {
     const d = new Date(a), next = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), b = Math.min(next, end);
-    out.push({ a, b, short: !out.length || !d.getMonth() ? `${MONTHS[d.getMonth()]} ${d.getFullYear()}` : MONTHS[d.getMonth()], long: `${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`, part: d.getDate() !== 1 || b !== next });
+    out.push({ a, b, short: !out.length || !d.getMonth() ? `${monthName(d)} ${d.getFullYear()}` : monthName(d), long: `${I18N.texts['time.monthsLong'][d.getMonth()]} ${d.getFullYear()}`, part: d.getDate() !== 1 || b !== next });
     a = b;
   }
   return { unit: 'månad', list: out };

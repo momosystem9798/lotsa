@@ -22,11 +22,19 @@ if (missing.length || gone.length) {
   console.error('build.mjs: fillistan stämmer inte med src/js.' + (missing.length ? ' Saknas i listan: ' + missing.join(', ') + '.' : '') + (gone.length ? ' Finns inte: ' + gone.join(', ') + '.' : ''));
   process.exit(1);
 }
-const js = FILES.map(f => read('js/' + f)).join('\n');
+/* Språken i den ordning de visas i appen. Varje språk har en fil med texter, src/lang/<kod>.js, och alla utom svenskan
+   har dessutom exempeldatans texter i src/demo-<kod>.js. Svenskan är grunden för båda och ska ligga först. */
+const LANGS = ['sv', 'en'];
+const langDisk = readdirSync(join(src, 'lang')).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
+if (String(langDisk) !== String([...LANGS].sort())) {
+  console.error(`build.mjs: språklistan (${LANGS.join(', ')}) stämmer inte med src/lang (${langDisk.join(', ')}).`);
+  process.exit(1);
+}
+const js = [...LANGS.map(c => 'lang/' + c + '.js'), ...FILES.map(f => 'js/' + f)].map(read).join('\n');
 let html = read('index.html');
 html = html.replace('/*__CSS__*/', () => read('styles.css'));
-html = html.replace('/*__DEMO__*/', () => safe(read('demo.js')));
-html = html.replace('/*__JS__*/', () => safe('(function(){\n' + js + '\n})();'));
+html = html.replace('/*__DEMO__*/', () => safe(['demo', ...LANGS.slice(1).map(c => 'demo-' + c)].map(f => read(f + '.js')).join('\n')));
+html = html.replace('/*__JS__*/', () => safe("(function(){\n'use strict';\n" + js + '\n})();'));
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist', 'index.html'), html);
 console.log('dist/index.html', (html.length / 1024).toFixed(1) + ' KiB');

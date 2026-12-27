@@ -11,6 +11,9 @@ const DIST = pathToFileURL(join(ROOT, 'dist/index.html')).href;
 const SHOTS = join(TEST, 'shots');
 mkdirSync(SHOTS, { recursive: true });
 const nm = p => join(TEST, 'node_modules', p);
+/* En källfil till testerna som kör koden utan webbläsare. Språkfilerna måste finnas när 01-util.js läses in. */
+const LANG_CODES = ['sv', 'en'];
+const srcOf = file => [...(file === '01-util' ? LANG_CODES.map(c => 'lang/' + c) : []), 'js/' + file].map(f => readFileSync(join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
 /* Skriver klart filen under ett eget namn först, så att delar som körs samtidigt (DEL) aldrig läser en halv fil. */
 const whole = async (file, write) => { const tmp = `${file}.${process.pid}`; await write(tmp); renameSync(tmp, file); };
 /* Anthropic-SDK:n hämtas från jsDelivr i webbläsaren. I testerna buntas samma version lokalt. */
@@ -70,9 +73,10 @@ async function makePdf() {
   await whole(join(TEST, 'testpump.pdf'), f => writeFileSync(f, bytes));
 }
 
-/* days flyttar webbläsarens klocka framåt, för att se appen en annan dag. */
-async function open(browser, { mock = {}, noClaude = false, viewport = { width: 1280, height: 860 }, theme = '', hash = '', api = null, ctx: given = null, days = 0 } = {}) {
-  const ctx = given || await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: theme === 'dark' ? 'dark' : 'light' });
+/* days flyttar webbläsarens klocka framåt, för att se appen en annan dag. locale är webbläsarens språk: appen börjar på
+   det språket om det finns, annars på svenska. */
+async function open(browser, { mock = {}, noClaude = false, viewport = { width: 1280, height: 860 }, locale = 'sv-SE', theme = '', hash = '', api = null, ctx: given = null, days = 0 } = {}) {
+  const ctx = given || await browser.newContext({ viewport, locale, deviceScaleFactor: 1, colorScheme: theme === 'dark' ? 'dark' : 'light' });
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errors.push('console: ' + m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
@@ -132,7 +136,7 @@ await test('a456-enhet', async () => {
   const events = { addEventListener() {} };
   const box = { V: {}, UI: {}, S: { caps: {} }, STANDALONE: null, document: events, window: events, setTimeout };
   for (const file of ['01-util', '03-text', '04-ai', '05-ui', '07-admin', '14-tickets']) {
-    vm.runInNewContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+    vm.runInNewContext(srcOf(file), box);
   }
   const { findPNR, matchAlarm, codeRegex, csvCell, alarmEvidence, isCodeQuery } = box;
   const looksLikeCode = vm.runInNewContext('looksLikeCode', box);
@@ -202,7 +206,7 @@ await test('kursdata-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '11-courses']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '11-courses']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext('({ DEMO, hydrateDemo, checkQuestion, courseIssues, certStatus, CERT_ST, matrixRows, addMonths, passMark, moduleMarks, personIssue, manRev, sameRev, knownDept })', box);
   K.hydrateDemo();
   const correct = [];
@@ -262,7 +266,7 @@ await test('rapportdata-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '11-courses', '12-report']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '11-courses', '12-report']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext('({ DEMO, S, hydrateDemo, demoHistory, reportStats, addDays, dayStart, resetHist: () => { HIST = null; } })', box);
   K.hydrateDemo();
   const rows = K.demoHistory(), now = Date.now(), ds = K.DEMO.stats;
@@ -317,7 +321,7 @@ await test('foto-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '11-courses', '13-photo']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '11-courses', '13-photo']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext('({ hydrateDemo, photoMatch, cleanReading })', box);
   K.hydrateDemo();
   /* Avläsningen: bara de fyra fälten, och personnummer var som helst i svaret stoppar allt. */
@@ -359,7 +363,7 @@ await test('flera-manualer-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext('({ hydrateDemo, findVersion, guessIssued, guessName, matchDevice, fileFail, batchItem, batchState, batchNeeds, batchGuess, BATCH, S })', box);
   K.hydrateDemo();
   const table = (what, fn, rows) => rows.forEach(([input, want]) => { const got = fn(input); expect(got === want, `${what} ur ${JSON.stringify(input)}: ${JSON.stringify(got)}, inte ${JSON.stringify(want)}`); });
@@ -418,7 +422,7 @@ await test('stora-manualer-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext('Date.now = tick;' + readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext(`({ hydrateDemo, terms, pageIndex, rankPages, chunksSoon, chunksOf, chunkIndex, pagesOf, forgetText, unreadNames, writeParts, maskPages, manualFor, deviceById, searchPassages, alarmEvidence, buildLocalContext, codeDiff, MEM,
     add(id, name, pages) {
       MEM.set('devices/' + id, { name, model: name, dept: 'IVA' });
@@ -487,7 +491,7 @@ await test('felanmalan-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '11-courses', '14-tickets']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '11-courses', '14-tickets']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext(`({ hydrateDemo, S, reports, deviceById, openReportsFor, ticketStatus, ticketRef, ticketDone, mailFor, mailtoHref, ticketSummary,
     ticketPayload, triedLine, alarmWhat, tkSort, tkSub, tkCounts, findPNR, newTicketId, URGENCY, URGENCY_RANK, TICKET_CHANNELS, mailLink, savedWhere })`, box);
   K.hydrateDemo();
@@ -1047,7 +1051,7 @@ await test('ovrigt', async () => {
 
 await test('pdf-utan-bakgrundstrad', async () => {
   // En bakgrundstråd som aldrig svarar: appen ska gå över till tolkning i sidans egen tråd.
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const ctx = await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 860 } });
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   await page.route(/^https?:\/\//, route => {
@@ -1190,7 +1194,7 @@ await test('fristaende', async () => {
       : { status: 'besvarad', rader: line ? [line] : [] };
     return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'text/event-stream' }, body: sse(JSON.stringify(out)) });
   };
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
   let { page } = await open(browser, { noClaude: true, hash: '#enhet-flow300', api, ctx });
   expect((await txt(page, '#banner')).includes('API-nyckel'), 'banner ber om nyckel');
   await page.click('#banner [data-act="apiKey"]');
@@ -1270,7 +1274,7 @@ function localApi(make, { finish = 'stop', nCtx = 4096, tooLarge = 0 } = {}) {
   return { api, reqs, other };
 }
 async function localPage(api, { key = '', override = 'http://127.0.0.1:9999', hash = '#enhet-flow300', setup = null } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
   if (setup) await setup(ctx);
   await ctx.addInitScript(o => { try { if (o.override) localStorage.setItem('lotsa:localAi', o.override); if (o.key) localStorage.setItem('lotsa:apiKey', o.key); } catch (e) { /* inget */ } }, { override, key });
   const { page } = await open(browser, { noClaude: true, hash, api, ctx });
@@ -2162,7 +2166,7 @@ await test('foto-fristaende', async () => {
     const out = { tillverkare: 'Modellia Medical', modell: 'Vac 20', kod: 'F5', larmtext: '', patientuppgifter: false };
     return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'text/event-stream' }, body: sse(JSON.stringify(out)) });
   };
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
   const { page } = await open(browser, { noClaude: true, hash: '#larm', api, ctx });
   await page.click('#banner [data-act="apiKey"]');
   await page.fill('#akKey', 'sk-ant-test-0000000000000000');
@@ -2745,7 +2749,7 @@ await test('sparat-var', async () => {
 
 /* Fristående läge: ärendet, intyget och inställningarna finns kvar i webbläsaren, och appen säger att de bara finns där. */
 await test('fristaende-sparas', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
   const one = await open(browser, { noClaude: true, hash: '#installningar', ctx }), page = one.page;
   await asAdmin(page);
   await page.check('#tkSettings input[name="ticketMode"][value="mail"]');
@@ -2852,7 +2856,7 @@ await test('fristaende-utan-nyckel', async () => {
 const DEMO_STEPS = ['Ett pass på Avdelning 24', 'Fråga om ett larm', 'Källan går att kontrollera', 'Löst utan att ringa MT', 'Fotografera displayen', 'Appen läser av bilden',
   'Det här larmet kräver en tekniker', 'Felanmälan är nästan ifylld', 'MT får ärendet i sin kö', 'Vem kan utrustningen?', 'Värdet i siffror', 'Det var demon'];
 /* Utan rörelser är rutan på plats så fort den ritas. */
-const demoCtx = (width = 1280, height = 860) => browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+const demoCtx = (width = 1280, height = 860, locale = 'sv-SE') => browser.newContext({ locale, viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
 /* Väntar tills steg n är på plats och kontrollerar det som gäller i alla steg. Fokus hamnar på Nästa när steget är klart. */
 const demoStep = async (page, n) => {
   await page.waitForFunction(k => { const p = document.querySelector('.tour-pop'), a = document.activeElement; return p && p.contains(a) && a.dataset.t === 'next' && p.querySelector('.tour-prog').textContent === k + ' av 12'; }, n, { timeout: 8000 });
