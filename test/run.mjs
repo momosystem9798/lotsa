@@ -3374,6 +3374,55 @@ await test('sprak-val', async () => {
   await small.ctx.close();
 });
 
+/* Det som är skrivet men inte sparat ligger kvar när språket byts. */
+await test('sprak-skrivet', async () => {
+  const text = 'Tryck på PÅ. Pumpen gör ett självtest i fem sekunder innan den går att använda.';
+  const seed = {
+    'devices/egen': { name: 'Egen pump', category: 'pump', dept: 'IVA' },
+    'manuals/m-egen': { deviceId: 'egen', title: 'Egen pump, bruksanvisning', version: 'Utgåva 1', lang: 'sv', uploadedAt: 5, pages: [{ n: 1, text }] },
+    'courses/c-egen': { deviceId: 'egen', manualId: 'm-egen', version: 'Utgåva 1', rev: 5, status: 'draft', madeAt: 5, depts: ['IVA'], months: 0, modules: [], questions: [{ id: 'q1', q: 'Hur lång tid tar självtestet?', options: ['1 s', '5 s', '20 s', '60 s'], correct: 1, page: 1, quote: text.split('. ')[1] }], verbatim: true }
+  };
+  const { ctx, page } = await open(browser, { hash: '#fraga', mock: { seed } });
+  const lang = async code => { await page.click(`.rail [data-lang="${code}"]`); await page.waitForFunction(s => document.documentElement.lang === s, code); };
+  const long = 'Hur länge räcker batteriet i pumpen när den har stått oladdad i ett förråd i flera veckor och sedan används på natten? '.repeat(3).trim();
+  await page.fill('.composer textarea', long);
+  const high = await page.evaluate(() => document.querySelector('.composer textarea').offsetHeight);
+  await lang('en');
+  expect(await page.inputValue('.composer textarea') === long && await page.evaluate(() => document.querySelector('.composer textarea').offsetHeight) === high, 'frågan ligger kvar, i ett lika högt fält');
+  await asAdmin(page);
+  await go(page, '#installningar');
+  await page.fill('#sOrg', 'Provsjukhuset');
+  await page.selectOption('#sCert', '24');
+  await lang('sv');
+  expect(await page.inputValue('#sOrg') === 'Provsjukhuset' && await page.inputValue('#sCert') === '24', 'inställningarna ligger kvar');
+  /* Redigeraren: allt i formuläret, och det går att spara efteråt. */
+  await go(page, '#kursadmin-egen');
+  await page.fill('#kq0', 'Hur länge pågår självtestet?');
+  await page.check('input[name="r0"][value="2"]');
+  await page.selectOption('#kaMonths', '18');
+  await page.uncheck('.kdepts input[value="IVA"]');
+  await lang('en');
+  await page.waitForFunction(() => document.querySelector('#kaState')?.textContent.includes('Unsaved changes'));
+  await page.click('.kactions button:has-text("Save changes")');
+  await page.waitForFunction(() => document.querySelector('#kaState').textContent.includes('Draft'));
+  const c = (await allDocs(page))['courses/c-egen'];
+  expect(c.questions[0].q === 'Hur länge pågår självtestet?' && c.questions[0].correct === 2 && c.months === 18 && !c.depts.length, 'ändringarna sparas: ' + JSON.stringify([c.questions[0], c.months, c.depts]));
+  /* Exempelkursen är en annan på det andra språket. Då följer ändringarna inte med dit. */
+  await go(page, '#kursadmin-flow300');
+  await page.fill('#kq0', 'My own question?');
+  await lang('sv');
+  await page.waitForFunction(() => document.querySelector('#kaState')?.textContent.includes('Publicerad'));
+  expect(!(await page.inputValue('#kq0')).includes('My own') && !(await page.locator('.kdepts input[value="Ward 24"]').count()), 'den svenska exempelkursen är orörd: ' + await page.inputValue('#kq0'));
+  /* Filtret på avdelning hör till sidans läge. Listan och fältet säger samma sak efter bytet. */
+  await go(page, '#arenden');
+  await page.selectOption('#tkUrg', { index: 1 });
+  await page.selectOption('#tkDept', 'IVA'); /* avdelningen finns på båda språken, eftersom den egna pumpen står där */
+  const urg = await page.inputValue('#tkUrg');
+  await lang('en');
+  expect(await page.inputValue('#tkUrg') === urg && await page.locator('#tkDept option[value="IVA"]').count() === 1 && await page.inputValue('#tkDept') === '', 'filtren stämmer med listan');
+  await ctx.close();
+});
+
 /* Länken #demo-en går att dela med den som inte läser svenska. Språket i länken är inget val: den som har valt ett
    eget språk får tillbaka det efter demon. */
 await test('demo-sprak', async () => {

@@ -3913,7 +3913,25 @@ LANGS.sv = {
     newManual: 'Ny manual, kursen görs om',
     missingInfo: 'Saknas betyder att kursen krävs för personens avdelning men att intyg saknas.',
     dashInfo: 'Streck betyder att kursen inte krävs.',
-    hiddenInfo: 'Kurser som inte krävs visas inte.'
+    hiddenInfo: 'Kurser som inte krävs visas inte.',
+    fileOne: 'Kompetensintyg {device} {name}',
+    file: 'cleamu-kompetensintyg',
+    status: 'Status',
+    printed: 'Utskrivet {date}',
+    pdfInfo: '"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. {brand} sparar bara namn och avdelning.',
+    pdfHere: 'Appen kördes fristående, så intyg från andra datorer är inte med.',
+    addInfo: 'Bara namn och avdelning sparas. Personen visas som Saknas för de kurser som krävs för avdelningen.',
+    add: 'Lägg till',
+    exists: 'Personen finns redan.',
+    notAdded: 'Personen kunde inte sparas.',
+    added: '{name} är tillagd.',
+    removeTitle: 'Ta bort {name}?',
+    removeText: 'Personen och personens kompetensintyg tas bort ur appen. Det går inte att ångra.',
+    removed: '{name} är borttagen.',
+    copied: 'Tabellen är kopierad som CSV',
+    nothing: 'Det finns inget att skriva ut.',
+    pdfTitle: 'Kompetensintyg, apparatkörkort',
+    oneComputer: 'Bara intyg från en dator'
   },
   /* QR-koder och filer att spara (08-files.js) */
   files: {
@@ -4349,6 +4367,208 @@ LANGS.sv = {
     dropTitle: 'Ta bort filen?',
     checkEach: 'Kontrollera att varje manual hör till rätt enhet.',
     folders: 'Mappar kan inte läsas. Öppna mappen och välj filerna i den.'
+  },
+  /* Apparatkörkort: kurser och prov (11-courses.js) */
+  course: {
+    makeInfo: 'AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.',
+    theme: {
+      sakerhet: 'Säkerhet',
+      uppstart: 'Uppstart och kontroll',
+      drift: 'Under användning',
+      larm: 'Larm och fel',
+      rengoring: 'Rengöring',
+      underhall: 'Underhåll och kontroller',
+      other: 'Avsnitt'
+    },
+    testOf: 'Prov med {questions}',
+    genStep: 'Läser manualen: {what} ({i} av {n})',
+    genQuestions: 'kunskapsfrågor',
+    passedOn: 'Godkänd {date}, {version}.',
+    redoNew: 'En ny version av manualen har laddats upp, så kursen behöver göras om.',
+    expired: 'Giltighetstiden har gått ut.',
+    validTo: 'Giltigt till {date}.',
+    requiredFor: 'Krävs för {depts}.',
+    size: '{modules} och {questions}, cirka {min} minuter. Ur {version}.',
+    updatingInfo: 'En ny version av manualen har laddats upp. Kursen görs om och granskas innan den kan göras igen.',
+    plan: { one: 'Läs {n} kort avsnitt ur manualen och svara sedan på {questions}. Du behöver {need} rätt av {total} (80 %) för att bli godkänd. Det tar cirka {min} minuter.', other: 'Läs {n} korta avsnitt ur manualen och svara sedan på {questions}. Du behöver {need} rätt av {total} (80 %) för att bli godkänd. Det tar cirka {min} minuter.' },
+    planInfo: 'Texten i avsnitten är tillverkarens egen, oförändrad. Efter varje fråga visas meningen i manualen som ger rätt svar. Kompetensintyget gäller i {months}, eller tills en ny version av manualen laddas upp.',
+    from: 'Ur manualen, {place}. Texten är tillverkarens egen. Det markerade är det viktigaste.',
+    score: '{score} rätt {pct}',
+    nOf: '{right} av {total}',
+    savedInfo: '{name}, {dept}. Giltigt till {date}. Intyget slutar gälla tidigare om en ny version av manualen laddas upp.',
+    savedLost: 'Den här visningen kan inte spara, så intyget försvinner när sidan stängs och syns inte för den som är ansvarig. Ladda ner det nu.',
+    savedHere: 'Det finns i den här webbläsaren. Den som är ansvarig ser det inte från en annan dator, så ladda ner det och lämna in det.',
+    pdf: {
+      cert: 'Kompetensintyg',
+      shows: 'Intyget visar att',
+      lead: 'har läst kursens avsnitt ur tillverkarens bruksanvisning och klarat kunskapsprovet med minst 80 procent rätt svar.',
+      ifu: 'Tillverkarens bruksanvisning',
+      version: 'Manualversion',
+      unknown: 'Okänd',
+      passed: 'Godkänt',
+      validTo: 'Giltigt till',
+      info: 'Intyget gäller manualversionen ovan. När en ny version av bruksanvisningen laddas upp slutar intyget att gälla, och kursen behöver göras om.',
+      about: 'Apparatkörkortet i {brand} är ett tekniskt användarstöd: en genomgång av handhavandet enligt tillverkarens bruksanvisning. Det ersätter inte tillverkarens utbildning eller verksamhetens rutiner.',
+      foot: '{brand}, utfärdat {date}. Intygsnummer {id}.'
+    },
+    madeRow: '{modules} och {questions}, skapad {date} ur {version}.',
+    noneRow: 'Ingen kurs än. Manual {version}.',
+    madeFrom: 'Skapad {date} ur {manual}, {version}.',
+    approvedOn: 'Godkänd {date}.',
+    howMade: 'Modulerna är manualens egen text. Frågorna är formulerade av AI och kontrolleras mot manualen: citatet ska stå ordagrant och rätt svar får inte säga emot det.',
+    oldInfo: 'Kursen gjordes ur {from}. Manualen är nu {now}. Intygen för den gamla versionen gäller inte längre. Skapa om kursen ur den nya manualen och godkänn den.',
+    anEarlier: 'en tidigare version',
+    changed: 'utbytt',
+    bySettings: 'Enligt inställningarna ({time})',
+    person: {
+      empty: 'Fyll i namn och avdelning.',
+      pnr: 'Skriv bara namn och avdelning, aldrig personnummer.',
+      digits: 'Skriv bara för- och efternamn, utan siffror.',
+      long: 'Namnet eller avdelningen är för långt.'
+    },
+    why: {
+      noText: 'Frågan saknar text.',
+      four: 'Frågan ska ha fyra ifyllda svarsalternativ.',
+      same: 'Två svarsalternativ är likadana.',
+      noRight: 'Rätt svar är inte valt.',
+      pnr: 'Texten ser ut att innehålla ett personnummer.',
+      clinical: 'Frågan gäller patienter, läkemedel eller kliniska bedömningar.',
+      quote: 'Citatet står inte ordagrant i manualen.',
+      long: 'Citatet är för långt för en förklaring. Välj en kortare mening.',
+      conflict: 'Rätt svar säger emot citatet (nekande eller tal som inte stämmer).'
+    },
+    issue: {
+      modules: 'Kursen ska ha {min} till {max} moduler. Den har {n}.',
+      questions: 'Kursen ska ha {min} till {max} frågor. Den har {n}.',
+      module: 'Modul {i}: texten stämmer inte med manualen. Ta bort modulen eller skapa om kursen.',
+      question: 'Fråga {i}: {why}',
+      twice: 'Fråga {i}: samma fråga finns redan.'
+    },
+    intro: 'Korta kurser om utrustningen, byggda på tillverkarens bruksanvisning och granskade av ansvarig. Klarar du provet med minst 80\u00a0% rätt får du ett kompetensintyg som PDF.',
+    myCerts: 'Mina intyg',
+    showMine: 'Visa mina intyg',
+    onlyName: 'Bara namn och avdelning sparas. Skriv aldrig personnummer.',
+    changePerson: 'Byt person',
+    noCerts: 'Inga intyg än, och inga kurser som krävs för {dept}.',
+    certPdf: 'Intyg (PDF)',
+    take: 'Gör kursen',
+    retake: 'Gör om kursen',
+    updating: 'Kursen uppdateras',
+    none: 'Inga kurser än',
+    noneInfo: 'När en ansvarig har skapat och godkänt en kurs ur en manual visas den här.',
+    beingUpdated: 'Uppdateras',
+    previewInfo: 'Förhandsvisning av en kurs som inte är godkänd. Inget intyg sparas.',
+    gone: 'Kursen finns inte',
+    goneInfo: 'Det finns ingen kurs för den här enheten än.',
+    inReview: 'Kursen granskas',
+    inReviewInfo: 'Kursen visas när en ansvarig har granskat och godkänt den.',
+    toReview: 'Till granskningen',
+    previewDraft: 'Förhandsvisning av utkast',
+    previewDraftInfo: 'Kursen är inte godkänd än. Inget intyg sparas.',
+    start: 'Starta kursen',
+    moduleOf: 'Modul {i} av {n}',
+    showPage: 'Visa sidan i manualen',
+    toTest: 'Till provet',
+    nextModule: 'Nästa modul',
+    questionOf: 'Fråga {i} av {n}',
+    right: 'Rätt svar',
+    yours: 'Ditt svar',
+    correct: 'Rätt',
+    wrong: 'Fel',
+    rightIs: 'Rätt svar är {letter}: {text}',
+    inManual: 'Så står det i manualen, sida {page}:',
+    seeResult: 'Se resultatet',
+    nextQ: 'Nästa fråga',
+    pick: 'Välj ett svar.',
+    result: 'Resultat',
+    passed: 'Godkänd',
+    limit: 'Gränsen är {need} rätt av {total} (80 %).',
+    notPassed: 'Inte godkänd än',
+    notPassedInfo: 'Du behöver {need} rätt av {total} (80 %). Läs avsnitten igen och gör om provet. Inget sparas.',
+    wrongOnes: 'Frågor du svarade fel på ({n})',
+    rightWas: 'Rätt svar: {text}',
+    saveTitle: 'Spara ditt kompetensintyg',
+    saveInfo: 'Bara namn och avdelning sparas, tillsammans med enheten, manualversionen och datumet. Ditt resultat sparas inte.',
+    saveCert: 'Spara intyget',
+    previewEnd: 'Förhandsvisning: inget intyg sparas.',
+    readAgain: 'Läs avsnitten igen',
+    testAgain: 'Gör om provet',
+    finished: 'Klart',
+    notSavedTitle: 'Du är godkänd, men intyget är inte sparat',
+    savedTitle: 'Kompetensintyget är sparat',
+    getCert: 'Ladda ner intyget (PDF)',
+    fail: {
+      check: 'Kursen kunde inte kontrolleras just nu. Försök igen.',
+      manual: 'Manualen har bytts ut medan du gjorde kursen. Gör om kursen när den nya versionen är godkänd.',
+      course: 'Kursen har ändrats medan du gjorde den. Gör om kursen.',
+      save: 'Intyget kunde inte sparas. Försök igen.'
+    },
+    notValid: 'Intyget gäller inte längre och kan inte skrivas ut. Gör om kursen.',
+    state: {
+      none: 'Ingen kurs',
+      old: 'Ny manual, skapa om',
+      draft: 'Utkast, granskas',
+      live: 'Publicerad'
+    },
+    needManual: 'Ladda upp en manual först. Kursen skapas ur den.',
+    review: 'Granska',
+    make: 'Skapa kurs',
+    noDevice: 'Enheten eller manualen finns inte',
+    noDeviceInfo: 'En kurs skapas ur enhetens manual.',
+    titleFor: 'Apparatkörkort: {device}',
+    unsaved: 'Osparade ändringar',
+    noneYet: 'Ingen kurs än',
+    canMake: '{brand} kan skapa en kurs ur manualen: {min} till {max} korta moduler med manualens egen text och {qmin} till {qmax} kunskapsfrågor. Du granskar och godkänner kursen innan personalen ser den.',
+    makeNow: 'Skapa kursen ur manualen',
+    oldTitle: 'Kursen bygger på en äldre manual',
+    todo: 'Det här behöver åtgärdas innan kursen kan godkännas',
+    draftInfo: 'Kontrollera att modulerna tar upp det viktigaste och att frågorna och svaren stämmer med manualen. Godkänn sedan kursen, så kan personalen göra den.',
+    who: 'Vem ska ha körkortet',
+    forDepts: 'Krävs för avdelningarna',
+    months: 'Intygets giltighetstid',
+    saveReq: 'Spara krav och giltighet',
+    reqInfo: 'Ändrar inte kursens innehåll eller status.',
+    modules: 'Moduler ({n})',
+    questions: 'Frågor ({n})',
+    addQ: 'Lägg till fråga',
+    save: 'Spara ändringar',
+    approved: 'Godkänd och publicerad',
+    approve: 'Godkänn och publicera',
+    preview: 'Förhandsvisa',
+    previewHelp: 'Förhandsvisningen visar den sparade versionen. Ändringar i en godkänd kurs gör den till ett utkast tills du godkänner den igen. Utfärdade intyg påverkas inte.',
+    up: 'Flytta upp',
+    down: 'Flytta ned',
+    question: 'Fråga {i}',
+    matches: 'Stämmer med manualen',
+    fix: 'Behöver åtgärdas',
+    answers: 'Svarsalternativ för fråga {i}. Markera rätt svar.',
+    answerRight: 'Alternativ {i} är rätt svar',
+    answer: 'Alternativ {i}',
+    markRight: 'Markera rätt svar med den runda knappen.',
+    quote: 'Citat ur manualen som visar rätt svar',
+    quoteInfo: 'Visas för personalen som förklaring. Hela meningen ur manualen visas.',
+    saved: {
+      req: 'Krav och giltighet är sparade.',
+      notReq: 'Ändringen kunde inte sparas.',
+      notSaved: 'Ändringarna kunde inte sparas.',
+      edited: 'Ändringarna är sparade. Kursen är ett utkast tills du godkänner den.',
+      notCourse: 'Kursen kunde inte sparas.',
+      live: 'Kursen är godkänd. Personalen kan nu göra den.'
+    },
+    saveQ: 'Spara ändringarna?',
+    saveText: 'Kursen blir ett utkast igen. Personalen kan inte göra den förrän du har godkänt den på nytt. Intyg som redan är utfärdade påverkas inte.',
+    saveDraft: 'Spara som utkast',
+    manualNew: 'Manualen har bytts ut. Skapa om kursen ur den nya manualen innan den godkänns.',
+    notYet: 'Kursen kan inte godkännas än. Se listan överst.',
+    genInfo: 'AI väljer ut manualens viktigaste stycken, ett tema i taget, och formulerar sedan kunskapsfrågor. Varje fråga kontrolleras mot manualen. Det tar en stund.',
+    remakeTitle: 'Skapa om kursen ur manualen?',
+    remakeText: 'Modulerna och frågorna ersätts av ett nytt utkast. Personalen kan inte göra kursen förrän du har godkänt det. Intyg som redan är utfärdade påverkas inte.',
+    remake: 'Skapa om',
+    genReplaced: 'Manualen byttes ut medan kursen skapades. Skapa kursen igen.',
+    genEmpty: 'Manualen innehöll inget som passar en kurs.',
+    genDone: 'Kursen är skapad som utkast. Granska den innan du godkänner.',
+    genShort: 'Kursen är skapad som utkast men behöver kompletteras. Se listan överst.',
+    genFailed: 'Kursen kunde inte skapas. Försök igen.'
   }
 };
 
@@ -5508,7 +5728,25 @@ LANGS.en = {
     newManual: 'New manual, the course is being remade',
     missingInfo: 'Missing means that the course is required for the department of the person, but that there is no certificate.',
     dashInfo: 'A dash means that the course is not required.',
-    hiddenInfo: 'Courses that are not required are not shown.'
+    hiddenInfo: 'Courses that are not required are not shown.',
+    fileOne: 'Competence certificate {device} {name}',
+    file: 'cleamu-competence-certificates',
+    status: 'Status',
+    printed: 'Printed {date}',
+    pdfInfo: '"Missing" means that the course is required for the department but that there is no certificate. "-" means that the course is not required. A certificate stops being valid when a new version of the manual is uploaded or when the validity period is over. {brand} stores only name and department.',
+    pdfHere: 'The app was running standalone, so certificates from other computers are not included.',
+    addInfo: 'Only the name and department are saved. The person is shown as Missing for the courses that are required for the department.',
+    add: 'Add',
+    exists: 'The person already exists.',
+    notAdded: 'The person could not be saved.',
+    added: '{name} has been added.',
+    removeTitle: 'Remove {name}?',
+    removeText: 'The person and their competence certificates are removed from the app. This cannot be undone.',
+    removed: '{name} has been removed.',
+    copied: 'The table has been copied as CSV',
+    nothing: 'There is nothing to print.',
+    pdfTitle: 'Competence certificates, device training',
+    oneComputer: 'Only certificates from one computer'
   },
   files: {
     qrFor: 'QR code for {device}',
@@ -5935,6 +6173,207 @@ LANGS.en = {
     dropTitle: 'Remove the file?',
     checkEach: 'Check that each manual belongs to the right device.',
     folders: 'Folders cannot be read. Open the folder and choose the files in it.'
+  },
+  course: {
+    makeInfo: 'AI picks out the most important sections of the manual and writes test questions. Each question is checked against a quote from the manual. You review and approve the course before the staff see it.',
+    theme: {
+      sakerhet: 'Safety',
+      uppstart: 'Start-up and checks',
+      drift: 'During use',
+      larm: 'Alarms and faults',
+      rengoring: 'Cleaning',
+      underhall: 'Maintenance and checks',
+      other: 'Section'
+    },
+    testOf: 'Test with {questions}',
+    genStep: 'Reading the manual: {what} ({i} of {n})',
+    genQuestions: 'test questions',
+    passedOn: 'Passed {date}, {version}.',
+    redoNew: 'A new version of the manual has been uploaded, so the course has to be taken again.',
+    expired: 'The validity period is over.',
+    validTo: 'Valid until {date}.',
+    requiredFor: 'Required for {depts}.',
+    size: '{modules} and {questions}, about {min} minutes. From {version}.',
+    updatingInfo: 'A new version of the manual has been uploaded. The course is being remade and reviewed before it can be taken again.',
+    plan: { one: 'Read {n} short section from the manual and then answer {questions}. You need {need} correct answers out of {total} (80%) to pass. It takes about {min} minutes.', other: 'Read {n} short sections from the manual and then answer {questions}. You need {need} correct answers out of {total} (80%) to pass. It takes about {min} minutes.' },
+    planInfo: "The text in the sections is the manufacturer's own, unchanged. After each question, the sentence in the manual that gives the correct answer is shown. The competence certificate is valid for {months}, or until a new version of the manual is uploaded.",
+    from: "From the manual, {place}. The text is the manufacturer's own. The highlighted parts are the most important.",
+    score: '{score} correct {pct}',
+    nOf: '{right} of {total}',
+    savedInfo: '{name}, {dept}. Valid until {date}. The certificate stops being valid earlier if a new version of the manual is uploaded.',
+    savedLost: 'This view cannot save, so the certificate is lost when the page is closed and the manager cannot see it. Download it now.',
+    savedHere: 'It exists in this browser. The manager cannot see it from another computer, so download it and hand it in.',
+    pdf: {
+      cert: 'Competence certificate',
+      shows: 'This certificate shows that',
+      lead: "has read the sections of the course from the manufacturer's instructions for use and passed the test with at least 80 per cent correct answers.",
+      ifu: "The manufacturer's instructions for use",
+      version: 'Manual version',
+      unknown: 'Unknown',
+      passed: 'Passed',
+      validTo: 'Valid until',
+      info: 'The certificate applies to the manual version above. When a new version of the instructions for use is uploaded, the certificate is no longer valid and the course has to be taken again.',
+      about: "The device training in {brand} is technical user support: a review of how to operate the device according to the manufacturer's instructions for use. It does not replace the manufacturer's training or the routines of the organisation.",
+      foot: '{brand}, issued {date}. Certificate number {id}.'
+    },
+    madeRow: '{modules} and {questions}, created {date} from {version}.',
+    noneRow: 'No course yet. Manual {version}.',
+    madeFrom: 'Created {date} from {manual}, {version}.',
+    approvedOn: 'Approved {date}.',
+    howMade: "The modules are the manual's own text. The questions are written by AI and checked against the manual: the quote must match word for word, and the correct answer must not contradict it.",
+    oldInfo: 'The course was made from {from}. The manual is now {now}. The certificates for the old version are no longer valid. Create the course again from the new manual and approve it.',
+    anEarlier: 'an earlier version',
+    changed: 'replaced',
+    bySettings: 'As in the settings ({time})',
+    person: {
+      empty: 'Enter a name and a department.',
+      pnr: 'Enter only a name and a department, never a personal identity number.',
+      digits: 'Enter only a first and last name, without digits.',
+      long: 'The name or the department is too long.'
+    },
+    why: {
+      noText: 'The question has no text.',
+      four: 'The question must have four answers, all filled in.',
+      same: 'Two of the answers are the same.',
+      noRight: 'No correct answer is selected.',
+      pnr: 'The text seems to contain a personal identity number.',
+      clinical: 'The question is about patients, medicines or clinical judgements.',
+      quote: 'The quote does not match the manual word for word.',
+      long: 'The quote is too long for an explanation. Choose a shorter sentence.',
+      conflict: 'The correct answer contradicts the quote (a negation or numbers that do not match).'
+    },
+    issue: {
+      modules: 'The course must have {min} to {max} modules. It has {n}.',
+      questions: 'The course must have {min} to {max} questions. It has {n}.',
+      module: 'Module {i}: the text does not match the manual. Remove the module or create the course again.',
+      question: 'Question {i}: {why}',
+      twice: 'Question {i}: the same question already exists.'
+    },
+    intro: "Short courses about the equipment, based on the manufacturer's instructions for use and reviewed by a manager. If you pass the test with at least 80% correct answers, you get a competence certificate as a PDF.",
+    myCerts: 'My certificates',
+    showMine: 'Show my certificates',
+    onlyName: 'Only your name and department are saved. Never enter a personal identity number.',
+    changePerson: 'Change person',
+    noCerts: 'No certificates yet, and no courses that are required for {dept}.',
+    certPdf: 'Certificate (PDF)',
+    take: 'Take the course',
+    retake: 'Take the course again',
+    updating: 'The course is being updated',
+    none: 'No courses yet',
+    noneInfo: 'When a manager has created and approved a course from a manual, it is shown here.',
+    beingUpdated: 'Being updated',
+    previewInfo: 'Preview of a course that has not been approved. No certificate is saved.',
+    gone: 'The course does not exist',
+    goneInfo: 'There is no course for this device yet.',
+    inReview: 'The course is being reviewed',
+    inReviewInfo: 'The course is shown when a manager has reviewed and approved it.',
+    toReview: 'Go to the review',
+    previewDraft: 'Preview of a draft',
+    previewDraftInfo: 'The course has not been approved yet. No certificate is saved.',
+    start: 'Start the course',
+    moduleOf: 'Module {i} of {n}',
+    showPage: 'Show the page in the manual',
+    toTest: 'Go to the test',
+    nextModule: 'Next module',
+    questionOf: 'Question {i} of {n}',
+    right: 'Correct answer',
+    yours: 'Your answer',
+    correct: 'Correct',
+    wrong: 'Wrong',
+    rightIs: 'The correct answer is {letter}: {text}',
+    inManual: 'This is what the manual says, page {page}:',
+    seeResult: 'See the result',
+    nextQ: 'Next question',
+    pick: 'Choose an answer.',
+    result: 'Result',
+    passed: 'Passed',
+    limit: 'The pass mark is {need} correct answers out of {total} (80%).',
+    notPassed: 'Not passed yet',
+    notPassedInfo: 'You need {need} correct answers out of {total} (80%). Read the sections again and take the test again. Nothing is saved.',
+    wrongOnes: 'Questions you answered incorrectly ({n})',
+    rightWas: 'Correct answer: {text}',
+    saveTitle: 'Save your competence certificate',
+    saveInfo: 'Only your name and department are saved, together with the device, the manual version and the date. Your result is not saved.',
+    saveCert: 'Save the certificate',
+    previewEnd: 'Preview: no certificate is saved.',
+    readAgain: 'Read the sections again',
+    testAgain: 'Take the test again',
+    finished: 'Done',
+    notSavedTitle: 'You have passed, but the certificate has not been saved',
+    savedTitle: 'The competence certificate has been saved',
+    getCert: 'Download the certificate (PDF)',
+    fail: {
+      check: 'The course could not be checked right now. Try again.',
+      manual: 'The manual was replaced while you were taking the course. Take the course again when the new version has been approved.',
+      course: 'The course was changed while you were taking it. Take the course again.',
+      save: 'The certificate could not be saved. Try again.'
+    },
+    notValid: 'The certificate is no longer valid and cannot be printed. Take the course again.',
+    state: {
+      none: 'No course',
+      old: 'New manual, create again',
+      draft: 'Draft, in review',
+      live: 'Published'
+    },
+    needManual: 'Upload a manual first. The course is created from it.',
+    review: 'Review',
+    make: 'Create a course',
+    noDevice: 'The device or the manual does not exist',
+    noDeviceInfo: "A course is created from the device's manual.",
+    titleFor: 'Device training: {device}',
+    unsaved: 'Unsaved changes',
+    noneYet: 'No course yet',
+    canMake: "{brand} can create a course from the manual: {min} to {max} short modules with the manual's own text and {qmin} to {qmax} test questions. You review and approve the course before the staff see it.",
+    makeNow: 'Create the course from the manual',
+    oldTitle: 'The course is based on an older manual',
+    todo: 'This needs to be fixed before the course can be approved',
+    draftInfo: 'Check that the modules cover the most important things and that the questions and answers match the manual. Then approve the course so that the staff can take it.',
+    who: 'Who needs the device training',
+    forDepts: 'Required for the departments',
+    months: 'Validity period of the certificate',
+    saveReq: 'Save requirements and validity',
+    reqInfo: 'Does not change the content or status of the course.',
+    modules: 'Modules ({n})',
+    questions: 'Questions ({n})',
+    addQ: 'Add question',
+    save: 'Save changes',
+    approved: 'Approved and published',
+    approve: 'Approve and publish',
+    preview: 'Preview',
+    previewHelp: 'The preview shows the saved version. Changes to an approved course make it a draft until you approve it again. Certificates already issued are not affected.',
+    up: 'Move up',
+    down: 'Move down',
+    question: 'Question {i}',
+    matches: 'Matches the manual',
+    fix: 'Needs to be fixed',
+    answers: 'Answers for question {i}. Mark the correct answer.',
+    answerRight: 'Answer {i} is the correct answer',
+    answer: 'Answer {i}',
+    markRight: 'Mark the correct answer with the round button.',
+    quote: 'Quote from the manual that shows the correct answer',
+    quoteInfo: 'Shown to the staff as an explanation. The whole sentence from the manual is shown.',
+    saved: {
+      req: 'The requirements and the validity have been saved.',
+      notReq: 'The change could not be saved.',
+      notSaved: 'The changes could not be saved.',
+      edited: 'The changes have been saved. The course is a draft until you approve it.',
+      notCourse: 'The course could not be saved.',
+      live: 'The course has been approved. The staff can now take it.'
+    },
+    saveQ: 'Save the changes?',
+    saveText: 'The course becomes a draft again. The staff cannot take it until you have approved it again. Certificates already issued are not affected.',
+    saveDraft: 'Save as draft',
+    manualNew: 'The manual has been replaced. Create the course again from the new manual before it is approved.',
+    notYet: 'The course cannot be approved yet. See the list at the top.',
+    genInfo: 'AI picks out the most important sections of the manual, one theme at a time, and then writes test questions. Each question is checked against the manual. It takes a while.',
+    remakeTitle: 'Create the course again from the manual?',
+    remakeText: 'The modules and questions are replaced by a new draft. The staff cannot take the course until you have approved it. Certificates already issued are not affected.',
+    remake: 'Create again',
+    genReplaced: 'The manual was replaced while the course was being created. Create the course again.',
+    genEmpty: 'The manual has nothing that fits a course.',
+    genDone: 'The course has been created as a draft. Review it before you approve it.',
+    genShort: 'The course has been created as a draft but needs more content. See the list at the top.',
+    genFailed: 'The course could not be created. Try again.'
   }
 };
 
@@ -10970,8 +11409,9 @@ function render() {
   drawShell();
   const el = $('#view');
   if (!S.ready) setHTML(el, html`<div class="skel" style="height:54px;max-width:420px"></div><div class="skel mt20" style="height:66px"></div><div class="skel mt14" style="height:180px"></div>`);
-  else curView.render(el, ROUTE);
+  const drawn = S.ready && curView.render(el, ROUTE); /* ett löfte när sidan först läser in något */
   document.dispatchEvent(new CustomEvent('lotsa:route')); /* internt namn, se 09-about-tour.js */
+  return drawn;
 }
 function route() {
   const r = parseHash(), prev = ROUTE.name;
@@ -10995,7 +11435,23 @@ ACT.role = el => {
   toast(role === 'admin' ? T('nav.nowAdmin') : T('nav.nowStaff'));
   if (role === 'staff' && ADMIN_ROUTES.includes(ROUTE.name)) location.hash = '#hem'; else render();
 };
-ACT.lang = el => {
+/* Det som är skrivet i sidans formulär men inte sparat. Svarar med en funktion som skriver in det igen när sidan har
+   ritats om. Sökfält och fält med eget data-change har sitt värde i sidans läge och ritas rätt ändå. Ett formulär för en
+   viss sak har data-id: visar sidan sedan något annat, till exempel exempelkursen på det andra språket, skrivs inget in. */
+function typedFields(root) {
+  const fields = () => [...root.querySelectorAll('input, textarea, select')].filter(x => !x.matches('[type="file"], [type="search"], [data-change]'));
+  const tick = x => /^(?:radio|checkbox)$/.test(x.type);
+  const key = x => { const f = (x.closest('form') || root).dataset; return [f.form, f.id, x.id, x.name, tick(x) ? x.value : ''].join('|'); };
+  const changed = x => (tick(x) ? x.checked !== x.defaultChecked : x.options ? [...x.options].some(o => o.selected !== o.defaultSelected) : x.value !== x.defaultValue);
+  const kept = new Map(fields().filter(changed).map(x => [key(x), tick(x) ? x.checked : x.value]));
+  return () => fields().filter(x => kept.has(key(x))).forEach(x => {
+    const v = kept.get(key(x));
+    if (tick(x)) x.checked = v;
+    else if (!x.options || [...x.options].some(o => o.value === v)) x.value = v;
+    x.dispatchEvent(new Event('input', { bubbles: true })); /* till exempel höjden på ett fält som växer */
+  });
+}
+ACT.lang = async el => {
   const code = el.dataset.lang;
   if (code === I18N.code) return;
   /* Knappen ritas om. Fokus går till samma knapp igen, eller till menyknappen om valet gjordes i menyn Mer. */
@@ -11005,10 +11461,13 @@ ACT.lang = el => {
   useLang(code);
   dropOldChats();
   Object.assign(UI, { dept: '', kompDept: '', tk: { ...UI.tk, dept: '' } }); /* exempelavdelningarna heter något annat nu */
-  render();
+  const putBack = typedFields($('#view'));
+  const drawn = render();
   toast(T('nav.nowIn'));
   const b = $(back);
   if (b) b.focus({ preventScroll: true });
+  await drawn;
+  putBack();
 };
 /* Byter språk på allt som visas: texterna, exempeldatan och det som står fast i index.html. Den som anropar ritar om. */
 function useLang(code) {
@@ -11062,19 +11521,20 @@ watchers.add(() => {
      inte provresultatet. Intyget hör till en viss uppladdning av manualen. Det slutar gälla när en ny
      version laddas upp eller när giltighetstiden har gått ut.
    Samma kod gäller i artefakten och fristående: AI-anropen går via S.caps.sample och lagringen via store. */
+/* q är frågan till AI:n. Temats rubrik visas på läsarens språk (course.theme) och sparas inte i modulen. */
 const COURSE_THEMES = [
-  { key: 'sakerhet', title: 'Säkerhet', q: 'Vilka varningar och säkerhetsregler i manualen behöver personalen kunna? Välj raderna med varningarna.' },
-  { key: 'uppstart', title: 'Uppstart och kontroll', q: 'Hur startar och kontrollerar man utrustningen före användning? Välj raderna i proceduren, i ordning.' },
-  { key: 'drift', title: 'Under användning', q: 'Vad behöver personalen kunna när utrustningen används, till exempel ändringar, batteri och laddning? Välj de viktigaste raderna.' },
-  { key: 'larm', title: 'Larm och fel', q: 'Vad gör personalen vid larm och felkoder? Välj raderna som beskriver det.' },
-  { key: 'rengoring', title: 'Rengöring', q: 'Hur rengör och desinficerar man utrustningen? Välj raderna i proceduren, i ordning.' },
-  { key: 'underhall', title: 'Underhåll och kontroller', q: 'Vilka kontroller och vilket underhåll gör personalen själv, och när ska medicinteknik kontaktas? Välj raderna.' }
+  { key: 'sakerhet', q: 'Vilka varningar och säkerhetsregler i manualen behöver personalen kunna? Välj raderna med varningarna.' },
+  { key: 'uppstart', q: 'Hur startar och kontrollerar man utrustningen före användning? Välj raderna i proceduren, i ordning.' },
+  { key: 'drift', q: 'Vad behöver personalen kunna när utrustningen används, till exempel ändringar, batteri och laddning? Välj de viktigaste raderna.' },
+  { key: 'larm', q: 'Vad gör personalen vid larm och felkoder? Välj raderna som beskriver det.' },
+  { key: 'rengoring', q: 'Hur rengör och desinficerar man utrustningen? Välj raderna i proceduren, i ordning.' },
+  { key: 'underhall', q: 'Vilka kontroller och vilket underhåll gör personalen själv, och när ska medicinteknik kontaktas? Välj raderna.' }
 ];
 /* Kursens ramar: antal moduler och frågor, godkänd gräns och hur många frågor AI:n ombeds skriva. */
 const COURSE = { minMod: 3, maxMod: 6, minQ: 6, maxQ: 8, pass: 0.8, askQ: 10 };
 /* En modul är ett eller två av manualens stycken. Längre än så blir det bara det bästa stycket. */
 const MODULE_MAX = 1200;
-const themeTitle = k => (COURSE_THEMES.find(t => t.key === k) || { title: 'Avsnitt' }).title;
+const themeTitle = k => T('course.theme.' + (COURSE_THEMES.some(t => t.key === k) ? k : 'other'));
 const kstr = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const shuffle = a => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 function addMonths(t, n) {
@@ -11097,6 +11557,9 @@ const courseStale = (c, m) => !sameRev(c.rev, m);
 const courseLive = c => !!c && c.status === 'approved' && !courseStale(c, manualFor(deviceById(c.deviceId)));
 const courseMonths = c => Number(c && c.months) || Number(S.settings.certMonths) || 12;
 const courseMinutes = c => Math.max(5, Math.round(c.modules.length * 1.5 + c.questions.length * 0.6));
+/* Antalen i löpande text: "5 moduler" och "8 frågor". */
+const sizeOf = c => ({ modules: T('log.ev.nModules', { n: c.modules.length }), questions: T('rep.nQuestions', { n: c.questions.length }) });
+const placeOf = x => T('ui.pageIn', { page: x.page }) + (x.section ? ', ' + x.section : '');
 const courseTodo = () => courses().filter(c => c.status !== 'approved' || courseStale(c, manualFor(deviceById(c.deviceId)))).length;
 /* Alla fält skrivs varje gång: exempelkurserna slås ihop fält för fält med det som sparats. */
 const COURSE_DEF = { deviceId: '', manualId: '', version: '', rev: 0, status: 'draft', madeAt: 0, approvedAt: 0, approvedBy: '', editedAt: 0, depts: [], months: 0, modules: [], questions: [], verbatim: true, createdAt: 0 };
@@ -11141,6 +11604,8 @@ function people() {
 /* Det senaste intyget per person och enhet. */
 const certIndex = () => memo('certIdx', () => { const ix = new Map(); for (const z of certs()) { const k = personKey(z.name, z.dept) + '#' + z.deviceId; if (!ix.has(k)) ix.set(k, z); } return ix; });
 const certOf = (key, deviceId) => certIndex().get(key + '#' + deviceId) || null;
+/* Meningen om vilka avdelningar som behöver kursen, efter en annan mening. */
+const neededBy = c => ((c.depts || []).length ? ' ' + T('course.requiredFor', { depts: c.depts.join(', ') }) : '');
 /* En kurs krävs för en avdelning när den är publicerad (även om manualen har bytts ut sedan dess). */
 const requiredFor = (c, dept) => !!c && c.status === 'approved' && (c.depts || []).some(x => normKey(x) === normKey(dept));
 function cellStatus(p, c) {
@@ -11160,10 +11625,10 @@ function myStatuses() {
   return courses().map(c => ({ c, d: deviceById(c.deviceId), st: cellStatus(p, c) })).filter(x => x.d && x.st.key !== 'none');
 }
 function personIssue(name, dept) {
-  if (!name || !dept) return 'Fyll i namn och avdelning.';
-  if (findPNR(name + ' ' + dept).length) return 'Skriv bara namn och avdelning, aldrig personnummer.';
-  if (/\d/.test(name)) return 'Skriv bara för- och efternamn, utan siffror.';
-  if (name.length > 80 || dept.length > 60) return 'Namnet eller avdelningen är för långt.';
+  if (!name || !dept) return T('course.person.empty');
+  if (findPNR(name + ' ' + dept).length) return T('course.person.pnr');
+  if (/\d/.test(name)) return T('course.person.digits');
+  if (name.length > 80 || dept.length > 60) return T('course.person.long');
   return '';
 }
 
@@ -11186,7 +11651,7 @@ function moduleOf(m, pages, tema, page, spans) {
   const marks = spans.filter(s => s.start >= a.start && s.end <= b.end).map(s => ({ start: s.start - a.start, end: s.end - a.start }))
     .sort((x, y) => x.start - y.start).filter((x, i, l) => !i || x.start >= l[i - 1].end);
   if (!marks.length) return null;
-  return { id: tema + '-' + page + '-' + a.start, tema, title: themeTitle(tema), page, section: a.section || '', start: a.start, end: b.end, text, marks, ocr: !!pg.ocr };
+  return { id: tema + '-' + page + '-' + a.start, tema, page, section: a.section || '', start: a.start, end: b.end, text, marks, ocr: !!pg.ocr };
 }
 function moduleFromQuotes(m, pages, tema, page, quotes) {
   const spans = [];
@@ -11242,17 +11707,17 @@ function quoteCheck(pages, x) {
 const COURSE_BLOCK = /(?:^|[^\p{L}])(?:diagnos\w*|behandl\w*|beslutsstöd\w*|dos|doser|dosen|doserna|dosering\w*|ordin\w*|läkemedel\w*|medicin|mediciner|medicinen|medicinerna|dose|doses|dosage\w*|treatment\w*|therap\w*|prescri\w*|medication\w*)(?=$|[^\p{L}])/iu;
 function checkQuestion(pages, x) {
   const why = [], q = kstr(x.q), opts = (Array.isArray(x.options) ? x.options : []).map(kstr), k = x.correct;
-  if (!q) why.push('Frågan saknar text.');
-  if (opts.length !== 4 || opts.some(o => !o)) why.push('Frågan ska ha fyra ifyllda svarsalternativ.');
-  else if (new Set(opts.map(o => o.toLowerCase())).size < 4) why.push('Två svarsalternativ är likadana.');
-  if (!(Number.isInteger(k) && k >= 0 && k < 4)) why.push('Rätt svar är inte valt.');
+  if (!q) why.push(T('course.why.noText'));
+  if (opts.length !== 4 || opts.some(o => !o)) why.push(T('course.why.four'));
+  else if (new Set(opts.map(o => o.toLowerCase())).size < 4) why.push(T('course.why.same'));
+  if (!(Number.isInteger(k) && k >= 0 && k < 4)) why.push(T('course.why.noRight'));
   const all = [q, ...opts].join('\n');
-  if (findPNR(all).length) why.push('Texten ser ut att innehålla ett personnummer.');
-  if (isClinicalQuestion(q) || COURSE_BLOCK.test(all)) why.push('Frågan gäller patienter, läkemedel eller kliniska bedömningar.');
+  if (findPNR(all).length) why.push(T('course.why.pnr'));
+  if (isClinicalQuestion(q) || COURSE_BLOCK.test(all)) why.push(T('course.why.clinical'));
   const v = quoteCheck(pages, x);
-  if (!v.ok) why.push('Citatet står inte ordagrant i manualen.');
-  else if (v.text.length > 600) why.push('Citatet är för långt för en förklaring. Välj en kortare mening.');
-  else if (opts[k] && claimConflicts(opts[k] + ' [1]', [{ n: 1, ok: true, quote: v.text }]).length) why.push('Rätt svar säger emot citatet (nekande eller tal som inte stämmer).');
+  if (!v.ok) why.push(T('course.why.quote'));
+  else if (v.text.length > 600) why.push(T('course.why.long'));
+  else if (opts[k] && claimConflicts(opts[k] + ' [1]', [{ n: 1, ok: true, quote: v.text }]).length) why.push(T('course.why.conflict'));
   return { ok: !why.length, why, v };
 }
 /* Det sparade citatet är manualens hela meningar (strictQuote), med sida och läge. */
@@ -11264,14 +11729,14 @@ function normalizeQuestions(c, pages) {
 }
 function courseIssues(c, m, pages) {
   const out = [], nm = c.modules.length, nq = c.questions.length;
-  if (nm < COURSE.minMod || nm > COURSE.maxMod) out.push(`Kursen ska ha ${COURSE.minMod} till ${COURSE.maxMod} moduler. Den har ${nm}.`);
-  if (nq < COURSE.minQ || nq > COURSE.maxQ) out.push(`Kursen ska ha ${COURSE.minQ} till ${COURSE.maxQ} frågor. Den har ${nq}.`);
-  c.modules.forEach((x, i) => { const p = pages.find(pg => pg.n === x.page); if (!p || p.text.slice(x.start, x.end) !== x.text) out.push(`Modul ${i + 1}: texten stämmer inte med manualen. Ta bort modulen eller skapa om kursen.`); });
+  if (nm < COURSE.minMod || nm > COURSE.maxMod) out.push(T('course.issue.modules', { min: COURSE.minMod, max: COURSE.maxMod, n: nm }));
+  if (nq < COURSE.minQ || nq > COURSE.maxQ) out.push(T('course.issue.questions', { min: COURSE.minQ, max: COURSE.maxQ, n: nq }));
+  c.modules.forEach((x, i) => { const p = pages.find(pg => pg.n === x.page); if (!p || p.text.slice(x.start, x.end) !== x.text) out.push(T('course.issue.module', { i: i + 1 })); });
   const seen = new Set();
   c.questions.forEach((q, i) => {
-    checkQuestion(pages, q).why.forEach(w => out.push(`Fråga ${i + 1}: ${w}`));
+    checkQuestion(pages, q).why.forEach(w => out.push(T('course.issue.question', { i: i + 1, why: w })));
     const key = kstr(q.q).toLowerCase();
-    if (key && seen.has(key)) out.push(`Fråga ${i + 1}: samma fråga finns redan.`);
+    if (key && seen.has(key)) out.push(T('course.issue.twice', { i: i + 1 }));
     seen.add(key);
   });
   return out;
@@ -11305,7 +11770,7 @@ const COURSE_SKIP = ['invalid_json', 'local_unverified', 'empty_completion', 're
 async function generateCourse(d, m, onStep, signal) {
   const pages = await pagesOf(m), mods = [], n = COURSE_THEMES.length + 1;
   for (const [i, t] of COURSE_THEMES.entries()) {
-    if (onStep) onStep(i, n, t.title);
+    if (onStep) onStep(i, n, t.key);
     let res;
     try { res = await selectLines({ question: `Kursmodul (${t.key}): ${t.q}`, devs: [d], signal, tier: 'default' }); }
     catch (e) { if (e && COURSE_SKIP.includes(e.code)) continue; throw e; }
@@ -11320,7 +11785,7 @@ async function generateCourse(d, m, onStep, signal) {
   }
   const questions = [];
   if (mods.length) {
-    if (onStep) onStep(n - 1, n, 'kunskapsfrågor');
+    if (onStep) onStep(n - 1, n, '');
     const r = await S.caps.sample.json(coursePrompt(d, m, mods), { modelTier: 'default', maxTokens: 6000, cache: false, signal, schema: COURSE_SCHEMA });
     const arr = isObj(r) && Array.isArray(r.fragor) ? r.fragor : Array.isArray(r) ? r : [];
     for (const x of arr) {
@@ -11370,7 +11835,7 @@ function hydrateCourseDemo() {
 V.korkort = {
   render(el) {
     setHTML(el, html`<div class="page-head"><h1 class="h1">${T('common.licence')}</h1></div>
-      <p class="page-sub">Korta kurser om utrustningen, byggda på tillverkarens bruksanvisning och granskade av ansvarig. Klarar du provet med minst 80 % rätt får du ett kompetensintyg som PDF.</p>
+      <p class="page-sub">${T('course.intro')}</p>
       <section class="sect" id="kkMe"></section><section class="sect" id="kkList"></section>`);
     this.update();
   },
@@ -11385,34 +11850,34 @@ V.korkort = {
 function meTpl() {
   const me = S.prefs.me;
   if (!me || !me.name) {
-    return html`<div class="panel"><div class="panel-h"><h2 class="h3">Mina intyg</h2></div>
+    return html`<div class="panel"><div class="panel-h"><h2 class="h3">${T('course.myCerts')}</h2></div>
       <form class="formgrid" data-form="me">
         <div class="field"><label for="meName">${T('common.name')}</label><input class="input" id="meName" name="name" autocomplete="name" maxlength="80" required></div>
         <div class="field"><label for="meDept">${T('common.dept')}</label><input class="input" id="meDept" name="dept" list="meDepts" maxlength="60" required><datalist id="meDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
-        <div class="field full"><div class="rowflex"><button class="btn btn-primary">Visa mina intyg</button><span class="hint">Bara namn och avdelning sparas. Skriv aldrig personnummer.</span></div></div>
+        <div class="field full"><div class="rowflex"><button class="btn btn-primary">${T('course.showMine')}</button><span class="hint">${T('course.onlyName')}</span></div></div>
       </form></div>`;
   }
   const rows = myStatuses();
-  return html`<div class="panel"><div class="panel-h"><h2 class="h3">Mina intyg</h2><span class="small muted">${me.name}, ${me.dept}</span><button class="btn btn-s btn-quiet" data-act="meForget">Byt person</button></div>
-    ${rows.length ? html`<div class="rows">${rows.map(myRowTpl)}</div>` : html`<p class="muted">Inga intyg än, och inga kurser som krävs för ${me.dept}.</p>`}</div>`;
+  return html`<div class="panel"><div class="panel-h"><h2 class="h3">${T('course.myCerts')}</h2><span class="small muted">${me.name}, ${me.dept}</span><button class="btn btn-s btn-quiet" data-act="meForget">${T('course.changePerson')}</button></div>
+    ${rows.length ? html`<div class="rows">${rows.map(myRowTpl)}</div>` : html`<p class="muted">${T('course.noCerts', { dept: me.dept })}</p>`}</div>`;
 }
 function myRowTpl({ c, d, st }) {
   const z = st.z, live = courseLive(c);
-  const sub = z ? `Godkänd ${fmtDate(z.at)}, ${z.version || 'manualen'}. ${st.key === 'invalid' ? 'En ny version av manualen har laddats upp, så kursen behöver göras om.' : st.key === 'expired' ? 'Giltighetstiden har gått ut.' : 'Giltigt till ' + fmtDate(z.validUntil) + '.'}` : `Krävs för ${S.prefs.me.dept}.`;
+  const sub = z ? T('course.passedOn', { date: fmtDate(z.at), version: z.version || T('card.theManual') }) + ' ' + (st.key === 'invalid' ? T('course.redoNew') : st.key === 'expired' ? T('course.expired') : T('course.validTo', { date: fmtDate(z.validUntil) })) : T('course.requiredFor', { depts: S.prefs.me.dept });
   return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><strong>${d.name}</strong><span class="row-sub">${sub}</span></div>
     <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>
-      ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}Intyg (PDF)</button>` : ''}
-      ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? 'Gör kursen' : 'Gör om kursen'}</a>` : html`<span class="small muted">Kursen uppdateras</span>`) : ''}</div></div>`;
+      ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}</button>` : ''}
+      ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
 }
 function courseListTpl() {
   const list = courses().filter(c => c.status === 'approved').map(c => ({ c, d: deviceById(c.deviceId), live: courseLive(c) })).filter(x => x.d);
-  if (!list.length) return html`<div class="empty"><h3 class="h3">Inga kurser än</h3><p>När en ansvarig har skapat och godkänt en kurs ur en manual visas den här.</p></div>`;
+  if (!list.length) return html`<div class="empty"><h3 class="h3">${T('course.none')}</h3><p>${T('course.noneInfo')}</p></div>`;
   const key = meKey();
-  return html`<div class="sect-head"><h2 class="h2">Kurser</h2></div><div class="rows">${list.map(({ c, d, live }) => {
+  return html`<div class="sect-head"><h2 class="h2">${T('certs.tabCourses')}</h2></div><div class="rows">${list.map(({ c, d, live }) => {
     const st = key ? cellStatus({ key, dept: S.prefs.me.dept }, c) : null;
     return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main">${live ? html`<a class="tile-name" href="#kurs-${d.id}"><span class="stretch"></span>${d.name}</a>` : html`<strong>${d.name}</strong>`}
-      <span class="row-sub">${live ? `${c.modules.length} moduler och ${c.questions.length} frågor, cirka ${courseMinutes(c)} minuter. Ur ${c.version || 'manualen'}.` : 'En ny version av manualen har laddats upp. Kursen görs om och granskas innan den kan göras igen.'}${(c.depts || []).length ? ' Krävs för ' + c.depts.join(', ') + '.' : ''}</span></div>
-      <div class="row-meta">${st && st.key !== 'none' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}${live ? icon('right') : html`<span class="badge b-warn">${icon('clock')}Uppdateras</span>`}</div></div>`;
+      <span class="row-sub">${live ? T('course.size', { ...sizeOf(c), min: courseMinutes(c), version: c.version || T('card.theManual') }) : T('course.updatingInfo')}${neededBy(c)}</span></div>
+      <div class="row-meta">${st && st.key !== 'none' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}${live ? icon('right') : html`<span class="badge b-warn">${icon('clock')}${T('course.beingUpdated')}</span>`}</div></div>`;
   })}</div>`;
 }
 FORM.me = f => {
@@ -11451,87 +11916,87 @@ function playHead(label) {
   const d = PLAY.d;
   return html`<a class="back" href="#korkort">${icon('left', 'ic-s')}${T('common.licence')}</a>
     <div class="ktop"><div><p class="kicker">${T('common.licence')}</p><h1 class="h2">${d.name}</h1></div><span class="badge b-brand">${label}</span></div>
-    ${PLAY.preview ? html`<div class="notice warn kpreview">${icon('info')}<div>Förhandsvisning av en kurs som inte är godkänd. Inget intyg sparas.</div></div>` : ''}`;
+    ${PLAY.preview ? html`<div class="notice warn kpreview">${icon('info')}<div>${T('course.previewInfo')}</div></div>` : ''}`;
 }
 function drawPlay(el) {
   if (!el) return;
   const d = deviceById(PLAY.id), c = d && courseFor(d.id), m = d && manualFor(d);
   if (PLAY.step === 'intro') {
     const back = html`<a class="back" href="#korkort">${icon('left', 'ic-s')}${T('common.licence')}</a>`;
-    if (!d || !c || !m) { setHTML(el, html`${back}<div class="empty"><h3 class="h3">Kursen finns inte</h3><p>Det finns ingen kurs för den här enheten än.</p><a class="btn btn-primary" href="#korkort">Till apparatkörkort</a></div>`); return; }
+    if (!d || !c || !m) { setHTML(el, html`${back}<div class="empty"><h3 class="h3">${T('course.gone')}</h3><p>${T('course.goneInfo')}</p><a class="btn btn-primary" href="#korkort">${T('certs.toCourses')}</a></div>`); return; }
     const stale = courseStale(c, m), live = courseLive(c);
     if (stale || (!live && !isAdmin())) {
-      setHTML(el, html`${back}<div class="empty"><h3 class="h3">${stale ? 'Kursen uppdateras' : 'Kursen granskas'}</h3><p>${stale ? 'En ny version av manualen har laddats upp. Kursen görs om och granskas innan den kan göras igen.' : 'Kursen visas när en ansvarig har granskat och godkänt den.'}</p>
-        ${isAdmin() ? html`<a class="btn btn-primary" href="#kursadmin-${d.id}">Till granskningen</a>` : html`<a class="btn" href="#korkort">Till apparatkörkort</a>`}</div>`);
+      setHTML(el, html`${back}<div class="empty"><h3 class="h3">${stale ? T('course.updating') : T('course.inReview')}</h3><p>${stale ? T('course.updatingInfo') : T('course.inReviewInfo')}</p>
+        ${isAdmin() ? html`<a class="btn btn-primary" href="#kursadmin-${d.id}">${T('course.toReview')}</a>` : html`<a class="btn" href="#korkort">${T('certs.toCourses')}</a>`}</div>`);
       return;
     }
     setHTML(el, html`${back}
-      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1">${d.name}</h1><p class="dev-sub">${m.title || 'Bruksanvisning'}, ${verLine(m)}</p></div></div>
-      ${!live ? html`<div class="notice warn mt14">${icon('info')}<div><strong>Förhandsvisning av utkast</strong>Kursen är inte godkänd än. Inget intyg sparas.</div></div>` : ''}
+      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1">${d.name}</h1><p class="dev-sub">${m.title || T('ui.ifu')}, ${verLine(m)}</p></div></div>
+      ${!live ? html`<div class="notice warn mt14">${icon('info')}<div><strong>${T('course.previewDraft')}</strong>${T('course.previewDraftInfo')}</div></div>` : ''}
       <div class="panel mt14 stack">
-        <ol class="kplan">${c.modules.map(x => html`<li>${x.title} <span class="muted small">sida ${x.page}</span></li>`)}<li>Prov med ${c.questions.length} frågor</li></ol>
-        <p>Läs ${c.modules.length} korta avsnitt ur manualen och svara sedan på ${c.questions.length} frågor. Du behöver ${passMark(c.questions.length)} rätt av ${c.questions.length} (80 %) för att bli godkänd. Det tar cirka ${courseMinutes(c)} minuter.</p>
-        <p class="hint">Texten i avsnitten är tillverkarens egen, oförändrad. Efter varje fråga visas meningen i manualen som ger rätt svar. Kompetensintyget gäller i ${courseMonths(c)} månader, eller tills en ny version av manualen laddas upp.</p>
-        <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="kStart">${icon('play')}Starta kursen</button></div>
+        <ol class="kplan">${c.modules.map(x => html`<li>${themeTitle(x.tema)} <span class="muted small">${T('ui.pageIn', { page: x.page })}</span></li>`)}<li>${T('course.testOf', sizeOf(c))}</li></ol>
+        <p>${T('course.plan', { n: c.modules.length, questions: sizeOf(c).questions, need: passMark(c.questions.length), total: c.questions.length, min: courseMinutes(c) })}</p>
+        <p class="hint">${T('course.planInfo', { months: T('time.fullMonths', { n: courseMonths(c) }) })}</p>
+        <div class="rowflex"><button class="btn btn-primary btn-lg" data-act="kStart">${icon('play')}${T('course.start')}</button></div>
       </div>`);
     return;
   }
   const C = PLAY.c;
   if (PLAY.step === 'mod') {
     const mod = C.modules[PLAY.i], n = C.modules.length, warns = moduleWarnings(PLAY.m, PLAY.pages, mod);
-    setHTML(el, html`${playHead(`Modul ${PLAY.i + 1} av ${n}`)}
+    setHTML(el, html`${playHead(T('course.moduleOf', { i: PLAY.i + 1, n }))}
       <div class="steps-dots" aria-hidden="true">${C.modules.map((_, i) => raw(`<i class="${i <= PLAY.i ? 'done' : ''}"></i>`))}</div>
       <section class="kmod">
-        <h2 class="h2" tabindex="-1" id="kHead">${mod.title}</h2>
-        <p class="small muted">Ur manualen, sida ${mod.page}${mod.section ? ', ' + mod.section : ''}. Texten är tillverkarens egen. Det markerade är det viktigaste.</p>
-        ${mod.ocr ? html`<p class="ex-ocr">${icon('info', 'ic-s')}Sidan är skannad och tolkad maskinellt (OCR). Jämför med originalsidan.</p>` : ''}
+        <h2 class="h2" tabindex="-1" id="kHead">${themeTitle(mod.tema)}</h2>
+        <p class="small muted">${T('course.from', { place: placeOf(mod) })}</p>
+        ${mod.ocr ? html`<p class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</p>` : ''}
         <div class="mtext">${markedText(mod.text, moduleMarks(PLAY.m, PLAY.pages, mod))}</div>
-        ${warns.length ? html`<div class="notice crit">${icon('warn')}<div><strong>Varningar i samma avsnitt av manualen</strong>${warns.map(w => html`<span class="kwarn">${w.text} <span class="muted small">(sida ${w.page})</span></span>`)}</div></div>` : ''}
-        <div><button class="btn btn-s" data-act="kSrc" data-i="${PLAY.i}">${icon('book', 'ic-s')}Visa sidan i manualen</button></div>
+        ${warns.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${warns.map(w => html`<span class="kwarn">${w.text} <span class="muted small">(${T('ui.pageIn', { page: w.page })})</span></span>`)}</div></div>` : ''}
+        <div><button class="btn btn-s" data-act="kSrc" data-i="${PLAY.i}">${icon('book', 'ic-s')}${T('course.showPage')}</button></div>
       </section>
-      <div class="knav"><button class="btn" data-act="kPrev" ${PLAY.i === 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}Föregående</button><button class="btn btn-primary" data-act="kNext">${PLAY.i === n - 1 ? 'Till provet' : 'Nästa modul'}${icon('right', 'ic-s')}</button></div>`);
+      <div class="knav"><button class="btn" data-act="kPrev" ${PLAY.i === 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}${T('ui.prev')}</button><button class="btn btn-primary" data-act="kNext">${PLAY.i === n - 1 ? T('course.toTest') : T('course.nextModule')}${icon('right', 'ic-s')}</button></div>`);
     return;
   }
   if (PLAY.step === 'quiz') {
     const i = PLAY.i, q = C.questions[i], ord = PLAY.order[i], pick = PLAY.picks[i], n = C.questions.length, done = pick !== null, L = 'ABCD';
     const right = done && pick === q.correct;
-    setHTML(el, html`${playHead(`Fråga ${i + 1} av ${n}`)}
+    setHTML(el, html`${playHead(T('course.questionOf', { i: i + 1, n }))}
       <div class="steps-dots" aria-hidden="true">${C.questions.map((_, k) => raw(`<i class="${k <= i ? 'done' : ''}"></i>`))}</div>
       <section class="kquiz">
         <p class="kq" id="kHead" tabindex="-1">${q.q}</p>
         <div class="opts" role="group" aria-labelledby="kHead">${ord.map((k, j) => {
           const isRight = done && k === q.correct, mine = done && k === pick;
-          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}Rätt svar</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}Ditt svar</span>` : ''}</button>`;
+          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}${T('course.right')}</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}${T('course.yours')}</span>` : ''}</button>`;
         })}</div>
-        <div aria-live="polite">${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb" id="kFb">${icon(right ? 'check' : 'x')}<div><strong>${right ? 'Rätt' : 'Fel'}</strong>${right ? '' : html`<span>Rätt svar är ${L[ord.indexOf(q.correct)]}: ${q.options[q.correct]}</span>`}
-          <span class="small">Så står det i manualen, sida ${q.page}:</span><blockquote class="mquote">${q.quote}</blockquote><button class="linkbtn" data-act="kQuote" data-i="${i}">${icon('book', 'ic-s')}Visa i manualen</button></div></div>` : ''}</div>
+        <div aria-live="polite">${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb" id="kFb">${icon(right ? 'check' : 'x')}<div><strong>${right ? T('course.correct') : T('course.wrong')}</strong>${right ? '' : html`<span>${T('course.rightIs', { letter: L[ord.indexOf(q.correct)], text: q.options[q.correct] })}</span>`}
+          <span class="small">${T('course.inManual', { page: q.page })}</span><blockquote class="mquote">${q.quote}</blockquote><button class="linkbtn" data-act="kQuote" data-i="${i}">${icon('book', 'ic-s')}${T('night.showInManual')}</button></div></div>` : ''}</div>
       </section>
-      <div class="knav">${done ? html`<button class="btn btn-primary" data-act="kNextQ" aria-describedby="kFb">${i === n - 1 ? 'Se resultatet' : 'Nästa fråga'}${icon('right', 'ic-s')}</button>` : html`<span class="hint">Välj ett svar.</span>`}</div>`);
+      <div class="knav">${done ? html`<button class="btn btn-primary" data-act="kNextQ" aria-describedby="kFb">${i === n - 1 ? T('course.seeResult') : T('course.nextQ')}${icon('right', 'ic-s')}</button>` : html`<span class="hint">${T('course.pick')}</span>`}</div>`);
     return;
   }
   if (PLAY.step === 'result') {
     const n = C.questions.length, right = C.questions.filter((q, i) => PLAY.picks[i] === q.correct).length, ok = right >= passMark(n), me = S.prefs.me || {};
     const wrong = C.questions.map((q, i) => ({ q, i })).filter(x => PLAY.picks[x.i] !== x.q.correct);
-    setHTML(el, html`${playHead('Resultat')}
+    setHTML(el, html`${playHead(T('course.result'))}
       <section class="kres stack">
-        <p class="kscore" id="kHead" tabindex="-1"><b class="num">${right} av ${n}</b> rätt <span class="muted">(${Math.round(right / n * 100)} %)</span></p>
-        ${ok ? html`<div class="notice ok">${icon('check')}<div><strong>Godkänd</strong>Gränsen är ${passMark(n)} rätt av ${n} (80 %).</div></div>` : html`<div class="notice warn">${icon('x')}<div><strong>Inte godkänd än</strong>Du behöver ${passMark(n)} rätt av ${n} (80 %). Läs avsnitten igen och gör om provet. Inget sparas.</div></div>`}
-        ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>Frågor du svarade fel på (${wrong.length})</summary>${wrong.map(x => html`<div class="kw"><strong>${x.q.q}</strong><span>Rätt svar: ${x.q.options[x.q.correct]}</span><blockquote class="mquote">${x.q.quote}</blockquote><span class="small muted">Manual sida ${x.q.page}</span></div>`)}</details>` : ''}
+        <p class="kscore" id="kHead" tabindex="-1">${T('course.score', { score: html`<b class="num">${T('course.nOf', { right, total: n })}</b>`, pct: html`<span class="muted">(${T('common.pct', { n: Math.round(right / n * 100) })})</span>` })}</p>
+        ${ok ? html`<div class="notice ok">${icon('check')}<div><strong>${T('course.passed')}</strong>${T('course.limit', { need: passMark(n), total: n })}</div></div>` : html`<div class="notice warn">${icon('x')}<div><strong>${T('course.notPassed')}</strong>${T('course.notPassedInfo', { need: passMark(n), total: n })}</div></div>`}
+        ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>${T('course.wrongOnes', { n: wrong.length })}</summary>${wrong.map(x => html`<div class="kw"><strong>${x.q.q}</strong><span>${T('course.rightWas', { text: x.q.options[x.q.correct] })}</span><blockquote class="mquote">${x.q.quote}</blockquote><span class="small muted">${T('card.page', { page: x.q.page })}</span></div>`)}</details>` : ''}
         ${ok && !PLAY.preview ? html`<form class="panel formgrid" data-form="kCert">
-          <div class="field full"><h2 class="h3">Spara ditt kompetensintyg</h2><p class="hint">Bara namn och avdelning sparas, tillsammans med enheten, manualversionen och datumet. Ditt resultat sparas inte.</p></div>
+          <div class="field full"><h2 class="h3">${T('course.saveTitle')}</h2><p class="hint">${T('course.saveInfo')}</p></div>
           <div class="field"><label for="kcName">${T('common.name')}</label><input class="input" id="kcName" name="name" value="${me.name || ''}" autocomplete="name" maxlength="80" required></div>
           <div class="field"><label for="kcDept">${T('common.dept')}</label><input class="input" id="kcDept" name="dept" value="${me.dept || ''}" list="kcDepts" maxlength="60" required><datalist id="kcDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
-          <div class="field full"><button class="btn btn-primary" ${PLAY.busy ? 'disabled' : ''}>${icon('award')}Spara intyget</button></div></form>` : ''}
-        ${ok && PLAY.preview ? html`<p class="hint">Förhandsvisning: inget intyg sparas.</p>` : ''}
-        <div class="knav">${ok ? html`<a class="btn" href="#korkort">Till apparatkörkort</a>` : html`<button class="btn" data-act="kRead">Läs avsnitten igen</button><button class="btn btn-primary" data-act="kRetry">Gör om provet</button>`}</div>
+          <div class="field full"><button class="btn btn-primary" ${PLAY.busy ? 'disabled' : ''}>${icon('award')}${T('course.saveCert')}</button></div></form>` : ''}
+        ${ok && PLAY.preview ? html`<p class="hint">${T('course.previewEnd')}</p>` : ''}
+        <div class="knav">${ok ? html`<a class="btn" href="#korkort">${T('certs.toCourses')}</a>` : html`<button class="btn" data-act="kRead">${T('course.readAgain')}</button><button class="btn btn-primary" data-act="kRetry">${T('course.testAgain')}</button>`}</div>
       </section>`);
     return;
   }
   /* Bekräftelsen säger var intyget finns. En visning som inte kan spara får inte se ut att ha gjort det. */
   const z = PLAY.saved, lost = z.where === 'memory';
-  setHTML(el, html`${playHead('Klart')}
-    <div class="notice ${lost ? 'warn' : 'ok'}" id="kHead" tabindex="-1">${icon(lost ? 'warn' : 'award')}<div><strong>${lost ? 'Du är godkänd, men intyget är inte sparat' : 'Kompetensintyget är sparat'}</strong>${z.name}, ${z.dept}. Giltigt till ${fmtDate(z.validUntil)}. Intyget slutar gälla tidigare om en ny version av manualen laddas upp.${lost ? ' Den här visningen kan inte spara, så intyget försvinner när sidan stängs och syns inte för den som är ansvarig. Ladda ner det nu.' : z.where === 'browser' ? ' Det finns i den här webbläsaren. Den som är ansvarig ser det inte från en annan dator, så ladda ner det och lämna in det.' : ''}</div></div>
-    <div class="knav"><button class="btn btn-primary" data-act="certPdf" data-id="${z.id}">${icon('download')}Ladda ner intyget (PDF)</button><a class="btn" href="#korkort">Till apparatkörkort</a></div>`);
+  setHTML(el, html`${playHead(T('course.finished'))}
+    <div class="notice ${lost ? 'warn' : 'ok'}" id="kHead" tabindex="-1">${icon(lost ? 'warn' : 'award')}<div><strong>${lost ? T('course.notSavedTitle') : T('course.savedTitle')}</strong>${T('course.savedInfo', { name: z.name, dept: z.dept, date: fmtDate(z.validUntil) })}${lost ? ' ' + T('course.savedLost') : z.where === 'browser' ? ' ' + T('course.savedHere') : ''}</div></div>
+    <div class="knav"><button class="btn btn-primary" data-act="certPdf" data-id="${z.id}">${icon('download')}${T('course.getCert')}</button><a class="btn" href="#korkort">${T('certs.toCourses')}</a></div>`);
 }
 /* Efter varje steg: överst på sidan och fokus på rubriken, så att skärmläsare läser det nya steget. Efter ett
    svar flyttas fokus till knappen för nästa fråga, som beskrivs av rutan med rätt svar (aria-describedby). */
@@ -11572,9 +12037,9 @@ FORM.kCert = async f => {
   if (btn) btn.disabled = true;
   const stop = msg => { toast(msg, 'crit'); PLAY.busy = false; if (btn) btn.disabled = false; };
   let fm, fc;
-  try { fm = await freshManual(PLAY.m); fc = await freshCourse(C); } catch (e) { stop('Kursen kunde inte kontrolleras just nu. Försök igen.'); return; }
-  if (!sameRev(C.rev, fm)) { stop('Manualen har bytts ut medan du gjorde kursen. Gör om kursen när den nya versionen är godkänd.'); return; }
-  if (!fc || fc.status !== 'approved' || (fc.approvedAt || 0) !== (C.approvedAt || 0)) { stop('Kursen har ändrats medan du gjorde den. Gör om kursen.'); return; }
+  try { fm = await freshManual(PLAY.m); fc = await freshCourse(C); } catch (e) { stop(T('course.fail.check')); return; }
+  if (!sameRev(C.rev, fm)) { stop(T('course.fail.manual')); return; }
+  if (!fc || fc.status !== 'approved' || (fc.approvedAt || 0) !== (C.approvedAt || 0)) { stop(T('course.fail.course')); return; }
   try {
     const now = Date.now(), months = courseMonths(fc);
     const z = { name, dept, deviceId: C.deviceId, courseId: C.id, version: C.version || '', rev: manRev(fm), manualTitle: PLAY.m.title || '', at: now, validUntil: addMonths(now, months), months, createdAt: now };
@@ -11582,7 +12047,7 @@ FORM.kCert = async f => {
     S.prefs.me = { name, dept }; savePrefs();
     audit('cert', C.deviceId, tx('log.ev.certMade', { version: C.version || tx('card.theManual') }), '');
     PLAY.saved = { ...z, id, where: savedWhere() }; PLAY.step = 'done';
-  } catch (e) { console.warn('Intyg:', e); stop('Intyget kunde inte sparas. Försök igen.'); return; }
+  } catch (e) { console.warn('Intyg:', e); stop(T('course.fail.save')); return; }
   PLAY.busy = false;
   playGo();
 };
@@ -11592,9 +12057,9 @@ ACT.certPdf = async el => {
   const z = certs().find(x => x.id === el.dataset.id) || (PLAY.saved && PLAY.saved.id === el.dataset.id ? PLAY.saved : null);
   if (!z) return;
   const d = deviceById(z.deviceId), st = d ? certStatus(z, manualFor(d)) : CERT_ST.invalid;
-  if (st.key !== 'ok' && st.key !== 'soon') { toast('Intyget gäller inte längre och kan inte skrivas ut. Gör om kursen.', 'crit'); return; }
+  if (st.key !== 'ok' && st.key !== 'soon') { toast(T('course.notValid'), 'crit'); return; }
   el.disabled = true;
-  try { await certPdf(z, d); } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
+  try { await certPdf(z, d); } catch (e) { console.warn('PDF:', e); toast(T('print.failed'), 'crit'); }
   el.disabled = false;
 };
 async function certPdf(z, d) {
@@ -11606,18 +12071,18 @@ async function certPdf(z, d) {
   pdfLogo(doc, M, 11, 14);
   doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(BRAND, M + 19, 19.5);
   if (org) pdfPut(doc, org, M + 19, 25.5, { size: 9.5, color: [255, 255, 255], max: 90 });
-  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('KOMPETENSINTYG', W - M, 19.5, { align: 'right' });
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text(P(T('course.pdf.cert').toLocaleUpperCase(I18N.locale)), W - M, 19.5, { align: 'right' });
   let y = 60;
-  doc.setTextColor(18, 112, 122); doc.setFontSize(11); doc.text(P('APPARATKÖRKORT'), M, y);
+  doc.setTextColor(18, 112, 122); doc.setFontSize(11); doc.text(P(T('common.licence').toLocaleUpperCase(I18N.locale)), M, y);
   y += 11; put(d.name, 23, true, INK, 9, 2);
   if (makerLine(d)) put(makerLine(d), 11, false, INK2, 14); else y += 8;
-  doc.setFont('helvetica', 'normal'); doc.setTextColor(...INK2); doc.setFontSize(11.5); doc.text('Intyget visar att', M, y); y += 11;
+  doc.setFont('helvetica', 'normal'); doc.setTextColor(...INK2); doc.setFontSize(11.5); doc.text(P(T('course.pdf.shows')), M, y); y += 11;
   put(z.name, 21, true, INK, 8.5, 2);
   put(z.dept, 12.5, false, INK, 11);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11.5); doc.setTextColor(...INK2);
-  const lead = doc.splitTextToSize(P(`har läst kursens avsnitt ur tillverkarens bruksanvisning och klarat kunskapsprovet med minst 80 procent rätt svar.`), CW);
+  const lead = doc.splitTextToSize(P(T('course.pdf.lead')), CW);
   doc.text(lead, M, y); y += lead.length * 5.6 + 8;
-  const facts = [['Bruksanvisning', z.manualTitle || 'Tillverkarens bruksanvisning'], ['Manualversion', z.version || 'Okänd'], ['Godkänt', fmtDate(z.at)], ['Giltigt till', `${fmtDate(z.validUntil)} (${z.months || 12} månader)`]];
+  const facts = [[T('ui.ifu'), z.manualTitle || T('course.pdf.ifu')], [T('course.pdf.version'), z.version || T('course.pdf.unknown')], [T('course.pdf.passed'), fmtDate(z.at)], [T('course.pdf.validTo'), `${fmtDate(z.validUntil)} (${T('time.fullMonths', { n: z.months || 12 })})`]];
   doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, facts.length * 9 + 6, 2, 2, 'S');
   let fy = y + 9.5;
   for (const [k, v] of facts) {
@@ -11627,12 +12092,11 @@ async function certPdf(z, d) {
   }
   y += facts.length * 9 + 18;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(62, 89, 98);
-  for (const p of [`Intyget gäller manualversionen ovan. När en ny version av bruksanvisningen laddas upp slutar intyget att gälla, och kursen behöver göras om.`,
-    `Apparatkörkortet i ${BRAND} är ett tekniskt användarstöd: en genomgång av handhavandet enligt tillverkarens bruksanvisning. Det ersätter inte tillverkarens utbildning eller verksamhetens rutiner.`]) {
+  for (const p of [T('course.pdf.info'), T('course.pdf.about')]) {
     const ls = doc.splitTextToSize(P(p), CW); doc.text(ls, M, y); y += ls.length * 4.6 + 4;
   }
-  doc.setFontSize(8); doc.text(P(`${BRAND}, utfärdat ${dayKey(new Date(z.at))}. Intygsnummer ${z.id}.`), M, H - 14);
-  await saveFile(`Kompetensintyg ${slug(d.name)} ${slug(z.name)}.pdf`, doc.output('blob'));
+  doc.setFontSize(8); doc.text(P(T('course.pdf.foot', { date: dayKey(new Date(z.at)), id: z.id })), M, H - 14);
+  await saveFile(T('certs.fileOne', { device: slug(d.name), name: slug(z.name) }) + '.pdf', doc.output('blob'));
 }
 
 /* ===== Ansvariga: kompetensmatris och kurser ===== */
@@ -11685,43 +12149,43 @@ ACT.kompAdd = () => {
     <div class="modal-b"><div class="formgrid">
       <div class="field"><label for="kaName">${T('common.name')}</label><input class="input" id="kaName" name="name" maxlength="80" required autofocus></div>
       <div class="field"><label for="kaDept">${T('common.dept')}</label><input class="input" id="kaDept" name="dept" list="kaDepts" maxlength="60" required value="${UI.kompDept}"><datalist id="kaDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div></div>
-      <p class="hint mt8">Bara namn och avdelning sparas. Personen visas som Saknas för de kurser som krävs för avdelningen.</p></div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">Lägg till</button></div></form>`);
+      <p class="hint mt8">${T('certs.addInfo')}</p></div>
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('certs.add')}</button></div></form>`);
   return m;
 };
 FORM.kompAdd = once(async f => {
   const fd = formData(f), name = kstr(fd.name), dept = knownDept(fd.dept), bad = personIssue(name, dept);
   if (bad) { toast(bad, 'crit'); return; }
-  if (people().some(p => p.key === personKey(name, dept))) { toast('Personen finns redan.'); return; }
-  try { await addDoc('staff', { name, dept }); } catch (e) { toast('Personen kunde inte sparas.', 'crit'); return; }
+  if (people().some(p => p.key === personKey(name, dept))) { toast(T('certs.exists')); return; }
+  try { await addDoc('staff', { name, dept }); } catch (e) { toast(T('certs.notAdded'), 'crit'); return; }
   ACT.closeOverlay();
   audit('staff', '', tx('log.ev.staffAdded', { dept }));
-  toast(`${name} är tillagd.`);
+  toast(T('certs.added', { name }));
 });
 /* Tar bort personen och personens intyg ur appen. Exempeldata döljs i stället för att raderas. */
 ACT.kompRemove = async el => {
   const p = people().find(x => x.key === el.dataset.key);
   if (!p) return;
-  if (!await confirmBox({ title: `Ta bort ${p.name}?`, text: 'Personen och personens kompetensintyg tas bort ur appen. Det går inte att ångra.', ok: T('common.remove'), danger: true })) return;
+  if (!await confirmBox({ title: T('certs.removeTitle', { name: p.name }), text: T('certs.removeText'), ok: T('common.remove'), danger: true })) return;
   const gone = async (coll, x) => (x.demo ? saveDoc(coll, x.id, { deleted: true }) : store.del(`${coll}/${x.id}`));
   for (const x of all('staff').filter(s => personKey(s.name, s.dept) === p.key)) await gone('staff', x);
   for (const x of all('certs').filter(z => personKey(z.name, z.dept) === p.key)) await gone('certs', x);
   audit('staff', '', tx('log.ev.staffGone', { dept: p.dept }));
-  toast(`${p.name} är borttagen.`);
+  toast(T('certs.removed', { name: p.name }));
 };
 ACT.kompCsv = () => {
-  const { cols, rows } = matrixRows(UI.kompDept), out = ['Namn;Avdelning;Utrustning;Status;Manualversion;Godkänt;Giltigt till'];
+  const { cols, rows } = matrixRows(UI.kompDept), out = [[T('common.name'), T('common.dept'), T('common.equipment'), T('certs.status'), T('course.pdf.version'), T('course.pdf.passed'), T('course.pdf.validTo')].join(';')];
   for (const r of rows) r.cells.forEach((s, i) => {
     if (s.key === 'none') return;
     const z = s.z;
     out.push([r.p.name, r.p.dept, cols[i].d.name, s.label, z ? z.version : '', z ? dayKey(new Date(z.at)) : '', z ? dayKey(new Date(z.validUntil)) : ''].map(csvCell).join(';'));
   });
   const csv = '\ufeff' + out.join('\r\n');
-  saveFile('cleamu-kompetensintyg.csv', csv, () => copyText(csv, 'Tabellen är kopierad som CSV'));
+  saveFile(T('certs.file') + '.csv', csv, () => copyText(csv, T('certs.copied')));
 };
 ACT.kompPdf = async el => {
   const { cols, rows } = matrixRows(UI.kompDept), P = pdfText;
-  if (!rows.length || !cols.length) { toast('Det finns inget att skriva ut.'); return; }
+  if (!rows.length || !cols.length) { toast(T('certs.nothing')); return; }
   el.disabled = true;
   try {
     const doc = await newPdf('a4', 'landscape'), W = 297, H = 210, M = 12, nameW = 50, deptW = 34;
@@ -11733,12 +12197,12 @@ ACT.kompPdf = async el => {
       pageNo++;
       doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 21, 'F');
       pdfLogo(doc, M, 5, 11);
-      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(P('Kompetensintyg, apparatkörkort'), M + 15, 11.8);
-      pdfPut(doc, [S.settings.orgName, UI.kompDept || T('common.allDepts'), 'Utskrivet ' + dayKey(), STANDALONE && 'Bara intyg från en dator'].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
-      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text('Sida ' + pageNo, W - M, 11.8, { align: 'right' });
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(P(T('certs.pdfTitle')), M + 15, 11.8);
+      pdfPut(doc, [S.settings.orgName, UI.kompDept || T('common.allDepts'), T('certs.printed', { date: dayKey() }), STANDALONE && T('certs.oneComputer')].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(P(T('common.pageN', { page: pageNo })), W - M, 11.8, { align: 'right' });
       y = 31;
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2);
-      doc.text(T('common.name'), M, y); doc.text(T('common.dept'), M + nameW, y);
+      doc.text(P(T('common.name')), M, y); doc.text(P(T('common.dept')), M + nameW, y);
       cols.forEach((x, i) => pdfPut(doc, x.d.name, M + nameW + deptW + i * colW, y - 3.4, { size: 8.2, bold: true, color: [62, 89, 98], max: colW - 2, lines: 2 }));
       y += 2.6; doc.setDrawColor(150, 168, 170); doc.setLineWidth(0.35); doc.line(M, y, W - M, y); y += 5.4;
     };
@@ -11753,7 +12217,7 @@ ACT.kompPdf = async el => {
         if (s.key !== 'ok' && s.key !== 'none') { doc.setFillColor(236, 240, 240); doc.rect(x - 1.2, y - 4, colW - 1.6, 7.6, 'F'); }
         doc.setTextColor(13, 43, 51); doc.setFont('helvetica', s.key === 'ok' || s.key === 'none' ? 'normal' : 'bold'); doc.setFontSize(8.4);
         doc.text(P(s.short), x, y);
-        if (s.z) pdfPut(doc, s.key === 'invalid' ? s.z.version || '' : 'till ' + dayKey(new Date(s.z.validUntil)), x, y + 3, { size: 6.8, color: [62, 89, 98], max: colW - 2 });
+        if (s.z) pdfPut(doc, s.key === 'invalid' ? s.z.version || '' : T('certs.until', { date: dayKey(new Date(s.z.validUntil)) }), x, y + 3, { size: 6.8, color: [62, 89, 98], max: colW - 2 });
       });
       y += rowH;
       doc.setDrawColor(214, 222, 222); doc.setLineWidth(0.2); doc.line(M, y - 5.6, W - M, y - 5.6);
@@ -11762,28 +12226,28 @@ ACT.kompPdf = async el => {
     doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
     const sumLine = ['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => `${CERT_ST[k].label}: ${counts[k] || 0}`).join('   ');
     doc.text(P(sumLine), M, H - 17);
-    doc.text(doc.splitTextToSize(P(`"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. ${BRAND} sparar bara namn och avdelning.${STANDALONE ? ' Appen kördes fristående, så intyg från andra datorer är inte med.' : ''}`), W - 2 * M), M, H - 12);
-    await saveFile('cleamu-kompetensintyg.pdf', doc.output('blob'));
-  } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
+    doc.text(doc.splitTextToSize(P(T('certs.pdfInfo') + (STANDALONE ? ' ' + T('certs.pdfHere') : '')), W - 2 * M), M, H - 12);
+    await saveFile(T('certs.file') + '.pdf', doc.output('blob'));
+  } catch (e) { console.warn('PDF:', e); toast(T('print.failed'), 'crit'); }
   el.disabled = false;
 };
 function courseState(c, m) {
-  if (!c) return { label: 'Ingen kurs', cls: '', ic: '' };
-  if (courseStale(c, m)) return { label: 'Ny manual, skapa om', cls: 'b-crit', ic: 'warn' };
-  if (c.status !== 'approved') return { label: 'Utkast, granskas', cls: 'b-warn', ic: 'edit' };
-  return { label: 'Publicerad', cls: 'b-ok', ic: 'check' };
+  if (!c) return { label: T('course.state.none'), cls: '', ic: '' };
+  if (courseStale(c, m)) return { label: T('course.state.old'), cls: 'b-crit', ic: 'warn' };
+  if (c.status !== 'approved') return { label: T('course.state.draft'), cls: 'b-warn', ic: 'edit' };
+  return { label: T('course.state.live'), cls: 'b-ok', ic: 'check' };
 }
 function coursesAdminTpl() {
   const rows = devices().filter(d => manualFor(d)).map(d => ({ d, m: manualFor(d), c: courseFor(d.id) }));
-  if (!rows.length) return html`<div class="empty"><p>Ladda upp en manual först. Kursen skapas ur den.</p></div>`;
+  if (!rows.length) return html`<div class="empty"><p>${T('course.needManual')}</p></div>`;
   return html`<div class="rows">${rows.map(({ d, m, c }) => {
     const st = courseState(c, m);
     return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#kursadmin-${d.id}">${d.name}</a>
-      <span class="row-sub">${c ? `${c.modules.length} moduler och ${c.questions.length} frågor, skapad ${fmtDate(c.madeAt)} ur ${c.version || 'manualen'}.${(c.depts || []).length ? ' Krävs för ' + c.depts.join(', ') + '.' : ''}` : `Ingen kurs än. Manual ${verLine(m)}.`}</span></div>
+      <span class="row-sub">${c ? T('course.madeRow', { ...sizeOf(c), date: fmtDate(c.madeAt), version: c.version || T('card.theManual') }) + neededBy(c) : T('course.noneRow', { version: verLine(m) })}</span></div>
       <div class="row-meta"><span class="badge ${st.cls}">${st.ic ? icon(st.ic) : ''}${st.label}</span>${demoBadge(c)}
-        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : 'Granska'}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa kurs</button>` : ''}</div></div>`;
+        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : T('course.review')}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}${T('course.make')}</button>` : ''}</div></div>`;
   })}</div>
-  <p class="hint mt8">AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.${aiReady() ? '' : html` ${aiWhyBtn()}`}</p>`;
+  <p class="hint mt8">${T('course.makeInfo')}${aiReady() ? '' : html` ${aiWhyBtn()}`}</p>`;
 }
 
 /* ----- Granska och redigera en kurs ----- */
@@ -11795,8 +12259,10 @@ V.kursadmin = {
   async render(el, route) {
     if (adminGate(el)) return;
     const d = deviceById(route.id), m = d && manualFor(d);
-    if (!d || !m) { setHTML(el, html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}Kompetens</a><div class="empty"><h3 class="h3">Enheten eller manualen finns inte</h3><p>En kurs skapas ur enhetens manual.</p></div>`); return; }
-    if (ED.id !== d.id || !ED.dirty) { const c = courseFor(d.id); Object.assign(ED, { id: d.id, c: c ? clone(c) : null, dirty: false }); }
+    if (!d || !m) { setHTML(el, html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="empty"><h3 class="h3">${T('course.noDevice')}</h3><p>${T('course.noDeviceInfo')}</p></div>`); return; }
+    /* Ett påbörjat utkast behålls. Undantag: när språket byts är exempelkursen en annan. */
+    const now = courseFor(d.id), swapped = !!ED.c && !!ED.c.demo && (now || {}).id !== ED.c.id;
+    if (ED.id !== d.id || !ED.dirty || swapped) Object.assign(ED, { id: d.id, c: now ? clone(now) : null, dirty: false });
     const pages = await pagesOf(m);
     if (ROUTE.name !== 'kursadmin' || ROUTE.id !== d.id) return;
     ED.pages = pages;
@@ -11813,11 +12279,11 @@ V.kursadmin = {
   }
 };
 function drawEditor(el, d, m) {
-  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}Kompetens</a><div class="page-head"><h1 class="h1">Apparatkörkort: ${d.name}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? 'Osparade ändringar' : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
+  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="page-head"><h1 class="h1">${T('course.titleFor', { device: d.name })}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? T('course.unsaved') : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
   if (GEN.busy && GEN.id === d.id) { setHTML(el, html`${head}<div id="kaGen"></div>`); drawGen(); return; }
   if (!c) {
-    setHTML(el, html`${head}<div class="empty"><h3 class="h3">Ingen kurs än</h3><p>${BRAND} kan skapa en kurs ur manualen: ${COURSE.minMod} till ${COURSE.maxMod} korta moduler med manualens egen text och ${COURSE.minQ} till ${COURSE.maxQ} kunskapsfrågor. Du granskar och godkänner kursen innan personalen ser den.</p>
-      ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}Skapa kursen ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`);
+    setHTML(el, html`${head}<div class="empty"><h3 class="h3">${T('course.noneYet')}</h3><p>${T('course.canMake', { min: COURSE.minMod, max: COURSE.maxMod, qmin: COURSE.minQ, qmax: COURSE.maxQ })}</p>
+      ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}${T('course.makeNow')}</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`);
     return;
   }
   const stale = courseStale(c, m);
@@ -11831,45 +12297,45 @@ function drawEditor(el, d, m) {
   const issues = stale ? [] : courseIssues(c, m, ED.pages), live = c.status === 'approved' && !stale;
   const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort(byText);
   setHTML(el, html`${head}
-    <div class="stack"><p class="page-sub">Skapad ${fmtDate(c.madeAt)} ur ${m.title || 'bruksanvisningen'}, ${c.version || 'okänd version'}.${c.status === 'approved' && c.approvedAt ? ' Godkänd ' + fmtDate(c.approvedAt) + '.' : ''} Modulerna är manualens egen text. Frågorna är formulerade av AI och kontrolleras mot manualen: citatet ska stå ordagrant och rätt svar får inte säga emot det.</p>
-    ${stale ? html`<div class="notice crit">${icon('warn')}<div><strong>Kursen bygger på en äldre manual</strong>Kursen gjordes ur ${c.version || 'en tidigare version'}. Manualen är nu ${m.version || 'utbytt'}. Intygen för den gamla versionen gäller inte längre. Skapa om kursen ur den nya manualen och godkänn den.${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa om ur manualen</button>` : html` ${aiWhyBtn()}`}</div></div>` : ''}
-    ${issues.length ? html`<div class="notice warn">${icon('warn')}<div><strong>Det här behöver åtgärdas innan kursen kan godkännas</strong><ul class="kissues">${issues.map(x => html`<li>${x}</li>`)}</ul></div></div>` : ''}
-    ${!stale && !issues.length && !live ? html`<div class="notice">${icon('info')}<div><strong>Utkast som väntar på granskning</strong>Kontrollera att modulerna tar upp det viktigaste och att frågorna och svaren stämmer med manualen. Godkänn sedan kursen, så kan personalen göra den.</div></div>` : ''}
-    <form class="stack kedit" data-form="courseSave" data-input="kaDirty" data-change="kaDirty">
-      <section class="panel kreq"><div class="panel-h"><h2 class="h3">Vem ska ha körkortet</h2></div>
-        <fieldset class="kdepts"><legend class="label">Krävs för avdelningarna</legend>${ds.map(x => html`<label class="check"><input type="checkbox" name="dept" value="${x}" ${(c.depts || []).includes(x) ? 'checked' : ''}><span>${x}</span></label>`)}</fieldset>
-        <div class="field mt14"><label for="kaMonths">Intygets giltighetstid</label><select class="select" id="kaMonths" name="months"><option value="0" ${!c.months ? 'selected' : ''}>Enligt inställningarna (${S.settings.certMonths || 12} mån)</option>${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${c.months === n ? 'selected' : ''}>${n} månader</option>`)}</select></div>
-        <div class="rowflex mt14"><button type="button" class="btn btn-s" data-act="courseReq">Spara krav och giltighet</button><span class="hint">Ändrar inte kursens innehåll eller status.</span></div></section>
-      <section class="sect"><div class="sect-head"><h2 class="h2">Moduler (${c.modules.length})</h2></div>
+    <div class="stack"><p class="page-sub">${T('course.madeFrom', { date: fmtDate(c.madeAt), manual: m.title || T('card.theIfu'), version: c.version || T('card.noVersion') })}${c.status === 'approved' && c.approvedAt ? ' ' + T('course.approvedOn', { date: fmtDate(c.approvedAt) }) : ''} ${T('course.howMade')}</p>
+    ${stale ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('course.oldTitle')}</strong>${T('course.oldInfo', { from: c.version || T('course.anEarlier'), now: m.version || T('course.changed') })}${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}${T('card.remake')}</button>` : html` ${aiWhyBtn()}`}</div></div>` : ''}
+    ${issues.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${T('course.todo')}</strong><ul class="kissues">${issues.map(x => html`<li>${x}</li>`)}</ul></div></div>` : ''}
+    ${!stale && !issues.length && !live ? html`<div class="notice">${icon('info')}<div><strong>${T('card.draftTitle')}</strong>${T('course.draftInfo')}</div></div>` : ''}
+    <form class="stack kedit" data-form="courseSave" data-id="${c.id}" data-input="kaDirty" data-change="kaDirty">
+      <section class="panel kreq"><div class="panel-h"><h2 class="h3">${T('course.who')}</h2></div>
+        <fieldset class="kdepts"><legend class="label">${T('course.forDepts')}</legend>${ds.map(x => html`<label class="check"><input type="checkbox" name="dept" value="${x}" ${(c.depts || []).includes(x) ? 'checked' : ''}><span>${x}</span></label>`)}</fieldset>
+        <div class="field mt14"><label for="kaMonths">${T('course.months')}</label><select class="select" id="kaMonths" name="months"><option value="0" ${!c.months ? 'selected' : ''}>${T('course.bySettings', { time: T('time.nMonths', { n: S.settings.certMonths || 12 }) })}</option>${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${c.months === n ? 'selected' : ''}>${T('time.fullMonths', { n })}</option>`)}</select></div>
+        <div class="rowflex mt14"><button type="button" class="btn btn-s" data-act="courseReq">${T('course.saveReq')}</button><span class="hint">${T('course.reqInfo')}</span></div></section>
+      <section class="sect"><div class="sect-head"><h2 class="h2">${T('course.modules', { n: c.modules.length })}</h2></div>
         <div class="stack">${c.modules.map((x, i) => moduleEditTpl(m, x, i, c))}</div></section>
-      <section class="sect"><div class="sect-head"><h2 class="h2">Frågor (${c.questions.length})</h2></div>
+      <section class="sect"><div class="sect-head"><h2 class="h2">${T('course.questions', { n: c.questions.length })}</h2></div>
         <div class="stack">${c.questions.map((q, i) => questionEditTpl(q, i))}</div>
-        <button type="button" class="btn mt14" data-act="kaQ" data-op="add" ${c.questions.length >= COURSE.maxQ ? 'disabled' : ''}>${icon('plus')}Lägg till fråga</button></section>
+        <button type="button" class="btn mt14" data-act="kaQ" data-op="add" ${c.questions.length >= COURSE.maxQ ? 'disabled' : ''}>${icon('plus')}${T('course.addQ')}</button></section>
       <div class="kactions">
-        <button class="btn">Spara ändringar</button>
-        <button type="button" class="btn btn-primary" data-act="courseApprove" ${stale || (live && !ED.dirty) ? 'disabled' : ''}>${icon('check')}${live && !ED.dirty ? 'Godkänd och publicerad' : 'Godkänn och publicera'}</button>
-        <a class="btn" href="#kurs-${d.id}">${icon('play')}Förhandsvisa</a>
-        ${aiReady() ? html`<button type="button" class="btn btn-quiet" data-act="courseMake" data-id="${d.id}">${icon('spark')}Skapa om ur manualen</button>` : ''}
+        <button class="btn">${T('course.save')}</button>
+        <button type="button" class="btn btn-primary" data-act="courseApprove" ${stale || (live && !ED.dirty) ? 'disabled' : ''}>${icon('check')}${live && !ED.dirty ? T('course.approved') : T('course.approve')}</button>
+        <a class="btn" href="#kurs-${d.id}">${icon('play')}${T('course.preview')}</a>
+        ${aiReady() ? html`<button type="button" class="btn btn-quiet" data-act="courseMake" data-id="${d.id}">${icon('spark')}${T('card.remake')}</button>` : ''}
       </div>
-      <p class="hint">Förhandsvisningen visar den sparade versionen. Ändringar i en godkänd kurs gör den till ett utkast tills du godkänner den igen. Utfärdade intyg påverkas inte.</p>
+      <p class="hint">${T('course.previewHelp')}</p>
     </form></div>`);
 }
 function moduleEditTpl(m, x, i, c) {
   const n = c.modules.length;
-  return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3">${i + 1}. ${x.title}</h3><span class="small muted">Sida ${x.page}${x.section ? ', ' + x.section : ''}</span></div>
+  return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3">${i + 1}. ${themeTitle(x.tema)}</h3><span class="small muted">${T('common.pageN', { page: x.page })}${x.section ? ', ' + x.section : ''}</span></div>
     <div class="mtext small">${markedText(x.text, moduleMarks(m, ED.pages, x))}</div>
-    <div class="rowflex mt8"><button type="button" class="btn btn-s" data-act="openPage" data-m="${m.id}" data-r="${c.rev}" data-p="${x.page}" data-s="${x.start}" data-e="${x.end}">${icon('book', 'ic-s')}Visa i manualen</button><span class="sp"></span>
-      <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>Flytta upp</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>Flytta ned</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">${T('common.remove')}</button></div></div>`;
+    <div class="rowflex mt8"><button type="button" class="btn btn-s" data-act="openPage" data-m="${m.id}" data-r="${c.rev}" data-p="${x.page}" data-s="${x.start}" data-e="${x.end}">${icon('book', 'ic-s')}${T('night.showInManual')}</button><span class="sp"></span>
+      <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>${T('course.up')}</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>${T('course.down')}</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">${T('common.remove')}</button></div></div>`;
 }
 function questionEditTpl(q, i) {
   const chk = checkQuestion(ED.pages, q), opts = q.options || [];
-  return html`<fieldset class="panel kqedit"><legend class="sr">Fråga ${i + 1}</legend>
-    <div class="panel-h"><h3 class="h3">Fråga ${i + 1}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}Stämmer med manualen</span>` : html`<span class="badge b-warn">${icon('warn')}Behöver åtgärdas</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">${T('common.remove')}</button></div>
+  return html`<fieldset class="panel kqedit"><legend class="sr">${T('course.question', { i: i + 1 })}</legend>
+    <div class="panel-h"><h3 class="h3">${T('course.question', { i: i + 1 })}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}${T('course.matches')}</span>` : html`<span class="badge b-warn">${icon('warn')}${T('course.fix')}</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">${T('common.remove')}</button></div>
     <div class="field"><label for="kq${i}">${T('common.question')}</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300">${q.q}</textarea></div>
-    <div class="kopts" role="radiogroup" aria-label="Svarsalternativ för fråga ${i + 1}. Markera rätt svar.">${[0, 1, 2, 3].map(k => html`<div class="kopt"><label class="kopt-r"><input type="radio" name="r${i}" value="${k}" ${q.correct === k ? 'checked' : ''}><span class="sr">Alternativ ${k + 1} är rätt svar</span></label><input class="input" name="o${i}_${k}" value="${opts[k] || ''}" maxlength="200" aria-label="Alternativ ${k + 1}"></div>`)}</div>
-    <p class="hint">Markera rätt svar med den runda knappen.</p>
+    <div class="kopts" role="radiogroup" aria-label="${T('course.answers', { i: i + 1 })}">${[0, 1, 2, 3].map(k => html`<div class="kopt"><label class="kopt-r"><input type="radio" name="r${i}" value="${k}" ${q.correct === k ? 'checked' : ''}><span class="sr">${T('course.answerRight', { i: k + 1 })}</span></label><input class="input" name="o${i}_${k}" value="${opts[k] || ''}" maxlength="200" aria-label="${T('course.answer', { i: k + 1 })}"></div>`)}</div>
+    <p class="hint">${T('course.markRight')}</p>
     <div class="formgrid mt8"><div class="field"><label for="kp${i}">${T('common.page')}</label><input class="input" id="kp${i}" name="p${i}" type="number" min="1" value="${q.page || ''}"></div>
-      <div class="field full"><label for="kc${i}">Citat ur manualen som visar rätt svar</label><textarea class="textarea" id="kc${i}" name="c${i}" rows="2">${q.quote}</textarea><span class="hint">Visas för personalen som förklaring. Hela meningen ur manualen visas.</span></div></div>
+      <div class="field full"><label for="kc${i}">${T('course.quote')}</label><textarea class="textarea" id="kc${i}" name="c${i}" rows="2">${q.quote}</textarea><span class="hint">${T('course.quoteInfo')}</span></div></div>
     ${chk.why.length ? html`<ul class="kissues">${chk.why.map(w => html`<li>${w}</li>`)}</ul>` : ''}
   </fieldset>`;
 }
@@ -11888,7 +12354,7 @@ INPUT.kaDirty = (el, e) => {
   if (ED.dirty) return;
   ED.dirty = true;
   const b = $('#kaState');
-  if (b) setHTML(b, html`${icon('edit')}Osparade ändringar`);
+  if (b) setHTML(b, html`${icon('edit')}${T('course.unsaved')}`);
 };
 CHANGE.kaDirty = INPUT.kaDirty;
 ACT.kaMod = el => {
@@ -11927,8 +12393,8 @@ async function saveCourseReq() {
   try {
     await store.update(`courses/${c.id}`, { depts: c.depts, months: c.months });
     audit('course', c.deviceId, tx('log.ev.courseReq', { depts: c.depts.join(', ') || tx('log.ev.noDepts'), months: c.months ? tx('time.fullMonths', { n: c.months }) : tx('log.ev.bySettings') }));
-    toast('Krav och giltighet är sparade.');
-  } catch (e) { toast('Ändringen kunde inte sparas.', 'crit'); }
+    toast(T('course.saved.req'));
+  } catch (e) { toast(T('course.saved.notReq'), 'crit'); }
 }
 ACT.courseReq = el => { edSync(el.closest('form')); if (ED.c) saveCourseReq(); };
 FORM.courseSave = async f => {
@@ -11936,11 +12402,11 @@ FORM.courseSave = async f => {
   if (!ED.c || !m) return;
   edSync(f);
   if (!ED.dirty) { await saveCourseReq(); return; }
-  if (ED.c.status === 'approved' && !await confirmBox({ title: 'Spara ändringarna?', text: 'Kursen blir ett utkast igen. Personalen kan inte göra den förrän du har godkänt den på nytt. Intyg som redan är utfärdade påverkas inte.', ok: 'Spara som utkast' })) return;
+  if (ED.c.status === 'approved' && !await confirmBox({ title: T('course.saveQ'), text: T('course.saveText'), ok: T('course.saveDraft') })) return;
   normalizeQuestions(ED.c, ED.pages);
-  if (!await edStore(courseDoc({ ...ED.c, status: 'draft', approvedAt: 0, approvedBy: '', editedAt: Date.now() }))) { toast('Ändringarna kunde inte sparas.', 'crit'); return; }
+  if (!await edStore(courseDoc({ ...ED.c, status: 'draft', approvedAt: 0, approvedBy: '', editedAt: Date.now() }))) { toast(T('course.saved.notSaved'), 'crit'); return; }
   audit('course', d.id, tx('log.ev.courseEdit'));
-  toast('Ändringarna är sparade. Kursen är ett utkast tills du godkänner den.');
+  toast(T('course.saved.edited'));
 };
 ACT.courseApprove = async el => {
   const d = deviceById(ED.id), m = d && manualFor(d);
@@ -11948,48 +12414,48 @@ ACT.courseApprove = async el => {
   edSync(el.closest('form'));
   el.disabled = true;
   let fm;
-  try { fm = await freshManual(m); } catch (e) { toast('Manualen kunde inte kontrolleras just nu. Försök igen.', 'crit'); el.disabled = false; return; }
-  if (!sameRev(ED.c.rev, fm)) { toast('Manualen har bytts ut. Skapa om kursen ur den nya manualen innan den godkänns.', 'crit'); el.disabled = false; return; }
+  try { fm = await freshManual(m); } catch (e) { toast(T('card.notChecked'), 'crit'); el.disabled = false; return; }
+  if (!sameRev(ED.c.rev, fm)) { toast(T('course.manualNew'), 'crit'); el.disabled = false; return; }
   normalizeQuestions(ED.c, ED.pages);
-  if (courseIssues(ED.c, m, ED.pages).length) { toast('Kursen kan inte godkännas än. Se listan överst.', 'crit'); redrawEditor(); return; }
+  if (courseIssues(ED.c, m, ED.pages).length) { toast(T('course.notYet'), 'crit'); redrawEditor(); return; }
   const c = courseDoc({ ...ED.c, rev: manRev(fm), status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '', editedAt: ED.dirty ? Date.now() : ED.c.editedAt || 0 });
-  if (!await edStore(c)) { toast('Kursen kunde inte sparas.', 'crit'); el.disabled = false; return; }
+  if (!await edStore(c)) { toast(T('course.saved.notCourse'), 'crit'); el.disabled = false; return; }
   audit('course', d.id, tx('log.ev.coursePub', { modules: tx('log.ev.nModules', { n: c.modules.length }), questions: tx('rep.nQuestions', { n: c.questions.length }), version: c.version || tx('card.theManual') }));
-  toast('Kursen är godkänd. Personalen kan nu göra den.');
+  toast(T('course.saved.live'));
 };
 function drawGen() {
   const el = $('#kaGen');
   if (!el) return;
-  setHTML(el, html`<div class="panel stack"><div class="typing">${dots()}<span>${GEN.text}</span><span class="sp"></span><button class="btn btn-s" data-act="genStop">${T('common.cancel')}</button></div>
+  setHTML(el, html`<div class="panel stack"><div class="typing">${dots()}<span>${txText(GEN.text)}</span><span class="sp"></span><button class="btn btn-s" data-act="genStop">${T('common.cancel')}</button></div>
     <div class="progress"><i style="width:${GEN.prog}%"></i></div>
-    <p class="hint">AI väljer ut manualens viktigaste stycken, ett tema i taget, och formulerar sedan kunskapsfrågor. Varje fråga kontrolleras mot manualen. Det tar en stund.</p></div>`);
+    <p class="hint">${T('course.genInfo')}</p></div>`);
 }
 ACT.genStop = () => { if (GEN.ctl) GEN.ctl.abort(); };
 ACT.courseMake = async el => {
   const d = deviceById(el.dataset.id), m = d && manualFor(d);
   if (!d || !m || GEN.busy || !isAdmin()) return;
   if (!aiReady()) { toast(aiWhy(), 'crit'); return; }
-  if (courseFor(d.id) && !await confirmBox({ title: 'Skapa om kursen ur manualen?', text: 'Modulerna och frågorna ersätts av ett nytt utkast. Personalen kan inte göra kursen förrän du har godkänt det. Intyg som redan är utfärdade påverkas inte.', ok: 'Skapa om' })) return;
+  if (courseFor(d.id) && !await confirmBox({ title: T('course.remakeTitle'), text: T('course.remakeText'), ok: T('course.remake') })) return;
   runCourseGen(d, m);
 };
 async function runCourseGen(d, m) {
-  Object.assign(GEN, { id: d.id, busy: true, text: 'Läser manualen', prog: 0, ctl: new AbortController() });
+  Object.assign(GEN, { id: d.id, busy: true, text: () => T('card.reading'), prog: 0, ctl: new AbortController() });
   if (ROUTE.name === 'kursadmin' && ROUTE.id === d.id) redrawEditor(); else location.hash = '#kursadmin-' + d.id;
   try {
-    const gen = await generateCourse(d, m, (i, n, label) => { GEN.prog = Math.round(i / n * 100); GEN.text = `Läser manualen: ${label} (${i + 1} av ${n})`; drawGen(); }, GEN.ctl.signal);
+    const gen = await generateCourse(d, m, (i, n, tema) => { GEN.prog = Math.round(i / n * 100); GEN.text = () => T('course.genStep', { what: tema ? themeTitle(tema) : T('course.genQuestions'), i: i + 1, n }); drawGen(); }, GEN.ctl.signal);
     let fm = null;
     try { fm = await freshManual(m); } catch (e) { fm = null; }
-    if (!fm || manRev(fm) !== manRev(m)) toast('Manualen byttes ut medan kursen skapades. Skapa kursen igen.', 'crit');
-    else if (!gen.modules.length) toast('Manualen innehöll inget som passar en kurs.', 'crit');
+    if (!fm || manRev(fm) !== manRev(m)) toast(T('course.genReplaced'), 'crit');
+    else if (!gen.modules.length) toast(T('course.genEmpty'), 'crit');
     else {
       await store.set(`courses/${courseIdFor(d.id)}`, newCourseDoc(d, m, gen, courseFor(d.id)));
       audit('course', d.id, tx('log.ev.courseMade', { modules: tx('log.ev.nModules', { n: gen.modules.length }), questions: tx('rep.nQuestions', { n: gen.questions.length }), version: m.version || tx('card.theManual') }));
       Object.assign(ED, { id: '', dirty: false });
-      toast(gen.modules.length >= COURSE.minMod && gen.questions.length >= COURSE.minQ ? 'Kursen är skapad som utkast. Granska den innan du godkänner.' : 'Kursen är skapad som utkast men behöver kompletteras. Se listan överst.');
+      toast(gen.modules.length >= COURSE.minMod && gen.questions.length >= COURSE.minQ ? T('course.genDone') : T('course.genShort'));
     }
   } catch (e) {
     const t = aiFail(e);
-    if (t) toast(t, 'crit'); else if (!(e && e.code === 'cancelled')) toast('Kursen kunde inte skapas. Försök igen.', 'crit');
+    if (t) toast(t, 'crit'); else if (!(e && e.code === 'cancelled')) toast(T('course.genFailed'), 'crit');
   }
   Object.assign(GEN, { busy: false, ctl: null });
   if (ROUTE.name === 'kursadmin' && ROUTE.id === d.id) V.kursadmin.render($('#view'), ROUTE);
