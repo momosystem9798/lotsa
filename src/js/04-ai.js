@@ -355,13 +355,14 @@ async function buildLocalContext(question, devs, prevQ, noFull = false) {
   if (noFull) lim.budget = Math.floor(lim.budget / 2); /* nytt försök efter kontextfel: mindre urval */
   if (!noFull && sets.length === 1 && sum(sets[0].chunks.map(c => c.text.length)) <= lim.full) { chosen = sets[0].chunks.map(c => ({ ...c, si: 0 })); full = true; }
   else {
-    let q = terms(question + ' ' + (prevQ || ''));
-    /* Molnet: manualer på andra språk får sökord på båda språken. Lokalt görs inget extra anrop. */
-    if (!localAi() && question && sets.some(s => s.m.lang && s.m.lang !== 'sv') && aiReady()) q = q.concat(await expandQuery(question));
+    /* En fråga på ett annat språk än manualen söks också med manualens ord (searchTerms). Molnets AI ger dessutom fler
+       sökord på båda språken. Lokalt görs inget extra anrop. */
+    const asked = question + ' ' + (prevQ || ''), foreign = sets.some(s => isForeign(asked, s.m.lang));
+    const more = foreign && aiReady() && !localAi() ? await expandQuery(question) : [];
     const codeRe = (question.match(/\b[A-Za-z]{0,4}[-\s]?\d{1,4}\b/g) || []).filter(looksLikeCode).map(c => codeRegex(c));
     const hits = [];
     for (const [si, s] of sets.entries()) {
-      const scores = new Map(rankPages(await chunkIndex(s.m, s.chunks), q).map(r => [r.n, r.score]));
+      const scores = new Map(rankPages(await chunkIndex(s.m, s.chunks), [...searchTerms(asked, s.m.lang), ...more]).map(r => [r.n, r.score]));
       for (const c of s.chunks) {
         const score = (scores.get(c.n) || 0) + (codeRe.some(re => re.test(c.text)) ? 50 : 0);
         if (score > 0) hits.push({ ...c, si, score });
@@ -565,15 +566,12 @@ async function askManuals({ question, deviceId, history = [], tier, signal }) {
 /* Reservläge och snabbsök: de bäst matchande sidorna, visade ordagrant. */
 async function searchPassages(question, deviceId, limit = 3) {
   const devs = deviceId ? [deviceById(deviceId)].filter(Boolean) : devices();
-  const q = terms(question), hits = [];
-  const words = (String(question).toLowerCase().match(/[a-zåäöéü0-9-]{3,}/g) || []).filter(w => !STOP.has(w));
+  const words = (String(question).toLowerCase().match(/[a-zåäöéü0-9-]{3,}/g) || []).filter(w => !STOP.has(w)).map(w => (w.length > 5 ? w.slice(0, w.length - 2) : w)), hits = [];
   for (const s of await manualSets(devs)) {
+    const q = searchTerms(question, s.m.lang), foreign = isForeign(question, s.m.lang);
     rankPages(await pageIndex(s.m, s.pages), q).slice(0, limit).forEach(r => {
-      const text = s.pages.find(p => p.n === r.n).text, low = text.toLowerCase();
-      let range = null;
-      for (const w of words) { const i = low.indexOf(w.length > 5 ? w.slice(0, w.length - 2) : w); if (i >= 0) { let e = i; while (e < text.length && /[\p{L}\p{N}-]/u.test(text[e])) e++; range = { start: i, end: e }; break; }
-      }
-      hits.push({ d: s.d, m: s.m, n: r.n, score: r.score, text, range, ocr: !!s.pages.find(p => p.n === r.n).ocr });
+      const { text, ocr } = s.pages.find(p => p.n === r.n);
+      hits.push({ d: s.d, m: s.m, n: r.n, score: r.score, text, range: foreign ? groupRange(text, q) : wordRange(text, words), ocr: !!ocr });
     });
     await breathe();
   }

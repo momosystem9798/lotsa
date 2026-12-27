@@ -15,7 +15,7 @@ const read = file => readFileSync(join(SRC, file), 'utf8');
 export const LANG_CODES = readdirSync(join(SRC, 'lang')).map(f => f.replace('.js', '')).sort((a, b) => (b === 'sv') - (a === 'sv') || a.localeCompare(b));
 
 /* ----- Appens kod utan webbläsare: språk, exempeldata och lagring ----- */
-export function appBox(files = ['01-util', '02-store', '03-text', '04-ai', '05-ui', '11-courses'], extra = {}) {
+export function appBox(files = ['01-util', '02-store', '03-text', '04-ai', '05-ui', '11-courses', '17-words'], extra = {}) {
   const box = { V: {}, UI: {}, STANDALONE: null, console, setTimeout, clearTimeout, requestAnimationFrame: () => 0, addEventListener() {}, navigator: {},
     document: { addEventListener() {}, querySelector: () => null, documentElement: { classList: { toggle() {}, add() {}, remove() {} } } },
     location: { hash: '', protocol: 'file:', href: 'file:///index.html' }, localStorage: { getItem: () => null, setItem() {} }, ...extra };

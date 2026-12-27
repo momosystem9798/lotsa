@@ -9,7 +9,8 @@ function stem(t) {
   return t;
 }
 /* Texten delas i ord, och varje ord ger ett eller flera sökord: "E-23" ger "e23" och "23". */
-const tokensOf = text => String(text || '').toLowerCase().normalize('NFKC').match(/[a-zåäöéüæø0-9]+(?:-[a-zåäöéüæø0-9]+)*/g) || [];
+const WORD_RE = /[a-zåäöéüæø0-9]+(?:-[a-zåäöéüæø0-9]+)*/g;
+const tokensOf = text => String(text || '').toLowerCase().normalize('NFKC').match(WORD_RE) || [];
 function wordTerms(w) {
   if (!w.includes('-')) return w.length > 1 && !STOP.has(w) ? [stem(w)] : [];
   return [w.replace(/-/g, ''), ...w.split('-').filter(p => p.length > 1 && !STOP.has(p)).map(stem)];
@@ -48,11 +49,12 @@ async function textIndex(key, list, textOf) {
   });
 }
 const pageIndex = (m, pages) => textIndex(`${m.id}:${m.uploadedAt || 0}:${pages.length}`, pages, p => p.text);
-/* BM25 över sidor. Sidan är enheten eftersom källhänvisningen ska peka på en sida. */
+/* BM25 över sidor. Sidan är enheten eftersom källhänvisningen ska peka på en sida. Sökorden är ord (terms) eller
+   grupper av ord (foreignTerms). */
 function rankPages(idx, qTerms) {
   const N = idx.ns.length, k1 = 1.4, b = 0.75, score = new Float64Array(N);
   for (const t of new Set(qTerms)) {
-    const p = idx.post.get(t);
+    const p = typeof t === 'string' ? idx.post.get(t) : groupPost(idx, t);
     if (!p) continue;
     const df = p.length / 2, idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
     for (let j = 0; j < p.length; j += 2) {
@@ -61,6 +63,78 @@ function rankPages(idx, qTerms) {
     }
   }
   return idx.ns.map((n, i) => ({ n, score: score[i] })).filter(x => x.score > 0).sort((a, b2) => b2.score - a.score);
+}
+/* ----- Frågor på ett annat språk än manualen -----
+   "How do I clean the pump?" ska hitta "Rengöring" i en svensk manual, också utan AI. Varje ord i frågan slås upp i
+   ordlistan (17-words.js) och söks tillsammans med sina översättningar. Ordet söks alltid också som det är skrivet:
+   koder, modellnamn och många facktermer är desamma på båda språken. */
+let wordData = null;
+function wordTable() {
+  if (wordData) return wordData;
+  const rows = WORDS.trim().split(/\n+/).map(row => Object.fromEntries(row.split('=').map((ws, i) => [WORD_LANGS[i], terms(ws)])));
+  /* known: orden som visar vilket språk en fråga är skriven på, sökorden och småorden. */
+  const known = Object.fromEntries(WORD_LANGS.map(l => [l, new Set([...rows.flatMap(r => r[l]), ...WORD_SMALL[l].split(' ')])]));
+  return (wordData = { rows, known });
+}
+/* Hör sökordet t ihop med ordet w på det språket? Böjningar börjar likadant: "clean" hittar "cleaning". På språk som
+   skriver ihop ord räcker det att ordet börjar eller slutar med w, så att "batteri" hittar "batterilarm" och "reservbatteri". */
+const wordLike = (lang, w, t) => t === w || (WORD_JOINED.includes(lang) ? w.length > 3 && (t.startsWith(w) || t.endsWith(w)) : w.length > 4 && t.startsWith(w));
+/* Ett sökord ur frågan blir en eller två grupper med ord på manualens språk. Två om ordet är hopskrivet: "batterilarm"
+   blir både battery och alarm. Finns ordet inte i listan söks bara ordet självt. */
+function foreignWords(t, lang) {
+  const same = [], start = { n: 0, words: [] }, end = { n: 0, words: [] };
+  for (const row of wordTable().rows) for (const l of WORD_LANGS) {
+    if (l === lang) continue;
+    for (const w of row[l]) {
+      if (w === t) same.push(...row[lang]);
+      else if (wordLike(l, w, t)) {
+        const side = t.startsWith(w) ? start : end; /* det längsta ordet som passar i var ände */
+        if (w.length > side.n) { side.n = w.length; side.words = [...row[lang]]; } else if (w.length === side.n) side.words.push(...row[lang]);
+      }
+    }
+  }
+  return same.length ? [[t, ...same]] : [[t, ...start.words], end.words].filter(g => g.length);
+}
+const foreignTerms = (q, lang) => [...new Set(terms(q))].flatMap(t => foreignWords(t, lang)).map(ws => ({ lang, words: [...new Set(ws)] }));
+/* Raderna i indexet för en grupp. Gruppen räknas som ett enda ord, så att ett ord med många översättningar inte väger
+   tyngre än de andra orden i frågan. */
+function groupPost(idx, { lang, words }) {
+  const n = new Map();
+  for (const [t, p] of idx.post) {
+    if (!words.some(w => wordLike(lang, w, t))) continue;
+    for (let j = 0; j < p.length; j += 2) n.set(p[j], (n.get(p[j]) || 0) + p[j + 1]);
+  }
+  return [...n].flat();
+}
+/* Språket som en fråga är skriven på. Frågor är korta, så småorden och orden i ordlistan avgör. Går det inte att säga
+   gäller språket som appen visas på. */
+function queryLang(q) {
+  const n = WORD_LANGS.map(l => tokensOf(q).filter(w => [w, ...wordTerms(w)].some(t => wordTable().known[l].has(t))).length), top = Math.max(...n);
+  return n.filter(x => x === top).length === 1 ? WORD_LANGS[n.indexOf(top)] : I18N.code;
+}
+/* Är frågan skriven på ett annat språk än manualen? En fråga som bara är en kod har inget språk. */
+const isForeign = (q, lang) => WORD_LANGS.includes(lang) && terms(q).some(t => !/\d/.test(t)) && queryLang(q) !== lang;
+const searchTerms = (q, lang) => (isForeign(q, lang) ? foreignTerms(q, lang) : terms(q));
+/* Ordet som markeras i en träff: det första ordet i frågan som står i texten. Orden är början av ord på samma språk
+   (wordRange) eller grupper av ord på manualens språk (groupRange). */
+function wordRange(text, words) {
+  const low = text.toLowerCase();
+  for (const w of words) {
+    const i = low.indexOf(w);
+    if (i < 0) continue;
+    let e = i;
+    while (e < text.length && /[\p{L}\p{N}-]/u.test(text[e])) e++;
+    return { start: i, end: e };
+  }
+  return null;
+}
+function groupRange(text, groups) {
+  const all = [...text.toLowerCase().matchAll(WORD_RE)];
+  for (const { lang, words } of groups) {
+    const m = all.find(x => wordTerms(x[0]).some(t => words.some(w => wordLike(lang, w, t))));
+    if (m) return { start: m.index, end: m.index + m[0].length };
+  }
+  return null;
 }
 function detectLang(text) {
   const t = ' ' + String(text || '').slice(0, 20000).toLowerCase() + ' ';

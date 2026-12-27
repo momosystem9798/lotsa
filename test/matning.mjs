@@ -142,6 +142,7 @@ for (let round = 0; round < ROUNDS; round++) {
     const waitFor = n => (0, eval)(`() => document.querySelectorAll('.chat-log .msg-a').length === ${n} && (${answered})()`);
     note('Första frågan' + size, await timed(page, ask, waitFor(1), 'Hur ofta byts partikelfiltret i kylfläkten?'));
     note('Nästa fråga' + size, await timed(page, ask, waitFor(2), 'Vad gör jag om batterimodulen inte svarar?'));
+    note('Fråga på engelska' + size, await timed(page, ask, waitFor(3), 'How often is the particle filter in the cooling fan changed?'));
     await page.evaluate(() => document.querySelector('[data-tab="manual"]').click());
     note('Söka i manualen, per ändring' + size, await timed(page, q => { const i = document.querySelector('[data-input="manualSearch"]'); i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); }, () => /1 sida med träff/.test(document.querySelector('[id^="msOut"]').textContent), 'Partikelfiltret i kylfläkten'));
     note('Öppna sidan i manualen' + size, await timed(page, () => document.querySelector('[id^="msOut"] .fallback-hit').click(), () => !!document.querySelector('.drawer .paper')));
@@ -185,6 +186,7 @@ for (let round = 0; round < ROUNDS; round++) {
   const r = await timed(page, ask, done(1), 'Hur ofta byts partikelfiltret i kylfläkten?');
   note('Första frågan till alla' + all, { ...r, mb: await memory() });
   note('Nästa fråga till alla' + all, await timed(page, ask, done(2), 'Vad gör jag om batterimodulen inte svarar?'));
+  note('Fråga på engelska till alla' + all, await timed(page, ask, done(3), 'How often is the particle filter in the cooling fan changed?'));
   await ctx.close();
 }
 await browser.close();

@@ -378,13 +378,11 @@ INPUT.manualSearch = debounce(async el => {
   if (!pages.length) { setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${noText()}</div></div>`); return; }
   let hits = pages.map(p => { const i = p.text.toLowerCase().indexOf(low); return i >= 0 ? { p, range: { start: i, end: i + q.length } } : null; }).filter(Boolean);
   if (!hits.length) {
-    const words = terms(q), idx = await pageIndex(m, pages);
+    const words = searchTerms(q, m.lang), foreign = isForeign(q, m.lang), idx = await pageIndex(m, pages);
     if (!now()) return;
     hits = rankPages(idx, words).slice(0, 6).map(r => {
-      const p = pages.find(x => x.n === r.n), lowp = p.text.toLowerCase();
-      let range = null;
-      for (const w of words) { const i = lowp.indexOf(w); if (i >= 0) { let e = i; while (e < p.text.length && /[\p{L}\p{N}-]/u.test(p.text[e])) e++; range = { start: i, end: e }; break; } }
-      return { p, range };
+      const p = pages.find(x => x.n === r.n);
+      return { p, range: (foreign ? groupRange : wordRange)(p.text, words) };
     });
   }
   setHTML(out, hits.length ? html`<p class="small muted">${T('man.hitPages', { n: hits.length })}</p>${hits.slice(0, 10).map(h => html`<button class="fallback-hit" data-act="openPage" data-m="${m.id}" data-p="${h.p.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${T('common.pageN', { page: h.p.n })}${h.p.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span>${snippetAround(h.p.text, h.range, 220)}</span></button>`)}` : html`<p class="muted">${T('man.noHits', { q })}</p>`);

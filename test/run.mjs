@@ -282,6 +282,52 @@ await test('exempel-sprak-enhet', async () => {
   expect(both('devices().length').join() === both('DEMO.devices.length - 1').join() && both('String(manualFor(deviceById("vac20")))').join() === 'null,null', 'en borttagen exempelenhet är borta på båda språken');
 });
 
+/* En fråga på ett språk ska hitta rätt i en manual på ett annat, också utan AI. Facit är kursernas frågor: varje fråga
+   finns på båda språken och har sitt svar på en känd sida i manualen. */
+await test('fraga-sprak-enhet', async () => {
+  const run = appBox();
+  /* Ordlistan: ett fält per språk och enstaka ord, inga stoppord (de söks aldrig) och inga upprepningar på raden. */
+  const bad = JSON.parse(run(`JSON.stringify(WORDS.trim().split(/\\n+/).filter(row => { const f = row.split('=').map(x => x.trim().split(/ +/)); return f.length !== WORD_LANGS.length || f.some(ws => ws.some((w, i) => !/^[a-zåäö0-9]{2,}$/.test(w) || STOP.has(w) || ws.indexOf(w) !== i)); }))`));
+  expect(!bad.length, `felaktiga rader i ordlistan: ${bad.join(' | ')}`);
+  expect(run('WORD_LANGS.join()') === LANG_CODES.join() && run('Object.keys(WORD_SMALL).join()') === LANG_CODES.join(), 'ordlistan har alla språk');
+  const rows = JSON.parse(await run(`(async () => {
+    const D = JSON.parse(JSON.stringify(LOTSA_DEMO)), E = LOTSA_DEMO_TEXTS.en, out = [];
+    useDemo('sv');
+    for (const c of D.courses) for (const lang of WORD_LANGS) {
+      const m = DEMO_SETS[lang].manuals.find(x => x.deviceId === c.deviceId);
+      if (m.lang !== lang) continue; /* manualen är på ett annat språk och är med där */
+      const idx = await pageIndex(m, m.pages);
+      c.questions.forEach((x, i) => [['sv', x.q], ['en', E.courses[c.id].questions[i].q]].forEach(([ql, q]) => {
+        const place = ts => rankPages(idx, ts).findIndex(r => r.n === x.sida) + 1 || 99;
+        out.push({ lang, ql, q, said: queryLang(q), plain: place(terms(q)), now: place(searchTerms(q, lang)), same: JSON.stringify(searchTerms(q, lang)) === JSON.stringify(terms(q)) });
+      }));
+    }
+    return JSON.stringify(out);
+  })()`));
+  const wrong = rows.filter(r => r.said !== r.ql || r.same !== (r.ql === r.lang));
+  expect(rows.length > 100 && !wrong.length, `frågans språk känns igen, och en fråga på manualens eget språk söks som förut: ${JSON.stringify(wrong.slice(0, 3))}`);
+  for (const lang of LANG_CODES) {
+    const l = rows.filter(r => r.lang === lang && r.ql !== lang), part = (f, n) => l.filter(r => r[f] <= n).length / l.length;
+    expect(l.length > 20 && part('now', 3) > .9 && part('now', 1) > .75, `manual på ${lang}: rätt sida bland de tre första för ${part('now', 3)}, först för ${part('now', 1)}`);
+    expect(part('plain', 3) < .5, `utan ordlistan hittas inte svaren, så det är den som provas: ${part('plain', 3)}`);
+  }
+  /* Koder, okända språk, hopskrivna ord och ord med många översättningar. */
+  const words = (q, lang) => JSON.parse(run(`JSON.stringify(foreignTerms(${JSON.stringify(q)}, '${lang}').map(g => g.words))`));
+  run(`setLang('en')`);
+  expect(!run(`isForeign('E-23', 'sv') || isForeign('F3', 'sv')`), 'en kod har inget språk');
+  expect(!run(`isForeign('How do I clean the pump?', '')`), 'en manual på ett okänt språk söks med orden som de är');
+  expect(run(`isForeign('defibtech lifeline', 'sv')`) && !run(`isForeign('defibtech lifeline', 'en')`), 'okända ord räknas till språket som appen visas på');
+  const joined = words('batterilarm', 'en');
+  expect(joined.length === 2 && joined[0].includes('batterilarm') && joined.some(g => g.some(w => w.startsWith('batter') && w !== 'batterilarm')) && joined.some(g => g.includes('alarm')), 'batterilarm blir battery och alarm: ' + JSON.stringify(joined));
+  expect(words('Vad betyder felkod E-23?', 'en').some(g => g[0] === 'e23') && words('cuff', 'sv')[0].length > 1 && words('cuff', 'sv')[0][0] === 'cuff', 'koden och ordet självt söks som de är skrivna');
+  const post = JSON.parse(await run(`(async () => { const idx = await pageIndex({ id: 'prov' }, ['Batteriet, batteriet och reservbatteriet.', 'Luft.'].map((text, i) => ({ n: i + 1, text }))); return JSON.stringify(foreignTerms('battery', 'sv').map(g => groupPost(idx, g))); })()`));
+  expect(JSON.stringify(post) === '[[0,3]]', 'alla former av ordet räknas som ett ord: ' + JSON.stringify(post));
+  /* Ordet som markeras är manualens. */
+  const mark = (q, text) => run(`(() => { const t = ${JSON.stringify(text)}, r = groupRange(t, foreignTerms(${JSON.stringify(q)}, 'sv')); return r ? t.slice(r.start, r.end) : ''; })()`);
+  expect(mark('How do I clean the pump?', 'Före användning: läs avsnittet om rengöring av pumpen.') === 'rengöring', 'rengöring markeras: ' + mark('How do I clean the pump?', 'Före användning: läs avsnittet om rengöring av pumpen.'));
+  expect(mark('What does E-23 mean?', 'Larmet E-23 visas.') === 'E-23' && mark('Is it waterproof?', 'Läs bruksanvisningen.') === '', 'koden markeras, och inget alls när inget ord finns i texten');
+});
+
 /* Apparatkörkortets exempeldata och kontroller: varje modul är manualens egen text, varje fråga har ett
    citat som står ordagrant i manualen, och intygen har alla statusar. */
 await test('kursdata-enhet', async () => {
@@ -455,7 +501,7 @@ await test('flera-manualer-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(srcOf(file), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch', '17-words']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext('({ hydrateDemo, findVersion, guessIssued, guessName, matchDevice, fileFail, batchItem, batchState, batchNeeds, batchGuess, txText, BATCH, S })', box);
   K.hydrateDemo();
   const table = (what, fn, rows) => rows.forEach(([input, want]) => { const got = fn(input); expect(got === want, `${what} ur ${JSON.stringify(input)}: ${JSON.stringify(got)}, inte ${JSON.stringify(want)}`); });
@@ -514,7 +560,7 @@ await test('stora-manualer-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext('Date.now = tick;' + readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(srcOf(file), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch', '17-words']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext(`({ hydrateDemo, terms, pageIndex, rankPages, chunksSoon, chunksOf, chunkIndex, pagesOf, forgetText, unreadNames, writeParts, maskPages, manualFor, deviceById, searchPassages, alarmEvidence, buildLocalContext, codeDiff, MEM,
     add(id, name, pages) {
       MEM.set('devices/' + id, { name, model: name, dept: 'IVA' });
@@ -3421,6 +3467,36 @@ await test('sprak-skrivet', async () => {
   await lang('en');
   expect(await page.inputValue('#tkUrg') === urg && await page.locator('#tkDept option[value="IVA"]').count() === 1 && await page.inputValue('#tkDept') === '', 'filtren stämmer med listan');
   await ctx.close();
+});
+
+/* En fråga på engelska till en svensk manual, först utan AI och sedan med. Svaret är manualens egen text på svenska. */
+await test('fraga-sprak', async () => {
+  const pages = ['1 Säkerhet\n\nLäs hela bruksanvisningen innan pumpen används.', '2 Skötsel\n\nTorka av höljet med en fuktig duk efter varje rengöring. Använd aldrig aceton.',
+    '3 Batteri\n\nBatteriet laddas när nätkabeln är ansluten. Ett fulladdat batteri räcker i fyra timmar.', '4 Förvaring\n\nFörvara pumpen torrt och dammfritt.'].map((text, i) => ({ n: i + 1, text }));
+  const seed = { 'devices/egen': { name: 'Egen pump', category: 'pump', dept: 'IVA' }, 'manuals/m-egen': { deviceId: 'egen', title: 'Egen pump, bruksanvisning', version: 'Utgåva 1', lang: 'sv', uploadedAt: 5, pages } };
+  const a = await open(browser, { hash: '#enhet-egen', locale: 'en-GB', mock: { noAI: true, seed } });
+  const hits = msg => msg.locator('.fallback-hit').allTextContents();
+  let got = await hits(await askChat(a.page, 'How do I clean the pump?'));
+  expect(/page 2/.test(got[0]) && got[0].includes('fuktig duk'), 'sidan om rengöring kommer först: ' + JSON.stringify(got));
+  got = await hits(await askChat(a.page, 'How long does a fully charged battery last?'));
+  expect(/page 3/.test(got[0]) && got[0].includes('räcker i fyra timmar'), 'sidan om batteriet kommer först: ' + JSON.stringify(got));
+  await a.page.locator('.msg-a').last().locator('.fallback-hit').first().click();
+  expect(await txt(a.page, '.drawer .paper mark') === 'fulladdat', 'ordet är markerat i manualen: ' + await txt(a.page, '.drawer .paper mark'));
+  await a.page.keyboard.press('Escape');
+  await a.page.click('[data-tab="manual"]');
+  await a.page.fill('[data-input="manualSearch"]', 'storage');
+  await a.page.waitForFunction(() => document.querySelector('[id^="msOut"] .fallback-hit'));
+  expect((await txt(a.page, '[id^="msOut"] .fallback-hit')).includes('Förvara pumpen torrt'), 'sökrutan i manualen klarar det också');
+  await a.ctx.close();
+  /* Med AI frågas modellen efter fler sökord, men bara när frågan och någon av manualerna har olika språk. */
+  for (const [locale, own, question, extra] of [['en-GB', seed, 'How do I clean the pump?', 1], ['en-GB', {}, 'How do I clean the pump?', 0], ['sv-SE', {}, 'Hur rengör jag pumpen?', 1]]) {
+    const b = await open(browser, { hash: '#fraga', locale, mock: { seed: own } });
+    await askChat(b.page, question);
+    const calls = await b.page.evaluate(() => window.__aiCalls.map(c => JSON.stringify(c.input))), ask = calls.filter(c => c.includes('Ge sökord')).length;
+    expect(ask === extra && calls.length === 1 + extra, `${locale}: ${ask} anrop efter sökord av ${calls.length}, inte ${extra}`);
+    if (own === seed) expect(calls[calls.length - 1].includes('Torka av höljet med en fuktig duk'), 'den svenska texten skickas med');
+    await b.ctx.close();
+  }
 });
 
 /* Länken #demo-en går att dela med den som inte läser svenska. Språket i länken är inget val: den som har valt ett
