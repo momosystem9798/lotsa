@@ -3524,11 +3524,14 @@ await test('logg-sprak', async () => {
   const t = Date.now() - 60000, day = new Date(t).toLocaleDateString('sv-SE'), old = { t, d: 'flow300' };
   const seed = { [`logs/${day}`]: { entries: { gammal: { ...old, q: '(patientfråga, texten sparas inte)', k: 'annat', st: 'avvisad', m: 'chatt' } } }, [`audit/${day.slice(0, 7)}`]: { entries: { gammal: { ...old, type: 'tip', text: 'Lokalt tips publicerat av avdelningschefen.', by: '' } } } };
   const { ctx, page } = await open(browser, { hash: '#enhet-flow300', mock: { seed } });
+  await page.click('[data-act="shortcut"][data-k="start"]');
+  await page.waitForSelector('.msg-a .a-actions');
   for (const q of ['Vilken dos ska patienten ha?', 'Vilken hastighet ska jag ställa in?']) expect((await txt(await askChat(page, q), '.a-status.avvisad')).length > 0, 'avvisas: ' + q);
-  const msg = await askChat(page, 'Hur startar jag pumpen?');
-  await msg.locator('[data-act="flag"]').click();
-  await page.click('.modal .btn-primary');
-  await page.waitForFunction(() => [...document.querySelectorAll('.msg-a')].pop().textContent.includes('Flaggat'));
+  for (const q of ['Hur startar jag pumpen?', 'Var sitter pumpens säkring?']) {
+    await (await askChat(page, q)).locator('[data-act="flag"]').click();
+    await page.click('.modal .btn-primary');
+    await page.waitForFunction(() => [...document.querySelectorAll('.msg-a')].pop().textContent.includes('Flaggat'));
+  }
   const docs = await allDocs(page), saved = JSON.stringify(docs), marks = Object.entries(docs).filter(([k]) => k.startsWith('logs/')).flatMap(([, d]) => Object.values(d.entries)).filter(e => e.st === 'avvisad' && e.t > t);
   expect(marks.length === 2 && marks.every(e => e.q.key === 'ui.patientQ') && !/Vilken (?:dos|hastighet) ska/.test(saved), 'patientfrågornas text sparas inte: ' + JSON.stringify(marks));
   await asAdmin(page);
@@ -3540,7 +3543,13 @@ await test('logg-sprak', async () => {
   await page.waitForFunction(() => document.documentElement.lang === 'en');
   const qs = await table('q'), ev = await table('a');
   expect(count(qs, '(patient question, the text is not saved)') === 2 && count(qs, '(patientfråga, texten sparas inte)') === 1, 'patientfrågorna visas på engelska, den gamla raden som den är: ' + qs.slice(0, 5).join(' | '));
+  expect(count(qs, 'How do I start the device and get it ready for use?') === 1 && !count(qs, 'Hur startar jag enheten'), 'genvägens fråga visas på engelska: ' + qs.slice(0, 5).join(' | '));
   expect(count(ev, 'Answer flagged: ') > 0 && !count(ev, 'Svar flaggat') && count(ev, 'Lokalt tips publicerat av avdelningschefen.') === 1, 'händelserna visas på engelska, den gamla som den är: ' + ev.slice(0, 4).join(' | '));
+  /* Den ansvariga ser sidhänvisningen och Cleamus fasta rad på sitt språk, manualens text som den är. */
+  await go(page, '#granska');
+  await page.click('[data-act="revTab"][data-tab="flags"]');
+  const flagged = (await page.$$eval('#revBody .panel', l => l.map(x => x.textContent.replace(/\s+/g, ' ')))).filter(x => /pumpen\?|säkring\?/.test(x));
+  expect(flagged.length === 2 && flagged.some(x => /Excerpt: Infusionspump Flow 300, page 3, 2 Översikt; /.test(x)) && flagged.some(x => x.includes('No excerpt in the manual answers the question')) && !flagged.some(x => /Utdrag|sida \d|Inget utdrag/.test(x)), 'flaggade svar på engelska: ' + flagged.join(' | '));
   await ctx.close();
 });
 

@@ -72,22 +72,27 @@ Appen finns på svenska och engelska. **Manualens text visas alltid på manualen
 - **Byta språk:** längst ner i menyn, med knappen SV eller EN överst i telefonen, eller under **Mer**. Valet sparas per person, på samma sätt som favoriterna.
 - **Första gången** följer appen webbläsarens språk. Finns det inte i appen visas svenska. Den som kommer in via `#demo-en` och inte har valt språk får behålla engelskan efter demon.
 - **Exempeldatan** finns på båda språken. Tre av de fem exempelmanualerna har en egen engelsk utgåva, skriven för hand. De två andra är på engelska även i den svenska exempeldatan. Det som personalen och de ansvariga själva lägger in är detsamma på alla språk.
-- **Kvar på svenska:** de ansvarigas sidor Översikt, Granska, Manualer, Logg och Inställningar, deras dialoger för enheter och personer, uppladdningen, apparatkörkorten, händelseloggens rader och PDF:erna för snabbkort, etiketter och kompetensintyg. De tas i "Engelska, del 2" i `BACKLOG.md`. Resten finns på engelska, också Värderapportens PDF och mejlet till MT.
+- **Allt finns på båda språken:** alla sidor och dialoger, filerna som sparas och mejlet till MT. Händelseloggen sparar vad som hände, inte den färdiga texten, så varje läsare ser raderna på sitt eget språk. Rader från äldre versioner av appen står kvar på svenska.
+- **Det någon har skrivit översätts inte:** tips, felanmälningar, frågor i loggen och namn på enheter. En kurs har sina frågor på ett språk, det som appen visades på när kursen gjordes.
+- **Frågan får vara på ett annat språk än manualen.** "How do I clean the pump?" hittar avsnittet om rengöring i en svensk manual, och tvärtom. Se "Hur svaren tas fram".
 
 **Ny text i gränssnittet** skrivs inte i vyerna. Den läggs med samma nyckel i `src/lang/sv.js` och `src/lang/en.js`, och hämtas med `T('avsnitt.nyckel', { värden })` (`src/js/01-util.js`):
 
 - Skriv hela meningar. Ordföljden skiljer mellan språk, så en mening får inte sättas ihop av flera nycklar.
 - `{namn}` i texten byts mot ett värde. `{brand}` är appens namn och fylls i av sig självt. En text som böjs efter ett antal skrivs `{ one: '{n} fråga', other: '{n} frågor' }`.
 - Slå upp texten när den ska visas. En text som sparas i en konstant följer inte med när språket byts. Lägg inte heller text i `content` i stilmallen.
+- **Text som sparas i databasen**, till exempel i händelseloggen, sparas med `tx('avsnitt.nyckel', { värden })` och visas med `txText(…)`. Nyckeln ligger då kvar i databasen, så den får aldrig byta namn eller tas bort. Alla sådana nycklar står i `SAVED` i `test/sprak.mjs`. En text som bara ligger i minnet en stund, som ett fel på ett kort, sparas som funktionen `() => T('…')` och visas också med `txText`.
 - Engelskan har en ordlista överst i `src/lang/en.js`, så att samma sak heter likadant överallt.
-- Testet `sprak-enhet` säger till om en text saknas på ett språk, inte används eller får fel värden.
+- Testet `sprak-enhet` säger till om en text saknas på ett språk, inte används, får fel värden eller står kvar på svenska i koden.
 
 **Lägga till ett språk**, till exempel norska (`nb`). Vyerna behöver inte ändras:
 
 1. Kopiera `src/lang/en.js` till `src/lang/nb.js`, byt `LANGS.en` mot `LANGS.nb` och översätt texterna. `name`, `locale` och `switchTo` överst är språkets namn, formatet för datum och tal, och texten till knappen som byter språk.
 2. Kopiera `src/demo-en.js` till `src/demo-nb.js`, byt `.en = {` mot `.nb = {` längst ner och översätt exempeldatan. Citaten i kurserna måste stå ordagrant i manualerna.
 3. Lägg till `nb` i listan `LANGS` i `build.mjs`.
-4. Kör `node build.mjs`, `node test/validate-demo.js` och testerna. Länken `#demo-nb` fungerar då också.
+4. Lägg till språket i ordlistan `src/js/17-words.js`, så att frågor hittar rätt i manualer på de andra språken. Hur står överst i filen. Tills det är gjort söker appen på frågans egna ord.
+5. Gå igenom mönstren som läser det någon har skrivit: patientfrågor, sidhänvisningar och enheter (`CLINICAL_RE`, `REF_RE` och `UNITS` i `src/js/04-ai.js`), vad en fråga handlar om (`guessKind` i `src/js/05-ui.js`), kursfrågor som ska stoppas (`COURSE_BLOCK` i `src/js/11-courses.js`) och vilket språk en manual är skriven på (`detectLang` i `src/js/03-text.js`).
+6. Kör `node build.mjs`, `node test/validate-demo.js` och testerna. Länken `#demo-nb` fungerar då också.
 
 ## Ladda upp manualer
 
@@ -129,6 +134,7 @@ AI:n skriver aldrig någon egen text till personalen, varken i molnet eller loka
 - **Står svaret inte i manualen** visar Cleamu ingen AI-text, bara den fasta raden "Inget utdrag i manualen besvarar frågan", de närmaste sökträffarna och kontakt till MT. En fråga om en viss patient (dosering, inställningar) får en fast rad som hänvisar till ordination och lokala rutiner.
 - Ett okänt id, fler än åtta id:n, ogiltig JSON eller ett tekniskt fel ger sökning utan AI, med manualens bäst matchande sidor.
 - Ryms en enhets manual skickas hela manualen (molnet upp till 60 000 tecken, lokalt efter serverns kontext). Annars skickas de stycken som matchar frågan bäst.
+- **Är frågan på ett annat språk än manualen** byts frågans ord mot orden som manualen kan använda, med en ordlista i appen (`src/js/17-words.js`, omkring 650 ord per språk). Den används både när AI:n får sitt förurval och i sökningen utan AI. I molnet frågas modellen dessutom efter fler sökord (`expandQuery`), men bara när språken skiljer sig. Är språken lika söks orden som de är skrivna. Svaret visas alltid på manualens språk.
 - Svaret minns vilken uppladdning av manualen det byggde på. Har manualen bytts ut visas en varning och utdraget markeras inte i källvisaren.
 - Personnummer spärras i frågor och formulär och tas bort ur uppladdad manualtext (`maskPNR`) innan texten skickas eller sparas.
 - Snabbkort byggs på samma sätt: AI:n väljer rader för uppstart, rengöring och larm (`generateCard` med `selectLines`), och kortet visar manualens rader ordagrant. Larm visas som manualens hela larmstycke (`alarmBlock`), och "Viktigt" är manualens egna varningar. Kort är utkast tills en ansvarig har kontrollerat urvalet. Kort från en tidigare version med egna formuleringar (utan `verbatim`) visas inte och måste skapas om. Exempelkorten görs om till manualens rader när appen startar (`verbatimCard`). PDF:en är en A5-sida när kortet ryms där. Annars fortsätter det på fler sidor, med enhetens namn och sidnummer överst och MT:s telefonnummer nederst på varje sida.
@@ -139,7 +145,8 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 
 - **Utdragen kan vara ofullständiga eller fel avsnitt.** Modellen väljer rader och kan välja fel stycke, fel modellvariant eller missa ett steg. Texten är alltid manualens, men urvalet garanterar inte att hela proceduren eller alla varningar kommer med.
 - **"Inget utdrag" betyder inte att manualen saknar svaret.** Modellen kan missa, och när manualen är stor får modellen bara ett förurval. Därför visas sökträffarna alltid.
-- **Patientfrågor:** tydliga frågor om en viss patient ("min patient", "säng 4", "ska patienten ha") stoppas av ett mönster (`CLINICAL_RE`) innan något annat körs, och frågetexten sparas inte i loggen. Andra patientfrågor avgör modellen, och då kan sökträffar ha visats medan den arbetade. En fråga om en viss patient kan i sällsynta fall få handlingsinriktade utdrag.
+- **Patientfrågor:** tydliga frågor om en viss patient ("min patient", "säng 4", "ska patienten ha") stoppas av ett mönster på svenska och engelska (`CLINICAL_RE`) innan något annat körs. Andra patientfrågor avgör modellen, och då kan sökträffar ha visats medan den arbetade. Frågetexten sparas inte i loggen i något av fallen, och inte heller om någon flaggar svaret. En fråga om en viss patient kan i sällsynta fall få handlingsinriktade utdrag.
+- **Frågor på ett annat språk än manualens** hittar oftast rätt sida, men inte lika säkert som frågor på samma språk. Ett ord som saknas i ordlistan söks som det är skrivet, och hittas då sällan utan AI. Ordlistan och språkvalet för manualer gäller svenska och engelska. En manual på ett tredje språk söks med frågans egna ord.
 - **Osynlig text i PDF:er** (till exempel ett dolt textlager) läses in som manualtext och kan visas i utdrag, fast den inte syns på originalsidan. Källvisaren visar den inlästa texten, inte bilden av sidan.
 - **Uppladdning av flera manualer:** vilken enhet manualen hör till är ett förslag och kan vara fel, så den ansvariga ska kontrollera listan innan något sparas. En enhet har en manual. Gäller samma manual flera enheter laddas den upp en gång per enhet, i var sin omgång.
 - **Inläsningen kräver att sidan är öppen.** Byter man flik fortsätter den, men en telefon kan pausa den när skärmen är låst. Då går den vidare när telefonen väcks.
@@ -166,7 +173,7 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 Ett apparatkörkort är en kort kurs om en enhet, gjord ur enhetens bruksanvisning (`src/js/11-courses.js`). Personalen hittar kurserna under **Apparatkörkort** i menyn och på enhetens sida. Ansvariga granskar kurserna och ser intygen under **Kompetens**.
 
 - **Moduler (3 till 6)** är manualens egna stycken, ordagrant. AI:n väljer bara vilka rader som är viktigast för sex teman (säkerhet, uppstart, användning, larm, rengöring och underhåll), med samma radval som snabbkorten (`selectLines`). Raderna markeras gult och varningar rött, och varningar i samma avsnitt visas under texten.
-- **Frågor (6 till 8)** med fyra svarsalternativ skrivs av AI:n. Varje fråga har sida och ett citat ur manualen som visar rätt svar. Citatet kontrolleras med `strictQuote` och måste stå ordagrant på sidan, rätt svar får inte säga emot citatet (`claimConflicts`: nekande eller tal som inte stämmer) och frågor om patienter, doser, läkemedel och kliniska bedömningar stoppas (`checkQuestion`). Förklaringen som personalen ser är manualens hela meningar, aldrig AI-text.
+- **Frågor (6 till 8)** med fyra svarsalternativ skrivs av AI:n, på språket som appen visas på när kursen görs. Varje fråga har sida och ett citat ur manualen som visar rätt svar. Citatet kontrolleras med `strictQuote` och måste stå ordagrant på sidan, rätt svar får inte säga emot citatet (`claimConflicts`: nekande eller tal som inte stämmer) och frågor om patienter, doser, läkemedel och kliniska bedömningar stoppas (`checkQuestion`). Förklaringen som personalen ser är manualens hela meningar, aldrig AI-text.
 - **Granskning:** en ny kurs är ett utkast. Den ansvariga kan ändra frågor, alternativ, rätt svar och citat, flytta och ta bort moduler och välja vilka avdelningar som ska ha körkortet. Kursen kan bara godkännas när alla kontroller är gröna. Ändringar i en godkänd kurs gör den till ett utkast igen.
 - **Provet** kräver minst 80 % rätt (`passMark`, avrundat uppåt: 7 av 8). Efter varje svar visas rätt alternativ och citatet ur manualen. Kursen fungerar i mobilen och i mörkt läge.
 - **Kompetensintyget** sparar bara namn, avdelning, enhet, manualversion, datum och giltighetstid, inte provresultatet. Det kan hämtas som PDF (jsPDF), också när namnet har bokstäver som PDF-typsnittet saknar, till exempel ş, ł och č (`pdfPut` i `src/js/08-files.js` ritar dem som bild). Händelseloggen sparar att ett intyg har utfärdats, men inte för vem. Kan visningen inte spara säger appen det, och i fristående läge säger den att intyget bara finns i den här webbläsaren. Giltighetstiden är 12 månader och ställs in under Inställningar, eller per kurs.
@@ -333,9 +340,9 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Språkfilerna i lis
 | `src/demo-en.js` | Exempeldatans texter på engelska, med tre egna manualer. Tider, sidor och rätta svar hämtas ur `demo.js` |
 | `src/lang/sv.js`, `src/lang/en.js` | Gränssnittets texter, en fil per språk med samma nycklar |
 | `src/js/00-standalone.js` | Fristående läge: lagring, AI, diktering och nedladdning utan Claude |
-| `src/js/01-util.js` | Hjälpfunktioner, texter på valt språk (`T`), säker HTML-mall, dialoger |
+| `src/js/01-util.js` | Hjälpfunktioner, texter på valt språk (`T`, och `tx` för text som sparas), säker HTML-mall, dialoger |
 | `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata per språk, loggar |
-| `src/js/03-text.js` | Textsökning (BM25), citatkontroll, larmkoder, personnummerspärr |
+| `src/js/03-text.js` | Textsökning (BM25), också med frågan på ett annat språk än manualen, citatkontroll, larmkoder, personnummerspärr |
 | `src/js/04-ai.js` | Alla AI-anrop: frågor, larm, snabbkort, OCR, fotoavläsning, röstinmatning |
 | `src/js/05-ui.js` | Chatt, källvisare, larmkort och MT-kort med knappen Anmäl till MT |
 | `src/js/06-staff.js` | Vyer för personal: hem, bibliotek, enhet, larm, nattläge |
@@ -349,6 +356,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Språkfilerna i lis
 | `src/js/14-tickets.js` | Felanmälan till MT: förifyllt formulär, ärendekö med status och kommentarer, utskick via e-post och inställningar |
 | `src/js/15-demo.js` | Demon: de tolv stegen, sandlådan, start och slut |
 | `src/js/16-batch.js` | Flera manualer på en gång: ett kort per fil, förslag på enhet, köerna för läsning och AI |
+| `src/js/17-words.js` | Ordlistan för frågor på ett annat språk än manualens |
 | `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
 
 ## Namnet
@@ -375,7 +383,7 @@ Att tänka på när appen publiceras som artefakt:
 
 - **Bilder måste slås på.** Kameran och OCR av skannade sidor fungerar bara om artefakten publiceras med `capabilities: {sample: {images: true}}`. Annars säger fotodialogen att visningen inte kan skicka bilder till AI:n, och bara exempelbilderna fungerar.
 - **"Utan namn" är inte alltid anonymt.** I en organisation kan artefaktens ägare och redaktörer oftast se vilka kollegor som har öppnat den och när. Med få användare kan en rad i loggen därför kopplas till en person genom tiden.
-- **Loggarna har ett tak.** Ett dokument i databasen rymmer högst 256 KiB. Frågeloggen har ett dokument per dag (cirka 1 700 frågor) och händelseloggen ett per månad (cirka 2 000 händelser). När dokumentet är fullt sparas inga fler rader i det. Vid större användning behöver loggarna delas upp.
+- **Loggarna har ett tak.** Ett dokument i databasen rymmer högst 256 KiB. Frågeloggen har ett dokument per dag (cirka 1 700 frågor) och händelseloggen ett per månad (cirka 1 500 händelser). När dokumentet är fullt sparas inga fler rader i det. Vid större användning behöver loggarna delas upp.
 
 Inför en riktig tjänst behöver de bytas mot egen backend: inloggning, databas (gärna i EU), egen AI-koppling och fillagring. Felanmälningar kan då också skickas till sjukhusets ärendesystem, som en ny kanal i `TICKET_CHANNELS`. Den mesta logiken i `03-text.js` och gränssnittet kan återanvändas.
 
@@ -392,7 +400,7 @@ node run.mjs
 - `node run.mjs <namn>` kör testerna vars namn innehåller texten, till exempel `node run.mjs felanmalan`.
 - `node run.mjs --enhet` kör bara testerna som inte behöver en webbläsare. Det tar någon sekund.
 - `ryms-pa-skarmen`, `namn-och-ordval` och `mobil-bredder` går igenom alla sidor i listan `ALL_ROUTES` i `run.mjs`. Lägg till nya sidor där.
-- `node run.mjs sprak` kör testerna för språken. Hjälpen till dem ligger i `test/sprak.mjs`.
+- `node run.mjs sprak` och `node run.mjs engelska` kör testerna för språken.
 - `DEL=1/4 node run.mjs` kör en fjärdedel av testerna. Kör `DEL=1/4` till `DEL=4/4` samtidigt i var sitt fönster så blir sviten klar snabbare. I PowerShell: `$env:DEL='1/4'; node run.mjs`.
 
 **Mobilen.** Testerna `mobil-*` visar appen i en telefon som är 360 px bred. Varje sida, flik, dialog och läge är en rad i `test/mobil.mjs`, ungefär hundra stycken. Var och en sparas som en skärmbild (`test/shots/mobil-<namn>.png`) och mäts:
@@ -405,7 +413,12 @@ node run.mjs
 
 Varje fel blir en egen rad i resultatet. **Bygger du en ny sida eller dialog: lägg till en rad i `test/mobil.mjs`.** `mobil-bredder` tar alla sidor i 390 och 430 px bredd, den senare i mörkt läge. `mobil-en-hand` provar det man gör med tummen och med tangentbordet uppe. Bilderna är till för att titta på. De jämförs inte med äldre bilder, eftersom exempeldatan räknas från dagens datum.
 
-**Språken.** `sprak-enhet` jämför språkfilerna med varandra och läser koden för att hitta texter som saknas, är överflödiga eller får fel värden. `demo-engelska` går igenom hela demon och sidorna runt den på engelska, i dator och telefon, och läser allt som syns och allt som en skärmläsare läser upp. Varje ord ska finnas i den engelska språkfilen eller exempeldatan. `mobil-engelska` mäter samma scener som `mobil-*` med de engelska texterna, eftersom de har andra längder.
+**Språken.** Hjälpen till testerna ligger i `test/sprak.mjs`.
+
+- `sprak-enhet` jämför språkfilerna med varandra och läser koden för att hitta texter som saknas, är överflödiga, får fel värden eller står kvar på svenska i koden. Svensk text som ska stå där, som frågorna till AI:n, räknas upp i `SWEDISH_OK`.
+- `mobil-engelska-*` går igenom alla scener i `test/mobil.mjs` på engelska. De mäts på samma sätt som de svenska, eftersom orden har andra längder. Dessutom läses allt som syns och allt som en skärmläsare läser upp: varje ord ska finnas i den engelska språkfilen eller exempeldatan. `demo-engelska` gör samma sak med demon, i dator och telefon, och `filer-engelska` med filerna som sparas och mejlet till MT.
+- `fraga-sprak-enhet` och `fraga-sprak` ställer frågor på ett språk till manualer på det andra. `monster-enhet` provar mönstren som läser det någon har skrivit, på båda språken.
+- `logg-sprak`, `sprak-skrivet` och `demo-sprak` provar vad som händer när språket byts: loggens rader följer med, det som är skrivet i ett formulär står kvar och demon ändrar inte personens eget val.
 
 Testerna använder samma typsnitt som appen, Atkinson Hyperlegible. Här installeras det från npm, eftersom testerna inte går ut på nätet.
 

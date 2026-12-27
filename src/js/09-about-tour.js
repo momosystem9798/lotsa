@@ -83,8 +83,9 @@ function tourExample() {
   const c = chatOf('flow300');
   const res = excerptFromQuote(d, m, m.card.uppstart.sida, m.card.uppstart.citat);
   if (res && !c.msgs.some(x => x.example)) {
-    c.msgs.push({ id: uid(), role: 'q', text: SHORTCUTS.start.q });
-    c.msgs.push({ id: uid(), role: 'a', key: 'flow300', deviceId: 'flow300', q: SHORTCUTS.start.q, kind: 'start', state: 'done', fb: 0, example: true, shortcut: true, res, logP: Promise.resolve(null) });
+    const q = txText(SHORTCUTS.start.q);
+    c.msgs.push({ id: uid(), role: 'q', text: q });
+    c.msgs.push({ id: uid(), role: 'a', key: 'flow300', deviceId: 'flow300', q, kind: 'start', state: 'done', fb: 0, example: true, shortcut: true, res, logP: Promise.resolve(null) });
   }
   renderLog('flow300');
 }

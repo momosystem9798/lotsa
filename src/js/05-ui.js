@@ -225,10 +225,12 @@ function dropOldChats() {
   const usedBy = m => [...((m.res && m.res.used) || []).map(u => u.manualId), ...(m.alarm ? [...m.alarm.results, ...(m.alarm.textHits || [])].map(r => r.manual.id) : []), ...(m.hits || []).map(h => h.m.id)];
   for (const [key, c] of CHATS) if (c.msgs.some(m => usedBy(m).some(id => !ids.has(id)))) { if (c.ctl) c.ctl.abort(); CHATS.delete(key); }
 }
+/* Genvägarnas texter sparas i frågeloggen. Med tx visas de på läsarens språk, och samma genväg räknas som samma fråga
+   vilket språk den än ställdes på. */
 const SHORTCUTS = {
-  start: { get label() { return T('ui.shortcuts.start'); }, get q() { return T('ui.shortcuts.startQ'); }, ic: 'power' },
-  alarm: { get label() { return T('ui.shortcuts.alarm'); }, ic: 'bell' },
-  clean: { get label() { return T('ui.kinds.clean'); }, get q() { return T('ui.shortcuts.cleanQ'); }, ic: 'spray' }
+  start: { label: tx('ui.shortcuts.start'), q: tx('ui.shortcuts.startQ'), ic: 'power' },
+  alarm: { label: () => T('ui.shortcuts.alarm'), ic: 'bell' },
+  clean: { label: tx('ui.kinds.clean'), q: tx('ui.shortcuts.cleanQ'), ic: 'spray' }
 };
 /* Vad frågan gäller, för statistiken. Orden på båda språken prövas alltid: frågan kan vara skriven på ett annat språk än
    det som appen visas på. */
@@ -259,7 +261,7 @@ function chatEmptyTpl(key) {
   if (dev) {
     return html`<div class="chat-empty">
       <p class="lead">${T('ui.askLead', { device: dev.name })}</p>
-      <div class="shortcuts" data-tour="shortcuts">${Object.entries(SHORTCUTS).map(([k, s]) => html`<button class="shortcut" data-act="shortcut" data-key="${key}" data-k="${k}">${icon(s.ic)}${s.label}</button>`)}</div>
+      <div class="shortcuts" data-tour="shortcuts">${Object.entries(SHORTCUTS).map(([k, s]) => html`<button class="shortcut" data-act="shortcut" data-key="${key}" data-k="${k}">${icon(s.ic)}${txText(s.label)}</button>`)}</div>
       ${!aiReady() ? html`<div class="notice">${icon('info')}<div>${aiWhyBtn()} ${T('ui.insteadDev')}</div></div>` : ''}
     </div>`;
   }
@@ -361,11 +363,13 @@ function revealAnswer(m) {
   const top = first.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 14;
   main.scrollTop = Math.min(top, main.scrollHeight - main.clientHeight);
 }
+/* Frågan som den står i frågeloggen. */
+const loggedQ = m => (m.shortcut ? SHORTCUTS[m.kind].q : m.q);
 async function askFallback(m, why) {
   m.why = why;
   m.hits = await searchPassages(m.q, m.deviceId, 3);
   m.state = 'fallback';
-  m.logP = logQuestion({ d: m.deviceId || '', q: m.q, k: m.kind, st: 'reserv', m: 'chatt' });
+  m.logP = logQuestion({ d: m.deviceId || '', q: loggedQ(m), k: m.kind, st: 'reserv', m: 'chatt' });
 }
 /* Korta frågor kan innehålla en larmkod som stöds av registret eller manualen. */
 function embeddedCodes(text) {
@@ -432,7 +436,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
       m.res = res; m.state = 'done';
       const dId = deviceId || (res.kallor[0] ? res.kallor[0].deviceId : '');
       /* Texten i en patientfråga sparas aldrig, vare sig mönstret (ovan) eller modellen har avvisat den. */
-      m.logP = logQuestion({ d: dId, q: res.status === 'avvisad' ? tx('ui.patientQ') : text, k: m.kind, st: res.status === 'besvarad' ? 'urval' : res.status, m: 'chatt', mt: res.mt ? 1 : 0, ver: res.used.length === 1 ? res.used[0].version : '', ms: res.ms, src: res.kallor.filter(k => k.ok).length });
+      m.logP = logQuestion({ d: dId, q: res.status === 'avvisad' ? tx('ui.patientQ') : loggedQ(m), k: m.kind, st: res.status === 'besvarad' ? 'urval' : res.status, m: 'chatt', mt: res.mt ? 1 : 0, ver: res.used.length === 1 ? res.used[0].version : '', ms: res.ms, src: res.kallor.filter(k => k.ok).length });
     }
   } catch (e) {
     if ((e && e.code === 'cancelled') || ctl.signal.aborted) { m.state = 'error'; m.err = T('ui.stopped'); m.cancelled = true; }
@@ -468,7 +472,7 @@ document.addEventListener('keydown', e => {
 ACT.shortcut = el => {
   const key = el.dataset.key, k = el.dataset.k;
   if (k === 'alarm') { if (typeof setDevTab === 'function') setDevTab(key, 'larm'); return; }
-  ask(key, SHORTCUTS[k].q, { kind: k, shortcut: true });
+  ask(key, txText(SHORTCUTS[k].q), { kind: k, shortcut: true });
 };
 ACT.exampleQ = el => ask('alla', el.dataset.q);
 ACT.stopAsk = el => { const c = chatOf(el.dataset.key); if (c.ctl) c.ctl.abort(); };
@@ -526,8 +530,10 @@ FORM.flag = once(async f => {
   const r = m.res, k = r.kallor[0];
   const deviceId = m.deviceId || (k && k.deviceId) || (r.used[0] && r.used[0].deviceId) || '';
   try {
-    const refs = (r.utdrag || []).map(u => T('ui.devPage', { device: u.device, page: u.page }) + (u.section ? ', ' + u.section : '')).join('; ');
-    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : m.q, a: trunc((refs ? T('ui.excerpt') + ': ' + refs + '\n\n' : '') + (r.svar || ''), 1500), reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
+    /* Sidorna sparas som uppgifter och Cleamus egna rader med tx: de visas på läsarens språk (flagAnswer i 07-admin.js). */
+    const refs = (r.utdrag || []).map(u => ({ device: u.device, page: u.page, section: u.section || '' }));
+    const a = refs.length ? trunc(r.svar || '', 1500) : tx(r.status === 'avvisad' ? 'ai.noClinical' : r.noManual ? 'ui.noManual' : 'ai.noExcerpt');
+    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : loggedQ(m), refs, a, reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
   } catch (e) { toast(T('ui.flagNotSaved'), 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });

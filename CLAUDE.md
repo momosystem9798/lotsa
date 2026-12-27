@@ -29,7 +29,8 @@ Skriv för en läsare som inte var med: en kollega eller en annan Claude utan ti
 ## Konventioner
 
 - Kommentarer, dokumentation och logg skrivs på svenska. Gränssnittet finns på svenska och engelska (beslut 2026-12-27). Manualens egen text översätts aldrig.
-- Ny text i gränssnittet skrivs aldrig direkt i vyn. Lägg den med samma nyckel i `src/lang/sv.js` och `src/lang/en.js` och hämta den med `T('avsnitt.nyckel', { värden })`. Reglerna står i README, avsnittet "Språk", och engelskans ordlista överst i `en.js`. Ny exempeldata läggs i både `src/demo.js` och `src/demo-en.js`. Döp aldrig en variabel till `T`. Några sidor för ansvariga har fortfarande svensk text i koden tills "Engelska, del 2" i `BACKLOG.md` är klar.
+- Ny text i gränssnittet skrivs aldrig direkt i vyn. Lägg den med samma nyckel i `src/lang/sv.js` och `src/lang/en.js` och hämta den med `T('avsnitt.nyckel', { värden })`. Reglerna står i README, avsnittet "Språk", och engelskans ordlista överst i `en.js`. Ny exempeldata läggs i både `src/demo.js` och `src/demo-en.js`. Döp aldrig en variabel till `T`.
+- Text som sparas i databasen sparas med `tx('avsnitt.nyckel', { värden })` och visas med `txText(…)`, så att den går att läsa på båda språken. En sådan nyckel får aldrig byta namn eller tas bort. Lägg till den i `SAVED` i `test/sprak.mjs`.
 - Kör `node build.mjs` efter ändringar i `src/` och committa `dist/index.html`. Den används när man öppnar filen direkt.
 - Kör testerna (`cd test && npm install && node run.mjs`) före commit. Ett enskilt test körs med `node run.mjs <namn>`. Lägg till eller uppdatera tester för ny funktionalitet.
 - Allt ska gå att använda i en telefon från 360 px bredd: tryckytor på minst 44 x 44 px, inget som måste dras i sidled och dialoger med en knapp längst ner. Testerna `mobil-*` mäter det. Lägg till en rad i `test/mobil.mjs` för varje ny sida, dialog eller läge. De mäts på båda språken.

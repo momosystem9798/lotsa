@@ -521,7 +521,7 @@ function drawNightOut() {
   }
   NIGHT.mode = 'ask';
   setHTML(out, html`<div class="chat-log" id="log-${d.id}"></div>`);
-  ask(d.id, SHORTCUTS[k].q, { kind: k, shortcut: true });
+  ask(d.id, txText(SHORTCUTS[k].q), { kind: k, shortcut: true });
 }
 ACT.nPick = el => { NIGHT.deviceId = el.dataset.id; NIGHT.picking = false; NIGHT.mode = ''; touchRecent(el.dataset.id); drawNight($('#view')); };
 ACT.nChange = () => { NIGHT.picking = true; drawNight($('#view')); };
@@ -534,14 +534,14 @@ ACT.nGo = el => {
   const card = NIGHT.mode !== 'alarm' && m && m.card && $('#nOut > article.msg-a');
   if (card) {
     const ref = logQuestion({ d: d.id, q: SHORTCUTS[el.dataset.k].label, k: el.dataset.k, st: 'ok', m: 'natt' });
-    card.insertAdjacentHTML('beforeend', part(solvedTpl({ ctx: solvedCtx({ ref, deviceId: d.id, did: [T('night.tried', { card: SHORTCUTS[el.dataset.k].label })] }) })));
+    card.insertAdjacentHTML('beforeend', part(solvedTpl({ ctx: solvedCtx({ ref, deviceId: d.id, did: [T('night.tried', { card: txText(SHORTCUTS[el.dataset.k].label) })] }) })));
   }
   const f = $('#nCode');
   if (f) f.focus();
   const out = $('#nOut');
   if (out && out.scrollIntoView) out.scrollIntoView({ block: 'nearest' });
 };
-ACT.nAI = el => { const d = deviceById(NIGHT.deviceId); NIGHT.mode = 'ask'; setHTML($('#nOut'), html`<div class="chat-log" id="log-${d.id}"></div>`); ask(d.id, SHORTCUTS[el.dataset.k].q, { kind: el.dataset.k, shortcut: true }); };
+ACT.nAI = el => { const d = deviceById(NIGHT.deviceId); NIGHT.mode = 'ask'; setHTML($('#nOut'), html`<div class="chat-log" id="log-${d.id}"></div>`); ask(d.id, txText(SHORTCUTS[el.dataset.k].q), { kind: el.dataset.k, shortcut: true }); };
 FORM.nAsk = f => {
   const d = deviceById(NIGHT.deviceId), text = f.elements.q.value.trim();
   if (!d || !text || chatOf(d.id).busy) return;
