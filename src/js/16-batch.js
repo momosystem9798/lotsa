@@ -3,7 +3,6 @@
    desamma som i guiden i 08-files.js. Inget sparas förrän den ansvariga har sett vilken enhet varje manual hör till.
    Filerna finns bara i minnet tills de är sparade. De ligger kvar när man byter sida i appen. */
 const BATCH = { items: [], lanes: new Set(), saving: false, seen: '', depts: new Set() };
-const listText = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' och ' + a[a.length - 1] : a.join(''));
 const nameOf = d => d.name + (d.dept ? ` (${d.dept})` : '');
 
 /* En fil vars namn innehåller ett personnummer läses aldrig, och namnet visas utan numret. */

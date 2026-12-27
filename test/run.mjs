@@ -130,7 +130,7 @@ await test('lokal-enhet', async () => {
 await test('a456-enhet', async () => {
   const vm = await import('node:vm');
   const events = { addEventListener() {} };
-  const box = { V: {}, UI: {}, S: { caps: {} }, STANDALONE: null, document: events, window: events };
+  const box = { V: {}, UI: {}, S: { caps: {} }, STANDALONE: null, document: events, window: events, setTimeout };
   for (const file of ['01-util', '03-text', '04-ai', '05-ui', '07-admin', '14-tickets']) {
     vm.runInNewContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
   }
@@ -514,8 +514,7 @@ await test('hem-desktop', async () => {
   expect(await page.locator('.tile').count() >= 2, 'favoriter visas');
   await page.screenshot({ path: SHOTS + '/01-hem.png' });
   await page.fill('#omni', 'E-23');
-  await page.waitForTimeout(80);
-  expect((await txt(page, '#omniSug')).includes('OCKLUSION'), 'omni hittar larmkod');
+  await page.waitForSelector('#omniSug:has-text("OCKLUSION")', { timeout: 3000 }); /* larmkoden slås upp när man har skrivit klart */
   await page.fill('#omni', 'vent');
   await page.waitForTimeout(80);
   expect((await txt(page, '#omniSug')).includes('Ventilator'), 'omni hittar enhet');

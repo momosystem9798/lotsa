@@ -296,17 +296,28 @@ const contactsOf = d => {
   return { mt, support: c.support || {} };
 };
 
-/* ----- Manualtext ----- */
-const pageCache = new Map();
+/* ----- Manualtext -----
+   Texten ligger i delar (parts) bredvid manualen och läses in först när den behövs. Går den inte att läsa, helt eller
+   delvis, blir svaret en tom lista och manualen hamnar i unread. Då får inget säga att något inte står i manualen. */
+const NO_TEXT = 'Manualens text kunde inte läsas in. Försök igen eller ladda om sidan. Hjälper det inte behöver manualen laddas upp igen.';
+const pageCache = new Map(), unread = new Set();
 async function pagesOf(m) {
   if (!m) return [];
   if (m.pages) return m.pages;
   const key = m.id + ':' + (m.uploadedAt || 0);
-  if (pageCache.has(key)) return pageCache.get(key);
-  const parts = await store.list(`manuals/${m.id}/parts`);
-  const arr = [...parts.values()].filter(p => !p.rev || p.rev === m.uploadedAt).sort((a, b) => (a.i || 0) - (b.i || 0)).flatMap(p => p.pages || []);
-  pageCache.set(key, arr);
-  return arr;
+  return pageCache.get(key) || shared('text:' + key, async () => {
+    const parts = await store.list(`manuals/${m.id}/parts`);
+    const arr = [...parts.values()].filter(p => !p.rev || p.rev === m.uploadedAt).sort((a, b) => (a.i || 0) - (b.i || 0)).flatMap(p => p.pages || []);
+    const whole = arr.length >= (m.textPages || 1);
+    if (whole) { pageCache.set(key, arr); unread.delete(m.id); } else unread.add(m.id);
+    return whole ? arr : [];
+  });
+}
+/* Enheterna vars manual senast inte gick att läsa in. */
+const unreadNames = () => (unread.size ? devices().filter(d => unread.has((manualFor(d) || {}).id)).map(d => d.name) : []);
+/* Släpper en manuals text och sökindex ur minnet, eller alla manualers utan id. */
+function forgetText(id = '') {
+  for (const c of [pageCache, indexCache, chunkCache]) for (const k of [...c.keys()]) if (!id || k.startsWith(id + ':') || k.startsWith(id + '#')) c.delete(k);
 }
 async function writeParts(manualId, pages, rev) {
   const parts = [];
@@ -316,6 +327,7 @@ async function writeParts(manualId, pages, rev) {
     if (cur.length && size + bytes > 170000) { parts.push(cur); cur = []; size = 0; }
     cur.push(p.text.length > 60000 ? { ...p, text: p.text.slice(0, 60000) } : p);
     size += bytes;
+    await breathe();
   }
   if (cur.length) parts.push(cur);
   for (let i = 0; i < parts.length; i++) await store.set(`manuals/${manualId}/parts/${rev}-${i}`, { rev, i, pages: parts[i] });
@@ -418,7 +430,7 @@ const saveDoc = (coll, id, patch) => store.update(`${coll}/${id}`, deepMerge(dem
 async function addDoc(coll, data, id = uid()) { await store.set(`${coll}/${id}`, { ...data, createdAt: data.createdAt || Date.now() }); return id; }
 async function removeDevice(id) {
   const m = manuals().find(x => x.deviceId === id);
-  if (m) { await deleteParts(m.id); await store.del(`manuals/${m.id}`); }
+  if (m) { await deleteParts(m.id); await store.del(`manuals/${m.id}`); forgetText(m.id); }
   for (const coll of ['tips', 'flags', 'reports', 'courses', 'certs']) for (const x of all(coll)) if (x.deviceId === id && !x.demo) await store.del(`${coll}/${x.id}`);
   await store.del(`devices/${id}`);
 }
@@ -431,7 +443,7 @@ async function resetDemo() {
       await store.del(`${coll}/${id}`);
     }
   }
-  pageCache.clear();
+  forgetText();
 }
 /* Raderar allt som lagts till i appen: egna enheter, manualer, tips, flaggor, felanmälningar, kurser,
    kompetensintyg, personal och loggar. */
@@ -444,5 +456,5 @@ async function wipeOwn() {
     }
   }
   for (const coll of ['logs', 'audit']) for (const id of (await store.list(coll)).keys()) await store.del(`${coll}/${id}`);
-  logsCache = null; pageCache.clear();
+  logsCache = null; forgetText();
 }

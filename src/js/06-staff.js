@@ -70,8 +70,14 @@ INPUT.omni = async el => {
   if (!q || findPNR(q).length) return;
   const low = q.toLowerCase();
   const hits = devices().filter(d => [d.name, d.manufacturer, d.model, d.dept, d.inventoryNo].join(' ').toLowerCase().includes(low)).slice(0, 4);
-  const evidence = !hits.length && isCodeQuery(q) ? await alarmEvidence(q) : null;
-  if (!out.isConnected || el.value.trim() !== q) return;
+  const now = () => out.isConnected && el.value.trim() === q;
+  let evidence = null;
+  if (!hits.length && isCodeQuery(q)) {
+    /* Uppslaget läser alla manualer. Det görs när man har skrivit klart, inte för varje tecken. */
+    await sleep(150);
+    evidence = now() ? await alarmEvidence(q).catch(() => null) : null;
+  }
+  if (!now()) return;
   const codeHits = evidence ? evidence.results : [];
   setHTML(out, html`<div class="omni-sug">
     ${codeHits.map(x => html`<button data-act="omniCode" data-code="${q}" data-id="${x.device.id}">${icon('bell')}<span><strong class="code">${x.key}</strong> ${x.block ? x.block.head : (x.entry.ai ? '' : x.entry.label || '')}</span><span class="sub">${x.device.name}</span></button>`)}
@@ -94,9 +100,9 @@ FORM.omni = async f => {
   const low = q.toLowerCase(), hits = devices().filter(d => [d.name, d.model].join(' ').toLowerCase().includes(low));
   if (hits.length === 1) { location.hash = '#enhet-' + hits[0].id; return; }
   if (!hits.length && isCodeQuery(q)) {
-    const evidence = await alarmEvidence(q);
+    const evidence = await alarmEvidence(q).catch(() => null); /* går texten inte att läsa in säger nästa sida det */
     if (!input.isConnected || input.value.trim() !== q) return;
-    if (!evidence.notFound) { UI.pendingAlarm = { code: q, dev: '' }; location.hash = '#larm'; return; }
+    if (evidence && !evidence.notFound) { UI.pendingAlarm = { code: q, dev: '' }; location.hash = '#larm'; return; }
   }
   UI.pendingAsk = q; location.hash = '#fraga';
 };
@@ -186,6 +192,7 @@ V.enhet = {
     }
     touchRecent(d.id);
     warmLocal(d.id); /* lokal AI: läs in manualen i förväg så att första frågan går fortare */
+    warmSearch(d);
     setHTML(el, html`<a class="back" href="#enheter">${icon('left', 'ic-s')}Utrustning</a><div id="devHead"></div><div class="tabs tabs-grid" role="tablist" id="devTabs"></div><div id="devPanel"></div>`);
     drawDevHead(d); drawDevTabs(d); drawDevPanel(d);
   },
@@ -369,11 +376,14 @@ INPUT.manualSearch = debounce(async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d), out = $('#msOut-' + el.dataset.id), q = el.value.trim();
   if (!out || !m) return;
   if (q.length < 2) { setHTML(out, ''); return; }
-  const pages = await pagesOf(m), low = q.toLowerCase();
+  const pages = await pagesOf(m), low = q.toLowerCase(), now = () => out.isConnected && el.value.trim() === q;
+  if (!now()) return; /* mer är skrivet, och den sökningen är på väg */
+  if (!pages.length) { setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${NO_TEXT}</div></div>`); return; }
   let hits = pages.map(p => { const i = p.text.toLowerCase().indexOf(low); return i >= 0 ? { p, range: { start: i, end: i + q.length } } : null; }).filter(Boolean);
   if (!hits.length) {
-    const words = terms(q);
-    hits = rankPages(pageIndex(m, pages), words).slice(0, 6).map(r => {
+    const words = terms(q), idx = await pageIndex(m, pages);
+    if (!now()) return;
+    hits = rankPages(idx, words).slice(0, 6).map(r => {
       const p = pages.find(x => x.n === r.n), lowp = p.text.toLowerCase();
       let range = null;
       for (const w of words) { const i = lowp.indexOf(w); if (i >= 0) { let e = i; while (e < p.text.length && /[\p{L}\p{N}-]/u.test(p.text[e])) e++; range = { start: i, end: e }; break; } }

@@ -79,6 +79,47 @@ const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+/* ----- Långa arbeten i korta bitar -----
+   Webbläsaren kan varken rita eller ta emot tryck medan ett skript räknar. En manual på 500 sidor tar några tiondels
+   sekunder att gå igenom i en telefon, och mer om flera manualer söks. Därför lämnar långa arbeten över till
+   webbläsaren ungefär var åttonde millisekund: await breathe() mellan varven. Bitarna räknas gemensamt, så två arbeten
+   samtidigt ger inte dubbelt så långa stopp. */
+const SLICE = 8;
+/* Ett meddelande till sig själv, inte setTimeout: i en flik i bakgrunden bromsas setTimeout till en gång i sekunden. */
+const yieldNow = (() => {
+  if (typeof MessageChannel !== 'function') return () => sleep(0);
+  const ch = new MessageChannel(), wait = [];
+  ch.port1.onmessage = () => { const go = wait.shift(); if (go) go(); };
+  return () => new Promise(r => { wait.push(r); ch.port2.postMessage(0); });
+})();
+let sliceAt = 0;
+async function breathe() {
+  const used = Date.now() - sliceAt;
+  if (used >= 0 && used < SLICE) return; /* mindre än noll: klockan har ställts om */
+  await yieldNow();
+  sliceAt = Date.now();
+}
+/* Kör en generator med andrum mellan stegen. Samma generator kan köras rakt igenom där svaret behövs direkt. */
+async function inSteps(job) {
+  for (;;) {
+    const r = job.next();
+    if (r.done) return r.value;
+    await breathe();
+  }
+}
+/* Ett arbete som flera väntar på görs bara en gång. */
+const running = new Map();
+function shared(key, fn) {
+  if (!running.has(key)) running.set(key, fn().finally(() => running.delete(key)));
+  return running.get(key);
+}
+/* Kör fn på allt i listan, högst n åt gången. */
+async function inLanes(list, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) await fn(list[i++]); }));
+}
+
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 function deepMerge(a, b) {
   if (!isObj(a) || !isObj(b)) return clone(b);
@@ -87,6 +128,7 @@ function deepMerge(a, b) {
   return o;
 }
 const hashKey = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'k' + h.toString(36); };
+const listText = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' och ' + a[a.length - 1] : a.join(''));
 const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 /* Samma innehåll ger samma text, oavsett i vilken ordning fälten står. */
 const canon = v => JSON.stringify(v, (k, x) => (isObj(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x));
