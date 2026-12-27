@@ -142,7 +142,7 @@ FORM.report = once(async f => {
     code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), urgency,
     source: TICKET_SOURCE[f.dataset.source] ? f.dataset.source : 'knapp', status: 'new', createdAt: now, updatedAt: now };
   try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast(T('tk.notSaved'), 'crit'); return; }
-  audit('report', dev.id, `Felanmälan ${ticketRef(t)} skapad, ${URGENCY[urgency].toLowerCase()}${t.code ? ', felkod ' + t.code : ''}.${t.outOfService ? ' Enheten tagen ur drift.' : ''}`, '');
+  audit('report', dev.id, [tx('log.ev.report', { ref: ticketRef(t), urgency: tx('tk.urgency.' + urgency) }), t.code && tx('device.reportCode', { code: t.code }), t.outOfService && tx('device.reportOut')], '');
   ACT.closeOverlay();
   ticketSent(t, dev);
 });
@@ -392,7 +392,7 @@ ACT.ticketSet = async el => {
   try { await saveDoc('reports', r.id, { status: v, updatedAt: now, comments: { [uid()]: { t: now, status: v, by: S.uid || '' } } }); }
   catch (e) { toast(T('tk.statusNotSaved'), 'crit'); return; }
   finally { if (tkSaving === key) tkSaving = ''; }
-  audit('report', r.deviceId, `Ärende ${ticketRef(r)}: status ${TICKET_STATUS[v]}.`);
+  audit('report', r.deviceId, tx('log.ev.status', { ref: ticketRef(r), status: tx('store.ticket.' + v) }));
   toast(T('tk.statusSaved', { status: TICKET_STATUS[v] }));
   ticketFocus(`[data-act="ticketSet"][data-v="${v}"]`);
 };
@@ -405,7 +405,7 @@ FORM.ticketComment = async f => {
   f.elements.text.value = '';
   try { await saveDoc('reports', r.id, { updatedAt: now, comments: { [uid()]: { t: now, text, by: S.uid || '' } } }); }
   catch (e) { const n = note(); if (n && !n.value) n.value = text; toast(T('tk.commentNotSaved'), 'crit'); return; }
-  audit('report', r.deviceId, `Kommentar på ärende ${ticketRef(r)}.`);
+  audit('report', r.deviceId, tx('log.ev.comment', { ref: ticketRef(r) }));
   toast(T('tk.commentSaved'));
   ticketFocus('#tkNote');
 };
@@ -440,6 +440,6 @@ FORM.ticketSettings = async f => {
   if (mode === 'mail' && !all.length) { toast(T('tk.mailNeeded'), 'crit'); return; }
   try { await saveSettings({ ticketMode: mode, ticketMailDefault: def, ticketMail: list }); }
   catch (e) { toast(T('tk.setNotSaved'), 'crit'); return; }
-  audit('settings', '', `Felanmälningar skickas ${mode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}.`);
+  audit('settings', '', tx(mode === 'mail' ? 'log.ev.modeMail' : 'log.ev.modeApp'));
   toast(T('tk.setSaved'));
 };

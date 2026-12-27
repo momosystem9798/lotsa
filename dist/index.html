@@ -2803,7 +2803,10 @@ LANGS.sv = {
     nMonths: { one: '{n} mån', other: '{n} mån' },
     months: ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'],
     monthsLong: ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'],
-    weekdays: ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör']
+    weekdays: ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'],
+    todayOnly: 'i dag',
+    todayCap: 'I dag',
+    fullMonths: { one: '{n} månad', other: '{n} månader' }
   },
   /* Menyn, ramen runt sidorna och API-nyckeln (10-app.js) */
   nav: {
@@ -2860,7 +2863,10 @@ LANGS.sv = {
       installningar: 'Inställningar',
       om: 'Om {brand}'
     },
-    alarm: 'Larmkod'
+    alarm: 'Larmkod',
+    gateTitle: 'Den här vyn är för ansvariga',
+    gateText: 'Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I prototypen byter du roll själv.',
+    gateBtn: 'Visa som ansvarig'
   },
   /* Om-sidan (09-about-tour.js) */
   about: {
@@ -3050,7 +3056,68 @@ LANGS.sv = {
   },
   /* Inställningar (07-admin.js) */
   settings: {
-    orgDefault: 'Demosjukhuset'
+    orgDefault: 'Demosjukhuset',
+    nMinutes: { one: '{n} minut', other: '{n} minuter' },
+    localOn: 'Lokal AI på den här datorn ({model}). Inget skickas över internet.',
+    unknownModel: 'okänd modell',
+    viaKey: 'Via Anthropic API med nyckeln {key}',
+    org: 'Verksamhet och kontakt',
+    orgName: 'Verksamhetens namn',
+    mtName: 'MT-jour, namn',
+    mtPhone: 'MT-jour, telefon',
+    mtPhoneInfo: 'Används för enheter som saknar eget nummer.',
+    mtHours: 'MT-jour, tider',
+    mtHoursPh: 'Till exempel dygnet runt',
+    answers: 'Manualer och svar',
+    stale: 'Varna när manualen är äldre än',
+    tier: 'Urval av avsnitt (molnet)',
+    tierQuick: 'Snabbt (rekommenderas)',
+    tierSlow: 'Noggrant, tar längre tid',
+    tierInfo: 'Oavsett val visas bara manualens egen text.',
+    minutes: 'Sparad tid per besvarad fråga',
+    minutesInfo: 'Antagande bakom översiktens tidsbesparing.',
+    certMonths: 'Kompetensintyg gäller i',
+    certInfo: 'Gäller nya intyg. Ett intyg slutar också gälla när en ny version av manualen laddas upp.',
+    url: 'Appens adress för QR-koder',
+    urlInfo: 'Länken du delar till appen. QR-koderna pekar hit.',
+    save: 'Spara inställningarna',
+    fictional: 'Fiktiv',
+    demoOn: 'Visa exempelenheter, exempelmanualer och exempelstatistik',
+    demoInfo: 'Stäng av när ni börjar med egna manualer. Exempeldatan ligger kvar och kan slås på igen.',
+    resetDemo: 'Återställ exempeldatan',
+    wipe: 'Radera allt som lagts till',
+    about: 'Om den här visningen',
+    storage: 'Lagring',
+    storeHere: 'Sparas i den här webbläsaren på den här datorn. Andra datorer har sin egen data.',
+    storeReadOnly: 'Skrivskyddad. Ändringar gäller tills sidan stängs.',
+    storeKept: 'Sparas mellan besök',
+    storeNone: 'Ingen databas nås. Ändringar gäller tills sidan stängs.',
+    ai: 'AI-svar',
+    localOff: 'Lokal AI är vald men svarar inte. Starta om {brand}. Inget skickas över internet.',
+    noKey: 'Ingen API-nyckel inlagd',
+    changeKey: 'Byt nyckel',
+    aiClaude: 'Tillgängliga via ditt Claude-konto',
+    aiNone: 'Inte tillgängliga här',
+    voice: 'Röstinmatning',
+    available: 'Tillgänglig',
+    voiceNone: 'Inte tillgänglig i den här webbläsaren eller appen. Använd tangentbordets mikrofon.',
+    downloads: 'Nedladdning',
+    downloadsNone: 'Inte tillgänglig här',
+    roles: 'Roller',
+    rolesInfo: 'Rollbytet i menyn finns bara i prototypen. I en skarp tjänst styrs rollen av inloggningen.',
+    badUrl: 'Appens adress ska börja med https://',
+    saved: 'Inställningarna är sparade.',
+    notSaved: 'Inställningarna kunde inte sparas.',
+    demoShown: 'Exempeldatan visas.',
+    demoHidden: 'Exempeldatan är dold.',
+    resetTitle: 'Återställ exempeldatan?',
+    resetText: 'Ändringar i exemplen tas bort: godkända exempeltips, avslutade exempelärenden, redigerade exempelenheter, ändrade exempelkurser och uppladdade versioner av exempelmanualer. Det du själv har lagt till påverkas inte.',
+    resetOk: 'Återställ',
+    resetDone: 'Exempeldatan är återställd.',
+    wipeTitle: 'Radera allt som lagts till?',
+    wipeText: 'Egna enheter, manualer, tips, flaggor, felanmälningar, kurser, kompetensintyg, tillagd personal, frågeloggen och händelseloggen raderas. Det går inte att ångra.',
+    wipeOk: 'Radera',
+    wipeDone: 'Allt som lagts till är raderat.'
   },
   /* Delar som flera sidor använder: svar, källvisare, larmkort, snabbkort (05-ui.js) */
   ui: {
@@ -3863,6 +3930,209 @@ LANGS.sv = {
     waiting: 'En nedladdning väntar redan. Försök igen om en stund.',
     wrongType: 'Filformatet kan inte laddas ner i den här visningen.',
     failed: 'Nedladdningen gick inte att genomföra här.'
+  },
+  /* Logg och händelselogg (07-admin.js). Nycklarna under ev finns i sparade loggar och får inte byta namn */
+  log: {
+    ev: {
+      flagged: 'Svar flaggat: {reason}.',
+      flagDone: 'Flaggat svar åtgärdat av ansvarig.',
+      cardMade: 'Snabbkort skapat från {version}. Väntar på granskning.',
+      cardOk: 'Snabbkort godkänt för utskrift.',
+      tipAdded: 'Lokalt tips tillagt av ansvarig.',
+      tipOk: 'Lokalt tips godkänt.',
+      tipNo: 'Lokalt tips avslaget.',
+      tipAnswer: 'Lokalt tips publicerat som svar på en obesvarad fråga.',
+      ver: 'Versionsuppgifter ändrade till {version}.',
+      verDate: 'Versionsuppgifter ändrade till {version}, utgiven {date}.',
+      deviceGone: 'Enheten {name} borttagen.',
+      uploaded: { one: 'Manual uppladdad: {version}, {n} sida.', other: 'Manual uppladdad: {version}, {n} sidor.' },
+      uploadedOcr: { one: 'Manual uppladdad: {version}, {n} sida, {ocr} tolkad med OCR.', other: 'Manual uppladdad: {version}, {n} sidor, {ocr} tolkade med OCR.' },
+      verNew: 'Ny manualversion: {version} ersätter {old}.',
+      reset: 'Larmregister och snabbkort nollställda.',
+      redoCourse: 'Apparatkörkortet behöver göras om.',
+      certsLost: { one: '{n} kompetensintyg gäller inte längre.', other: '{n} kompetensintyg gäller inte längre.' },
+      codesUnread: 'Larmkoderna kunde inte jämföras, eftersom den nuvarande manualens text inte gick att läsa in.',
+      codesNone: 'Inga larmkoder kunde jämföras.',
+      codesSame: 'Larmkoderna är oförändrade.',
+      codesDiff: 'Nya larmkoder: {added}. Borttagna: {gone}.',
+      noCodes: 'inga',
+      certMade: 'Kompetensintyg utfärdat efter godkänt prov ({version}).',
+      staffAdded: 'Person tillagd på {dept}.',
+      staffGone: 'Person och personens intyg borttagna ({dept}).',
+      courseReq: 'Krav för apparatkörkortet ändrade: {depts}, giltighet {months}.',
+      noDepts: 'inga avdelningar',
+      bySettings: 'enligt inställningarna',
+      courseEdit: 'Apparatkörkortet redigerat. Väntar på granskning.',
+      coursePub: 'Apparatkörkort godkänt och publicerat: {modules} och {questions} ur {version}.',
+      courseMade: 'Apparatkörkort skapat ur {version}: {modules} och {questions}. Väntar på granskning.',
+      nModules: { one: '{n} modul', other: '{n} moduler' },
+      assume: 'Värderapportens antaganden: {min} minuter per MT-ärende och {cost} kr per timme.',
+      report: 'Felanmälan {ref} skapad. Brådska: {urgency}.',
+      status: 'Ärende {ref}: status {status}.',
+      comment: 'Kommentar på ärende {ref}.',
+      modeMail: 'Felanmälningar skickas i appen och via e-post.',
+      modeApp: 'Felanmälningar skickas bara i appen.'
+    },
+    st: {
+      ok: 'Ur manualen',
+      urval: 'Utdrag ur manualen',
+      ostyrkt: 'Inte styrkt',
+      delvis: 'Delvis',
+      saknas: 'Inget utdrag',
+      avvisad: 'Avvisad, klinisk fråga',
+      reserv: 'Sökning utan AI'
+    },
+    type: {
+      manual: 'Manual',
+      tip: 'Tips',
+      card: 'Snabbkort',
+      flag: 'Flagga',
+      report: 'Felanmälan',
+      settings: 'Inställning',
+      device: 'Enhet',
+      course: 'Apparatkörkort',
+      cert: 'Kompetensintyg',
+      staff: 'Personal'
+    },
+    mt: 'MT',
+    toMt: 'MT-hänvisning',
+    up: 'Upp',
+    down: 'Ned',
+    file: 'cleamu-fragelogg.csv',
+    copied: 'Loggen är kopierad som CSV',
+    sub: 'Frågeloggen är anonym: den sparar frågan, enheten och utfallet, aldrig vem som frågade. Personnummer stoppas innan frågan skickas.',
+    tabQ: 'Ställda frågor',
+    tabEv: 'Händelser',
+    goneDevice: 'Borttagen enhet',
+    time: 'Tid',
+    event: 'Händelse',
+    evInfo: 'Händelseloggen visar vad som har ändrats och när: manualversioner, godkända tips och snabbkort, flaggor och felanmälningar.',
+    noEvents: 'Inga händelser än.',
+    byDevice: 'Filtrera på enhet',
+    byOutcome: 'Filtrera på utfall',
+    allOutcomes: 'Alla utfall',
+    outcome: 'Utfall',
+    rating: 'Omdöme',
+    noMatch: 'Inga frågor matchar filtret.'
+  },
+  /* Översikt (07-admin.js) */
+  dash: {
+    lineLabel: 'Frågor per dag. Högsta värde {max}, senaste {last}.',
+    hoursLabel: 'Frågor per timme på dygnet',
+    clock: 'Klockan {from}–{to}',
+    qDays: { one: 'Frågor, {n} dag', other: 'Frågor, {n} dagar' },
+    trend: '{diff} % mot veckan före',
+    asked: { one: '{n} ställd i den här appen', other: '{n} ställda i den här appen' },
+    noAnswer: { one: '{n} fråga saknade svar i manualen', other: '{n} frågor saknade svar i manualen' },
+    hours: 'timmar',
+    perAnswer: '{n} svar à {min} min',
+    ofDevices: { one: 'av {n} enhet', other: 'av {n} enheter' },
+    lastDays: { one: 'Senaste {n} dagen', other: 'Senaste {n} dagarna' },
+    notInManual: '{device}, saknas i manualen',
+    share: '{kind} {n} procent',
+    kindTip: { one: '{kind}, {n} fråga', other: '{kind}, {n} frågor' },
+    alarmN: { one: '{n} fråga gällde larm eller fel.', other: '{n} frågor gällde larm eller fel.' },
+    alarmSolved: '{n} av dem löstes med manualens åtgärd utan hänvisning till MT.',
+    nightShare: '{n} % ställs mellan 22 och 06, när MT och support har stängt',
+    times: { one: '{n} gång', other: '{n} gånger' },
+    demoMix: 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen.',
+    assume: 'Sparad tid är en uppskattning: antal besvarade frågor gånger {min} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar. Lösta ärenden och uppskattad besparing för MT finns i {report}.',
+    theReport: 'Värderapporten',
+    direct: 'Besvarade direkt ur manualen',
+    timeSaved: 'Uppskattad sparad tid',
+    toReview: 'Flaggade svar att granska',
+    toCheck: 'Manualer att se över',
+    perDay: 'Frågor per dag',
+    perDevice: 'Antal frågor per enhet',
+    none: 'Inga frågor än.',
+    topQ: 'Vanligaste frågorna',
+    topQSub: 'Det här frågar personalen oftast om. Underlag för utbildning och snabbkort.',
+    about: 'Vad frågorna gäller',
+    aboutSub: 'Fördelning per typ av fråga',
+    part: 'Andel',
+    when: 'När på dygnet frågorna ställs',
+    night: 'Natt, 22 till 06',
+    daytime: 'Dag och kväll',
+    hour: 'Timme',
+    needs: 'Utbildningsbehov',
+    needsSub: 'Frågor per enhet och typ. Mörkare ruta betyder fler frågor.',
+    fewer: 'Färre',
+    moreQ: 'Fler',
+    showManuals: 'Visa manualer',
+    allCurrent: 'Alla manualer är aktuella.',
+    gaps: 'Kunskapsluckor: frågor som manualen inte besvarar',
+    manage: 'Hantera',
+    noGaps: 'Inga obesvarade frågor under perioden.',
+    noFlags: 'Inga flaggade svar väntar.'
+  },
+  /* Granska (07-admin.js) */
+  review: {
+    basis: '{version}, flaggat {when}',
+    basisPage: '{version}, sida {page}, flaggat {when}',
+    verUnknown: 'Version okänd',
+    askedTimes: { one: '{device}. Ställd {n} gång utan att manualen gav svar.', other: '{device}. Ställd {n} gånger utan att manualen gav svar.' },
+    qLabel: 'Fråga: {q}',
+    flags: 'Flaggade svar',
+    sub: 'Det personalen har skickat in och det som {brand} inte kunde svara på. Inget lokalt innehåll visas för personalen förrän du har godkänt det.',
+    gaps: 'Kunskapsluckor',
+    noTips: 'Inga tips väntar på godkännande.',
+    decided: 'Senast avgjorda',
+    approved: 'Godkänt',
+    rejected: 'Avslaget',
+    resolved: 'Åtgärdat',
+    answer: 'Svar',
+    basisLabel: 'Underlag',
+    action: 'Åtgärd',
+    resolve: 'Markera som åtgärdat',
+    showPage: 'Visa sidan i manualen',
+    answerTip: 'Svara med lokalt tips',
+    noFlags: 'Inga flaggade svar väntar på granskning.',
+    resolvedList: 'Åtgärdade',
+    dismiss: 'Avfärda',
+    gapsInfo: 'Kunskapsluckorna visar var manualen inte räcker till. De är underlag för lokala rutiner, utbildning och återkoppling till tillverkaren.',
+    noGaps: 'Inga obesvarade frågor de senaste 30 dagarna.',
+    whatDone: 'Vad gjordes? Syns i händelseloggen.',
+    whatDonePh: 'Till exempel: manualen kontrollerad, svaret stämmer.',
+    flagDone: 'Flaggan är åtgärdad.',
+    gapDone: 'Frågan är avfärdad.',
+    noDevice: 'Frågan är inte kopplad till en enhet.',
+    tipTitle: 'Svara med ett lokalt tips',
+    tipPh: 'Skriv den lokala rutinen eller var svaret finns. Tipset märks som ej från tillverkaren.',
+    publish: 'Publicera tipset',
+    published: 'Tipset är publicerat på enhetens sida.'
+  },
+  /* Manualer (07-admin.js) */
+  manuals: {
+    verAge: '{version}, {age} gammal',
+    none: 'Ingen manual uppladdad',
+    sub: 'Varje svar visar vilken version det bygger på. {brand} varnar när en manual är äldre än {n} månader.',
+    changeLimit: 'Ändra gränsen',
+    pagesIn: { one: '{n} sida på {lang}.', other: '{n} sidor på {lang}.' },
+    pagesOcr: { one: '{n} sida på {lang}, varav {ocr} tolkad med OCR.', other: '{n} sidor på {lang}, varav {ocr} tolkade med OCR.' },
+    several: 'Har du flera manualer kan du ladda upp dem på en gång.',
+    title: 'Manualer och versioner',
+    uploadSeveral: 'Ladda upp flera',
+    newVersion: 'Ny version',
+    upload: 'Ladda upp'
+  },
+  /* Redigera enhet (07-admin.js) */
+  edit: {
+    title: 'Redigera {name}',
+    removeTitle: 'Ta bort {name}?',
+    version: 'Manualens version',
+    issued: 'Manualen utgiven',
+    mtName: 'MT-kontakt, namn',
+    mtPhone: 'MT-kontakt, telefon',
+    spName: 'Tillverkarens support, namn',
+    spPhone: 'Tillverkarens support, telefon',
+    spMail: 'Tillverkarens support, e-post',
+    spHours: 'Tillverkarens support, tider',
+    demoInfo: 'Det här är en exempelenhet. Ändringarna kan återställas under Inställningar.',
+    removeDevice: 'Ta bort enheten',
+    notSaved: 'Ändringarna kunde inte sparas.',
+    saved: 'Enheten är uppdaterad.',
+    removeText: 'Enheten, manualen, tipsen och felanmälningarna tas bort. Frågeloggen behålls. Det går inte att ångra.',
+    removed: 'Enheten är borttagen.'
   }
 };
 
@@ -3935,7 +4205,10 @@ LANGS.en = {
     nMonths: { one: '{n} month', other: '{n} months' },
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-    weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    todayOnly: 'today',
+    todayCap: 'Today',
+    fullMonths: { one: '{n} month', other: '{n} months' }
   },
   nav: {
     ask: 'Ask',
@@ -3991,7 +4264,10 @@ LANGS.en = {
       installningar: 'Settings',
       om: 'About {brand}'
     },
-    alarm: 'Alarm'
+    alarm: 'Alarm',
+    gateTitle: 'This page is for managers',
+    gateText: 'The overview, reviews, manual versions and logs are handled by biomed or the ward manager. In the prototype you switch role yourself.',
+    gateBtn: 'View as manager'
   },
   about: {
     exQuote: '“{alarm} (high priority)”',
@@ -4177,7 +4453,68 @@ LANGS.en = {
     badge: 'Demo with invented data'
   },
   settings: {
-    orgDefault: 'Demo Hospital'
+    orgDefault: 'Demo Hospital',
+    nMinutes: { one: '{n} minute', other: '{n} minutes' },
+    localOn: 'Local AI on this computer ({model}). Nothing is sent over the internet.',
+    unknownModel: 'unknown model',
+    viaKey: 'Through the Anthropic API with the key {key}',
+    org: 'Organisation and contact',
+    orgName: 'Name of the organisation',
+    mtName: 'Biomed on call, name',
+    mtPhone: 'Biomed on call, phone',
+    mtPhoneInfo: 'Used for devices without a number of their own.',
+    mtHours: 'Biomed on call, hours',
+    mtHoursPh: 'For example 24 hours a day',
+    answers: 'Manuals and answers',
+    stale: 'Warn when the manual is older than',
+    tier: 'Selection of sections (cloud)',
+    tierQuick: 'Fast (recommended)',
+    tierSlow: 'Thorough, takes longer',
+    tierInfo: "Whichever you choose, only the manual's own text is shown.",
+    minutes: 'Time saved per answered question',
+    minutesInfo: 'The assumption behind the time saved in the overview.',
+    certMonths: 'Competence certificates are valid for',
+    certInfo: 'Applies to new certificates. A certificate also stops being valid when a new version of the manual is uploaded.',
+    url: 'Address of the app for QR codes',
+    urlInfo: 'The link to the app that you share. The QR codes point here.',
+    save: 'Save the settings',
+    fictional: 'Fictional',
+    demoOn: 'Show sample devices, sample manuals and sample statistics',
+    demoInfo: 'Turn this off when you start using your own manuals. The sample data is kept and can be turned on again.',
+    resetDemo: 'Restore the sample data',
+    wipe: 'Delete everything that has been added',
+    about: 'About this view',
+    storage: 'Storage',
+    storeHere: 'Saved in this browser on this computer. Other computers have their own data.',
+    storeReadOnly: 'Read-only. Changes last until the page is closed.',
+    storeKept: 'Kept between visits',
+    storeNone: 'No database can be reached. Changes last until the page is closed.',
+    ai: 'AI answers',
+    localOff: 'Local AI is selected but is not responding. Restart {brand}. Nothing is sent over the internet.',
+    noKey: 'No API key added',
+    changeKey: 'Change key',
+    aiClaude: 'Available through your Claude account',
+    aiNone: 'Not available here',
+    voice: 'Voice input',
+    available: 'Available',
+    voiceNone: 'Not available in this browser or app. Use the microphone on the keyboard.',
+    downloads: 'Downloads',
+    downloadsNone: 'Not available here',
+    roles: 'Roles',
+    rolesInfo: 'Switching roles in the menu only exists in the prototype. In a live service, the login decides the role.',
+    badUrl: 'The address of the app must start with https://',
+    saved: 'The settings have been saved.',
+    notSaved: 'The settings could not be saved.',
+    demoShown: 'The sample data is shown.',
+    demoHidden: 'The sample data is hidden.',
+    resetTitle: 'Restore the sample data?',
+    resetText: 'Changes to the samples are removed: approved sample tips, closed sample tickets, edited sample devices, changed sample courses and uploaded versions of sample manuals. What you have added yourself is not affected.',
+    resetOk: 'Restore',
+    resetDone: 'The sample data has been restored.',
+    wipeTitle: 'Delete everything that has been added?',
+    wipeText: 'Your own devices, manuals, tips, flags, fault reports, courses, competence certificates, added staff, the question log and the event log are deleted. This cannot be undone.',
+    wipeOk: 'Delete',
+    wipeDone: 'Everything that was added has been deleted.'
   },
   ui: {
     unread: { one: 'The text of the manual for {names} could not be loaded. Try again or reload the page.', other: 'The text of the manuals for {names} could not be loaded. Try again or reload the page.' },
@@ -4971,6 +5308,204 @@ LANGS.en = {
     waiting: 'A download is already waiting. Try again in a moment.',
     wrongType: 'Files of this type cannot be downloaded in this view.',
     failed: 'The download could not be completed here.'
+  },
+  log: {
+    ev: {
+      flagged: 'Answer flagged: {reason}.',
+      flagDone: 'Flagged answer resolved by a manager.',
+      cardMade: 'Quick card created from {version}. Waiting for review.',
+      cardOk: 'Quick card approved for printing.',
+      tipAdded: 'Local tip added by a manager.',
+      tipOk: 'Local tip approved.',
+      tipNo: 'Local tip rejected.',
+      tipAnswer: 'Local tip published as the answer to an unanswered question.',
+      ver: 'Version details changed to {version}.',
+      verDate: 'Version details changed to {version}, issued {date}.',
+      deviceGone: 'Device {name} removed.',
+      uploaded: { one: 'Manual uploaded: {version}, {n} page.', other: 'Manual uploaded: {version}, {n} pages.' },
+      uploadedOcr: { one: 'Manual uploaded: {version}, {n} page, {ocr} read with OCR.', other: 'Manual uploaded: {version}, {n} pages, {ocr} read with OCR.' },
+      verNew: 'New manual version: {version} replaces {old}.',
+      reset: 'Alarm register and quick card reset.',
+      redoCourse: 'The device training needs to be made again.',
+      certsLost: { one: '{n} competence certificate is no longer valid.', other: '{n} competence certificates are no longer valid.' },
+      codesUnread: 'The alarm codes could not be compared, because the text of the current manual could not be loaded.',
+      codesNone: 'No alarm codes could be compared.',
+      codesSame: 'The alarm codes are unchanged.',
+      codesDiff: 'New alarm codes: {added}. Removed: {gone}.',
+      noCodes: 'none',
+      certMade: 'Competence certificate issued after a passed test ({version}).',
+      staffAdded: 'Person added to {dept}.',
+      staffGone: 'Person and their certificates removed ({dept}).',
+      courseReq: 'Requirements for the device training changed: {depts}, validity {months}.',
+      noDepts: 'no departments',
+      bySettings: 'according to the settings',
+      courseEdit: 'Device training edited. Waiting for review.',
+      coursePub: 'Device training approved and published: {modules} and {questions} from {version}.',
+      courseMade: 'Device training created from {version}: {modules} and {questions}. Waiting for review.',
+      nModules: { one: '{n} module', other: '{n} modules' },
+      assume: 'Assumptions in the Value report: {min} minutes per biomed ticket and SEK {cost} per hour.',
+      report: 'Fault report {ref} created. Priority: {urgency}.',
+      status: 'Ticket {ref}: status {status}.',
+      comment: 'Comment on ticket {ref}.',
+      modeMail: 'Fault reports are sent in the app and by email.',
+      modeApp: 'Fault reports are sent only in the app.'
+    },
+    st: {
+      ok: 'From the manual',
+      urval: 'Excerpt from the manual',
+      ostyrkt: 'Not verified',
+      delvis: 'Partly',
+      saknas: 'No excerpt',
+      avvisad: 'Rejected, clinical question',
+      reserv: 'Search without AI'
+    },
+    type: {
+      manual: 'Manual',
+      tip: 'Tip',
+      card: 'Quick card',
+      flag: 'Flag',
+      report: 'Fault report',
+      settings: 'Setting',
+      device: 'Device',
+      course: 'Device training',
+      cert: 'Competence certificate',
+      staff: 'Staff'
+    },
+    mt: 'Biomed',
+    toMt: 'Referred to biomed',
+    up: 'Up',
+    down: 'Down',
+    file: 'cleamu-question-log.csv',
+    copied: 'The log has been copied as CSV',
+    sub: 'The question log is anonymous: it stores the question, the device and the outcome, never who asked. Personal identity numbers are stopped before the question is sent.',
+    tabQ: 'Questions asked',
+    tabEv: 'Events',
+    goneDevice: 'Removed device',
+    time: 'Time',
+    event: 'Event',
+    evInfo: 'The event log shows what has been changed and when: manual versions, approved tips and quick cards, flags and fault reports.',
+    noEvents: 'No events yet.',
+    byDevice: 'Filter by device',
+    byOutcome: 'Filter by outcome',
+    allOutcomes: 'All outcomes',
+    outcome: 'Outcome',
+    rating: 'Rating',
+    noMatch: 'No questions match the filter.'
+  },
+  dash: {
+    lineLabel: 'Questions per day. Highest value {max}, latest {last}.',
+    hoursLabel: 'Questions per hour of the day',
+    clock: '{from}:00–{to}:00',
+    qDays: { one: 'Questions, {n} day', other: 'Questions, {n} days' },
+    trend: '{diff}% against the week before',
+    asked: '{n} asked in this app',
+    noAnswer: { one: '{n} question had no answer in the manual', other: '{n} questions had no answer in the manual' },
+    hours: 'hours',
+    perAnswer: { one: '{n} answer at {min} min', other: '{n} answers at {min} min each' },
+    ofDevices: { one: 'of {n} device', other: 'of {n} devices' },
+    lastDays: { one: 'Last {n} day', other: 'Last {n} days' },
+    notInManual: '{device}, not in the manual',
+    share: '{kind} {n} percent',
+    kindTip: { one: '{kind}, {n} question', other: '{kind}, {n} questions' },
+    alarmN: { one: '{n} question was about alarms or faults.', other: '{n} questions were about alarms or faults.' },
+    alarmSolved: { one: '{n} of them was solved with the actions in the manual, without referral to biomed.', other: '{n} of them were solved with the actions in the manual, without referral to biomed.' },
+    nightShare: '{n}% are asked between 22:00 and 06:00, when biomed and support are closed',
+    times: { one: '{n} time', other: '{n} times' },
+    demoMix: 'The figures are sample data, mixed with the questions asked in this app.',
+    assume: 'Time saved is an estimate: the number of answered questions times {min} minutes, the time it is assumed to take to search a binder or reach a colleague. You can change the assumption under Settings. Issues solved and the estimated saving for biomed are in the {report}.',
+    theReport: 'Value report',
+    direct: 'Answered directly from the manual',
+    timeSaved: 'Estimated time saved',
+    toReview: 'Flagged answers to review',
+    toCheck: 'Manuals to check',
+    perDay: 'Questions per day',
+    perDevice: 'Number of questions per device',
+    none: 'No questions yet.',
+    topQ: 'Most common questions',
+    topQSub: 'What the staff ask about most. A basis for training and quick cards.',
+    about: 'What the questions are about',
+    aboutSub: 'Share per type of question',
+    part: 'Share',
+    when: 'When in the day the questions are asked',
+    night: 'Night, 22:00 to 06:00',
+    daytime: 'Day and evening',
+    hour: 'Hour',
+    needs: 'Training needs',
+    needsSub: 'Questions per device and type. A darker box means more questions.',
+    fewer: 'Fewer',
+    moreQ: 'More',
+    showManuals: 'Show manuals',
+    allCurrent: 'All manuals are current.',
+    gaps: 'Knowledge gaps: questions the manual does not answer',
+    manage: 'Manage',
+    noGaps: 'No unanswered questions during the period.',
+    noFlags: 'No flagged answers waiting.'
+  },
+  review: {
+    basis: '{version}, flagged {when}',
+    basisPage: '{version}, page {page}, flagged {when}',
+    verUnknown: 'Version unknown',
+    askedTimes: { one: '{device}. Asked {n} time without an answer in the manual.', other: '{device}. Asked {n} times without an answer in the manual.' },
+    qLabel: 'Question: {q}',
+    flags: 'Flagged answers',
+    sub: 'What the staff have sent in and what {brand} could not answer. No local content is shown to the staff until you have approved it.',
+    gaps: 'Knowledge gaps',
+    noTips: 'No tips waiting for approval.',
+    decided: 'Recently decided',
+    approved: 'Approved',
+    rejected: 'Rejected',
+    resolved: 'Resolved',
+    answer: 'Answer',
+    basisLabel: 'Source',
+    action: 'Action taken',
+    resolve: 'Mark as resolved',
+    showPage: 'Show the page in the manual',
+    answerTip: 'Answer with a local tip',
+    noFlags: 'No flagged answers waiting for review.',
+    resolvedList: 'Resolved',
+    dismiss: 'Dismiss',
+    gapsInfo: 'The knowledge gaps show where the manual is not enough. They are a basis for local routines, training and feedback to the manufacturer.',
+    noGaps: 'No unanswered questions in the last 30 days.',
+    whatDone: 'What was done? Shown in the event log.',
+    whatDonePh: 'For example: checked the manual, the answer is correct.',
+    flagDone: 'The flag has been resolved.',
+    gapDone: 'The question has been dismissed.',
+    noDevice: 'The question is not linked to a device.',
+    tipTitle: 'Answer with a local tip',
+    tipPh: 'Write the local routine or where the answer can be found. The tip is marked as not from the manufacturer.',
+    publish: 'Publish the tip',
+    published: 'The tip has been published on the page of the device.'
+  },
+  manuals: {
+    verAge: '{version}, {age} old',
+    none: 'No manual uploaded',
+    sub: 'Every answer shows which version it is based on. {brand} warns when a manual is more than {n} months old.',
+    changeLimit: 'Change the limit',
+    pagesIn: { one: '{n} page in {lang}.', other: '{n} pages in {lang}.' },
+    pagesOcr: { one: '{n} page in {lang}, {ocr} read with OCR.', other: '{n} pages in {lang}, {ocr} of them read with OCR.' },
+    several: 'If you have several manuals, you can upload them all at once.',
+    title: 'Manuals and versions',
+    uploadSeveral: 'Upload several',
+    newVersion: 'New version',
+    upload: 'Upload'
+  },
+  edit: {
+    title: 'Edit {name}',
+    removeTitle: 'Remove {name}?',
+    version: 'Manual version',
+    issued: 'Manual issued',
+    mtName: 'Biomed contact, name',
+    mtPhone: 'Biomed contact, phone',
+    spName: 'Manufacturer support, name',
+    spPhone: 'Manufacturer support, phone',
+    spMail: 'Manufacturer support, email',
+    spHours: 'Manufacturer support, hours',
+    demoInfo: 'This is a sample device. The changes can be undone under Settings.',
+    removeDevice: 'Remove the device',
+    notSaved: 'The changes could not be saved.',
+    saved: 'The device has been updated.',
+    removeText: 'The device, the manual, the tips and the fault reports are removed. The question log is kept. This cannot be undone.',
+    removed: 'The device has been removed.'
   }
 };
 
@@ -5522,6 +6057,13 @@ function T(key, p = {}) {
   });
   return vals.some(v => isRaw(v) || Array.isArray(v)) ? raw(vals.map(part).join('')) : vals.map(v => (v === null || v === false ? '' : v)).join('');
 }
+/* En text som sparas, till exempel i händelseloggen, sparas som nyckel och värden och inte som en färdig mening. Då
+   visas den på det språk som läsaren har valt: txText(tx('log.ev.tipOk')). Ett värde kan själv vara en tx(…). Flera
+   meningar skrivs i en lista. Text som en person har skrivit, och text från äldre versioner av appen, är en vanlig
+   sträng och visas som den är. Nycklarna ligger kvar i det som är sparat, så de får aldrig byta namn eller tas bort.
+   De står i listan SAVED i test/sprak.mjs. */
+const tx = (key, p) => (p ? { key, p } : { key });
+const txText = v => (Array.isArray(v) ? v.map(txText).filter(Boolean).join(' ') : isObj(v) ? (v.key ? T(v.key, Object.fromEntries(Object.entries(v.p || {}).map(([k, x]) => [k, txText(x)]))) : '') : v);
 /* En tabell med texter som följer språket: textMap('ui.cats', ['ecg']).ecg är T('ui.cats.ecg'). */
 const textMap = (pre, keys) => Object.defineProperties({}, Object.fromEntries(keys.map(k => [k, { enumerable: true, get: () => T(`${pre}.${k}`) }])));
 /* Bokstavsordning på det språk som visas. */
@@ -6219,11 +6761,14 @@ async function loadLogs() {
   logsCache = { at: Date.now(), rows, mem };
   return rows;
 }
-/* by är vem som gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas
-   utan person: skicka då by som tom sträng. */
-async function audit(type, d, text, by = S.uid || '') {
-  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', text, by } } }); } catch (err) { console.warn('Händelselogg:', err); }
+/* msg är det som hände, som tx(…) eller en lista (01-util.js), så att raden kan visas på båda språken. by är vem som
+   gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas utan person: skicka
+   då by som tom sträng. */
+async function audit(type, d, msg, by = S.uid || '') {
+  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', msg: Array.isArray(msg) ? msg.filter(Boolean) : msg, by } } }); } catch (err) { console.warn('Händelselogg:', err); }
 }
+/* Exempeldatan och händelser från äldre versioner av appen har en färdig text i stället för msg. */
+const eventText = e => txText(e.msg || e.text || '');
 async function loadAudit() {
   const m = await store.list('audit');
   const rows = [];
@@ -7901,7 +8446,7 @@ FORM.flag = once(async f => {
   } catch (e) { toast(T('ui.flagNotSaved'), 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });
-  audit('flag', deviceId, 'Svar flaggat: ' + flagReason(fd.reason) + '.', '');
+  audit('flag', deviceId, tx('log.ev.flagged', { reason: tx('ui.reasons.' + fd.reason) }), '');
   ACT.closeOverlay();
   updateMsg(m);
   toast(T('ui.flagThanks'));
@@ -8187,7 +8732,7 @@ ACT.cardMake = async el => {
     else if (!card.uppstart.steg.length && !card.larm.length && !card.rengoring.steg.length) { toast(T('card.empty'), 'crit'); }
     else {
       await saveDoc('manuals', m.id, { card });
-      audit('card', d.id, `Snabbkort skapat från ${m.version || 'manualen'}. Väntar på granskning.`);
+      audit('card', d.id, tx('log.ev.cardMade', { version: m.version || tx('card.theManual') }));
       toast(T('card.made'));
     }
   } catch (e) { toast(aiFail(e) || T('card.failed'), 'crit'); }
@@ -8202,7 +8747,7 @@ ACT.cardApprove = async el => {
   try { now = await freshManual(m); } catch (e) { toast(T('card.notChecked'), 'crit'); return; }
   if (!now || !now.card || !now.card.verbatim || cardStale(now.card, now) || now.card.madeAt !== m.card.madeAt) { toast(T('card.changed'), 'crit'); return; }
   await saveDoc('manuals', m.id, { card: { ...m.card, status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '' } });
-  audit('card', d.id, 'Snabbkort godkänt för utskrift.');
+  audit('card', d.id, tx('log.ev.cardOk'));
   toast(T('card.approved'));
 };
 
@@ -8250,7 +8795,7 @@ FORM.tip = once(async f => {
     await addDoc('tips', { deviceId: f.dataset.id, text, status: admin ? 'approved' : 'pending', by: S.uid || '', mine: !S.uid, createdAt: Date.now(), ...(admin ? { decidedAt: Date.now() } : {}) });
   } catch (e) { toast(T('tips.notSaved'), 'crit'); return; }
   f.reset();
-  if (admin) audit('tip', f.dataset.id, 'Lokalt tips tillagt av ansvarig.');
+  if (admin) audit('tip', f.dataset.id, tx('log.ev.tipAdded'));
   toast(admin ? T('tips.added') : T('tips.thanks'));
   if (ROUTE.name === 'enhet') drawDevPanel(deviceById(ROUTE.id));
 });
@@ -8258,7 +8803,7 @@ ACT.tipDecide = async el => {
   const t = tips().find(x => x.id === el.dataset.id);
   if (!t) return;
   await saveDoc('tips', t.id, { status: el.dataset.v, decidedAt: Date.now(), decidedBy: S.uid || '' });
-  audit('tip', t.deviceId, el.dataset.v === 'approved' ? 'Lokalt tips godkänt.' : 'Lokalt tips avslaget.');
+  audit('tip', t.deviceId, tx(el.dataset.v === 'approved' ? 'log.ev.tipOk' : 'log.ev.tipNo'));
   toast(el.dataset.v === 'approved' ? T('tips.approvedNow') : T('tips.rejectedNow'));
 };
 
@@ -8272,7 +8817,7 @@ function manualPanel(d, m) {
         <dl class="kv"><dt>${T('man.document')}</dt><dd>${m.title || m.fileName || T('ui.ifu')}</dd><dt>${T('man.version')}</dt><dd>${m.version || T('common.missing')}</dd><dt>${T('man.issued')}</dt><dd>${m.issued ? html`${fmtDate(m.issued)} <span class="muted">(${T('man.ago', { age: ageLabel(st.months) })})</span>` : T('common.missing')}</dd><dt>${T('nav.language')}</dt><dd>${langName(m.lang)}</dd><dt>${T('man.pages')}</dt><dd class="num">${m.pageCount || (m.pages ? m.pages.length : '')}</dd><dt>${T('man.uploaded')}</dt><dd>${fmtDate(m.uploadedAt)}</dd></dl>
         <div class="rowflex mt14"><button class="btn btn-s" data-act="openManual" data-m="${m.id}">${icon('book', 'ic-s')}${T('man.read')}</button>${isAdmin() ? html`<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${T('man.uploadNew')}</button>` : ''}</div></div>
       <div class="panel"><div class="panel-h"><h2 class="h3">${T('man.history')}</h2></div>
-        ${hist.length ? html`<div class="stack">${hist.map(h => html`<div>${h.issued ? T('store.verIssued', { version: html`<strong>${h.version || T('man.earlier')}</strong>`, date: fmtDate(h.issued) }) : html`<strong>${h.version || T('man.earlier')}</strong>`}<div class="small muted">${T('man.replacedOn', { date: fmtDate(h.replacedAt) })}${h.note ? '. ' + h.note : ''}</div></div>`)}</div>` : html`<p class="muted">${T('man.noHistory')}</p>`}
+        ${hist.length ? html`<div class="stack">${hist.map(h => html`<div>${h.issued ? T('store.verIssued', { version: html`<strong>${h.version || T('man.earlier')}</strong>`, date: fmtDate(h.issued) }) : html`<strong>${h.version || T('man.earlier')}</strong>`}<div class="small muted">${T('man.replacedOn', { date: fmtDate(h.replacedAt) })}${h.note ? '. ' + txText(h.note) : ''}</div></div>`)}</div>` : html`<p class="muted">${T('man.noHistory')}</p>`}
         <p class="hint mt14">${T('man.historyInfo')}</p></div>
     </div>
     <section class="sect"><div class="sect-head"><h2 class="h2">${T('man.search')}</h2></div>
@@ -8468,7 +9013,7 @@ FORM.nAsk = f => {
 const DASH = { days: 30, st: null };
 const adminGate = el => {
   if (isAdmin()) return false;
-  setHTML(el, html`<div class="empty"><h3 class="h3">Den här vyn är för ansvariga</h3><p>Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I prototypen byter du roll själv.</p><button class="btn btn-primary" data-act="role" data-role="admin">Visa som ansvarig</button></div>`);
+  setHTML(el, html`<div class="empty"><h3 class="h3">${T('nav.gateTitle')}</h3><p>${T('nav.gateText')}</p><button class="btn btn-primary" data-act="role" data-role="admin">${T('nav.gateBtn')}</button></div>`);
   return true;
 };
 function apportion(weights, total) {
@@ -8530,7 +9075,7 @@ function niceMax(v) {
   for (const m of [1, 2, 4, 5, 10]) if (v <= m * p) return m * p;
   return 10 * p;
 }
-const dayLabel = (d, i, n) => (i === n - 1 ? 'i dag' : `${d.getDate()} ${monthName(d)}`);
+const dayLabel = (d, i, n) => (i === n - 1 ? T('time.todayOnly') : `${d.getDate()} ${monthName(d)}`);
 
 /* ----- Diagram. Ritas i containerns verkliga bredd så att texten alltid är läsbar. ----- */
 function lineSvg(W, values, dates) {
@@ -8542,7 +9087,7 @@ function lineSvg(W, values, dates) {
   for (const t of [0, max / 2, max]) g += `<line class="${t === 0 ? 'axis' : 'grid'}" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${nf(t)}</text>`;
   for (let i = n - 1; i >= 0; i -= every) g += `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : 'middle'}">${esc(dayLabel(dates[i], i, n))}</text>`;
   const last = n - 1;
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="Frågor per dag. Högsta värde ${Math.max(...values)}, senaste ${values[last]}.">${g}
+  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(T('dash.lineLabel', { max: nf(Math.max(...values)), last: nf(values[last]) }))}">${g}
     <path d="M${pts.join('L')}L${x(last).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z" fill="var(--viz-1)" opacity=".1"/>
     <path d="M${pts.join('L')}" fill="none" stroke="var(--viz-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <line class="axis cross" y1="${TOP}" y2="${y(0)}" x1="0" x2="0" visibility="hidden"/>
@@ -8558,10 +9103,10 @@ function hoursSvg(W, byHour) {
   byHour.forEach((v, h) => {
     const cx = L + band * (h + 0.5), x0 = cx - bw / 2, top = y(v), r = Math.min(4, bw / 2, (y(0) - top));
     const d = v > 0 ? `M${x0},${y(0)}V${top + r}Q${x0},${top} ${x0 + r},${top}H${x0 + bw - r}Q${x0 + bw},${top} ${x0 + bw},${top + r}V${y(0)}Z` : '';
-    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${H - TOP - B}" tabindex="0" data-tip="${v} frågor|Klockan ${pad(h)}–${pad((h + 1) % 24)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
+    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${H - TOP - B}" tabindex="0" data-tip="${esc(`${T('rep.nQuestions', { n: v })}|${T('dash.clock', { from: pad(h), to: pad((h + 1) % 24) })}`)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
     if (h % 6 === 0 || h === 23) g += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad(h)}</text>`;
   });
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Frågor per timme på dygnet">${g}</svg>`);
+  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T('dash.hoursLabel'))}">${g}</svg>`);
 }
 function sparkSvg(values) {
   const W = 120, H = 28, max = Math.max(1, ...values), n = values.length;
@@ -8609,7 +9154,7 @@ function wireLine(svg, values, dates) {
     endv.setAttribute('visibility', 'hidden');
     const r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width;
     const d = dates[cur];
-    vizTip.show(r.left + px * k, r.top + py * k, `${values[cur]} frågor`, cur === n - 1 ? 'I dag' : `${['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'][d.getDay()]} ${d.getDate()} ${monthName(d)}`);
+    vizTip.show(r.left + px * k, r.top + py * k, T('rep.nQuestions', { n: values[cur] }), cur === n - 1 ? T('time.todayCap') : `${I18N.texts['time.weekdays'][d.getDay()]} ${d.getDate()} ${monthName(d)}`);
   };
   const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); vizTip.hide(); const px = L + w, py = TOP + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
   svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });
@@ -8641,8 +9186,10 @@ function chartCard({ title, sub = '', body, table = '', cls = '', tour = '' }) {
     <div class="chart-h"><div><div class="chart-t">${title}</div>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" data-act="vizTable" aria-pressed="false">${T('ui.table')}</button>` : ''}</div>
     <div class="chart-b">${body}</div>${table ? html`<div class="chart-table table-wrap" hidden>${table}</div>` : ''}</figure>`;
 }
+/* Manualens version och ålder i en rad: "Rev D, utgiven 1 jan 2024, 2 år gammal". */
+const verAge = (m, s) => (s.months === null ? verLine(m) : T('manuals.verAge', { version: verLine(m), age: ageLabel(s.months) }));
 function dashTpl(st) {
-  const devs = devices(), name = id => (deviceById(id) || {}).name || 'Okänd enhet';
+  const devs = devices(), name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
   const pct = st.total ? Math.round(st.answered / st.total * 100) : 0;
   const hours = st.answered * S.settings.minutesPerAnswer / 60;
   const openFlags = flags().filter(f => f.status === 'open');
@@ -8657,44 +9204,44 @@ function dashTpl(st) {
   const step = v => (v <= 0 ? 0 : clamp(Math.ceil(v / heatMax * 5), 1, 5));
   return html`
     <div class="kpis" data-tour="kpis">
-      <div class="kpi"><span class="kpi-label">Frågor, ${st.days} dagar</span><span class="kpi-value">${nf(st.total)}</span>${trend !== null ? html`<span class="kpi-sub ${trend > 0 ? 'up' : ''}">${trend > 0 ? '+' : ''}${trend} % mot veckan före</span>` : html`<span class="kpi-sub">${nf(st.real)} ställda i den här appen</span>`}${sparkSvg(st.perDay)}</div>
-      <div class="kpi"><span class="kpi-label">Besvarade direkt ur manualen</span><span class="kpi-value">${pct}<small>%</small></span><span class="kpi-sub">${nf(st.missing)} frågor saknade svar i manualen</span></div>
-      <div class="kpi"><span class="kpi-label">Uppskattad sparad tid</span><span class="kpi-value">${hours >= 10 ? nf(Math.round(hours)) : nf(Math.round(hours * 10) / 10)}<small>timmar</small></span><span class="kpi-sub">${nf(st.answered)} svar à ${S.settings.minutesPerAnswer} min</span></div>
-      <a class="kpi ${openFlags.length ? 'attn' : ''}" href="#granska"><span class="kpi-label">Flaggade svar att granska</span><span class="kpi-value">${openFlags.length}</span><span class="kpi-sub">${nf(st.up)} tummar upp, ${nf(st.down)} ned</span></a>
-      <a class="kpi ${old.length ? 'attn' : ''}" href="#manualer"><span class="kpi-label">Manualer att se över</span><span class="kpi-value">${old.length}</span><span class="kpi-sub">av ${devs.length} enheter</span></a>
+      <div class="kpi"><span class="kpi-label">${T('dash.qDays', { n: st.days })}</span><span class="kpi-value">${nf(st.total)}</span>${trend !== null ? html`<span class="kpi-sub ${trend > 0 ? 'up' : ''}">${T('dash.trend', { diff: (trend > 0 ? '+' : '') + trend })}</span>` : html`<span class="kpi-sub">${T('dash.asked', { n: st.real })}</span>`}${sparkSvg(st.perDay)}</div>
+      <div class="kpi"><span class="kpi-label">${T('dash.direct')}</span><span class="kpi-value">${pct}<small>%</small></span><span class="kpi-sub">${T('dash.noAnswer', { n: st.missing })}</span></div>
+      <div class="kpi"><span class="kpi-label">${T('dash.timeSaved')}</span><span class="kpi-value">${hours >= 10 ? nf(Math.round(hours)) : nf(Math.round(hours * 10) / 10)}<small>${T('dash.hours')}</small></span><span class="kpi-sub">${T('dash.perAnswer', { n: st.answered, min: S.settings.minutesPerAnswer })}</span></div>
+      <a class="kpi ${openFlags.length ? 'attn' : ''}" href="#granska"><span class="kpi-label">${T('dash.toReview')}</span><span class="kpi-value">${openFlags.length}</span><span class="kpi-sub">${T('rep.thumbs', { up: nf(st.up), down: nf(st.down) })}</span></a>
+      <a class="kpi ${old.length ? 'attn' : ''}" href="#manualer"><span class="kpi-label">${T('dash.toCheck')}</span><span class="kpi-value">${old.length}</span><span class="kpi-sub">${T('dash.ofDevices', { n: devs.length })}</span></a>
     </div>
     <div class="dash">
-      ${chartCard({ cls: 'w7', title: 'Frågor per dag', sub: `Senaste ${st.days} dagarna`, body: raw('<div data-chart="line"></div>'),
-        table: html`<table class="table"><thead><tr><th>Dag</th><th class="r">Frågor</th></tr></thead><tbody>${st.dates.map((d, i) => html`<tr><td>${dayKey(d)}</td><td class="r num">${st.perDay[i]}</td></tr>`).reverse()}</tbody></table>` })}
-      ${chartCard({ cls: 'w5', title: 'Mest efterfrågade enheter', sub: 'Antal frågor per enhet', body: byDev.length ? html`<div class="meters">${byDev.map(([id, n]) => html`<div class="meter" tabindex="0" data-tip="${n} frågor|${name(id)}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(n)}</span><div class="meter-bar" style="width:${Math.max(1, n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga frågor än.</p>` })}
-      ${chartCard({ cls: 'w7', title: 'Vanligaste frågorna', sub: 'Det här frågar personalen oftast om. Underlag för utbildning och snabbkort.', body: topQ.length ? html`<div class="meters">${topQ.map(q => html`<div class="meter"><span class="meter-name">${q.q}<small>${name(q.d)}${q.miss ? ', saknas i manualen' : ''}</small></span><span class="meter-val">${nf(q.n)}</span><div class="meter-bar" style="width:${Math.max(1, q.n / maxQ * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga frågor än.</p>` })}
+      ${chartCard({ cls: 'w7', title: T('dash.perDay'), sub: T('dash.lastDays', { n: st.days }), body: raw('<div data-chart="line"></div>'),
+        table: html`<table class="table"><thead><tr><th>${T('rep.col.day')}</th><th class="r">${T('common.questions')}</th></tr></thead><tbody>${st.dates.map((d, i) => html`<tr><td>${dayKey(d)}</td><td class="r num">${st.perDay[i]}</td></tr>`).reverse()}</tbody></table>` })}
+      ${chartCard({ cls: 'w5', title: T('rep.topDevices'), sub: T('dash.perDevice'), body: byDev.length ? html`<div class="meters">${byDev.map(([id, n]) => html`<div class="meter" tabindex="0" data-tip="${T('rep.nQuestions', { n })}|${name(id)}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(n)}</span><div class="meter-bar" style="width:${Math.max(1, n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('dash.none')}</p>` })}
+      ${chartCard({ cls: 'w7', title: T('dash.topQ'), sub: T('dash.topQSub'), body: topQ.length ? html`<div class="meters">${topQ.map(q => html`<div class="meter"><span class="meter-name">${q.q}<small>${q.miss ? T('dash.notInManual', { device: name(q.d) }) : name(q.d)}</small></span><span class="meter-val">${nf(q.n)}</span><div class="meter-bar" style="width:${Math.max(1, q.n / maxQ * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('dash.none')}</p>` })}
       <div class="dash-col w5">
-      ${chartCard({ title: 'Vad frågorna gäller', sub: 'Fördelning per typ av fråga',
-        body: html`<div class="segbar" role="img" aria-label="${kinds.map(k => `${KINDS[k]} ${Math.round(st.byKind[k] / kindTot * 100)} procent`).join(', ')}">${kinds.map((k, i) => { const p = st.byKind[k] / kindTot * 100; return p > 0 ? html`<div tabindex="0" style="flex:${p} 1 0;background:var(--viz-${i + 1})" data-tip="${Math.round(p)} %|${KINDS[k]}, ${st.byKind[k]} frågor">${p >= 11 ? Math.round(p) + ' %' : ''}</div>` : ''; })}</div>
+      ${chartCard({ title: T('dash.about'), sub: T('dash.aboutSub'),
+        body: html`<div class="segbar" role="img" aria-label="${kinds.map(k => T('dash.share', { kind: KINDS[k], n: Math.round(st.byKind[k] / kindTot * 100) })).join(', ')}">${kinds.map((k, i) => { const p = st.byKind[k] / kindTot * 100; return p > 0 ? html`<div tabindex="0" style="flex:${p} 1 0;background:var(--viz-${i + 1})" data-tip="${T('common.pct', { n: Math.round(p) })}|${T('dash.kindTip', { kind: KINDS[k], n: st.byKind[k] })}">${p >= 11 ? T('common.pct', { n: Math.round(p) }) : ''}</div>` : ''; })}</div>
           <div class="legend mt14">${kinds.map((k, i) => html`<span><i style="background:var(--viz-${i + 1})"></i>${KINDS[k]}</span>`)}</div>
-          <p class="chart-s mt14">${nf(st.alarmQ)} frågor gällde larm eller fel. ${nf(Math.max(0, st.alarmQ - st.mt))} av dem löstes med manualens åtgärd utan hänvisning till MT.</p>`,
-        table: html`<table class="table"><thead><tr><th>Typ</th><th class="r">Frågor</th><th class="r">Andel</th></tr></thead><tbody>${kinds.map(k => html`<tr><td>${KINDS[k]}</td><td class="r num">${st.byKind[k]}</td><td class="r num">${Math.round(st.byKind[k] / kindTot * 100)} %</td></tr>`)}</tbody></table>` })}
-      ${chartCard({ title: 'När på dygnet frågorna ställs', sub: `${nightPct} % ställs mellan 22 och 06, när MT och support har stängt`,
-        body: html`<div data-chart="hours"></div><div class="legend"><span><i style="background:var(--viz-1)"></i>Natt, 22 till 06</span><span><i style="background:var(--viz-mute)"></i>Dag och kväll</span></div>`,
-        table: html`<table class="table"><thead><tr><th>Timme</th><th class="r">Frågor</th></tr></thead><tbody>${st.byHour.map((v, h) => html`<tr><td>${pad(h)}–${pad((h + 1) % 24)}</td><td class="r num">${v}</td></tr>`)}</tbody></table>` })}
+          <p class="chart-s mt14">${T('dash.alarmN', { n: st.alarmQ })} ${T('dash.alarmSolved', { n: Math.max(0, st.alarmQ - st.mt) })}</p>`,
+        table: html`<table class="table"><thead><tr><th>${T('common.type')}</th><th class="r">${T('common.questions')}</th><th class="r">${T('dash.part')}</th></tr></thead><tbody>${kinds.map(k => html`<tr><td>${KINDS[k]}</td><td class="r num">${st.byKind[k]}</td><td class="r num">${T('common.pct', { n: Math.round(st.byKind[k] / kindTot * 100) })}</td></tr>`)}</tbody></table>` })}
+      ${chartCard({ title: T('dash.when'), sub: T('dash.nightShare', { n: nightPct }),
+        body: html`<div data-chart="hours"></div><div class="legend"><span><i style="background:var(--viz-1)"></i>${T('dash.night')}</span><span><i style="background:var(--viz-mute)"></i>${T('dash.daytime')}</span></div>`,
+        table: html`<table class="table"><thead><tr><th>${T('dash.hour')}</th><th class="r">${T('common.questions')}</th></tr></thead><tbody>${st.byHour.map((v, h) => html`<tr><td>${pad(h)}–${pad((h + 1) % 24)}</td><td class="r num">${v}</td></tr>`)}</tbody></table>` })}
       </div>
-      ${chartCard({ cls: 'w7', title: 'Utbildningsbehov', sub: 'Frågor per enhet och typ. Mörkare ruta betyder fler frågor.',
-        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><th></th>${kinds.map(k => html`<th>${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th>${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}" tabindex="0" data-tip="${v} frågor|${name(id)}, ${KINDS[k].toLowerCase()}">${v || ''}</td>`; })}</tr>`)}</tbody></table></div>
-          <div class="scale mt8"><span>Färre</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>Fler</span></div>` })}
-      <div class="panel w5"><div class="panel-h"><h2 class="h3">Manualer att se över</h2><a href="#manualer">Visa manualer</a></div>
-        ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? `${verLine(x.m)}${x.s.months !== null ? ', ' + ageLabel(x.s.months) + ' gammal' : ''}` : 'Ingen manual uppladdad'}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">Alla manualer är aktuella.</p>`}</div>
-      <div class="panel w7"><div class="panel-h"><h2 class="h3">Kunskapsluckor: frågor som manualen inte besvarar</h2><a href="#granska" data-act="revTab" data-tab="gaps">Hantera</a></div>
-        ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${q.miss} gånger</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">Inga obesvarade frågor under perioden.</p>`}</div>
-      <div class="panel w5"><div class="panel-h"><h2 class="h3">Flaggade svar</h2><a href="#granska" data-act="revTab" data-tab="flags">Granska</a></div>
-        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">Inga flaggade svar väntar.</p>`}</div>
+      ${chartCard({ cls: 'w7', title: T('dash.needs'), sub: T('dash.needsSub'),
+        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><th></th>${kinds.map(k => html`<th>${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th>${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}" tabindex="0" data-tip="${T('rep.nQuestions', { n: v })}|${name(id)}, ${KINDS[k].toLowerCase()}">${v || ''}</td>`; })}</tr>`)}</tbody></table></div>
+          <div class="scale mt8"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` })}
+      <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('dash.toCheck')}</h2><a href="#manualer">${T('dash.showManuals')}</a></div>
+        ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
+      <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
+        ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${T('dash.times', { n: q.miss })}</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">${T('dash.noGaps')}</p>`}</div>
+      <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('review.flags')}</h2><a href="#granska" data-act="revTab" data-tab="flags">${T('nav.pages.granska')}</a></div>
+        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">${T('dash.noFlags')}</p>`}</div>
     </div>
-    <p class="assume">${st.demo ? 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen. ' : ''}Sparad tid är en uppskattning: antal besvarade frågor gånger ${S.settings.minutesPerAnswer} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar. Lösta ärenden och uppskattad besparing för MT finns i <a href="#rapport">Värderapporten</a>.</p>`;
+    <p class="assume">${st.demo ? T('dash.demoMix') + ' ' : ''}${T('dash.assume', { min: S.settings.minutesPerAnswer, report: html`<a href="#rapport">${T('dash.theReport')}</a>` })}</p>`;
 }
 V.oversikt = {
   async render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Översikt</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}
-      <div class="seg" role="group" aria-label="Period">${[7, 30].map(n => html`<button class="${DASH.days === n ? 'is-on' : ''}" data-act="dashDays" data-n="${n}">${n} dagar</button>`)}</div></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.oversikt')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}
+      <div class="seg" role="group" aria-label="${T('rep.period')}">${[7, 30].map(n => html`<button class="${DASH.days === n ? 'is-on' : ''}" data-act="dashDays" data-n="${n}">${T('rep.nDays', { n })}</button>`)}</div></div>
       <div id="dashBody"><div class="skel" style="height:120px"></div><div class="skel mt14" style="height:260px"></div></div>`);
     await this.load();
   },
@@ -8713,17 +9260,17 @@ ACT.dashDays = el => { DASH.days = Number(el.dataset.n); V.oversikt.render($('#v
 /* ----- Granska: tips, flaggade svar och kunskapsluckor. Felanmälningarna har en egen kö, se 14-tickets.js. ----- */
 UI.revTab = 'tips';
 UI.gaps = null;
-function askNote({ title, label, placeholder = '', ok = 'Spara', required = false }) {
+function askNote({ title, label, placeholder = '', ok = T('common.save'), required = false }) {
   return new Promise(resolve => {
     let done = false;
     const m = modal(html`<form><div class="modal-h"><h2 class="h2">${title}</h2></div>
       <div class="modal-b"><div class="field"><label for="noteTxt">${label}</label><textarea class="textarea" id="noteTxt" maxlength="500" placeholder="${placeholder}" ${required ? 'required' : ''} autofocus></textarea></div></div>
-      <div class="modal-f"><button type="button" class="btn" data-x="no">Avbryt</button><button class="btn btn-primary">${ok}</button></div></form>`, { onClose: () => { if (!done) resolve(null); } });
+      <div class="modal-f"><button type="button" class="btn" data-x="no">${T('common.cancel')}</button><button class="btn btn-primary">${ok}</button></div></form>`, { onClose: () => { if (!done) resolve(null); } });
     const f = $('form', m.body);
     f.addEventListener('submit', e => {
       e.preventDefault(); e.stopPropagation();
       const v = $('#noteTxt', f).value.trim();
-      if (findPNR(v).length) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+      if (findPNR(v).length) { toast(T('common.pnrText'), 'crit'); return; }
       done = true; m.close(); resolve(v);
     });
     f.addEventListener('click', e => { if (e.target.closest('[data-x="no"]')) { done = true; m.close(); resolve(null); } });
@@ -8732,8 +9279,8 @@ function askNote({ title, label, placeholder = '', ok = 'Spara', required = fals
 V.granska = {
   render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Granska</h1></div>
-      <p class="page-sub">Det personalen har skickat in och det som ${BRAND} inte kunde svara på. Inget lokalt innehåll visas för personalen förrän du har godkänt det.</p>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.granska')}</h1></div>
+      <p class="page-sub">${T('review.sub')}</p>
       <div class="tabs" role="tablist" id="revTabs" data-tour="review"></div><div id="revBody"></div>`);
     this.update();
     gatherStats(30).then(st => { UI.gaps = [...st.qs.values()].filter(q => q.miss > 0); if (ROUTE.name === 'granska') this.update(); });
@@ -8741,52 +9288,52 @@ V.granska = {
   update() {
     const body = $('#revBody');
     if (!body) return;
-    const name = id => (deviceById(id) || {}).name || 'Okänd enhet';
+    const name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
     const pend = tips().filter(t => t.status === 'pending'), fl = flags();
     const openF = fl.filter(f => f.status === 'open');
     const gaps = (UI.gaps || []).filter(q => !S.settings.gapsDone[q.key]).sort((a, b) => b.miss - a.miss);
-    const tabs = [['tips', 'Tips', pend.length], ['flags', 'Flaggade svar', openF.length], ['gaps', 'Kunskapsluckor', gaps.length]];
+    const tabs = [['tips', T('device.tabTips'), pend.length], ['flags', T('review.flags'), openF.length], ['gaps', T('review.gaps'), gaps.length]];
     setHTML($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${String(UI.revTab === k)}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
     let out;
     if (UI.revTab === 'tips') {
       const decided = tips().filter(t => t.status !== 'pending' && t.decidedAt).sort((a, b) => b.decidedAt - a.decidedAt).slice(0, 5);
-      out = html`${pend.length ? html`<div class="rows">${pend.map(t => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${name(t.deviceId)}</strong><span>${t.text}</span><span class="row-sub">Inskickat ${fmtWhen(t.createdAt)}</span></div>
-          <div class="row-meta"><button class="btn btn-s btn-primary" data-act="tipDecide" data-id="${t.id}" data-v="approved">${icon('check', 'ic-s')}Godkänn</button><button class="btn btn-s" data-act="tipDecide" data-id="${t.id}" data-v="rejected">Avslå</button></div></div>`)}</div>` : html`<div class="empty"><p>Inga tips väntar på godkännande.</p></div>`}
-        ${decided.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Senast avgjorda</h2></div><div class="rows">${decided.map(t => html`<div class="row"><div class="row-main"><span>${t.text}</span><span class="row-sub">${name(t.deviceId)}, ${fmtDate(t.decidedAt)}</span></div><span class="badge ${t.status === 'approved' ? 'b-ok' : ''}">${t.status === 'approved' ? 'Godkänt' : 'Avslaget'}</span></div>`)}</div></section>` : ''}`;
+      out = html`${pend.length ? html`<div class="rows">${pend.map(t => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${name(t.deviceId)}</strong><span>${t.text}</span><span class="row-sub">${T('tips.sentIn', { when: fmtWhen(t.createdAt) })}</span></div>
+          <div class="row-meta"><button class="btn btn-s btn-primary" data-act="tipDecide" data-id="${t.id}" data-v="approved">${icon('check', 'ic-s')}${T('tips.approve')}</button><button class="btn btn-s" data-act="tipDecide" data-id="${t.id}" data-v="rejected">${T('tips.reject')}</button></div></div>`)}</div>` : html`<div class="empty"><p>${T('review.noTips')}</p></div>`}
+        ${decided.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('review.decided')}</h2></div><div class="rows">${decided.map(t => html`<div class="row"><div class="row-main"><span>${t.text}</span><span class="row-sub">${name(t.deviceId)}, ${fmtDate(t.decidedAt)}</span></div><span class="badge ${t.status === 'approved' ? 'b-ok' : ''}">${t.status === 'approved' ? T('review.approved') : T('review.rejected')}</span></div>`)}</div></section>` : ''}`;
     } else if (UI.revTab === 'flags') {
-      const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? flagReason(f.reason) : 'Åtgärdat'}</span></div>
-        <dl class="kv"><dt>Fråga</dt><dd>${f.q}</dd><dt>Svar</dt><dd>${trunc(plainAnswer(f.a), 420)}</dd>${f.note ? html`<dt>Kommentar</dt><dd>${f.note}</dd>` : ''}<dt>Underlag</dt><dd>${f.version || 'Version okänd'}${f.sida ? ', sida ' + f.sida : ''}, flaggat ${fmtWhen(f.createdAt)}</dd>${f.resolution ? html`<dt>Åtgärd</dt><dd>${f.resolution}</dd>` : ''}</dl>
-        ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}Markera som åtgärdat</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}Visa sidan i manualen</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">Svara med lokalt tips</button></div>` : ''}</div>`;
-      out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>Inga flaggade svar väntar på granskning.</p></div>`}
-        ${fl.some(f => f.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Åtgärdade</h2></div><div class="stack">${fl.filter(f => f.status !== 'open').slice(0, 4).map(flagTpl)}</div></section>` : ''}`;
+      const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? flagReason(f.reason) : T('review.resolved')}</span></div>
+        <dl class="kv"><dt>${T('common.question')}</dt><dd>${f.q}</dd><dt>${T('review.answer')}</dt><dd>${trunc(plainAnswer(f.a), 420)}</dd>${f.note ? html`<dt>${T('ui.comment')}</dt><dd>${f.note}</dd>` : ''}<dt>${T('review.basisLabel')}</dt><dd>${T(f.sida ? 'review.basisPage' : 'review.basis', { version: f.version || T('review.verUnknown'), page: f.sida, when: fmtWhen(f.createdAt) })}</dd>${f.resolution ? html`<dt>${T('review.action')}</dt><dd>${f.resolution}</dd>` : ''}</dl>
+        ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}${T('review.resolve')}</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}${T('review.showPage')}</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">${T('review.answerTip')}</button></div>` : ''}</div>`;
+      out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>${T('review.noFlags')}</p></div>`}
+        ${fl.some(f => f.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('review.resolvedList')}</h2></div><div class="stack">${fl.filter(f => f.status !== 'open').slice(0, 4).map(flagTpl)}</div></section>` : ''}`;
     } else {
-      out = UI.gaps === null ? html`<div class="skel"></div>` : gaps.length ? html`<div class="rows">${gaps.map(q => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${q.q}</strong><span class="row-sub">${name(q.d)}. Ställd ${q.miss} ${q.miss === 1 ? 'gång' : 'gånger'} utan att manualen gav svar.</span></div>
-        <div class="row-meta"><button class="btn btn-s btn-primary" data-act="gapTip" data-dev="${q.d}" data-q="${q.q}" data-key="${q.key}">Svara med lokalt tips</button><button class="btn btn-s" data-act="gapDone" data-key="${q.key}">Avfärda</button></div></div>`)}</div>
-        <p class="hint mt14">Kunskapsluckorna visar var manualen inte räcker till. De är underlag för lokala rutiner, utbildning och återkoppling till tillverkaren.</p>` : html`<div class="empty"><p>Inga obesvarade frågor de senaste 30 dagarna.</p></div>`;
+      out = UI.gaps === null ? html`<div class="skel"></div>` : gaps.length ? html`<div class="rows">${gaps.map(q => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${q.q}</strong><span class="row-sub">${T('review.askedTimes', { device: name(q.d), n: q.miss })}</span></div>
+        <div class="row-meta"><button class="btn btn-s btn-primary" data-act="gapTip" data-dev="${q.d}" data-q="${q.q}" data-key="${q.key}">${T('review.answerTip')}</button><button class="btn btn-s" data-act="gapDone" data-key="${q.key}">${T('review.dismiss')}</button></div></div>`)}</div>
+        <p class="hint mt14">${T('review.gapsInfo')}</p>` : html`<div class="empty"><p>${T('review.noGaps')}</p></div>`;
     }
     setHTML(body, out);
   }
 };
 ACT.revTab = el => { UI.revTab = el.dataset.tab; if (ROUTE.name === 'granska') V.granska.update(); };
 ACT.flagResolve = async el => {
-  const note = await askNote({ title: 'Markera som åtgärdat', label: 'Vad gjordes? Syns i händelseloggen.', placeholder: 'Till exempel: manualen kontrollerad, svaret stämmer.' });
+  const note = await askNote({ title: T('review.resolve'), label: T('review.whatDone'), placeholder: T('review.whatDonePh') });
   if (note === null) return;
   const f = flags().find(x => x.id === el.dataset.id);
   if (!f) return;
   await saveDoc('flags', f.id, { status: 'resolved', resolution: note, decidedAt: Date.now(), decidedBy: S.uid || '' });
-  audit('flag', f.deviceId, 'Flaggat svar åtgärdat av ansvarig.' + (note ? ' ' + note : ''));
-  toast('Flaggan är åtgärdad.');
+  audit('flag', f.deviceId, [tx('log.ev.flagDone'), note]);
+  toast(T('review.flagDone'));
 };
-ACT.gapDone = async el => { await saveSettings({ gapsDone: { [el.dataset.key]: Date.now() } }); toast('Frågan är avfärdad.'); if (ROUTE.name === 'granska') V.granska.update(); };
+ACT.gapDone = async el => { await saveSettings({ gapsDone: { [el.dataset.key]: Date.now() } }); toast(T('review.gapDone')); if (ROUTE.name === 'granska') V.granska.update(); };
 ACT.gapTip = async el => {
   const d = deviceById(el.dataset.dev);
-  if (!d) { toast('Frågan är inte kopplad till en enhet.'); return; }
-  const text = await askNote({ title: 'Svara med ett lokalt tips', label: `Fråga: ${el.dataset.q}`, placeholder: 'Skriv den lokala rutinen eller var svaret finns. Tipset märks som ej från tillverkaren.', ok: 'Publicera tipset', required: true });
+  if (!d) { toast(T('review.noDevice')); return; }
+  const text = await askNote({ title: T('review.tipTitle'), label: T('review.qLabel', { q: el.dataset.q }), placeholder: T('review.tipPh'), ok: T('review.publish'), required: true });
   if (!text) return;
   await addDoc('tips', { deviceId: d.id, text, status: 'approved', by: S.uid || '', createdAt: Date.now(), decidedAt: Date.now(), fromQuestion: el.dataset.q });
   if (el.dataset.key) await saveSettings({ gapsDone: { [el.dataset.key]: Date.now() } });
-  audit('tip', d.id, 'Lokalt tips publicerat som svar på en obesvarad fråga.');
-  toast('Tipset är publicerat på enhetens sida.');
+  audit('tip', d.id, tx('log.ev.tipAnswer'));
+  toast(T('review.published'));
   if (ROUTE.name === 'granska') V.granska.update();
 };
 
@@ -8794,8 +9341,8 @@ ACT.gapTip = async el => {
 V.manualer = {
   render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Manualer och versioner</h1><div class="pair"><button class="btn" data-act="batchNew">${icon('upload')}Ladda upp flera</button><button class="btn btn-primary" data-act="upload" data-tour="upload">${icon('plus')}Lägg till enhet</button></div></div>
-      <p class="page-sub">Varje svar visar vilken version det bygger på. ${BRAND} varnar när en manual är äldre än ${S.settings.staleMonths} månader. <a href="#installningar">Ändra gränsen</a></p>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('manuals.title')}</h1><div class="pair"><button class="btn" data-act="batchNew">${icon('upload')}${T('manuals.uploadSeveral')}</button><button class="btn btn-primary" data-act="upload" data-tour="upload">${icon('plus')}${T('home.addDevice')}</button></div></div>
+      <p class="page-sub">${T('manuals.sub', { n: S.settings.staleMonths })} <a href="#installningar">${T('manuals.changeLimit')}</a></p>
       <div id="manBatch"></div><div id="manList"></div>`);
     this.update();
   },
@@ -8805,15 +9352,18 @@ V.manualer = {
     batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     setHTML(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
-      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? html`${verLine(m)}${s.months !== null ? ', ' + ageLabel(s.months) + ' gammal' : ''}. ${m.pageCount || (m.pages ? m.pages.length : 0)} sidor på ${langName(m.lang)}${m.ocrPages ? ', varav ' + m.ocrPages + ' tolkade med OCR' : ''}.` : 'Ingen manual uppladdad.'}</span></div>
-      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? 'Ny version' : 'Ladda upp'}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="Redigera ${d.name}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF. Har du flera manualer kan du ladda upp dem på en gång.</p></div>`);
+      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? `${verAge(m, s)}. ${T(m.ocrPages ? 'manuals.pagesOcr' : 'manuals.pagesIn', { n: m.pageCount || (m.pages ? m.pages.length : 0), lang: langName(m.lang), ocr: m.ocrPages })}` : T('manuals.none') + '.'}</span></div>
+      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: d.name })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h3 class="h3">${T('home.noDevices')}</h3><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
   }
 };
 
 /* ----- Logg ----- */
 UI.logTab = 'q'; UI.logDev = ''; UI.logSt = '';
-const ST_LABEL = { ok: ['Ur manualen', 'b-ok'], urval: ['Utdrag ur manualen', 'b-ok'], ostyrkt: ['Inte styrkt', 'b-warn'], delvis: ['Delvis', 'b-warn'], saknas: ['Inget utdrag', 'b-warn'], avvisad: ['Avvisad, klinisk fråga', 'b-crit'], reserv: ['Sökning utan AI', ''] };
-const AUDIT_LABEL = { manual: 'Manual', tip: 'Tips', card: 'Snabbkort', flag: 'Flagga', report: 'Felanmälan', settings: 'Inställning', device: 'Enhet', course: 'Apparatkörkort', cert: 'Kompetensintyg', staff: 'Personal' };
+/* Utfallet av en fråga: märkets färg och text. */
+const ST_CLS = { ok: 'b-ok', urval: 'b-ok', ostyrkt: 'b-warn', delvis: 'b-warn', saknas: 'b-warn', avvisad: 'b-crit', reserv: '' };
+const ST_LABEL = textMap('log.st', ['ok', 'urval', 'ostyrkt', 'delvis', 'saknas', 'avvisad', 'reserv']);
+const AUDIT_LABEL = textMap('log.type', ['manual', 'tip', 'card', 'flag', 'report', 'settings', 'device', 'course', 'cert', 'staff']);
+const outcome = r => (ST_LABEL[r.st] ? r.st : 'ok');
 async function logRows() {
   const rows = (await loadLogs()).map(r => ({ ...r }));
   if (S.settings.demoMode && DEMO.stats) DEMO.stats.recent.forEach(r => rows.push({ t: relToMs(r), d: r.d, q: r.q, k: r.k, st: r.st, fb: r.fb, mt: r.mt, demo: true }));
@@ -8822,19 +9372,19 @@ async function logRows() {
 V.logg = {
   async render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Logg</h1><button class="btn btn-s" data-act="logCsv">${icon('download', 'ic-s')}Hämta som CSV</button></div>
-      <p class="page-sub">Frågeloggen är anonym: den sparar frågan, enheten och utfallet, aldrig vem som frågade. Personnummer stoppas innan frågan skickas.</p>
-      <div class="tabs" role="tablist"><button role="tab" class="${UI.logTab === 'q' ? 'is-on' : ''}" data-act="logTab" data-tab="q">Ställda frågor</button><button role="tab" class="${UI.logTab === 'a' ? 'is-on' : ''}" data-act="logTab" data-tab="a">Händelser</button></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.logg')}</h1><button class="btn btn-s" data-act="logCsv">${icon('download', 'ic-s')}${T('certs.csv')}</button></div>
+      <p class="page-sub">${T('log.sub')}</p>
+      <div class="tabs" role="tablist"><button role="tab" class="${UI.logTab === 'q' ? 'is-on' : ''}" data-act="logTab" data-tab="q">${T('log.tabQ')}</button><button role="tab" class="${UI.logTab === 'a' ? 'is-on' : ''}" data-act="logTab" data-tab="a">${T('log.tabEv')}</button></div>
       <div id="logBody"><div class="skel"></div></div>`);
     await this.load();
   },
   async load() {
-    const name = id => (deviceById(id) || {}).name || (id ? 'Borttagen enhet' : 'Alla enheter');
+    const name = id => (deviceById(id) || {}).name || (id ? T('log.goneDevice') : T('common.allDevices'));
     if (UI.logTab === 'a') {
       const rows = await loadAudit(), body = $('#logBody');
       if (!body) return;
-      setHTML(body, rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>Tid</th><th>Typ</th><th>Enhet</th><th>Händelse</th></tr></thead><tbody>${rows.slice(0, 200).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${AUDIT_LABEL[r.type] || r.type}</td><td>${r.d ? name(r.d) : ''}</td><td class="wide">${r.text}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td></tr>`)}</tbody></table></div>
-        <p class="hint mt8">Händelseloggen visar vad som har ändrats och när: manualversioner, godkända tips och snabbkort, flaggor och felanmälningar.</p>` : html`<div class="empty"><p>Inga händelser än.</p></div>`);
+      setHTML(body, rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>${T('log.time')}</th><th>${T('common.type')}</th><th>${T('common.device')}</th><th>${T('log.event')}</th></tr></thead><tbody>${rows.slice(0, 200).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${AUDIT_LABEL[r.type] || r.type}</td><td>${r.d ? name(r.d) : ''}</td><td class="wide">${eventText(r)}${r.demo ? html` <span class="badge b-demo">${T('common.sample')}</span>` : ''}</td></tr>`)}</tbody></table></div>
+        <p class="hint mt8">${T('log.evInfo')}</p>` : html`<div class="empty"><p>${T('log.noEvents')}</p></div>`);
       return;
     }
     const all = await logRows(), body = $('#logBody');
@@ -8842,12 +9392,12 @@ V.logg = {
     UI.logCache = all;
     const rows = all.filter(r => (!UI.logDev || r.d === UI.logDev) && (!UI.logSt || r.st === UI.logSt));
     setHTML(body, html`<div class="rowflex" style="margin-bottom:12px">
-        <select class="select" style="width:auto" data-change="logDev" aria-label="Filtrera på enhet"><option value="">Alla enheter</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select>
-        <select class="select" style="width:auto" data-change="logSt" aria-label="Filtrera på utfall"><option value="">Alla utfall</option>${Object.entries(ST_LABEL).map(([k, v]) => html`<option value="${k}" ${UI.logSt === k ? 'selected' : ''}>${v[0]}</option>`)}</select>
-        <span class="muted small num">${rows.length} frågor</span></div>
-      ${rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>Tid</th><th>Enhet</th><th>Fråga</th><th>Typ</th><th>Utfall</th><th>Omdöme</th></tr></thead><tbody>
-        ${rows.slice(0, 300).map(r => { const s = ST_LABEL[r.st] || ST_LABEL.ok; return html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q wide">${r.q}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td><td>${KINDS[r.k] || 'Övrigt'}</td><td><span class="badge ${s[1]}">${s[0]}</span>${r.mt ? html` <span class="badge b-crit">MT</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">Flaggat</span>` : r.fb === 1 ? icon('thumb-up', 'ic-s') : r.fb === -1 ? icon('thumb-down', 'ic-s') : ''}</td></tr>`; })}
-      </tbody></table></div>` : html`<div class="empty"><p>Inga frågor matchar filtret.</p></div>`}`);
+        <select class="select" style="width:auto" data-change="logDev" aria-label="${T('log.byDevice')}"><option value="">${T('common.allDevices')}</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select>
+        <select class="select" style="width:auto" data-change="logSt" aria-label="${T('log.byOutcome')}"><option value="">${T('log.allOutcomes')}</option>${Object.keys(ST_CLS).map(k => html`<option value="${k}" ${UI.logSt === k ? 'selected' : ''}>${ST_LABEL[k]}</option>`)}</select>
+        <span class="muted small num">${T('rep.nQuestions', { n: rows.length })}</span></div>
+      ${rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>${T('log.time')}</th><th>${T('common.device')}</th><th>${T('common.question')}</th><th>${T('common.type')}</th><th>${T('log.outcome')}</th><th>${T('log.rating')}</th></tr></thead><tbody>
+        ${rows.slice(0, 300).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q wide">${r.q}${r.demo ? html` <span class="badge b-demo">${T('common.sample')}</span>` : ''}</td><td>${KINDS[r.k] || KINDS.other}</td><td><span class="badge ${ST_CLS[outcome(r)]}">${ST_LABEL[outcome(r)]}</span>${r.mt ? html` <span class="badge b-crit">${T('log.mt')}</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">${T('ui.flagged')}</span>` : r.fb === 1 ? icon('thumb-up', 'ic-s') : r.fb === -1 ? icon('thumb-down', 'ic-s') : ''}</td></tr>`)}
+      </tbody></table></div>` : html`<div class="empty"><p>${T('log.noMatch')}</p></div>`}`);
   },
   update() { /* loggen laddas om vid tabbyte och filter, inte vid varje ändring */ }
 };
@@ -8861,8 +9411,9 @@ function csvCell(value) {
 }
 ACT.logCsv = async () => {
   const rows = await logRows();
-  const csv = '﻿' + ['Tid;Enhet;Fråga;Typ;Utfall;MT-hänvisning;Omdöme;Exempeldata'].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || 'Övrigt', (ST_LABEL[r.st] || ST_LABEL.ok)[0], r.mt ? 'Ja' : '', r.fb === 1 ? 'Upp' : r.fb === -1 ? 'Ned' : '', r.demo ? 'Ja' : ''].map(csvCell).join(';'))).join('\r\n');
-  saveFile('cleamu-fragelogg.csv', csv, () => copyText(csv, 'Loggen är kopierad som CSV'));
+  const head = [T('log.time'), T('common.device'), T('common.question'), T('common.type'), T('log.outcome'), T('log.toMt'), T('log.rating'), T('common.sampleData')], yes = v => (v ? T('common.yes') : '');
+  const csv = '﻿' + [head.join(';')].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || KINDS.other, ST_LABEL[outcome(r)], yes(r.mt), r.fb === 1 ? T('log.up') : r.fb === -1 ? T('log.down') : '', yes(r.demo)].map(csvCell).join(';'))).join('\r\n');
+  saveFile(T('log.file'), csv, () => copyText(csv, T('log.copied')));
 };
 
 /* ----- Inställningar ----- */
@@ -8870,54 +9421,54 @@ V.installningar = {
   render(el) {
     if (adminGate(el)) return;
     const s = S.settings;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Inställningar</h1></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.installningar')}</h1></div>
       <form class="stack" data-form="settings" style="gap:16px;max-width:820px">
-        <div class="panel"><div class="panel-h"><h2 class="h3">Verksamhet och kontakt</h2></div><div class="formgrid">
-          <div class="field full"><label for="sOrg">Verksamhetens namn</label><input class="input" id="sOrg" name="orgName" value="${s.orgName}" maxlength="80"></div>
-          <div class="field"><label for="sMtN">MT-jour, namn</label><input class="input" id="sMtN" name="mtName" value="${s.mtName}" maxlength="60"></div>
-          <div class="field"><label for="sMtP">MT-jour, telefon</label><input class="input" id="sMtP" name="mtPhone" value="${s.mtPhone}" inputmode="tel" maxlength="30"><span class="hint">Används för enheter som saknar eget nummer.</span></div>
-          <div class="field full"><label for="sMtH">MT-jour, tider</label><input class="input" id="sMtH" name="mtHours" value="${s.mtHours}" maxlength="60" placeholder="Till exempel dygnet runt"></div></div></div>
-        <div class="panel"><div class="panel-h"><h2 class="h3">Manualer och svar</h2></div><div class="formgrid">
-          <div class="field"><label for="sStale">Varna när manualen är äldre än</label><select class="select" id="sStale" name="staleMonths">${[12, 24, 36, 48, 60].map(n => html`<option value="${n}" ${s.staleMonths === n ? 'selected' : ''}>${n} månader</option>`)}</select></div>
-          <div class="field"><label for="sTier">Urval av avsnitt (molnet)</label><select class="select" id="sTier" name="aiTier"><option value="quick" ${s.aiTier === 'quick' ? 'selected' : ''}>Snabbt (rekommenderas)</option><option value="default" ${s.aiTier === 'default' ? 'selected' : ''}>Noggrant, tar längre tid</option></select><span class="hint">Oavsett val visas bara manualens egen text.</span></div>
-          <div class="field"><label for="sMin">Sparad tid per besvarad fråga</label><select class="select" id="sMin" name="minutesPerAnswer">${[3, 4, 5, 6, 8, 10, 15].map(n => html`<option value="${n}" ${s.minutesPerAnswer === n ? 'selected' : ''}>${n} minuter</option>`)}</select><span class="hint">Antagande bakom översiktens tidsbesparing.</span></div>
-          <div class="field"><label for="sCert">Kompetensintyg gäller i</label><select class="select" id="sCert" name="certMonths">${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${Number(s.certMonths) === n ? 'selected' : ''}>${n} månader</option>`)}</select><span class="hint">Gäller nya intyg. Ett intyg slutar också gälla när en ny version av manualen laddas upp.</span></div>
-          <div class="field"><label for="sUrl">Appens adress för QR-koder</label><input class="input" id="sUrl" name="baseUrl" value="${s.baseUrl || ARTIFACT_URL}" placeholder="https://..." inputmode="url"><span class="hint">Länken du delar till appen. QR-koderna pekar hit.</span></div></div></div>
-        <div class="rowflex"><button class="btn btn-primary">Spara inställningarna</button></div>
+        <div class="panel"><div class="panel-h"><h2 class="h3">${T('settings.org')}</h2></div><div class="formgrid">
+          <div class="field full"><label for="sOrg">${T('settings.orgName')}</label><input class="input" id="sOrg" name="orgName" value="${s.orgName}" maxlength="80"></div>
+          <div class="field"><label for="sMtN">${T('settings.mtName')}</label><input class="input" id="sMtN" name="mtName" value="${s.mtName}" maxlength="60"></div>
+          <div class="field"><label for="sMtP">${T('settings.mtPhone')}</label><input class="input" id="sMtP" name="mtPhone" value="${s.mtPhone}" inputmode="tel" maxlength="30"><span class="hint">${T('settings.mtPhoneInfo')}</span></div>
+          <div class="field full"><label for="sMtH">${T('settings.mtHours')}</label><input class="input" id="sMtH" name="mtHours" value="${s.mtHours}" maxlength="60" placeholder="${T('settings.mtHoursPh')}"></div></div></div>
+        <div class="panel"><div class="panel-h"><h2 class="h3">${T('settings.answers')}</h2></div><div class="formgrid">
+          <div class="field"><label for="sStale">${T('settings.stale')}</label><select class="select" id="sStale" name="staleMonths">${[12, 24, 36, 48, 60].map(n => html`<option value="${n}" ${s.staleMonths === n ? 'selected' : ''}>${T('time.fullMonths', { n })}</option>`)}</select></div>
+          <div class="field"><label for="sTier">${T('settings.tier')}</label><select class="select" id="sTier" name="aiTier"><option value="quick" ${s.aiTier === 'quick' ? 'selected' : ''}>${T('settings.tierQuick')}</option><option value="default" ${s.aiTier === 'default' ? 'selected' : ''}>${T('settings.tierSlow')}</option></select><span class="hint">${T('settings.tierInfo')}</span></div>
+          <div class="field"><label for="sMin">${T('settings.minutes')}</label><select class="select" id="sMin" name="minutesPerAnswer">${[3, 4, 5, 6, 8, 10, 15].map(n => html`<option value="${n}" ${s.minutesPerAnswer === n ? 'selected' : ''}>${T('settings.nMinutes', { n })}</option>`)}</select><span class="hint">${T('settings.minutesInfo')}</span></div>
+          <div class="field"><label for="sCert">${T('settings.certMonths')}</label><select class="select" id="sCert" name="certMonths">${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${Number(s.certMonths) === n ? 'selected' : ''}>${T('time.fullMonths', { n })}</option>`)}</select><span class="hint">${T('settings.certInfo')}</span></div>
+          <div class="field"><label for="sUrl">${T('settings.url')}</label><input class="input" id="sUrl" name="baseUrl" value="${s.baseUrl || ARTIFACT_URL}" placeholder="https://..." inputmode="url"><span class="hint">${T('settings.urlInfo')}</span></div></div></div>
+        <div class="rowflex"><button class="btn btn-primary">${T('settings.save')}</button></div>
       </form>
       ${ticketSettingsTpl()}
-      <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Exempeldata</h2><span class="badge b-demo">Fiktiv</span></div>
-        <label class="switch"><input type="checkbox" data-change="demoMode" ${s.demoMode ? 'checked' : ''}><span>Visa exempelenheter, exempelmanualer och exempelstatistik</span></label>
-        <p class="hint mt8">Stäng av när ni börjar med egna manualer. Exempeldatan ligger kvar och kan slås på igen.</p>
-        <div class="rowflex mt14"><button class="btn" data-act="resetDemo">Återställ exempeldatan</button><button class="btn btn-danger" data-act="wipeOwn">Radera allt som lagts till</button></div></div>
-      <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Om den här visningen</h2></div>
-        <dl class="kv"><dt>Lagring</dt><dd>${STANDALONE && S.live ? 'Sparas i den här webbläsaren på den här datorn. Andra datorer har sin egen data.' : S.live ? (S.readOnly ? 'Skrivskyddad. Ändringar gäller tills sidan stängs.' : 'Sparas mellan besök') : 'Ingen databas nås. Ändringar gäller tills sidan stängs.'}</dd>
-          <dt>AI-svar</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? html`Lokal AI på den här datorn (${STANDALONE.localInfo().model || 'okänd modell'}). Inget skickas över internet.` : `Lokal AI är vald men svarar inte. Starta om ${BRAND}. Inget skickas över internet.`) : STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
-          <dt>Röstinmatning</dt><dd>${S.caps.dictation ? 'Tillgänglig' : 'Inte tillgänglig i den här webbläsaren eller appen. Använd tangentbordets mikrofon.'}</dd>
-          <dt>Nedladdning</dt><dd>${S.caps.downloads ? 'Tillgänglig' : 'Inte tillgänglig här'}</dd>
-          <dt>Roller</dt><dd>Rollbytet i menyn finns bara i prototypen. I en skarp tjänst styrs rollen av inloggningen.</dd></dl></div>`);
+      <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">${T('common.sampleData')}</h2><span class="badge b-demo">${T('settings.fictional')}</span></div>
+        <label class="switch"><input type="checkbox" data-change="demoMode" ${s.demoMode ? 'checked' : ''}><span>${T('settings.demoOn')}</span></label>
+        <p class="hint mt8">${T('settings.demoInfo')}</p>
+        <div class="rowflex mt14"><button class="btn" data-act="resetDemo">${T('settings.resetDemo')}</button><button class="btn btn-danger" data-act="wipeOwn">${T('settings.wipe')}</button></div></div>
+      <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">${T('settings.about')}</h2></div>
+        <dl class="kv"><dt>${T('settings.storage')}</dt><dd>${STANDALONE && S.live ? T('settings.storeHere') : S.live ? (S.readOnly ? T('settings.storeReadOnly') : T('settings.storeKept')) : T('settings.storeNone')}</dd>
+          <dt>${T('settings.ai')}</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? T('settings.localOn', { model: STANDALONE.localInfo().model || T('settings.unknownModel') }) : T('settings.localOff')) : STANDALONE ? html`${STANDALONE.hasKey() ? T('settings.viaKey', { key: STANDALONE.keyHint() }) : T('settings.noKey')} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? T('settings.changeKey') : T('nav.addKey')}</button>` : (aiReady() ? T('settings.aiClaude') : T('settings.aiNone'))}</dd>
+          <dt>${T('settings.voice')}</dt><dd>${S.caps.dictation ? T('settings.available') : T('settings.voiceNone')}</dd>
+          <dt>${T('settings.downloads')}</dt><dd>${S.caps.downloads ? T('settings.available') : T('settings.downloadsNone')}</dd>
+          <dt>${T('settings.roles')}</dt><dd>${T('settings.rolesInfo')}</dd></dl></div>`);
   },
   update() {}
 };
 FORM.settings = async f => {
   const fd = formData(f);
-  if (Object.values(fd).some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
-  if (fd.baseUrl && !/^https:\/\//i.test(fd.baseUrl)) { toast('Appens adress ska börja med https://', 'crit'); return; }
+  if (Object.values(fd).some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
+  if (fd.baseUrl && !/^https:\/\//i.test(fd.baseUrl)) { toast(T('settings.badUrl'), 'crit'); return; }
   try {
     await saveSettings({ orgName: fd.orgName, mtName: fd.mtName, mtPhone: fd.mtPhone, mtHours: fd.mtHours, staleMonths: Number(fd.staleMonths), aiTier: fd.aiTier, minutesPerAnswer: Number(fd.minutesPerAnswer), certMonths: Number(fd.certMonths) || 12, baseUrl: fd.baseUrl === ARTIFACT_URL ? '' : fd.baseUrl });
-    toast('Inställningarna är sparade.');
-  } catch (e) { toast('Inställningarna kunde inte sparas.', 'crit'); }
+    toast(T('settings.saved'));
+  } catch (e) { toast(T('settings.notSaved'), 'crit'); }
 };
-CHANGE.demoMode = async el => { await saveSettings({ demoMode: el.checked }); toast(el.checked ? 'Exempeldatan visas.' : 'Exempeldatan är dold.'); emit(); };
+CHANGE.demoMode = async el => { await saveSettings({ demoMode: el.checked }); toast(el.checked ? T('settings.demoShown') : T('settings.demoHidden')); emit(); };
 ACT.resetDemo = async () => {
-  if (!await confirmBox({ title: 'Återställ exempeldatan?', text: 'Ändringar i exemplen tas bort: godkända exempeltips, avslutade exempelärenden, redigerade exempelenheter, ändrade exempelkurser och uppladdade versioner av exempelmanualer. Det du själv har lagt till påverkas inte.', ok: 'Återställ' })) return;
+  if (!await confirmBox({ title: T('settings.resetTitle'), text: T('settings.resetText'), ok: T('settings.resetOk') })) return;
   await resetDemo(); CHATS.clear();
-  toast('Exempeldatan är återställd.');
+  toast(T('settings.resetDone'));
 };
 ACT.wipeOwn = async () => {
-  if (!await confirmBox({ title: 'Radera allt som lagts till?', text: 'Egna enheter, manualer, tips, flaggor, felanmälningar, kurser, kompetensintyg, tillagd personal, frågeloggen och händelseloggen raderas. Det går inte att ångra.', ok: 'Radera', danger: true })) return;
+  if (!await confirmBox({ title: T('settings.wipeTitle'), text: T('settings.wipeText'), ok: T('settings.wipeOk'), danger: true })) return;
   await wipeOwn(); CHATS.clear();
-  toast('Allt som lagts till är raderat.');
+  toast(T('settings.wipeDone'));
 };
 
 /* ----- Redigera enhet ----- */
@@ -8926,50 +9477,50 @@ ACT.editDevice = el => {
   if (!d) return;
   const m = manualFor(d), c = d.contacts || {}, mt = c.mt || {}, sp = c.support || {};
   modal(html`<form data-form="device" data-id="${d.id}">
-    <div class="modal-h"><h2 class="h2">Redigera ${d.name}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('edit.title', { name: d.name })}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b"><div class="formgrid">
-      <div class="field full"><label for="edName">Namn</label><input class="input" id="edName" name="name" value="${d.name}" required maxlength="80"></div>
-      <div class="field"><label for="edMan">Tillverkare</label><input class="input" id="edMan" name="manufacturer" value="${d.manufacturer || ''}" maxlength="60"></div>
-      <div class="field"><label for="edMod">Modell</label><input class="input" id="edMod" name="model" value="${d.model || ''}" maxlength="60"></div>
-      <div class="field"><label for="edCat">Typ</label><select class="select" id="edCat" name="category">${Object.entries(CATS).map(([k, v]) => html`<option value="${k}" ${d.category === k ? 'selected' : ''}>${v}</option>`)}</select></div>
-      <div class="field"><label for="edDept">Avdelning</label><input class="input" id="edDept" name="dept" value="${d.dept || ''}" list="deptList" required maxlength="60"><datalist id="deptList">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
-      <div class="field full"><label for="edInv">Inventarienummer</label><input class="input" id="edInv" name="inventoryNo" value="${d.inventoryNo || ''}" maxlength="40"></div>
-      ${m ? html`<div class="field"><label for="edVer">Manualens version</label><input class="input" id="edVer" name="version" value="${m.version || ''}" maxlength="40"></div>
-      <div class="field"><label for="edIss">Manualen utgiven</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>` : ''}
-      <div class="field"><label for="edMtN">MT-kontakt, namn</label><input class="input" id="edMtN" name="mtName" value="${mt.name || ''}" maxlength="60"></div>
-      <div class="field"><label for="edMtP">MT-kontakt, telefon</label><input class="input" id="edMtP" name="mtPhone" value="${mt.phone || ''}" inputmode="tel" maxlength="30"></div>
-      <div class="field"><label for="edSpN">Tillverkarens support, namn</label><input class="input" id="edSpN" name="spName" value="${sp.name || ''}" maxlength="60"></div>
-      <div class="field"><label for="edSpP">Tillverkarens support, telefon</label><input class="input" id="edSpP" name="spPhone" value="${sp.phone || ''}" inputmode="tel" maxlength="30"></div>
-      <div class="field"><label for="edSpE">Tillverkarens support, e-post</label><input class="input" id="edSpE" name="spEmail" value="${sp.email || ''}" inputmode="email" maxlength="80"></div>
-      <div class="field"><label for="edSpH">Tillverkarens support, tider</label><input class="input" id="edSpH" name="spHours" value="${sp.hours || ''}" maxlength="60"></div>
-    </div>${d.demo ? html`<p class="hint">Det här är en exempelenhet. Ändringarna kan återställas under Inställningar.</p>` : ''}</div>
-    <div class="modal-f">${d.demo ? '' : html`<button type="button" class="btn btn-danger" data-act="deleteDevice" data-id="${d.id}" style="margin-right:auto">Ta bort enheten</button>`}<button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara</button></div>
+      <div class="field full"><label for="edName">${T('common.name')}</label><input class="input" id="edName" name="name" value="${d.name}" required maxlength="80"></div>
+      <div class="field"><label for="edMan">${T('common.maker')}</label><input class="input" id="edMan" name="manufacturer" value="${d.manufacturer || ''}" maxlength="60"></div>
+      <div class="field"><label for="edMod">${T('common.model')}</label><input class="input" id="edMod" name="model" value="${d.model || ''}" maxlength="60"></div>
+      <div class="field"><label for="edCat">${T('common.type')}</label><select class="select" id="edCat" name="category">${Object.entries(CATS).map(([k, v]) => html`<option value="${k}" ${d.category === k ? 'selected' : ''}>${v}</option>`)}</select></div>
+      <div class="field"><label for="edDept">${T('common.dept')}</label><input class="input" id="edDept" name="dept" value="${d.dept || ''}" list="deptList" required maxlength="60"><datalist id="deptList">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
+      <div class="field full"><label for="edInv">${T('device.assetNo')}</label><input class="input" id="edInv" name="inventoryNo" value="${d.inventoryNo || ''}" maxlength="40"></div>
+      ${m ? html`<div class="field"><label for="edVer">${T('edit.version')}</label><input class="input" id="edVer" name="version" value="${m.version || ''}" maxlength="40"></div>
+      <div class="field"><label for="edIss">${T('edit.issued')}</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>` : ''}
+      <div class="field"><label for="edMtN">${T('edit.mtName')}</label><input class="input" id="edMtN" name="mtName" value="${mt.name || ''}" maxlength="60"></div>
+      <div class="field"><label for="edMtP">${T('edit.mtPhone')}</label><input class="input" id="edMtP" name="mtPhone" value="${mt.phone || ''}" inputmode="tel" maxlength="30"></div>
+      <div class="field"><label for="edSpN">${T('edit.spName')}</label><input class="input" id="edSpN" name="spName" value="${sp.name || ''}" maxlength="60"></div>
+      <div class="field"><label for="edSpP">${T('edit.spPhone')}</label><input class="input" id="edSpP" name="spPhone" value="${sp.phone || ''}" inputmode="tel" maxlength="30"></div>
+      <div class="field"><label for="edSpE">${T('edit.spMail')}</label><input class="input" id="edSpE" name="spEmail" value="${sp.email || ''}" inputmode="email" maxlength="80"></div>
+      <div class="field"><label for="edSpH">${T('edit.spHours')}</label><input class="input" id="edSpH" name="spHours" value="${sp.hours || ''}" maxlength="60"></div>
+    </div>${d.demo ? html`<p class="hint">${T('edit.demoInfo')}</p>` : ''}</div>
+    <div class="modal-f">${d.demo ? '' : html`<button type="button" class="btn btn-danger" data-act="deleteDevice" data-id="${d.id}" style="margin-right:auto">${T('edit.removeDevice')}</button>`}<button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div>
   </form>`, { wide: true });
 };
 FORM.device = async f => {
   const fd = formData(f), d = deviceById(f.dataset.id);
   if (!d) return;
-  if (Object.values(fd).some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  if (Object.values(fd).some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
   try {
     await saveDoc('devices', d.id, { name: fd.name, manufacturer: fd.manufacturer, model: fd.model, category: fd.category, dept: fd.dept, inventoryNo: fd.inventoryNo,
       contacts: { mt: { name: fd.mtName, phone: fd.mtPhone, hours: ((d.contacts || {}).mt || {}).hours || '' }, support: { name: fd.spName, phone: fd.spPhone, email: fd.spEmail, hours: fd.spHours } } });
     const m = manualFor(d);
     if (m && (fd.version !== undefined) && (fd.version !== (m.version || '') || fd.issued !== (m.issued || ''))) {
       await saveDoc('manuals', m.id, { version: fd.version, issued: fd.issued });
-      audit('manual', d.id, `Versionsuppgifter ändrade till ${fd.version || 'okänd version'}${fd.issued ? ', utgiven ' + fd.issued : ''}.`);
+      audit('manual', d.id, tx(fd.issued ? 'log.ev.verDate' : 'log.ev.ver', { version: fd.version || tx('card.noVersion'), date: fd.issued }));
     }
-  } catch (e) { toast('Ändringarna kunde inte sparas.', 'crit'); return; }
+  } catch (e) { toast(T('edit.notSaved'), 'crit'); return; }
   ACT.closeOverlay();
-  toast('Enheten är uppdaterad.');
+  toast(T('edit.saved'));
 };
 ACT.deleteDevice = async el => {
   const d = deviceById(el.dataset.id);
   if (!d) return;
-  if (!await confirmBox({ title: `Ta bort ${d.name}?`, text: 'Enheten, manualen, tipsen och felanmälningarna tas bort. Frågeloggen behålls. Det går inte att ångra.', ok: 'Ta bort', danger: true })) return;
+  if (!await confirmBox({ title: T('edit.removeTitle', { name: d.name }), text: T('edit.removeText'), ok: T('common.remove'), danger: true })) return;
   closeAllOverlays();
   await removeDevice(d.id);
-  audit('device', d.id, `Enheten ${d.name} borttagen.`);
-  toast('Enheten är borttagen.');
+  audit('device', d.id, tx('log.ev.deviceGone', { name: d.name }));
+  toast(T('edit.removed'));
   if (ROUTE.name === 'enhet') location.hash = '#enheter';
 };
 
@@ -9178,16 +9729,17 @@ function startRead(file, say, ctl = new AbortController()) {
   }, ctl.signal);
   return job;
 }
-/* Vad som skiljer larmkoderna i den nya texten från dem i den nuvarande manualen. */
+/* Vad som skiljer larmkoderna i den nya texten från dem i den nuvarande manualen. Svaret sparas i versionshistoriken
+   och i händelseloggen, så det är en tx(…) och visas med txText. */
 async function codeDiff(oldM, pages) {
   const before = await pagesOf(oldM);
-  if (!before.length) return 'Larmkoderna kunde inte jämföras, eftersom den nuvarande manualens text inte gick att läsa in.';
+  if (!before.length) return tx('log.ev.codesUnread');
   const was = extractCodes(before), now = extractCodes(pages);
   const a = new Set([...was, ...Object.keys(oldM.alarms || {}).filter(k => !(oldM.alarms[k] || {}).range)].map(canonCode)), b = new Set(now.map(canonCode));
   const shown = new Map(now.concat(was).map(c => [canonCode(c), c])), only = (x, y) => [...x].filter(c => !y.has(c)).map(c => shown.get(c) || c).join(', ');
   const added = only(b, a), gone = only(a, b);
-  if (!a.size && !b.size) return 'Inga larmkoder kunde jämföras.';
-  return !added && !gone ? 'Larmkoderna är oförändrade.' : `Nya larmkoder: ${added || 'inga'}. Borttagna: ${gone || 'inga'}.`;
+  if (!a.size && !b.size) return tx('log.ev.codesNone');
+  return !added && !gone ? tx('log.ev.codesSame') : tx('log.ev.codesDiff', { added: added || tx('log.ev.noCodes'), gone: gone || tx('log.ev.noCodes') });
 }
 /* Fyller i tomma fält med det som AI:n läste ur manualen. Det personen har skrivit ändras aldrig. */
 function fillMeta(x, r, withDevice) {
@@ -9264,7 +9816,8 @@ async function saveManual({ dev, x, fileName, pages: all }) {
   /* Manualen är sparad. Den gamla texten används inte längre, så det gör inget om den inte går att ta bort nu. */
   await deleteParts(manualId, now).catch(e => console.warn('Gammal manualtext:', e));
   forgetText(manualId);
-  audit('manual', deviceId, oldM ? `Ny manualversion: ${x.version} ersätter ${oldM.version || 'tidigare version'}. ${note} Larmregister och snabbkort nollställda.${hadCourse ? ' Apparatkörkortet behöver göras om.' : ''}${lost ? ` ${lost} kompetensintyg gäller inte längre.` : ''}` : `Manual uppladdad: ${x.version}, ${all.length} sidor${ocr ? ', ' + ocr + ' tolkade med OCR' : ''}.`);
+  audit('manual', deviceId, oldM ? [tx('log.ev.verNew', { version: x.version, old: oldM.version || tx('ui.earlierVer') }), note, tx('log.ev.reset'), hadCourse && tx('log.ev.redoCourse'), lost && tx('log.ev.certsLost', { n: lost })]
+    : tx(ocr ? 'log.ev.uploadedOcr' : 'log.ev.uploaded', { version: x.version, n: all.length, ocr }));
   return { deviceId, lost, hadCourse };
 }
 const saveFail = e => 'Manualen kunde inte sparas. ' + (e && e.code === 'quota_exceeded' ? 'Lagringen är full.' : 'Försök igen.');
@@ -9315,7 +9868,7 @@ function openUpload(deviceId) {
           <div class="field"><label for="upIss">Utgivningsdatum</label><input class="input" id="upIss" name="issued" type="date" value="${x.issued}" required max="${dayKey()}"></div>
           <div class="field"><label for="upLang">Manualens språk</label><select class="select" id="upLang" name="lang"><option value="sv" ${x.lang === 'sv' ? 'selected' : ''}>Svenska</option><option value="en" ${x.lang === 'en' ? 'selected' : ''}>Engelska</option><option value="" ${!x.lang ? 'selected' : ''}>Annat</option></select><span class="hint">Svaren kommer alltid på svenska.</span></div>
         </div>
-        ${st.note ? html`<div class="notice">${icon('info')}<div><strong>Jämfört med ${oldM.version || 'förra versionen'}</strong>${st.note} Larmregistret och snabbkortet nollställs och byggs upp från den nya manualen.</div></div>` : ''}
+        ${st.note ? html`<div class="notice">${icon('info')}<div><strong>Jämfört med ${oldM.version || 'förra versionen'}</strong>${txText(st.note)} Larmregistret och snabbkortet nollställs och byggs upp från den nya manualen.</div></div>` : ''}
         </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" ${st.busy ? 'disabled' : ''}>Spara manualen</button></div></form>`);
     } else {
       const d = deviceById(st.savedId);
@@ -10602,7 +11155,7 @@ FORM.kCert = async f => {
     const z = { name, dept, deviceId: C.deviceId, courseId: C.id, version: C.version || '', rev: manRev(fm), manualTitle: PLAY.m.title || '', at: now, validUntil: addMonths(now, months), months, createdAt: now };
     const id = await addDoc('certs', z);
     S.prefs.me = { name, dept }; savePrefs();
-    audit('cert', C.deviceId, `Kompetensintyg utfärdat efter godkänt prov (${C.version || 'manualen'}).`, '');
+    audit('cert', C.deviceId, tx('log.ev.certMade', { version: C.version || tx('card.theManual') }), '');
     PLAY.saved = { ...z, id, where: savedWhere() }; PLAY.step = 'done';
   } catch (e) { console.warn('Intyg:', e); stop('Intyget kunde inte sparas. Försök igen.'); return; }
   PLAY.busy = false;
@@ -10717,7 +11270,7 @@ FORM.kompAdd = once(async f => {
   if (people().some(p => p.key === personKey(name, dept))) { toast('Personen finns redan.'); return; }
   try { await addDoc('staff', { name, dept }); } catch (e) { toast('Personen kunde inte sparas.', 'crit'); return; }
   ACT.closeOverlay();
-  audit('staff', '', `Person tillagd på ${dept}.`);
+  audit('staff', '', tx('log.ev.staffAdded', { dept }));
   toast(`${name} är tillagd.`);
 });
 /* Tar bort personen och personens intyg ur appen. Exempeldata döljs i stället för att raderas. */
@@ -10728,7 +11281,7 @@ ACT.kompRemove = async el => {
   const gone = async (coll, x) => (x.demo ? saveDoc(coll, x.id, { deleted: true }) : store.del(`${coll}/${x.id}`));
   for (const x of all('staff').filter(s => personKey(s.name, s.dept) === p.key)) await gone('staff', x);
   for (const x of all('certs').filter(z => personKey(z.name, z.dept) === p.key)) await gone('certs', x);
-  audit('staff', '', `Person och personens intyg borttagna (${p.dept}).`);
+  audit('staff', '', tx('log.ev.staffGone', { dept: p.dept }));
   toast(`${p.name} är borttagen.`);
 };
 ACT.kompCsv = () => {
@@ -10948,7 +11501,7 @@ async function saveCourseReq() {
   if (!ED.dirty) ED.sig = edSig(c, manualFor(d)); /* formuläret visar redan det som sparas */
   try {
     await store.update(`courses/${c.id}`, { depts: c.depts, months: c.months });
-    audit('course', c.deviceId, `Krav för apparatkörkortet ändrade: ${c.depts.length ? c.depts.join(', ') : 'inga avdelningar'}, giltighet ${c.months ? c.months + ' månader' : 'enligt inställningarna'}.`);
+    audit('course', c.deviceId, tx('log.ev.courseReq', { depts: c.depts.join(', ') || tx('log.ev.noDepts'), months: c.months ? tx('time.fullMonths', { n: c.months }) : tx('log.ev.bySettings') }));
     toast('Krav och giltighet är sparade.');
   } catch (e) { toast('Ändringen kunde inte sparas.', 'crit'); }
 }
@@ -10961,7 +11514,7 @@ FORM.courseSave = async f => {
   if (ED.c.status === 'approved' && !await confirmBox({ title: 'Spara ändringarna?', text: 'Kursen blir ett utkast igen. Personalen kan inte göra den förrän du har godkänt den på nytt. Intyg som redan är utfärdade påverkas inte.', ok: 'Spara som utkast' })) return;
   normalizeQuestions(ED.c, ED.pages);
   if (!await edStore(courseDoc({ ...ED.c, status: 'draft', approvedAt: 0, approvedBy: '', editedAt: Date.now() }))) { toast('Ändringarna kunde inte sparas.', 'crit'); return; }
-  audit('course', d.id, 'Apparatkörkortet redigerat. Väntar på granskning.');
+  audit('course', d.id, tx('log.ev.courseEdit'));
   toast('Ändringarna är sparade. Kursen är ett utkast tills du godkänner den.');
 };
 ACT.courseApprove = async el => {
@@ -10976,7 +11529,7 @@ ACT.courseApprove = async el => {
   if (courseIssues(ED.c, m, ED.pages).length) { toast('Kursen kan inte godkännas än. Se listan överst.', 'crit'); redrawEditor(); return; }
   const c = courseDoc({ ...ED.c, rev: manRev(fm), status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '', editedAt: ED.dirty ? Date.now() : ED.c.editedAt || 0 });
   if (!await edStore(c)) { toast('Kursen kunde inte sparas.', 'crit'); el.disabled = false; return; }
-  audit('course', d.id, `Apparatkörkort godkänt och publicerat: ${c.modules.length} moduler och ${c.questions.length} frågor ur ${c.version || 'manualen'}.`);
+  audit('course', d.id, tx('log.ev.coursePub', { modules: tx('log.ev.nModules', { n: c.modules.length }), questions: tx('rep.nQuestions', { n: c.questions.length }), version: c.version || tx('card.theManual') }));
   toast('Kursen är godkänd. Personalen kan nu göra den.');
 };
 function drawGen() {
@@ -11005,7 +11558,7 @@ async function runCourseGen(d, m) {
     else if (!gen.modules.length) toast('Manualen innehöll inget som passar en kurs.', 'crit');
     else {
       await store.set(`courses/${courseIdFor(d.id)}`, newCourseDoc(d, m, gen, courseFor(d.id)));
-      audit('course', d.id, `Apparatkörkort skapat ur ${m.version || 'manualen'}: ${gen.modules.length} moduler och ${gen.questions.length} frågor. Väntar på granskning.`);
+      audit('course', d.id, tx('log.ev.courseMade', { modules: tx('log.ev.nModules', { n: gen.modules.length }), questions: tx('rep.nQuestions', { n: gen.questions.length }), version: m.version || tx('card.theManual') }));
       Object.assign(ED, { id: '', dirty: false });
       toast(gen.modules.length >= COURSE.minMod && gen.questions.length >= COURSE.minQ ? 'Kursen är skapad som utkast. Granska den innan du godkänner.' : 'Kursen är skapad som utkast men behöver kompletteras. Se listan överst.');
     }
@@ -11350,7 +11903,7 @@ FORM.repAssume = async f => {
   const a = Math.round(Number(f.elements.mtMinutes.value)), b = Math.round(Number(f.elements.hourCost.value));
   if (!(a >= 1 && a <= 480) || !(b >= 1 && b <= 10000)) { toast(T('rep.badAssume'), 'crit'); return; }
   try { await saveSettings({ mtMinutes: a, hourCost: b }); } catch (e) { toast(T('rep.assumeNotSaved'), 'crit'); return; }
-  audit('settings', '', `Värderapportens antaganden: ${a} minuter per MT-ärende och ${b} kr per timme.`);
+  audit('settings', '', tx('log.ev.assume', { min: a, cost: b }));
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
   toast(T('rep.assumeSaved'));
   V.rapport.load();
@@ -11973,7 +12526,7 @@ FORM.report = once(async f => {
     code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), urgency,
     source: TICKET_SOURCE[f.dataset.source] ? f.dataset.source : 'knapp', status: 'new', createdAt: now, updatedAt: now };
   try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast(T('tk.notSaved'), 'crit'); return; }
-  audit('report', dev.id, `Felanmälan ${ticketRef(t)} skapad, ${URGENCY[urgency].toLowerCase()}${t.code ? ', felkod ' + t.code : ''}.${t.outOfService ? ' Enheten tagen ur drift.' : ''}`, '');
+  audit('report', dev.id, [tx('log.ev.report', { ref: ticketRef(t), urgency: tx('tk.urgency.' + urgency) }), t.code && tx('device.reportCode', { code: t.code }), t.outOfService && tx('device.reportOut')], '');
   ACT.closeOverlay();
   ticketSent(t, dev);
 });
@@ -12223,7 +12776,7 @@ ACT.ticketSet = async el => {
   try { await saveDoc('reports', r.id, { status: v, updatedAt: now, comments: { [uid()]: { t: now, status: v, by: S.uid || '' } } }); }
   catch (e) { toast(T('tk.statusNotSaved'), 'crit'); return; }
   finally { if (tkSaving === key) tkSaving = ''; }
-  audit('report', r.deviceId, `Ärende ${ticketRef(r)}: status ${TICKET_STATUS[v]}.`);
+  audit('report', r.deviceId, tx('log.ev.status', { ref: ticketRef(r), status: tx('store.ticket.' + v) }));
   toast(T('tk.statusSaved', { status: TICKET_STATUS[v] }));
   ticketFocus(`[data-act="ticketSet"][data-v="${v}"]`);
 };
@@ -12236,7 +12789,7 @@ FORM.ticketComment = async f => {
   f.elements.text.value = '';
   try { await saveDoc('reports', r.id, { updatedAt: now, comments: { [uid()]: { t: now, text, by: S.uid || '' } } }); }
   catch (e) { const n = note(); if (n && !n.value) n.value = text; toast(T('tk.commentNotSaved'), 'crit'); return; }
-  audit('report', r.deviceId, `Kommentar på ärende ${ticketRef(r)}.`);
+  audit('report', r.deviceId, tx('log.ev.comment', { ref: ticketRef(r) }));
   toast(T('tk.commentSaved'));
   ticketFocus('#tkNote');
 };
@@ -12271,7 +12824,7 @@ FORM.ticketSettings = async f => {
   if (mode === 'mail' && !all.length) { toast(T('tk.mailNeeded'), 'crit'); return; }
   try { await saveSettings({ ticketMode: mode, ticketMailDefault: def, ticketMail: list }); }
   catch (e) { toast(T('tk.setNotSaved'), 'crit'); return; }
-  audit('settings', '', `Felanmälningar skickas ${mode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}.`);
+  audit('settings', '', tx(mode === 'mail' ? 'log.ev.modeMail' : 'log.ev.modeApp'));
   toast(T('tk.setSaved'));
 };
 
@@ -12679,7 +13232,7 @@ function cardNote(it, st) {
     ${others ? html`<div><button type="button" class="btn btn-s" data-act="batchDept" data-id="${it.id}">Använd ${x.dept.trim()} för alla nya enheter</button></div>` : ''}
     ${it.note ? box('warn', 'warn', '', it.note) : ''}
     ${maskedNote(it.masked)}${badNote(it.bad)}${it.job === 'ocr' ? '' : scannedNote(it.scanned, t => html`<button type="button" class="btn btn-s" data-act="batchOcr" data-id="${it.id}" ${it.job || it.saving ? 'disabled' : ''}>${t}</button>`)}
-    ${old ? box(same(old.version) === same(x.version) || (x.issued && old.issued && x.issued < old.issued) ? 'warn' : '', 'info', `Ersätter ${verLine(old)}`, html`${same(old.version) === same(x.version) ? 'Enheten har redan den versionen. Kontrollera att filen är nyare. ' : x.issued && old.issued && x.issued < old.issued ? 'Filen är äldre än den nuvarande manualen. ' : ''}${it.diff} Larmregistret och snabbkortet nollställs.${course ? ' Apparatkörkortet behöver göras om.' : ''}${lost ? ` ${lost} kompetensintyg slutar gälla.` : ''}`) : ''}
+    ${old ? box(same(old.version) === same(x.version) || (x.issued && old.issued && x.issued < old.issued) ? 'warn' : '', 'info', `Ersätter ${verLine(old)}`, html`${same(old.version) === same(x.version) ? 'Enheten har redan den versionen. Kontrollera att filen är nyare. ' : x.issued && old.issued && x.issued < old.issued ? 'Filen är äldre än den nuvarande manualen. ' : ''}${txText(it.diff)} Larmregistret och snabbkortet nollställs.${course ? ' Apparatkörkortet behöver göras om.' : ''}${lost ? ` ${lost} kompetensintyg slutar gälla.` : ''}`) : ''}
     ${twin ? box('warn', 'info', '', `Det finns redan en enhet som heter ${x.name.trim()}${twin.meta ? ' bland filerna' : ''}. Hör manualen till den väljer du den under Kopplas till.`) : ''}`;
 }
 /* Kortets skal och fält finns kvar så länge kortet finns. Värdena skrivs in i fälten bara när de skiljer sig, så att

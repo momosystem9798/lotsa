@@ -277,7 +277,7 @@ ACT.cardMake = async el => {
     else if (!card.uppstart.steg.length && !card.larm.length && !card.rengoring.steg.length) { toast(T('card.empty'), 'crit'); }
     else {
       await saveDoc('manuals', m.id, { card });
-      audit('card', d.id, `Snabbkort skapat från ${m.version || 'manualen'}. Väntar på granskning.`);
+      audit('card', d.id, tx('log.ev.cardMade', { version: m.version || tx('card.theManual') }));
       toast(T('card.made'));
     }
   } catch (e) { toast(aiFail(e) || T('card.failed'), 'crit'); }
@@ -292,7 +292,7 @@ ACT.cardApprove = async el => {
   try { now = await freshManual(m); } catch (e) { toast(T('card.notChecked'), 'crit'); return; }
   if (!now || !now.card || !now.card.verbatim || cardStale(now.card, now) || now.card.madeAt !== m.card.madeAt) { toast(T('card.changed'), 'crit'); return; }
   await saveDoc('manuals', m.id, { card: { ...m.card, status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '' } });
-  audit('card', d.id, 'Snabbkort godkänt för utskrift.');
+  audit('card', d.id, tx('log.ev.cardOk'));
   toast(T('card.approved'));
 };
 
@@ -340,7 +340,7 @@ FORM.tip = once(async f => {
     await addDoc('tips', { deviceId: f.dataset.id, text, status: admin ? 'approved' : 'pending', by: S.uid || '', mine: !S.uid, createdAt: Date.now(), ...(admin ? { decidedAt: Date.now() } : {}) });
   } catch (e) { toast(T('tips.notSaved'), 'crit'); return; }
   f.reset();
-  if (admin) audit('tip', f.dataset.id, 'Lokalt tips tillagt av ansvarig.');
+  if (admin) audit('tip', f.dataset.id, tx('log.ev.tipAdded'));
   toast(admin ? T('tips.added') : T('tips.thanks'));
   if (ROUTE.name === 'enhet') drawDevPanel(deviceById(ROUTE.id));
 });
@@ -348,7 +348,7 @@ ACT.tipDecide = async el => {
   const t = tips().find(x => x.id === el.dataset.id);
   if (!t) return;
   await saveDoc('tips', t.id, { status: el.dataset.v, decidedAt: Date.now(), decidedBy: S.uid || '' });
-  audit('tip', t.deviceId, el.dataset.v === 'approved' ? 'Lokalt tips godkänt.' : 'Lokalt tips avslaget.');
+  audit('tip', t.deviceId, tx(el.dataset.v === 'approved' ? 'log.ev.tipOk' : 'log.ev.tipNo'));
   toast(el.dataset.v === 'approved' ? T('tips.approvedNow') : T('tips.rejectedNow'));
 };
 
@@ -362,7 +362,7 @@ function manualPanel(d, m) {
         <dl class="kv"><dt>${T('man.document')}</dt><dd>${m.title || m.fileName || T('ui.ifu')}</dd><dt>${T('man.version')}</dt><dd>${m.version || T('common.missing')}</dd><dt>${T('man.issued')}</dt><dd>${m.issued ? html`${fmtDate(m.issued)} <span class="muted">(${T('man.ago', { age: ageLabel(st.months) })})</span>` : T('common.missing')}</dd><dt>${T('nav.language')}</dt><dd>${langName(m.lang)}</dd><dt>${T('man.pages')}</dt><dd class="num">${m.pageCount || (m.pages ? m.pages.length : '')}</dd><dt>${T('man.uploaded')}</dt><dd>${fmtDate(m.uploadedAt)}</dd></dl>
         <div class="rowflex mt14"><button class="btn btn-s" data-act="openManual" data-m="${m.id}">${icon('book', 'ic-s')}${T('man.read')}</button>${isAdmin() ? html`<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${T('man.uploadNew')}</button>` : ''}</div></div>
       <div class="panel"><div class="panel-h"><h2 class="h3">${T('man.history')}</h2></div>
-        ${hist.length ? html`<div class="stack">${hist.map(h => html`<div>${h.issued ? T('store.verIssued', { version: html`<strong>${h.version || T('man.earlier')}</strong>`, date: fmtDate(h.issued) }) : html`<strong>${h.version || T('man.earlier')}</strong>`}<div class="small muted">${T('man.replacedOn', { date: fmtDate(h.replacedAt) })}${h.note ? '. ' + h.note : ''}</div></div>`)}</div>` : html`<p class="muted">${T('man.noHistory')}</p>`}
+        ${hist.length ? html`<div class="stack">${hist.map(h => html`<div>${h.issued ? T('store.verIssued', { version: html`<strong>${h.version || T('man.earlier')}</strong>`, date: fmtDate(h.issued) }) : html`<strong>${h.version || T('man.earlier')}</strong>`}<div class="small muted">${T('man.replacedOn', { date: fmtDate(h.replacedAt) })}${h.note ? '. ' + txText(h.note) : ''}</div></div>`)}</div>` : html`<p class="muted">${T('man.noHistory')}</p>`}
         <p class="hint mt14">${T('man.historyInfo')}</p></div>
     </div>
     <section class="sect"><div class="sect-head"><h2 class="h2">${T('man.search')}</h2></div>

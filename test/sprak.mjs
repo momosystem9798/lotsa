@@ -34,12 +34,34 @@ export function langTexts() {
 export const formsOf = t => (typeof t === 'string' ? [t] : Object.values(t));
 export const namesIn = t => new Set(formsOf(t).flatMap(s => [...String(s).matchAll(/\{(\w+)\}/g)].map(m => m[1])));
 
+/* Texter som ligger sparade som nyckel och värden, i händelseloggen och i manualernas versionshistorik (tx i
+   src/js/01-util.js), och namnen på värdena. De får aldrig tas bort eller byta namn, och texten får aldrig behöva
+   fler värden än de som står här: då går rader som redan är sparade inte att läsa. */
+export const SAVED = {
+  'log.ev.flagged': 'reason', 'log.ev.flagDone': '', 'log.ev.cardMade': 'version', 'log.ev.cardOk': '',
+  'log.ev.tipAdded': '', 'log.ev.tipOk': '', 'log.ev.tipNo': '', 'log.ev.tipAnswer': '',
+  'log.ev.ver': 'version', 'log.ev.verDate': 'date version', 'log.ev.deviceGone': 'name',
+  'log.ev.uploaded': 'n version', 'log.ev.uploadedOcr': 'n ocr version', 'log.ev.verNew': 'old version', 'log.ev.reset': '',
+  'log.ev.redoCourse': '', 'log.ev.certsLost': 'n', 'log.ev.codesUnread': '', 'log.ev.codesNone': '', 'log.ev.codesSame': '',
+  'log.ev.codesDiff': 'added gone', 'log.ev.noCodes': '',
+  'log.ev.certMade': 'version', 'log.ev.staffAdded': 'dept', 'log.ev.staffGone': 'dept', 'log.ev.courseReq': 'depts months',
+  'log.ev.noDepts': '', 'log.ev.bySettings': '', 'log.ev.courseEdit': '', 'log.ev.coursePub': 'modules questions version',
+  'log.ev.courseMade': 'modules questions version', 'log.ev.nModules': 'n', 'rep.nQuestions': 'n', 'time.fullMonths': 'n',
+  'log.ev.assume': 'cost min', 'log.ev.report': 'ref urgency', 'device.reportCode': 'code', 'device.reportOut': '',
+  'log.ev.status': 'ref status', 'log.ev.comment': 'ref', 'log.ev.modeMail': '', 'log.ev.modeApp': '',
+  'card.theManual': '', 'card.noVersion': '', 'ui.earlierVer': '',
+  'ui.reasons.wrong': '', 'ui.reasons.unclear': '', 'ui.reasons.device': '', 'ui.reasons.other': '',
+  'tk.urgency.later': '', 'tk.urgency.today': '', 'tk.urgency.acute': '',
+  'store.ticket.new': '', 'store.ticket.doing': '', 'store.ticket.done': ''
+};
+
 /* ----- Koden -----
    exact: nycklar som står hela i koden. prefix: början av nycklar som sätts ihop, till exempel 'nav.pages.' + k.
-   calls: anrop av T med hela nyckeln och värdena uppräknade. shadow: variabler som heter T. early: texter som slås upp
-   när filen läses in och därför inte följer med när språket byts. */
+   calls: anrop av T och tx med hela nyckeln och värdena uppräknade. shadow: variabler som heter T. early: texter som
+   slås upp när filen läses in och därför inte följer med när språket byts. saved: nycklar som sparas med tx. De som
+   sätts ihop slutar på punkt. */
 export function codeUse(sections) {
-  const use = { exact: new Map(), prefix: new Map(), calls: [], shadow: [], early: [] };
+  const use = { exact: new Map(), prefix: new Map(), calls: [], shadow: [], early: [], saved: new Map() };
   const like = new RegExp(`^(?:${sections.join('|')})\\.[\\w.]*$`);
   const add = (map, key, at) => { if (!map.has(key)) map.set(key, at); };
   for (const [, key] of read('index.html').matchAll(/data-(?:text|label)="([^"]+)"/g)) add(use.exact, key, 'index.html');
@@ -55,8 +77,9 @@ export function codeUse(sections) {
       for (const b of bound) if (b.name === 'T' && !(file === '01-util.js' && n.type === 'FunctionDeclaration' && n.id === b)) use.shadow.push(at(b));
       if (n.type === 'CallExpression' && n.callee.type === 'Identifier') {
         const [a, b] = n.arguments;
-        if (n.callee.name === 'T') {
-          if (!inside) use.early.push(at(n));
+        if (n.callee.name === 'T' || n.callee.name === 'tx') {
+          if (!inside && n.callee.name === 'T') use.early.push(at(n));
+          if (n.callee.name === 'tx') for (const k of a.type === 'BinaryExpression' ? strings(a.left) : strings(a)) add(use.saved, k, at(n));
           const keys = strings(a), given = !b ? [] : b.type === 'ObjectExpression' && b.properties.every(p => p.type === 'Property' && !p.computed) ? b.properties.map(p => p.key.name ?? p.key.value) : null;
           if (keys.length && given) use.calls.push({ keys, given, at: at(n) });
         }

@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
 import { pdfFile, textFile, broken, locked, batchFiles, bigManual, holdPdf, UNIK } from './filer.mjs';
-import { LANG_CODES, appBox, langTexts, formsOf, namesIn, codeUse, wordsOf, shownText, strange } from './sprak.mjs';
+import { LANG_CODES, SAVED, appBox, langTexts, formsOf, namesIn, codeUse, wordsOf, shownText, strange } from './sprak.mjs';
 
 /* Sökvägar räknas från testmappen. Playwright och Chrome kan pekas ut med PLAYWRIGHT och CHROME. */
 const TEST = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(TEST);
@@ -228,6 +228,9 @@ await test('sprak-enhet', async () => {
     if (gone.length) bad.push(`${c.at}: texten ${gone.join(', ')} finns inte i språkfilerna`);
     else if (line(need) !== line(c.given)) bad.push(`${c.at}: ${c.keys.join(', ')} får värdena ${line(c.given)} men behöver ${line(need)}`);
   }
+  /* Det som är sparat ska gå att läsa även när texterna har skrivits om. */
+  for (const [k, names] of Object.entries(SAVED)) if (!known(k) || line(values(k)) !== line(names.split(' ').filter(Boolean))) bad.push(`${k} ligger sparad i loggar med värdena ${names || 'inga'}. Texten måste finnas kvar och klara sig med dem`);
+  for (const [k, at] of use.saved) for (const full of k.endsWith('.') ? keys.filter(x => x.startsWith(k)) : [k]) if (!(full in SAVED)) bad.push(`${at}: ${full} sparas med tx. Lägg till den i SAVED i test/sprak.mjs`);
   expect(use.calls.length > 900 && use.exact.size > 800, `koden gick att läsa: ${use.calls.length} anrop och ${use.exact.size} nycklar`);
   bad.push(...use.shadow.map(at => `${at}: en variabel heter T och skymmer textfunktionen`), ...use.early.map(at => `${at}: texten slås upp när filen läses in och följer inte med när språket byts`));
   expect(!bad.length, `språkfilerna och koden stämmer:\n${[...new Set(bad)].join('\n')}`);
@@ -566,7 +569,7 @@ await test('stora-manualer-enhet', async () => {
   const err = await K.searchPassages('batteri', 'stor').then(() => '', e => e.code), err2 = await K.alarmEvidence('Q-999', 'stor').then(() => '', e => e.code);
   expect(err === 'no_text' && err2 === 'no_text', `sökningen och larmkoden ger felet no_text: ${err}, ${err2}`);
   expect((await K.searchPassages('batteri', null)).length > 0 && K.unreadNames().join() === 'Testpump B5', 'de andra manualerna söks, och den som saknas namnges: ' + K.unreadNames());
-  expect((await K.codeDiff(m, small)).startsWith('Larmkoderna kunde inte jämföras'), 'larmkoderna jämförs inte mot en tom text');
+  expect((await K.codeDiff(m, small)).key === 'log.ev.codesUnread', 'larmkoderna jämförs inte mot en tom text');
   K.parts('stor', pages);
   expect((await K.searchPassages(UNIK, 'stor'))[0].n === N / 2 && !K.unreadNames().length, 'nästa försök läser texten');
 });
@@ -1849,7 +1852,7 @@ await test('kurs-genomfora-intyg', async () => {
   expect(keys === 'at,courseId,createdAt,dept,deviceId,manualTitle,months,name,rev,validUntil,version', 'bara namn, avdelning och intygsuppgifter sparas: ' + keys);
   expect(certDocs[0].name === 'Testa Testsson' && certDocs[0].dept === 'IVA' && certDocs[0].months === 12, 'namn, avdelning och giltighet');
   await page.waitForFunction(() => [...window.__mockDocs].some(([k, v]) => k.startsWith('audit/') && Object.values(v.entries).some(e => e.type === 'cert')));
-  expect((await auditOf(page, 'cert')).every(e => e.by === '' && !/Testa/.test(e.text)), 'händelseloggen säger inte vem som fick intyget');
+  expect((await auditOf(page, 'cert')).every(e => e.by === '' && !/Testa/.test(JSON.stringify(e))), 'händelseloggen säger inte vem som fick intyget');
   await page.click('[data-act="certPdf"]');
   const raw = (await savedFile('Kompetensintyg_infusionspump-flow-300_testa-testsson.pdf')).toString('latin1');
   expect(raw.includes('Testa Testsson') && raw.includes('KOMPETENSINTYG') && raw.includes('Rev D'), 'PDF:en har namn, rubrik och manualversion');
@@ -2772,7 +2775,7 @@ await test('felanmalan-i-foljd', async () => {
   await page.waitForTimeout(800);
   const doc = (await allDocs(page))['reports/r-vista-3'], cs = Object.values(doc.comments);
   expect(doc.status === 'doing' && cs.some(c => c.text === 'Hämtas i eftermiddag.') && cs.some(c => c.status === 'doing'), 'både kommentaren och statusbytet sparas: ' + JSON.stringify(cs));
-  const log = Object.values((await allDocs(page))[Object.keys(await allDocs(page)).find(k => k.startsWith('audit/'))].entries).map(e => e.text);
+  const log = Object.values((await allDocs(page))[Object.keys(await allDocs(page)).find(k => k.startsWith('audit/'))].entries).map(e => JSON.stringify(e.msg));
   expect(log.length === 2, 'båda händelserna finns i händelseloggen: ' + log.join(' | '));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);

@@ -203,16 +203,17 @@ function startRead(file, say, ctl = new AbortController()) {
   }, ctl.signal);
   return job;
 }
-/* Vad som skiljer larmkoderna i den nya texten från dem i den nuvarande manualen. */
+/* Vad som skiljer larmkoderna i den nya texten från dem i den nuvarande manualen. Svaret sparas i versionshistoriken
+   och i händelseloggen, så det är en tx(…) och visas med txText. */
 async function codeDiff(oldM, pages) {
   const before = await pagesOf(oldM);
-  if (!before.length) return 'Larmkoderna kunde inte jämföras, eftersom den nuvarande manualens text inte gick att läsa in.';
+  if (!before.length) return tx('log.ev.codesUnread');
   const was = extractCodes(before), now = extractCodes(pages);
   const a = new Set([...was, ...Object.keys(oldM.alarms || {}).filter(k => !(oldM.alarms[k] || {}).range)].map(canonCode)), b = new Set(now.map(canonCode));
   const shown = new Map(now.concat(was).map(c => [canonCode(c), c])), only = (x, y) => [...x].filter(c => !y.has(c)).map(c => shown.get(c) || c).join(', ');
   const added = only(b, a), gone = only(a, b);
-  if (!a.size && !b.size) return 'Inga larmkoder kunde jämföras.';
-  return !added && !gone ? 'Larmkoderna är oförändrade.' : `Nya larmkoder: ${added || 'inga'}. Borttagna: ${gone || 'inga'}.`;
+  if (!a.size && !b.size) return tx('log.ev.codesNone');
+  return !added && !gone ? tx('log.ev.codesSame') : tx('log.ev.codesDiff', { added: added || tx('log.ev.noCodes'), gone: gone || tx('log.ev.noCodes') });
 }
 /* Fyller i tomma fält med det som AI:n läste ur manualen. Det personen har skrivit ändras aldrig. */
 function fillMeta(x, r, withDevice) {
@@ -289,7 +290,8 @@ async function saveManual({ dev, x, fileName, pages: all }) {
   /* Manualen är sparad. Den gamla texten används inte längre, så det gör inget om den inte går att ta bort nu. */
   await deleteParts(manualId, now).catch(e => console.warn('Gammal manualtext:', e));
   forgetText(manualId);
-  audit('manual', deviceId, oldM ? `Ny manualversion: ${x.version} ersätter ${oldM.version || 'tidigare version'}. ${note} Larmregister och snabbkort nollställda.${hadCourse ? ' Apparatkörkortet behöver göras om.' : ''}${lost ? ` ${lost} kompetensintyg gäller inte längre.` : ''}` : `Manual uppladdad: ${x.version}, ${all.length} sidor${ocr ? ', ' + ocr + ' tolkade med OCR' : ''}.`);
+  audit('manual', deviceId, oldM ? [tx('log.ev.verNew', { version: x.version, old: oldM.version || tx('ui.earlierVer') }), note, tx('log.ev.reset'), hadCourse && tx('log.ev.redoCourse'), lost && tx('log.ev.certsLost', { n: lost })]
+    : tx(ocr ? 'log.ev.uploadedOcr' : 'log.ev.uploaded', { version: x.version, n: all.length, ocr }));
   return { deviceId, lost, hadCourse };
 }
 const saveFail = e => 'Manualen kunde inte sparas. ' + (e && e.code === 'quota_exceeded' ? 'Lagringen är full.' : 'Försök igen.');
@@ -340,7 +342,7 @@ function openUpload(deviceId) {
           <div class="field"><label for="upIss">Utgivningsdatum</label><input class="input" id="upIss" name="issued" type="date" value="${x.issued}" required max="${dayKey()}"></div>
           <div class="field"><label for="upLang">Manualens språk</label><select class="select" id="upLang" name="lang"><option value="sv" ${x.lang === 'sv' ? 'selected' : ''}>Svenska</option><option value="en" ${x.lang === 'en' ? 'selected' : ''}>Engelska</option><option value="" ${!x.lang ? 'selected' : ''}>Annat</option></select><span class="hint">Svaren kommer alltid på svenska.</span></div>
         </div>
-        ${st.note ? html`<div class="notice">${icon('info')}<div><strong>Jämfört med ${oldM.version || 'förra versionen'}</strong>${st.note} Larmregistret och snabbkortet nollställs och byggs upp från den nya manualen.</div></div>` : ''}
+        ${st.note ? html`<div class="notice">${icon('info')}<div><strong>Jämfört med ${oldM.version || 'förra versionen'}</strong>${txText(st.note)} Larmregistret och snabbkortet nollställs och byggs upp från den nya manualen.</div></div>` : ''}
         </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" ${st.busy ? 'disabled' : ''}>Spara manualen</button></div></form>`);
     } else {
       const d = deviceById(st.savedId);

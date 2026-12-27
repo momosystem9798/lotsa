@@ -462,11 +462,14 @@ async function loadLogs() {
   logsCache = { at: Date.now(), rows, mem };
   return rows;
 }
-/* by är vem som gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas
-   utan person: skicka då by som tom sträng. */
-async function audit(type, d, text, by = S.uid || '') {
-  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', text, by } } }); } catch (err) { console.warn('Händelselogg:', err); }
+/* msg är det som hände, som tx(…) eller en lista (01-util.js), så att raden kan visas på båda språken. by är vem som
+   gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas utan person: skicka
+   då by som tom sträng. */
+async function audit(type, d, msg, by = S.uid || '') {
+  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', msg: Array.isArray(msg) ? msg.filter(Boolean) : msg, by } } }); } catch (err) { console.warn('Händelselogg:', err); }
 }
+/* Exempeldatan och händelser från äldre versioner av appen har en färdig text i stället för msg. */
+const eventText = e => txText(e.msg || e.text || '');
 async function loadAudit() {
   const m = await store.list('audit');
   const rows = [];

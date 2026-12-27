@@ -529,7 +529,7 @@ FORM.kCert = async f => {
     const z = { name, dept, deviceId: C.deviceId, courseId: C.id, version: C.version || '', rev: manRev(fm), manualTitle: PLAY.m.title || '', at: now, validUntil: addMonths(now, months), months, createdAt: now };
     const id = await addDoc('certs', z);
     S.prefs.me = { name, dept }; savePrefs();
-    audit('cert', C.deviceId, `Kompetensintyg utfärdat efter godkänt prov (${C.version || 'manualen'}).`, '');
+    audit('cert', C.deviceId, tx('log.ev.certMade', { version: C.version || tx('card.theManual') }), '');
     PLAY.saved = { ...z, id, where: savedWhere() }; PLAY.step = 'done';
   } catch (e) { console.warn('Intyg:', e); stop('Intyget kunde inte sparas. Försök igen.'); return; }
   PLAY.busy = false;
@@ -644,7 +644,7 @@ FORM.kompAdd = once(async f => {
   if (people().some(p => p.key === personKey(name, dept))) { toast('Personen finns redan.'); return; }
   try { await addDoc('staff', { name, dept }); } catch (e) { toast('Personen kunde inte sparas.', 'crit'); return; }
   ACT.closeOverlay();
-  audit('staff', '', `Person tillagd på ${dept}.`);
+  audit('staff', '', tx('log.ev.staffAdded', { dept }));
   toast(`${name} är tillagd.`);
 });
 /* Tar bort personen och personens intyg ur appen. Exempeldata döljs i stället för att raderas. */
@@ -655,7 +655,7 @@ ACT.kompRemove = async el => {
   const gone = async (coll, x) => (x.demo ? saveDoc(coll, x.id, { deleted: true }) : store.del(`${coll}/${x.id}`));
   for (const x of all('staff').filter(s => personKey(s.name, s.dept) === p.key)) await gone('staff', x);
   for (const x of all('certs').filter(z => personKey(z.name, z.dept) === p.key)) await gone('certs', x);
-  audit('staff', '', `Person och personens intyg borttagna (${p.dept}).`);
+  audit('staff', '', tx('log.ev.staffGone', { dept: p.dept }));
   toast(`${p.name} är borttagen.`);
 };
 ACT.kompCsv = () => {
@@ -875,7 +875,7 @@ async function saveCourseReq() {
   if (!ED.dirty) ED.sig = edSig(c, manualFor(d)); /* formuläret visar redan det som sparas */
   try {
     await store.update(`courses/${c.id}`, { depts: c.depts, months: c.months });
-    audit('course', c.deviceId, `Krav för apparatkörkortet ändrade: ${c.depts.length ? c.depts.join(', ') : 'inga avdelningar'}, giltighet ${c.months ? c.months + ' månader' : 'enligt inställningarna'}.`);
+    audit('course', c.deviceId, tx('log.ev.courseReq', { depts: c.depts.join(', ') || tx('log.ev.noDepts'), months: c.months ? tx('time.fullMonths', { n: c.months }) : tx('log.ev.bySettings') }));
     toast('Krav och giltighet är sparade.');
   } catch (e) { toast('Ändringen kunde inte sparas.', 'crit'); }
 }
@@ -888,7 +888,7 @@ FORM.courseSave = async f => {
   if (ED.c.status === 'approved' && !await confirmBox({ title: 'Spara ändringarna?', text: 'Kursen blir ett utkast igen. Personalen kan inte göra den förrän du har godkänt den på nytt. Intyg som redan är utfärdade påverkas inte.', ok: 'Spara som utkast' })) return;
   normalizeQuestions(ED.c, ED.pages);
   if (!await edStore(courseDoc({ ...ED.c, status: 'draft', approvedAt: 0, approvedBy: '', editedAt: Date.now() }))) { toast('Ändringarna kunde inte sparas.', 'crit'); return; }
-  audit('course', d.id, 'Apparatkörkortet redigerat. Väntar på granskning.');
+  audit('course', d.id, tx('log.ev.courseEdit'));
   toast('Ändringarna är sparade. Kursen är ett utkast tills du godkänner den.');
 };
 ACT.courseApprove = async el => {
@@ -903,7 +903,7 @@ ACT.courseApprove = async el => {
   if (courseIssues(ED.c, m, ED.pages).length) { toast('Kursen kan inte godkännas än. Se listan överst.', 'crit'); redrawEditor(); return; }
   const c = courseDoc({ ...ED.c, rev: manRev(fm), status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '', editedAt: ED.dirty ? Date.now() : ED.c.editedAt || 0 });
   if (!await edStore(c)) { toast('Kursen kunde inte sparas.', 'crit'); el.disabled = false; return; }
-  audit('course', d.id, `Apparatkörkort godkänt och publicerat: ${c.modules.length} moduler och ${c.questions.length} frågor ur ${c.version || 'manualen'}.`);
+  audit('course', d.id, tx('log.ev.coursePub', { modules: tx('log.ev.nModules', { n: c.modules.length }), questions: tx('rep.nQuestions', { n: c.questions.length }), version: c.version || tx('card.theManual') }));
   toast('Kursen är godkänd. Personalen kan nu göra den.');
 };
 function drawGen() {
@@ -932,7 +932,7 @@ async function runCourseGen(d, m) {
     else if (!gen.modules.length) toast('Manualen innehöll inget som passar en kurs.', 'crit');
     else {
       await store.set(`courses/${courseIdFor(d.id)}`, newCourseDoc(d, m, gen, courseFor(d.id)));
-      audit('course', d.id, `Apparatkörkort skapat ur ${m.version || 'manualen'}: ${gen.modules.length} moduler och ${gen.questions.length} frågor. Väntar på granskning.`);
+      audit('course', d.id, tx('log.ev.courseMade', { modules: tx('log.ev.nModules', { n: gen.modules.length }), questions: tx('rep.nQuestions', { n: gen.questions.length }), version: m.version || tx('card.theManual') }));
       Object.assign(ED, { id: '', dirty: false });
       toast(gen.modules.length >= COURSE.minMod && gen.questions.length >= COURSE.minQ ? 'Kursen är skapad som utkast. Granska den innan du godkänner.' : 'Kursen är skapad som utkast men behöver kompletteras. Se listan överst.');
     }

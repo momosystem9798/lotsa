@@ -528,7 +528,7 @@ FORM.flag = once(async f => {
   } catch (e) { toast(T('ui.flagNotSaved'), 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });
-  audit('flag', deviceId, 'Svar flaggat: ' + flagReason(fd.reason) + '.', '');
+  audit('flag', deviceId, tx('log.ev.flagged', { reason: tx('ui.reasons.' + fd.reason) }), '');
   ACT.closeOverlay();
   updateMsg(m);
   toast(T('ui.flagThanks'));
