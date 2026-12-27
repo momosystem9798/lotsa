@@ -6160,12 +6160,16 @@ async function extractPdf(file, onProgress, signal) {
   } catch (e) { doc.destroy(); throw e; }
   return { doc, pages, bad };
 }
+/* En bild av sidan till OCR. Som utskrift (print), eftersom pdf.js annars väntar på att skärmen ritas om mellan stegen. I en
+   flik som inte syns händer det aldrig, och då skulle tolkningen stanna när någon byter flik. */
 async function renderPageBlob(doc, n) {
   const page = await doc.getPage(n), v1 = page.getViewport({ scale: 1 });
   const scale = Math.min(3, Math.sqrt(1500000 / (v1.width * v1.height)));
   const vp = page.getViewport({ scale }), c = document.createElement('canvas');
   c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-  await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  const task = page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print' });
+  task.onContinue = go => { breathe().then(go); };
+  await task.promise;
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
   c.width = c.height = 0;
   return blob;

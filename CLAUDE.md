@@ -32,6 +32,7 @@ Skriv för en läsare som inte var med: en kollega eller en annan Claude utan ti
 - Kör `node build.mjs` efter ändringar i `src/` och committa `dist/index.html`. Den används när man öppnar filen direkt.
 - Kör testerna (`cd test && npm install && node run.mjs`) före commit. Ett enskilt test körs med `node run.mjs <namn>`. Lägg till eller uppdatera tester för ny funktionalitet.
 - Allt ska gå att använda i en telefon från 360 px bredd: tryckytor på minst 44 x 44 px, inget som måste dras i sidled och dialoger med en knapp längst ner. Testerna `mobil-*` mäter det. Lägg till en rad i `test/mobil.mjs` för varje ny sida, dialog eller läge.
+- Arbete som går igenom en hel manual delas i korta bitar med `breathe()` eller `inSteps()` (`src/js/01-util.js`), så att appen svarar på tryck även med en manual på 500 sidor. Mät med `node matning.mjs` i `test/` före och efter en ändring av inläsningen eller sökningen.
 - Ändringar som berör AI-anrop görs i `src/js/04-ai.js` (prompterna) och `src/js/00-standalone.js` (anropet till Anthropic API). Samma kod måste fungera både i artefakten och fristående.
 - Skriv aldrig patientuppgifter, riktiga API-nycklar eller andra hemligheter i repot eller i loggen.
 - Skriv inte modellidentifierare i commit-meddelanden.

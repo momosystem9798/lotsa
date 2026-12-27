@@ -3509,6 +3509,13 @@ await test('stor-manual-dold-flik', async () => {
   await page.setInputFiles('#upFile', await pdfFile('Testpump B5.pdf', bigManual(60), { dense: true }));
   await page.waitForSelector('.up-root .filecard', { timeout: 9000 });
   expect((await txt(page, '.up-root .notice.ok')).includes('60 av 60 sidor'), 'alla sidor är lästa');
+  /* Skärmen ritas inte heller om i en flik som inte syns. OCR går ändå vidare. */
+  await page.click('[data-u="reset"]');
+  await page.setInputFiles('#upFile', await pdfFile('skannad.pdf', [[], [], []]));
+  await page.waitForSelector('.up-root [data-u="ocr"]');
+  await page.evaluate(() => { const later = []; window.requestAnimationFrame = fn => later.push(fn); document.querySelector('.up-root [data-u="ocr"]').click(); });
+  await page.waitForFunction(() => /3 av 3 sidor/.test((document.querySelector('.up-root .notice.ok') || {}).textContent), null, { timeout: 15000, polling: 200 });
+  expect((await txt(page, '.up-root .notice.ok')).includes('varav 3 tolkade med OCR') && !(await page.locator('.up-root .notice.crit').count()), 'alla sidor är tolkade: ' + await txt(page, '.up-root .modal-b'));
   await ctx.close();
 });
 
