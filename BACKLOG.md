@@ -6,12 +6,10 @@ Statusar: `[ ]` att bygga · `[~]` påbörjad (med länk till pull request) · `
 
 ## Att bygga (i prioritetsordning)
 
-1. [~] **Uppladdning av flera manualer på en gång** ([pull request 11](https://github.com/momosystem9798/lotsa/pull/11)). Välj flera PDF:er, se förlopp per fil och koppla varje manual till en apparat. Felhantering när OCR eller tolkning misslyckas: ett fel i en fil stoppar inte de andra. *Klart när:* minst fem PDF:er kan laddas upp i en omgång, varav en trasig, och de andra hamnar rätt.
-2. [~] **Prestanda med stora manualer** ([pull request 12](https://github.com/momosystem9798/lotsa/pull/12)). Mät och förbättra laddning och sökning med manualer på 300–500 sidor. *Klart när:* mätvärden före och efter står i ANDRINGSLOGG.md och appen går att använda i mobilen medan en stor manual läses in.
-3. [~] **Engelska, del 1: språkval och demon** ([pull request 13](https://github.com/momosystem9798/lotsa/pull/13)). Välj svenska eller engelska i appen. Valet sparas per person, och första gången följer det webbläsarens språk (svenska om språket inte stöds). Flytta texterna till en språkfil per språk, så att fler språk kan läggas till utan att ändra vyerna. Översätt menyn, startsidan, demon och Om-sidan. Den engelska demon behöver en påhittad manual på engelska, eftersom svaren är ordagranna citat. Länken `#demo-en` startar demon på engelska. Ska vara klar före Techarena 3 februari 2027. *Klart när:* hela demon går att köra på engelska utan ett svenskt ord.
-4. [ ] **Engelska, del 2: resten av appen.** Alla övriga vyer, dialoger, felmeddelanden, PDF:er (snabbkort, etiketter, intyg, rapport) och mejl. Manualens text visas alltid på manualens eget språk och översätts aldrig. Frågor på engelska ska hitta rätt i en svensk manual och tvärtom. *Klart när:* ett test går igenom alla vyer på engelska och inte hittar någon text som saknar översättning.
-5. [ ] **Tillgänglighetsgranskning (WCAG 2.1 AA).** Kontrast, tangentbordsnavigering, fokusmarkering, etiketter för skärmläsare och respekt för "reducerad rörelse". Rätta det som hittas, på båda språken.
-6. [ ] **Påminnelser om kompetensintyg.** Visa i appen för personal och MT när ett intyg går ut inom 30 dagar eller blir ogiltigt efter en ny manualversion. Inga e-postutskick ännu.
+1. [ ] **Engelska, del 2: resten av appen.** Alla övriga vyer, dialoger, felmeddelanden, PDF:er (snabbkort, etiketter, intyg, rapport) och mejl. Manualens text visas alltid på manualens eget språk och översätts aldrig. Frågor på engelska ska hitta rätt i en svensk manual och tvärtom. *Klart när:* ett test går igenom alla vyer på engelska och inte hittar någon text som saknar översättning.
+2. [ ] **En manual för flera enheter.** Samma manual ska kunna gälla flera enheter i biblioteket, till exempel fem likadana pumpar, och bara laddas upp en gång. Vid uppladdning föreslår appen alla enheter av samma modell, och ansvarig väljer vilka. En ny version ersätter den gamla på alla enheterna, och berörda kompetensintyg blir ogiltiga som i dag. Manualer som redan är sparade ska fungera som förut. *Klart när:* en manual kan kopplas till flera enheter, ny version slår igenom på alla och en enhet kan kopplas bort utan att de andra påverkas.
+3. [ ] **Tillgänglighetsgranskning (WCAG 2.1 AA).** Kontrast, tangentbordsnavigering, fokusmarkering, etiketter för skärmläsare och respekt för "reducerad rörelse". Rätta det som hittas, på båda språken.
+4. [ ] **Påminnelser om kompetensintyg.** Visa i appen för personal och MT när ett intyg går ut inom 30 dagar eller blir ogiltigt efter en ny manualversion. Inga e-postutskick ännu.
 
 ## Vänta med (beslutat av ägaren 2026-12-27)
 
@@ -23,6 +21,9 @@ Målet nu är en MVP. De här byggs inte förrän ägaren säger till.
 
 ## Klart
 
+- Engelska, del 1: språkval och demon ([pull request 13](https://github.com/momosystem9798/lotsa/pull/13)).
+- Prestanda med stora manualer ([pull request 12](https://github.com/momosystem9798/lotsa/pull/12)).
+- Uppladdning av flera manualer på en gång ([pull request 11](https://github.com/momosystem9798/lotsa/pull/11)).
 - Mobilgenomgång ([pull request 8](https://github.com/momosystem9798/lotsa/pull/8)).
 - Länk som startar demon direkt, `#demo` ([pull request 7](https://github.com/momosystem9798/lotsa/pull/7)).
 - Demoläge inför Techarena ([pull request 6](https://github.com/momosystem9798/lotsa/pull/6)).

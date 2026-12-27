@@ -10,7 +10,6 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-11-21, till alla:** AI-anropen i fristående läge är bara testade mot ett simulerat API. Den som först testar med en riktig nyckel på GitHub Pages: skriv här om det fungerade.
 - **2026-11-21, till alla:** I fristående läge delas ingen data mellan datorer. Om kollegor ska se samma manualer och tips behövs en gemensam backend. Det är inte beslutat hur.
 - **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
-- **2026-12-27, till ägaren, från byggkörningen:** ska samma manual kunna gälla flera enheter? I dag hör en manual till en enhet. Har avdelningen fem likadana pumpar som var sin enhet i biblioteket måste manualen laddas upp fem gånger. Punkten i backloggen säger "koppla varje manual till en apparat", så det är byggt så.
 
 ## Mall för en ny post
 
@@ -22,6 +21,15 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 **Testat:** vilka tester som körts och resultatet. Säg ärligt vad som inte är testat.
 **Kvar att göra / att veta:** öppna punkter, risker, beslut som behövs.
 ```
+
+---
+
+## 2026-12-27 – Beslut: en manual ska kunna gälla flera enheter
+**Gren:** `backlog-manual-flera` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** svar på byggkörningens fråga: ja, samma manual ska kunna gälla flera enheter. Det är nu en egen punkt i `BACKLOG.md`, direkt efter engelska del 2. Pull request 11, 12 och 13 är sammanslagna och punkterna flyttade till "Klart".
+**Varför:** sjukhus har ofta många enheter av samma modell, och i dag måste manualen laddas upp en gång per enhet.
+**Testat:** bara dokumentation. Före sammanslagningen gick alla 92 tester igenom på pull request 13, som innehåller även 11 och 12.
+**Kvar att göra / att veta:** engelska del 2 är påbörjad i grenen `auto/2026-12-27-engelska-resten`, utan pull request.
 
 ---
 
