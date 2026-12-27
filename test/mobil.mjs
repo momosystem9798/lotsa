@@ -167,7 +167,7 @@ export const ADMIN = [
   ['kurs-skapas', async p => { await mock(p, { slow: 4000 }); await tap(p, '.kactions [data-act="courseMake"]'); await tap(p, '[data-x="yes"]'); await see(p, '#kaGen .progress'); }],
   ['manualer', async p => { await tap(p, '[data-act="genStop"]'); await mock(p, { slow: 0 }); await visit(p, '#manualer'); }],
   ['ladda-upp', p => tap(p, '#view .page-head [data-act="upload"]')],
-  ['ladda-upp-laser', async p => { await p.evaluate(holdPdf, 1); await p.setInputFiles('#upFile', PDF); await p.waitForFunction(() => /av 4$/.test((document.querySelector('#upProgText') || {}).textContent)); }],
+  ['ladda-upp-laser', async p => { await p.evaluate(holdPdf, 1); await p.setInputFiles('#upFile', PDF); await p.waitForFunction(() => / 4$/.test((document.querySelector('#upProgText') || {}).textContent)); }],
   ['ladda-upp-last', async p => { await p.evaluate(() => window.__openGate()); await p.waitForSelector('.up-root .filecard', { timeout: 20000 }); await rest(p, 200); }],
   ['ladda-upp-uppgifter', p => tap(p, '[data-u="next"]')],
   ['ladda-upp-klar', async p => { for (const [id, v] of [['Name', 'Testpump X1'], ['Dept', 'Avdelning 24'], ['Ver', 'Rev A'], ['Iss', '2025-06-01']]) await p.fill('#up' + id, v); await tap(p, '.up-root form .btn-primary'); await see(p, '.up-root [data-u="open"]'); }],

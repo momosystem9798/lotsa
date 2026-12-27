@@ -456,7 +456,7 @@ await test('flera-manualer-enhet', async () => {
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
   for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(srcOf(file), box);
-  const K = vm.runInContext('({ hydrateDemo, findVersion, guessIssued, guessName, matchDevice, fileFail, batchItem, batchState, batchNeeds, batchGuess, BATCH, S })', box);
+  const K = vm.runInContext('({ hydrateDemo, findVersion, guessIssued, guessName, matchDevice, fileFail, batchItem, batchState, batchNeeds, batchGuess, txText, BATCH, S })', box);
   K.hydrateDemo();
   const table = (what, fn, rows) => rows.forEach(([input, want]) => { const got = fn(input); expect(got === want, `${what} ur ${JSON.stringify(input)}: ${JSON.stringify(got)}, inte ${JSON.stringify(want)}`); });
   table('versionen', K.findVersion, [['Bruksanvisning, Rev E', 'Rev E'], ['Rev.D 2025', 'Rev.D'], ['Version: 2.1', 'Version 2.1'], ['Revision 3.2', 'Revision 3.2'], ['UTGÅVA 2', 'UTGÅVA 2'], ['Edition B', 'Edition B'], ['Rev. AB', 'Rev. AB'], ['RevD', 'RevD'],
@@ -465,7 +465,7 @@ await test('flera-manualer-enhet', async () => {
   const page = text => [{ n: 1, text }];
   table('namnet', x => K.guessName(...x), [[['Flow_300-bruksanvisning_RevD (1).pdf', []], 'Flow 300'], [['Exempla-Vista-M5-user-manual-v3.2-en.pdf', []], 'Exempla Vista M5'], [['MX-500 manual 2024-05.pdf', []], 'MX-500'], [['Vac%2020%20bruksanvisning.pdf', []], 'Vac 20'],
     [['manual_sv_2023.pdf', page('Innehåll\nSugenhet Vac 20\nBruksanvisning')], 'Sugenhet Vac 20'], [['IFU 1234567.pdf', page('Sida 1\nLäs manualen först.\nTestpump X1\nRev A')], 'Testpump X1'], [['bruksanvisning.pdf', page('')], ''], [['scan.pdf', page('Z-9 SENSORFEL\nTorka av sensorn.')], '']]);
-  const link = (file, text, target, hint) => { const r = K.matchDevice(file, page(text)); expect(r.target === target && (!hint || r.hint.includes(hint)), `${file} (${text.slice(0, 30)}) kopplas till ${target || 'ingen'}: ${JSON.stringify(r)}`); };
+  const link = (file, text, target, hint) => { const r = K.matchDevice(file, page(text)); expect(r.target === target && (!hint || K.txText(r.hint).includes(hint)), `${file} (${text.slice(0, 30)}) kopplas till ${target || 'ingen'}: ${JSON.stringify(r)}`); };
   link('Flow 300 bruksanvisning Rev E.pdf', 'Demovia Flow 300', 'flow300', 'filnamnet');
   link('FLOW300.pdf', 'Demovia Medical', 'flow300', 'filnamnet');
   link('dok-88121.pdf', 'Demovia Medical AB\nInfusionspump Flow 300', 'flow300', 'första sidor');
