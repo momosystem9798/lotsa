@@ -26,7 +26,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 ---
 
 ## 2026-12-27 – Flera manualer på en gång
-**Gren:** `auto/2026-12-27-flera-manualer` (från `main`) · **Av:** Claude, nattlig byggkörning
+**Gren:** `auto/2026-12-27-flera-manualer` (från `main`), [pull request 11](https://github.com/momosystem9798/lotsa/pull/11) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Uppladdning av flera manualer på en gång" i `BACKLOG.md`.
 - **Ny sida, `#uppladdning`** (ny fil `src/js/16-batch.js`), som öppnas med **Ladda upp flera** på Manualer. Varje fil är ett eget kort med eget förlopp och egna fel, så en skadad, tom eller lösenordsskyddad fil stoppar inte de andra. Filerna läses i en kö och AI:n arbetar i en annan. Därför går det att rätta de första korten medan resten läses.
 - **Koppling till enhet:** appen föreslår enheten ur filnamnet och manualens två första sidor (`matchDevice`), eller en ny enhet när ingen stämmer. Kan flera stämma väljs ingen. Innan något sparas visas en lista över vilken enhet varje manual hör till och vilken version den ersätter.
