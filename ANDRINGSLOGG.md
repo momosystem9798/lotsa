@@ -25,6 +25,53 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-27 – Prestanda med stora manualer
+**Gren:** `auto/2026-12-27-prestanda` (från `auto/2026-12-27-flera-manualer`, pull request 11), [pull request 12](https://github.com/momosystem9798/lotsa/pull/12) · **Av:** Claude, nattlig byggkörning
+**Vad:** punkten "Prestanda med stora manualer" i `BACKLOG.md`.
+- **Mätskript:** `test/matning.mjs` mäter appen med manualer på 300 och 500 sidor och med 40 manualer på 300 sidor, i en simulerad telefon. Värdena före och efter står i tabellen nedan.
+- **Appen går att använda medan en manual läses in.** Guiden har knappen "Använd appen under tiden". Filen läses eller tolkas då klart på sidan `#uppladdning`, och en avisering med en länk kommer när den är klar (`later` i `src/js/08-files.js`, `batchTake` i `src/js/16-batch.js`). Förut stängde guiden av läsningen om man lämnade den.
+- **Appen fryser inte vid sökning.** Inläsning, sökindex, sökning och larmuppslag delas i korta bitar (`breathe` och `inSteps` i `src/js/01-util.js`), och sökindexet är omskrivet (`src/js/03-text.js`). Sökningen ger samma sidor i samma ordning som förut.
+- **Fristående läge** läser manualernas text ur databasen först när den behövs (`src/js/00-standalone.js`). Förut lästes alla manualer in vid varje start.
+- **Fel som hittades på vägen**, nu rättade:
+  - Gick en manuals text inte att läsa ur databasen svarade appen att det inte står i manualen. Nu säger den att texten inte kunde läsas in, och nämner vilka manualer som saknas när frågan gäller alla.
+  - Var webbläsarens lagring full stod det bara "Försök igen" i fristående läge. Nu står det att den är full.
+  - OCR stannade när man bytte till en annan flik. Med tidsgränsen från pull request 11 hade sidorna hoppats över efter en minut. Nu går OCR vidare i en flik som inte syns.
+- **Tester:** `stora-manualer-enhet`, `stor-manual-mobil`, `stor-manual-dold-flik`, `uppladdning-bakgrund` och `fristaende-manualtext`, och fem nya lägen i `test/mobil.mjs`.
+
+Tid i millisekunder från tryck till svar, och efter snedstrecket den längsta stund som appen inte svarade på tryck. Över ungefär 200 ms känns det som att appen har hängt sig. Median av fem mätningar med fyra gånger långsammare processor än datorn som körde.
+
+| Mätning | 300 sidor före | efter | 500 sidor före | efter |
+| --- | --- | --- | --- | --- |
+| Läsa in en PDF | 2275 / 70 | 1288 / 58 | 3610 / 85 | 1761 / 66 |
+| Trycka i appen under inläsningen | 64 / 70 | 56 / 59 | 64 / 93 | 56 / 67 |
+| Spara manualen | 176 / 0 | 222 / 0 | 275 / 64 | 275 / 0 |
+| Jämföra larmkoder med förra versionen | 52 / 0 | 46 / 0 | 55 / 0 | 61 / 0 |
+| Starta appen på enhetens sida | 664 / 283 | 606 / 266 | 645 / 270 | 585 / 252 |
+| Första frågan | 209 / 197 | 62 / 0 | 293 / 286 | 62 / 0 |
+| Nästa fråga | 36 / 0 | 40 / 0 | 43 / 0 | 47 / 0 |
+| Första frågan, direkt efter start | 212 / 199 | 211 / 0 | 288 / 274 | 297 / 0 |
+| Första frågan med AI, tills den skickas | 425 / 374 | 362 / 0 | 575 / 523 | 494 / 0 |
+| Söka i manualen, per ändring | 188 / 0 | 191 / 0 | 190 / 0 | 192 / 0 |
+| Öppna sidan i manualen | 35 / 0 | 33 / 0 | 34 / 0 | 33 / 0 |
+
+| 40 manualer med 300 sidor var, fristående | Före | Efter |
+| --- | --- | --- |
+| Starta appen | 952 / 281, 28 MB minne | 591 / 249, 2 MB minne |
+| Slå upp en larmkod i alla | 711 / 701 | 700 / 124 |
+| Första frågan till alla | 4649 / 4642, 79 MB minne | 3401 / 0, 47 MB minne |
+| Nästa fråga till alla | 94 / 87 | 78 / 0 |
+
+`README.md` har ett nytt avsnitt, "Stora manualer", och `CLAUDE.md` en ny konvention om långa arbeten.
+**Varför:** riktiga bruksanvisningar är ofta 300–500 sidor. Den som laddade upp en sådan fick vänta framför guiden, och den som ställde den första frågan i telefonen kunde tro att appen hade hängt sig.
+**Testat:** `node build.mjs` och hela testsviten, där alla 86 tester gick igenom. Den nya sökningen är jämförd med den gamla i 693 fall (25 frågor, en enhet i taget och alla på en gång, även med 300 och 500 sidor), utan en enda skillnad. För att pröva testerna lades 16 fel in ett i taget i en kopia, och alla hittades. Skärmbilderna är granskade i 360 px bredd. *Inte testat:* en riktig telefon, riktiga manualer från tillverkare, Safari eller Firefox, och lagringen i den publicerade artefakten med många stora manualer.
+**Kvar att göra / att veta:**
+- Slå ihop pull request 11 först. Den här grenen bygger på den.
+- Starten tar ungefär lika lång tid som förut med få manualer. Det mesta av den går åt till att förbereda exempeldatan.
+- Den första frågan till alla manualer tar fortfarande flera sekunder med 40 stora manualer i en telefon, eftersom alla ska läsas igenom. Appen svarar på tryck under tiden, och nästa fråga går direkt.
+- En telefon kan pausa inläsningen när skärmen är låst. Den går vidare när telefonen väcks.
+
+---
+
 ## 2026-12-27 – Flera manualer på en gång
 **Gren:** `auto/2026-12-27-flera-manualer` (från `main`), [pull request 11](https://github.com/momosystem9798/lotsa/pull/11) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Uppladdning av flera manualer på en gång" i `BACKLOG.md`.

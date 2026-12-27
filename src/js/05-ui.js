@@ -9,6 +9,8 @@ const telHref = p => 'tel:' + String(p || '').replace(/[^\d+]/g, '');
 const telLink = p => html`<a class="tel" href="${telHref(p)}">${icon('phone', 'ic-s m-only')}${p}</a>`;
 const makerLine = d => [d.manufacturer, d.model].filter(Boolean).join(' ');
 const dots = () => raw('<span class="dots"><i></i><i></i><i></i></span>');
+/* Vid sökning i alla manualer: gick någon inte att läsa in kan svaret stå just där, och det ska personen få veta. */
+const unreadTpl = (names = []) => (names.length ? html`<div class="notice warn">${icon('warn')}<div><strong>Alla manualer är inte med</strong>Texten i manual${names.length > 1 ? 'erna' : 'en'} för ${listText(names.length > 5 ? [...names.slice(0, 4), `${names.length - 4} till`] : names)} kunde inte läsas in. Försök igen eller ladda om sidan.</div></div>` : '');
 const phiNote = (txt = 'Skriv aldrig namn, personnummer eller andra patientuppgifter. Svaren bygger på manualen och ersätter inte klinisk bedömning.') => html`<p class="phi">${icon('shield')}<span>${txt}</span></p>`;
 
 /* ----- Källvisare: manualsidan som papper med citatet överstruket ----- */
@@ -19,7 +21,7 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
   const moved = rev != null && rev !== '' && !sameRev(rev, m);
   if (moved) range = null;
   const pages = await pagesOf(m);
-  if (!pages.length) { toast('Manualens text kunde inte läsas in.'); return; }
+  if (!pages.length) { toast(NO_TEXT, 'crit'); return; }
   const st = { n: pages.some(p => p.n === page) ? page : pages[0].n };
   const stt = manualStatus(m);
   const d = drawer(html`
@@ -116,7 +118,7 @@ function alarmCard(r, { shown = '', mid = '' } = {}) {
       <div class="grow"><div class="alarm-label">${b ? b.head || 'Larm' : (e.ai ? 'Larm' : e.label || 'Larm')}</div>
         <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${dev.name}</span></div></div></div>
     ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">Ur manualen, sida ${b.page}, ordagrant</span>${b.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</div><div class="excerpt-text">${b.text}</div></div>`
-      : html`<div class="notice warn">${icon('warn')}<div>Larmstycket hittades inte i manualtexten. Öppna manualen på sidan ${e.sida || '?'} och läs där.</div></div>`}
+      : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? NO_TEXT : html`Larmstycket hittades inte i manualtexten. Öppna manualen på sidan ${e.sida || '?'} och läs där.`}</div></div>`}
     ${e.mt ? mtCard(dev, { why: 'Enligt larmregistret ska utrustningen tas ur drift eller kontrolleras av tekniker.', code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
     ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>Citatet kunde inte kontrolleras mot manualtexten. Läs sidan i manualen innan du agerar.</div></div>` : ''}
     <div class="alarm-foot">
@@ -147,7 +149,7 @@ ACT.alarmReport = el => {
   openReport({ deviceId: r.device.id, code, steps: r.block ? r.block.steps : [], source: 'larm',
     did: m ? chatTried(m.key, m) : [lookedUp(code)], what: alarmWhat(code, r.block ? r.block.head || r.entry.label || '' : r.entry.label || '', { source: 'larm' }) });
 };
-function alarmResultTpl(res, { deviceId = null, code = '', mid = '' } = {}) {
+function alarmResultTpl(res, { deviceId = null, code = '', mid = '', lost = [] } = {}) {
   const dev = deviceId ? deviceById(deviceId) : null;
   const hits = res.textHits || [];
   const textInner = hits.length ? html`<div class="notice">${icon('book')}<div><strong>Ur manualen${hits.some(h => h.pages.slice(0, 2).some(p => p.ocr)) ? ' (sidor märkta OCR är tolkade maskinellt)' : ', ordagrant'}</strong>Koden finns inte i larmregistret${res.results.length ? ' för ' + hits.map(h => h.device.name).join(' och ') : ''}, men nämns i manualen. Här är manualens egen text.</div></div>
@@ -157,10 +159,10 @@ function alarmResultTpl(res, { deviceId = null, code = '', mid = '' } = {}) {
         return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${h.device.name}, sida ${p.n}${p.ocr ? html` <span class="ocr-tag">OCR</span>` : ''}</strong><span>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
   /* Utan registerträff ramar anroparen in texten. Med registerträffar får texten en egen ruta. */
   const textPart = textInner && res.results.length ? html`<article class="msg-a">${textInner}</article>` : textInner;
-  if (res.results.length) return html`${res.results.map(r => alarmCard(r, { shown: code, mid }))}${textPart}`;
-  if (hits.length) return textPart;
-  return html`<div class="a-status saknas">${icon('search-x')}Det står inte i manualen</div>
-    <p>Koden <span class="code">${code}</span> finns inte i ${dev ? 'manualen för ' + dev.name : 'någon av manualerna'}. Kontrollera att koden är rätt avläst.</p>
+  if (res.results.length) return html`${unreadTpl(lost)}${res.results.map(r => alarmCard(r, { shown: code, mid }))}${textPart}`;
+  if (hits.length) return html`${unreadTpl(lost)}${textPart}`;
+  return html`${unreadTpl(lost)}<div class="a-status saknas">${icon('search-x')}Det står inte i manualen</div>
+    <p>Koden <span class="code">${code}</span> finns inte i ${dev ? 'manualen för ' + dev.name : 'någon av manualerna' + (lost.length ? ' som gick att läsa in' : '')}. Kontrollera att koden är rätt avläst.</p>
     ${mtCard(dev, { soft: true, why: 'Stämmer koden: kontakta MT eller tillverkarens support.', code, mid, source: 'saknas' })}`;
 }
 async function runAlarm(code, deviceId, out) {
@@ -177,12 +179,14 @@ async function runAlarm(code, deviceId, out) {
   try { res = await lookupAlarm(code, deviceId || null); }
   catch (e) { if (current()) setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${aiFail(e) || 'Uppslaget avbröts.'}</div></div>`); return; }
   if (!current()) return;
+  const lost = deviceId ? [] : unreadNames();
   const ref = quiet ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
   /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
   const r0 = res.results[0], devs = new Set(res.results.map(r => r.device.id));
   const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
     label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
-  setHTML(out, res.results.length ? html`${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}` : html`<article class="msg-a">${alarmResultTpl(res, { deviceId, code: shown })}${solvedTpl({ ctx })}</article>`);
+  const body = html`${alarmResultTpl(res, { deviceId, code: shown, lost })}${solvedTpl({ ctx })}`;
+  setHTML(out, res.results.length ? body : html`<article class="msg-a">${body}</article>`);
   if (!quiet) revealResult(out);
   if (deviceId && !quiet) touchRecent(deviceId);
 }
@@ -322,12 +326,12 @@ function msgTpl(m) {
   const stop = html`<span class="sp"></span><button class="btn btn-s btn-quiet" data-act="stopAsk" data-key="${m.key}">Avbryt</button>`;
   if (m.state === 'wait') inner = html`<div class="typing">${dots()}<span>${m.note || 'Söker i manualen'}</span>${stop}</div>${m.hits && m.hits.length ? html`<div class="hits-live"><div class="sources-h">Sökträffar i manualen</div>${m.hits.map(hitTpl)}</div>` : ''}`;
   else if (m.state === 'blocked') inner = html`<div class="notice crit">${icon('shield')}<div><strong>Frågan skickades inte</strong>Texten ser ut att innehålla ett personnummer. Ta bort alla patientuppgifter och ställ frågan igen.</div></div>`;
-  else if (m.state === 'alarm') inner = alarmResultTpl(m.alarm, { deviceId: m.deviceId, code: m.code || m.q.toUpperCase(), mid: m.id });
-  else if (m.state === 'fallback') inner = html`<div class="notice warn">${icon('info')}<div><strong>Sökning utan AI</strong>${m.why || ''} ${m.hits.length ? 'Här är de sidor i manualen som matchar frågan bäst.' : ''}</div></div>
+  else if (m.state === 'alarm') inner = alarmResultTpl(m.alarm, { deviceId: m.deviceId, code: m.code || m.q.toUpperCase(), mid: m.id, lost: m.lost });
+  else if (m.state === 'fallback') inner = html`${unreadTpl(m.lost)}<div class="notice warn">${icon('info')}<div><strong>Sökning utan AI</strong>${m.why || ''} ${m.hits.length ? 'Här är de sidor i manualen som matchar frågan bäst.' : ''}</div></div>
       ${m.hits.length ? m.hits.map(hitTpl) : html`<p>Inga sidor i manualen matchar frågan.</p>`}
       ${aiReady() ? html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">Försök igen</button></div>` : ''}`;
   else if (m.state === 'error') inner = html`<p class="muted">${m.err || 'Något gick fel.'}</p>${m.cancelled ? '' : html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">Försök igen</button></div>`}`;
-  else inner = answerTpl(m);
+  else inner = html`${unreadTpl(m.lost)}${answerTpl(m)}`;
   return html`<article class="msg-a ${m.state === 'alarm' && m.alarm.results.length ? 'bare' : ''}" id="m-${m.id}">${inner}${solvedOk(m) ? solvedTpl({ mid: m.id, v: m.solved || 0 }) : ''}</article>`;
 }
 function renderLog(key) {
@@ -430,6 +434,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
     }
   }
   c.busy = false; if (c.ctl === ctl) c.ctl = null;
+  if (!deviceId) m.lost = unreadNames();
   /* Rensad konversation: det gamla svaret ritas inte upp i den nya. */
   if (CHATS.get(key) !== c) return true;
   if (document.getElementById('m-' + m.id)) updateMsg(m); else renderLog(key);

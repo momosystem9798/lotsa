@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
-import { pdfFile, textFile, broken, locked, batchFiles } from './filer.mjs';
+import { pdfFile, textFile, broken, locked, batchFiles, bigManual, holdPdf, UNIK } from './filer.mjs';
 
 /* Sökvägar räknas från testmappen. Playwright och Chrome kan pekas ut med PLAYWRIGHT och CHROME. */
 const TEST = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(TEST);
@@ -130,7 +130,7 @@ await test('lokal-enhet', async () => {
 await test('a456-enhet', async () => {
   const vm = await import('node:vm');
   const events = { addEventListener() {} };
-  const box = { V: {}, UI: {}, S: { caps: {} }, STANDALONE: null, document: events, window: events };
+  const box = { V: {}, UI: {}, S: { caps: {} }, STANDALONE: null, document: events, window: events, setTimeout };
   for (const file of ['01-util', '03-text', '04-ai', '05-ui', '07-admin', '14-tickets']) {
     vm.runInNewContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
   }
@@ -406,6 +406,78 @@ await test('flera-manualer-enhet', async () => {
   expect(K.batchNeeds(two).join(' ').includes('personnummer'), 'personnummer i uppgifterna stoppas');
 });
 
+/* Stora manualer. Sökindexet ska ge samma sidor i samma ordning som BM25 räknat rakt av, sida för sida, och inget arbete
+   får gå igenom en hel manual i ett svep. Klockan här går 10 ms varje gång den läses, så varje ställe där webbläsaren får
+   ordet (breathe) syns som ett anrop till setTimeout. */
+await test('stora-manualer-enhet', async () => {
+  const vm = await import('node:vm');
+  let pauses = 0, now = Date.parse('2026-12-01T12:00:00');
+  const box = { V: {}, UI: {}, STANDALONE: null, console: { ...console, warn() {} }, setTimeout: fn => { pauses++; return setImmediate(fn); }, clearTimeout, setInterval, clearInterval, requestAnimationFrame: () => 0, addEventListener() {}, Blob, tick: () => (now += 10),
+    document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, documentElement: { classList: { toggle() {}, add() {}, remove() {} } } },
+    location: { hash: '', protocol: 'file:', href: 'file:///index.html' }, localStorage: { getItem: () => null, setItem() {} }, navigator: {} };
+  box.window = box;
+  vm.createContext(box);
+  vm.runInContext('Date.now = tick;' + readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  const K = vm.runInContext(`({ hydrateDemo, terms, pageIndex, rankPages, chunksSoon, chunksOf, chunkIndex, pagesOf, forgetText, unreadNames, writeParts, maskPages, manualFor, deviceById, searchPassages, alarmEvidence, buildLocalContext, codeDiff, MEM,
+    add(id, name, pages) {
+      MEM.set('devices/' + id, { name, model: name, dept: 'IVA' });
+      MEM.set('manuals/m-' + id, { deviceId: id, title: name, version: 'Rev C', issued: '2026-03-02', lang: 'sv', uploadedAt: 1000, pageCount: pages.length, textPages: pages.length, alarms: {} });
+      this.parts(id, pages);
+    },
+    parts(id, pages) { for (let i = 0; i * 50 < pages.length; i++) MEM.set('manuals/m-' + id + '/parts/1000-' + i, { rev: 1000, i, pages: pages.slice(i * 50, i * 50 + 50) }); dataRev++; } })`, box);
+  K.hydrateDemo();
+  const N = 300, text = (n, name) => bigManual(n, name).map((l, i) => ({ n: i + 1, text: l.join('\n').replace(/\n{3,}/g, '\n\n').trim() }));
+  K.add('stor', 'Testpump B5', text(N, 'Testpump B5'));
+  K.add('liten', 'Sensor S7', text(20, 'Sensor S7'));
+  const dev = K.deviceById('stor'), m = K.manualFor(dev), pages = await K.pagesOf(m), small = await K.pagesOf(K.manualFor(K.deviceById('liten')));
+  expect(pages.length === N && small.length === 20, 'manualerna läses in i sin helhet');
+  const during = async job => { const from = pauses; await job(); return pauses - from; };
+
+  /* Orden delas upp på samma sätt för texten och för frågan. */
+  const same = (a, b, what) => expect(JSON.stringify(a) === JSON.stringify(b), `${what}: ${JSON.stringify(a)}`);
+  same([...K.terms('Kontrollera batterierna och E-23, nät-kabeln på 12 V.')], ['kontroller', 'batteri', 'e23', '23', 'nätkabeln', 'nät', 'kabel', '12'], 'orden');
+  /* Samma sidor, ordning och poäng som BM25 utan index. */
+  const k1 = 1.4, b = 0.75, docs = pages.map(p => ({ n: p.n, ts: [...K.terms(p.text)] })), avg = docs.reduce((a, d) => a + d.ts.length, 0) / N;
+  const plain = q => {
+    const want = [...new Set(K.terms(q))].map(t => ({ t, df: docs.filter(d => d.ts.includes(t)).length }));
+    return docs.map(d => ({ n: d.n, score: want.reduce((sc, { t, df }) => { const f = d.ts.filter(x => x === t).length; return f ? sc + Math.log(1 + (N - df + 0.5) / (df + 0.5)) * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.ts.length / avg)) : sc; }, 0) })).filter(x => x.score > 0).sort((x, y) => y.score - x.score);
+  };
+  const built = await during(() => K.pageIndex(m, pages));
+  expect(built >= N, `indexet byggs med en paus per sida: ${built}`);
+  const idx = await K.pageIndex(m, pages);
+  for (const q of [UNIK, 'Hur byter jag batteri?', 'partikelfilter', 'E-102', 'Hur rengör jag slangen efter användning?', 'ventil ventil ventil', '12,5 sekunder', 'medicinteknik', 'och att den', 'xyzzy']) {
+    const got = K.rankPages(idx, K.terms(q)).map(x => [x.n, x.score]), want = plain(q).map(x => [x.n, x.score]);
+    expect(JSON.stringify(got) === JSON.stringify(want), `samma sidor för "${q}": ${JSON.stringify(got.slice(0, 3))}, inte ${JSON.stringify(want.slice(0, 3))}`);
+  }
+  expect((await K.searchPassages(UNIK, 'stor'))[0].n === N / 2, 'meningen hittas på sin sida');
+
+  /* Två sökningar samtidigt bygger ett index. Inget arbete håller webbläsaren upptagen en hel manual igenom. */
+  K.forgetText('m-stor');
+  expect(await K.pagesOf(K.manualFor(K.deviceById('liten'))) === small, 'andra manualers text ligger kvar i minnet');
+  const again = await K.pagesOf(m), two = await Promise.all([K.pageIndex(m, again), K.pageIndex(m, again)]);
+  expect(two[0] === two[1] && two[0] !== idx, 'indexet byggs om, men bara en gång');
+  const first = async job => { K.forgetText('m-stor'); return during(job); }, copy = () => pages.map(p => ({ ...p }));
+  for (const [what, need, job] of [
+    ['sökningen', N, () => K.searchPassages('batteri', 'stor')], ['larmkoden', N, () => K.alarmEvidence('Q-999', 'stor')], ['frågan', 2 * N, () => K.buildLocalContext('Hur byter jag batteri?', [dev], '')],
+    ['stycken', N, async () => K.chunksSoon(m, await K.pagesOf(m))], ['sparandet', N, () => K.writeParts('m-prov', pages, 2000)], ['personnummer', N, () => K.maskPages(copy())]]) {
+    const n = await first(job);
+    expect(n >= need, `${what} lämnar plats för annat minst ${need} gånger: ${n}`);
+  }
+  expect(JSON.stringify(await K.chunksSoon(m, pages)) === JSON.stringify((K.forgetText(), K.chunksOf(m, pages))), 'styckena är desamma med och utan pauser');
+
+  /* En text som inte går att läsa, helt eller delvis, är aldrig samma sak som att svaret saknas i manualen. */
+  K.forgetText();
+  K.MEM.delete('manuals/m-stor/parts/1000-3');
+  expect((await K.pagesOf(m)).length === 0, 'en del av texten räcker inte');
+  const err = await K.searchPassages('batteri', 'stor').then(() => '', e => e.code), err2 = await K.alarmEvidence('Q-999', 'stor').then(() => '', e => e.code);
+  expect(err === 'no_text' && err2 === 'no_text', `sökningen och larmkoden ger felet no_text: ${err}, ${err2}`);
+  expect((await K.searchPassages('batteri', null)).length > 0 && K.unreadNames().join() === 'Testpump B5', 'de andra manualerna söks, och den som saknas namnges: ' + K.unreadNames());
+  expect((await K.codeDiff(m, small)).startsWith('Larmkoderna kunde inte jämföras'), 'larmkoderna jämförs inte mot en tom text');
+  K.parts('stor', pages);
+  expect((await K.searchPassages(UNIK, 'stor'))[0].n === N / 2 && !K.unreadNames().length, 'nästa försök läser texten');
+});
+
 /* Felanmälan: status från äldre versioner, ärendenummer, e-postlänken, kön och det förifyllda "redan provat". */
 await test('felanmalan-enhet', async () => {
   const vm = await import('node:vm');
@@ -514,8 +586,7 @@ await test('hem-desktop', async () => {
   expect(await page.locator('.tile').count() >= 2, 'favoriter visas');
   await page.screenshot({ path: SHOTS + '/01-hem.png' });
   await page.fill('#omni', 'E-23');
-  await page.waitForTimeout(80);
-  expect((await txt(page, '#omniSug')).includes('OCKLUSION'), 'omni hittar larmkod');
+  await page.waitForSelector('#omniSug:has-text("OCKLUSION")', { timeout: 3000 }); /* larmkoden slås upp när man har skrivit klart */
   await page.fill('#omni', 'vent');
   await page.waitForTimeout(80);
   expect((await txt(page, '#omniSug')).includes('Ventilator'), 'omni hittar enhet');
@@ -3309,8 +3380,10 @@ await test('uppladdning-flera-sidor', async () => {
   expect(!(await warns()), 'sidan kan stängas utan fråga när inget väntar');
   await page.setInputFiles('#bFile', [all[0], all[5]]);
   await go(page, '#hem');
-  await page.locator('.toast', { hasText: 'Manualerna är lästa. Gå till Manualer för att spara dem.' }).waitFor({ timeout: 20000 });
+  await page.locator('.toast', { hasText: '2 manualer är lästa. Kontrollera och spara' }).waitFor({ timeout: 20000 });
   expect(await warns(), 'webbläsaren frågar innan osparade manualer försvinner');
+  await page.locator('.toast a').click();
+  await batchSay(page, '2 klara att spara.');
   await go(page, '#manualer');
   expect((await txt(page, '#manBatch')).includes('2 manualer är inte sparade än'), 'sidan Manualer påminner: ' + await txt(page, '#manBatch'));
   /* Demon har sin egen tomma omgång, så att inget sparas i den av misstag. */
@@ -3364,6 +3437,244 @@ await test('uppladdning-flera-sidor', async () => {
   await page.click('.rail [data-role="staff"]');
   await go(page, '#uppladdning');
   expect(!(await page.locator('#bFile').count()), 'sidan är bara för ansvariga');
+  await ctx.close();
+});
+
+/* ----- Stora manualer: appen går att använda medan en lång manual läses in ----- */
+const openGate = page => page.evaluate(() => window.__openGate());
+const linkToast = (page, text) => page.locator('.toast.has-link', { hasText: text });
+const flatText = async (page, sel) => (await txt(page, sel)).replace(/\s+/g, ' ');
+/* Från Manualer i en telefon: öppna guiden, välj filen och tryck på Använd appen under tiden när läsningen har börjat. */
+const readLater = async (page, file, open = '#view .page-head [data-act="upload"]') => {
+  await tap(page, open);
+  await page.setInputFiles('#upFile', file);
+  await page.waitForFunction(() => /^Läser sida \d+ av \d+$/.test((document.querySelector('#upProgText') || {}).textContent));
+  await tap(page, '.up-root [data-u="later"]');
+  await linkToast(page, 'Filen läses klart i bakgrunden. Visa förloppet').waitFor();
+};
+await test('stor-manual-mobil', async () => {
+  const phone360 = await phone(browser);
+  await phone360.addInitScript(holdPdf, 60);
+  const { ctx, page } = await open(browser, { ctx: phone360, hash: '#manualer' });
+  await asRole(page, 'admin');
+  await readLater(page, await pdfFile('Testpump B5 bruksanvisning.pdf', bigManual(160), { dense: true }));
+  const [box, link] = [await page.locator('.toast.has-link').boundingBox(), await page.locator('.toast.has-link a').boundingBox()];
+  expect(box.x >= 0 && box.x + box.width <= 360 && link.height >= 44 && link.width >= 44, `aviseringen ryms och länken går att trycka på: ${JSON.stringify([box, link])}`);
+  await page.screenshot({ path: SHOTS + '/80-avisering-lank.png' });
+  /* En fråga får svar medan filen läses. */
+  await visit(page, '#enhet-flow300');
+  await page.fill('#devPanel .composer textarea', 'Hur länge räcker batteriet?');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#devPanel .msg-a .excerpt', { timeout: 8000 });
+  await visit(page, '#manualer');
+  let t = await flatText(page, '#manBatch');
+  expect(t.startsWith('1 manual är inte sparad än') && t.includes('Arbetet fortsätter i bakgrunden. Du kan använda appen under tiden, men stäng inte sidan.'), 'Manualer visar att arbetet pågår: ' + t);
+  await tap(page, '#manBatch a');
+  t = await txt(page, '.bcard [data-r="text"]');
+  expect(/^Läser sida \d+ av 160$/.test(t) && await txt(page, '.bcard-h .badge') === 'Läser', 'filen läses fortfarande: ' + t);
+  /* När den är klar kommer en länk, var i appen man än är. */
+  await visit(page, '#hem');
+  await openGate(page);
+  const ready = linkToast(page, '1 manual är läst. Kontrollera och spara');
+  await ready.waitFor({ timeout: 20000 });
+  expect(await page.locator('.toast.has-link').count() === 1, 'bara den senaste länken ligger kvar');
+  await ready.locator('a').tap();
+  await batchSay(page, '1 saknar uppgifter.');
+  await page.waitForFunction(() => !document.querySelector('.toast.has-link'));
+  const card = cardOf(page, 'Testpump B5'), val = name => card.locator(`[name="${name}"]`).inputValue();
+  expect(await val('name') === 'Testpump B5' && await val('version') === 'Rev C' && await val('issued') === '2026-03-02', `uppgifterna är ifyllda: ${await val('name')}, ${await val('version')}, ${await val('issued')}`);
+  await card.locator('[name="dept"]').fill('Avdelning 24');
+  await batchSay(page, '1 klar att spara.');
+  await batchSave(page);
+  const m = Object.values(await manualsOf(page)).find(x => x.version === 'Rev C' && x.pageCount === 160);
+  expect(m && m.textPages === 160, 'alla sidor sparades: ' + JSON.stringify(m && [m.pageCount, m.textPages]));
+  /* Det som står på en enda sida mitt i manualen går att hitta. */
+  await tap(page, '.bcard a.btn');
+  await tap(page, '#view [data-tab="manual"]');
+  await page.fill('[data-input="manualSearch"]', 'filtret i kylfläkten, hur ofta byts det');
+  await page.waitForSelector('.fallback-hit');
+  expect((await txt(page, '.fallback-hit')).startsWith('Sida 80') && (await txt(page, '.fallback-hit')).includes('Partikelfiltret i kylfläkten'), 'träffen: ' + await txt(page, '.fallback-hit'));
+  await ctx.close();
+});
+
+/* Webbläsaren låter en timer i en flik som inte syns gå högst en gång i sekunden. Läsningen får därför inte vänta på en
+   timer mellan sidorna. Annars tar en lång manual flera minuter för den som byter flik under tiden. */
+await test('stor-manual-dold-flik', async () => {
+  const slow = await demoCtx();
+  await slow.addInitScript(() => { const set = window.setTimeout; window.setTimeout = (fn, ms, ...a) => set(fn, Math.max(1000, ms || 0), ...a); });
+  const { ctx, page } = await open(browser, { ctx: slow, hash: '#manualer' });
+  await asAdmin(page);
+  await go(page, '#manualer');
+  await page.click('#view .page-head [data-act="upload"]');
+  await page.setInputFiles('#upFile', await pdfFile('Testpump B5.pdf', bigManual(60), { dense: true }));
+  await page.waitForSelector('.up-root .filecard', { timeout: 9000 });
+  expect((await txt(page, '.up-root .notice.ok')).includes('60 av 60 sidor'), 'alla sidor är lästa');
+  /* Skärmen ritas inte heller om i en flik som inte syns. OCR går ändå vidare. */
+  await page.click('[data-u="reset"]');
+  await page.setInputFiles('#upFile', await pdfFile('skannad.pdf', [[], [], []]));
+  await page.waitForSelector('.up-root [data-u="ocr"]');
+  await page.evaluate(() => { const later = []; window.requestAnimationFrame = fn => later.push(fn); document.querySelector('.up-root [data-u="ocr"]').click(); });
+  await page.waitForFunction(() => /3 av 3 sidor/.test((document.querySelector('.up-root .notice.ok') || {}).textContent), null, { timeout: 15000, polling: 200 });
+  expect((await txt(page, '.up-root .notice.ok')).includes('varav 3 tolkade med OCR') && !(await page.locator('.up-root .notice.crit').count()), 'alla sidor är tolkade: ' + await txt(page, '.up-root .modal-b'));
+  await ctx.close();
+});
+
+/* Guiden lämnar över filen som den är: valet av enhet, det som är ifyllt och sidorna som redan är tolkade följer med. */
+await test('uppladdning-bakgrund', async () => {
+  const wide = await demoCtx();
+  await wide.addInitScript(holdPdf, 1);
+  const { ctx, page } = await open(browser, { ctx: wide, hash: '#enhet-flow300', mock: { slow: 30 } });
+  const all = await batchFiles(), mock = o => page.evaluate(x => Object.assign(window.__MOCK_OPTS, x), o);
+  const later = async () => { await page.click('.up-root [data-u="later"]'); await page.waitForFunction(() => !document.querySelector('.modal')); };
+  await asAdmin(page);
+  /* En ny version: enheten är redan vald på kortet, även om filnamnet inte säger vilken det är. */
+  await page.click('[data-tab="manual"]');
+  await page.click('#devPanel [data-act="upload"]');
+  await page.setInputFiles('#upFile', { ...all[0], name: 'dokument.pdf' });
+  await page.waitForFunction(() => /^Läser sida 1 av 3$/.test((document.querySelector('#upProgText') || {}).textContent));
+  await later();
+  await linkToast(page, 'Filen läses klart i bakgrunden.').locator('a').click();
+  expect(await txt(page, '.bcard [data-r="text"]') === 'Läser sida 1 av 3', 'förloppet fortsätter på kortet: ' + await txt(page, '.bcard [data-r="text"]'));
+  await openGate(page);
+  await batchCalm(page);
+  const card = cardOf(page, 'dokument.pdf');
+  expect(await card.locator('[data-change="batchTarget"]').inputValue() === 'flow300' && (await flatText(page, '.bcard')).includes('Ersätter Rev D'), 'enheten är vald: ' + await flatText(page, '.bcard'));
+  await batchSay(page, '1 klar att spara.');
+  /* Tas filen bort avbryts läsningen. */
+  await page.evaluate(holdPdf, 1);
+  await go(page, '#manualer');
+  await page.click('.page-head [data-act="upload"]');
+  await page.setInputFiles('#upFile', await pdfFile('Testpump B5.pdf', bigManual(30), { dense: true }));
+  await page.waitForFunction(() => /^Läser sida 1 av 30$/.test((document.querySelector('#upProgText') || {}).textContent));
+  await later();
+  await go(page, '#uppladdning');
+  await cardOf(page, 'Testpump B5').locator('[data-act="batchDrop"]').click();
+  expect(await page.locator('.bcard').count() === 1, 'kortet är borta');
+  await openGate(page);
+  await batchCalm(page);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__pdfPage) < 8 && await page.locator('.bcard').count() === 1, 'resten av filen läses inte: sida ' + await page.evaluate(() => window.__pdfPage));
+  await batchSay(page, '1 klar att spara.');
+  /* OCR: sidorna som är tolkade görs inte om, och uppgifterna som är ifyllda följer med. */
+  await go(page, '#manualer');
+  await page.click('.page-head [data-act="upload"]');
+  await page.setInputFiles('#upFile', await pdfFile('skannad manual.pdf', [['Testpump S7', 'Bruksanvisning Rev B', 'Utgiven 2025-02-03', 'Läs den här bruksanvisningen innan pumpen används.'], [], [], [], [], [], []]));
+  await page.waitForSelector('.up-root .filecard');
+  await page.click('[data-u="next"]');
+  await page.fill('#upName', 'Pumpen i förrådet');
+  await page.click('[data-u="back"]');
+  await mock({ slow: 250 });
+  const calls = () => page.evaluate(() => window.__aiCalls.filter(c => c.images).length), before = await calls();
+  await page.click('.up-root [data-u="ocr"]');
+  await page.waitForFunction(() => /2 av 6 klara/.test((document.querySelector('#upProgText') || {}).textContent));
+  expect((await flatText(page, '.up-root .modal-b')).includes('Använd appen under tiden Filen tolkas klart i bakgrunden. Stäng inte sidan.'), 'guiden säger att tolkningen fortsätter');
+  await later();
+  await linkToast(page, 'Filen tolkas klart i bakgrunden. Visa förloppet').locator('a').click();
+  await page.waitForFunction(() => document.querySelectorAll('.bcard').length === 2);
+  await batchCalm(page);
+  const scan = cardOf(page, 'skannad manual'), n = await calls() - before;
+  expect(await scan.locator('[name="name"]').inputValue() === 'Pumpen i förrådet' && await scan.locator('[name="version"]').inputValue() === 'Rev B', 'uppgifterna följer med');
+  expect(n >= 3 && n <= 4, `bara sidorna som var kvar tolkades: ${n} anrop för tre par sidor`);
+  expect(!(await scan.innerText()).includes('saknar sökbar text'), 'alla sidor är tolkade: ' + await scan.innerText());
+  await scan.locator('[name="dept"]').fill('Förrådet');
+  await batchSay(page, '2 klara att spara.');
+  await batchSave(page);
+  const saved = await manualsOf(page), s7 = Object.values(saved).find(m => m.fileName === 'skannad manual.pdf');
+  expect(saved.flow300.version === 'Rev E' && s7 && s7.ocrPages === 6 && s7.textPages === 7, 'båda sparades: ' + JSON.stringify([saved.flow300.version, s7 && [s7.ocrPages, s7.textPages]]));
+  await ctx.close();
+});
+
+/* Fristående läge: manualernas text är nästan all data. Den läses ur databasen först när någon söker i den, så att appen
+   startar lika fort hur många manualer det än finns. Går den inte att läsa säger appen det, och påstår aldrig att något
+   inte står i manualen. */
+await test('fristaende-manualtext', async () => {
+  const own = await demoCtx();
+  await own.addInitScript(() => {
+    window.__text = { reads: 0, fail: '', full: false };
+    const P = IDBObjectStore.prototype, get = P.get, put = P.put, text = k => /^manuals\/[^/]+\/parts\//.test(k);
+    P.get = function (k) {
+      if (!text(k)) return get.call(this, k);
+      window.__text.reads++;
+      if (window.__text.fail === 'fel') throw new DOMException('trasig', 'UnknownError');
+      return get.call(this, window.__text.fail ? 'finns inte' : k);
+    };
+    P.put = function (v, k) { if (window.__text.full && text(k)) throw new DOMException('fullt', 'QuotaExceededError'); return put.call(this, v, k); };
+  });
+  const { ctx, page } = await open(browser, { ctx: own, noClaude: true, hash: '#manualer' });
+  const set = o => page.evaluate(x => Object.assign(window.__text, x), o), reads = () => page.evaluate(() => window.__text.reads);
+  await asAdmin(page);
+  await go(page, '#manualer');
+  await page.click('#view .page-head [data-act="upload"]');
+  await page.setInputFiles('#upFile', await pdfFile('Testpump B5.pdf', bigManual(60), { dense: true }));
+  await page.waitForSelector('.up-root .filecard', { timeout: 20000 });
+  await page.click('[data-u="next"]');
+  await page.fill('#upName', 'Testpump B5');
+  await page.fill('#upDept', 'Avdelning 24');
+  await page.click('.up-root form .btn-primary');
+  await page.click('.up-root [data-u="open"][data-tab="kort"]');
+  const hash = await page.evaluate(() => location.hash), id = hash.replace('#enhet-', '');
+  expect(id.startsWith('testpump-b5-'), 'enheten: ' + hash);
+  /* Appen öppnas igen. */
+  await go(page, '#hem');
+  await page.reload();
+  await page.waitForSelector('#omni');
+  for (const r of ['enheter', 'manualer', 'hem']) await go(page, '#' + r);
+  expect(await reads() === 0, 'ingen manualtext läses förrän den behövs: ' + await reads());
+  const last = '.chat-log .msg-a:last-child', ask = async q => { await page.fill('.composer textarea', q); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.querySelector('.chat-log .msg-a:last-child') && !document.querySelector('.chat-log .typing')); return flatText(page, last); };
+  const NO = 'Manualens text kunde inte läsas in. Försök igen eller ladda om sidan.', search = async () => { await page.fill('[data-input="manualSearch"]', ''); await page.fill('[data-input="manualSearch"]', 'Partikelfiltret i kylfläkten'); await page.waitForSelector(`#msOut-${id} > *`); return flatText(page, '#msOut-' + id); };
+  for (const fail of ['fel', 'borta']) {
+    await set({ fail });
+    await go(page, hash);
+    let t = await ask('Hur ofta byts partikelfiltret i kylfläkten?');
+    expect(t.includes(NO) && !/matchar frågan|står inte/.test(t), `${fail}, fråga om enheten: ${t}`);
+    await page.click('[data-tab="manual"]');
+    t = await search();
+    expect(t.includes(NO) && !t.includes('Inga träffar'), `${fail}, sökning i manualen: ${t}`);
+    await page.click('[data-tab="fraga"]');
+    /* Bland alla manualer svarar de andra, och den som saknas nämns. */
+    await go(page, '#fraga');
+    t = await ask('Hur ofta byts filtret?');
+    expect(t.startsWith('Alla manualer är inte med Texten i manualen för Testpump B5 kunde inte läsas in.') && await page.locator(`${last} .fallback-hit`).count() > 0, `${fail}, fråga till alla: ${t}`);
+    await go(page, '#larm');
+    await page.fill('#alCode', 'E-21');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#alOut').textContent.trim() && !document.querySelector('#alOut .typing'));
+    t = await flatText(page, '#alOut');
+    expect(t.includes('Alla manualer är inte med') && t.includes('Testpump B5'), `${fail}, larmkod: ${t}`);
+    await page.fill('#alCode', '');
+    await go(page, '#hem');
+  }
+  /* Nästa försök läser på nytt. */
+  await set({ fail: '' });
+  await go(page, hash);
+  let t = await ask('Hur ofta byts partikelfiltret i kylfläkten?');
+  expect(t.includes('sida 30') && t.includes('Partikelfiltret i kylfläkten byts var sjätte månad'), 'nu går det att läsa: ' + t);
+  await go(page, '#larm');
+  await page.fill('#alCode', 'E-21');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /E-21/.test(document.querySelector('#alOut').textContent) && !document.querySelector('#alOut .typing'));
+  t = await flatText(page, '#alOut');
+  expect(!t.includes('Alla manualer är inte med') && t.includes('SAKNAS') && t.includes('Testpump B5'), 'larmkoden: ' + t);
+  const n = await reads();
+  await go(page, hash);
+  await ask('Vad ska märkas med datum?');
+  expect(await reads() === n, 'texten läses en gång');
+  /* Är lagringen full säger appen det, och den gamla manualen går fortfarande att använda. */
+  await set({ full: true });
+  await page.click('[data-tab="manual"]');
+  await page.click('#devPanel [data-act="upload"]');
+  await page.setInputFiles('#upFile', join(TEST, 'testpump.pdf'));
+  await page.waitForSelector('.up-root .filecard', { timeout: 20000 });
+  await page.click('[data-u="next"]');
+  await page.fill('#upVer', 'Rev X');
+  await page.click('.up-root form .btn-primary');
+  await page.waitForSelector('.up-root .notice.crit');
+  expect((await flatText(page, '.up-root .notice.crit')) === 'Manualen kunde inte sparas. Lagringen är full.', 'beskedet: ' + await flatText(page, '.up-root .notice.crit'));
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.waitForSelector('#devPanel');
+  await page.click('[data-tab="manual"]');
+  expect((await txt(page, '#devPanel .kv')).includes('Rev C') && (await search()).includes('Sida 30'), 'den gamla manualen finns kvar');
   await ctx.close();
 });
 

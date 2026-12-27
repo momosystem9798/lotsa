@@ -3,13 +3,12 @@
    desamma som i guiden i 08-files.js. Inget sparas förrän den ansvariga har sett vilken enhet varje manual hör till.
    Filerna finns bara i minnet tills de är sparade. De ligger kvar när man byter sida i appen. */
 const BATCH = { items: [], lanes: new Set(), saving: false, seen: '', depts: new Set() };
-const listText = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' och ' + a[a.length - 1] : a.join(''));
 const nameOf = d => d.name + (d.dept ? ` (${d.dept})` : '');
 
 /* En fil vars namn innehåller ett personnummer läses aldrig, och namnet visas utan numret. */
 function batchItem(file) {
   const pnr = findPNR(file.name).length > 0;
-  return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name).text, job: pnr ? '' : 'read', on: false, ctl: null, prog: 0, progText: '',
+  return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
     err: pnr ? FILE_FAIL.pnr : '', again: false, note: '', saveErr: '', pages: null, bad: [], masked: [], scanned: [],
     target: '', hint: '', guess: { target: '' }, diff: '', diffKey: '', saving: false, done: null,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
@@ -96,7 +95,11 @@ const LANES = { read: ['read'], ai: ['ocr', 'fill'] };
 const JOBS = {
   read: { wait: 'Väntar på att läsas', text: 'Läser filen', badge: 'Läser',
     async run(it) {
-      const r = await readManualFile(it.file, (i, n) => batchStep(it, i / n, `Läser sida ${i} av ${n}`), it.ctl.signal);
+      const say = (k, text) => batchStep(it, k, text), link = it.link || startRead(it.file, say, it.ctl);
+      link.say = say;
+      if (link.last) say(...link.last); /* från guiden: förloppet fortsätter där det var */
+      it.link = null; /* Försök igen läser filen från början */
+      const r = await link.p;
       if (r.doc) r.doc.destroy();
       Object.assign(it, { pages: r.pages, bad: r.bad, masked: r.masked, scanned: r.scanned });
       batchGuess(it, r);
@@ -106,10 +109,10 @@ const JOBS = {
     async run(it) {
       let doc = null;
       try {
-        doc = await openPdfDoc(await loadPdfJs(), new Uint8Array(await it.file.arrayBuffer()));
-        it.note = await ocrInto(it.pages, doc, it.scanned.slice(0, OCR_MAX), (k, text) => batchStep(it, k, text), it.ctl.signal);
-      } finally { if (doc) doc.destroy(); }
-      it.masked = [...new Set([...it.masked, ...maskPages(it.pages)])];
+        doc = await openPdfDoc(await loadPdfJs(), it.file, it.ctl.signal);
+        it.note = await ocrInto(it.pages, doc, it.left.length ? it.left : it.scanned.slice(0, OCR_MAX), (k, text) => batchStep(it, k, text), it.ctl.signal);
+      } finally { it.left = []; if (doc) doc.destroy(); }
+      it.masked = [...new Set([...it.masked, ...await maskPages(it.pages)])];
       it.scanned = blankPages(it.pages);
       batchGuess(it, { ...guessVersion(it.pages), lang: detectLang(it.pages.map(p => p.text).join(' ')) });
     },
@@ -128,7 +131,7 @@ async function batchLane(lane) {
   BATCH.lanes.add(lane);
   for (let it; (it = BATCH.items.find(x => LANES[lane].includes(x.job)));) {
     const job = JOBS[it.job];
-    Object.assign(it, { on: true, ctl: new AbortController(), prog: 0, progText: job.text });
+    Object.assign(it, { on: true, ctl: it.ctl || new AbortController(), prog: 0, progText: job.text });
     batchSoon();
     try { await job.run(it); }
     catch (e) { console.warn('Flera manualer:', e); job.fail(it, e); }
@@ -136,7 +139,14 @@ async function batchLane(lane) {
     batchSoon();
   }
   BATCH.lanes.delete(lane);
-  if (lane === 'read' && ROUTE.name !== 'uppladdning' && isAdmin() && !S.sandbox && batchUnsaved().length) toast('Manualerna är lästa. Gå till Manualer för att spara dem.');
+  if (!batchBusy()) batchReady();
+}
+/* Den som har gått vidare i appen får veta när filerna är klara, och kommer tillbaka med ett tryck. */
+function batchReady() {
+  const n = batchUnsaved().length, bad = BATCH.items.filter(x => x.err).length;
+  if (ROUTE.name === 'uppladdning' || !isAdmin() || S.sandbox || !(n || bad)) return;
+  const say = [n && (n === 1 ? '1 manual är läst' : `${n} manualer är lästa`), bad && (bad === 1 ? '1 fil kunde inte läsas' : `${bad} filer kunde inte läsas`)].filter(Boolean).join(', ');
+  toast(html`${say}. <a href="#uppladdning">${n ? 'Kontrollera och spara' : 'Visa felet'}</a>`, n ? '' : 'crit');
 }
 function batchQueue(items, job) {
   items.forEach(it => Object.assign(it, { job, note: '', err: '', saveErr: '' }));
@@ -160,6 +170,23 @@ function batchAdd(files) {
 }
 /* Från guiden Lägg till enhet, när flera filer väljs där. */
 function batchOpen(files) { location.hash = '#uppladdning'; batchAdd(files); }
+/* Från guiden, när någon vill använda appen medan filen läses eller tolkas. st är guidens läge: antingen en läsning som
+   pågår (link) eller sidorna som är lästa, där nums är de som är kvar att tolka. Det som är ifyllt följer med. */
+function batchTake(st, nums = []) {
+  const it = batchItem(st.file);
+  it.target = st.dev ? st.dev.id : '';
+  if (st.link) {
+    Object.assign(it, { link: st.link, ctl: st.link.ctl });
+    st.link.p.then(r => { if (r.doc) r.doc.destroy(); r.doc = null; }, () => { /* felet visas på kortet */ });
+  } else {
+    Object.assign(it, { job: '', pages: st.pages, bad: st.bad, masked: st.masked, scanned: st.scanned, left: nums });
+    batchGuess(it, { ...guessVersion(it.pages), lang: st.meta.lang });
+    Object.entries(st.meta).forEach(([k, v]) => { if (v) it.meta[k] = v; });
+  }
+  if (!BATCH.saving) BATCH.items = BATCH.items.filter(x => !x.done);
+  BATCH.items.push(it);
+  if (it.link || nums.length) batchQueue([it], it.link ? 'read' : 'ocr'); else batchDraw();
+}
 /* Vilka larmkoder skiljer den nya manualen från den som ersätts? Räknas om när enheten byts eller sidor har tolkats. */
 function batchDiff(it) {
   const m = it.pages && !it.done && it.target !== 'new' ? manualFor(deviceById(it.target)) : null, key = m ? [m.id, manRev(m), it.pages.filter(p => p.ocr).length].join() : '';
@@ -287,7 +314,7 @@ function batchTools(n) {
 }
 function batchDraw() {
   const list = $('#bList');
-  if (!list) return;
+  if (!list) { batchNotice(); return; }
   const n = { wait: 0, busy: 0, fail: 0, todo: 0, ok: 0, save: 0, done: 0 };
   BATCH.items.forEach(it => { n[batchState(it)]++; });
   repaint($('#bTools'), batchTools(n));
@@ -301,6 +328,11 @@ function batchDraw() {
   if (s.textContent !== text) s.textContent = text; /* samma element hela tiden, så att skärmläsare läser upp ändringen */
   repaint($('#bNext'), n.todo ? html`<button type="button" class="linkbtn" data-act="batchNext">Visa nästa som saknar uppgifter</button>` : '');
   repaint($('#bGo'), left > n.fail ? html`<button type="button" class="btn btn-primary" data-act="batchSave" ${n.ok && !BATCH.saving ? '' : 'disabled'}>${n.ok === 1 ? 'Spara 1 manual' : n.ok ? `Spara ${n.ok} manualer` : 'Spara'}</button>` : '');
+}
+/* På sidan Manualer: filer som läses eller väntar på att sparas. */
+function batchNotice() {
+  const n = batchUnsaved().length;
+  repaint($('#manBatch'), n ? html`<div class="notice" style="margin-bottom:14px">${icon('info')}<div><strong>${n === 1 ? '1 manual är inte sparad än' : `${n} manualer är inte sparade än`}</strong>${batchBusy() ? 'Arbetet fortsätter i bakgrunden. Du kan använda appen under tiden, men stäng inte sidan.' : 'Filerna finns kvar tills du stänger sidan.'}<br><a class="btn btn-s" href="#uppladdning">Fortsätt uppladdningen</a></div></div>` : '');
 }
 /* Filfältet ligger utanför delarna som ritas om. Byts det ut medan filväljaren är öppen kommer filerna aldrig fram. */
 V.uppladdning = {

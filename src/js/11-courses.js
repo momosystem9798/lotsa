@@ -491,6 +491,7 @@ ACT.kStart = async el => {
   if (!c || !m || courseStale(c, m) || (!courseLive(c) && !isAdmin())) return;
   el.disabled = true;
   const pages = await pagesOf(m);
+  if (!pages.length) { toast(NO_TEXT, 'crit'); el.disabled = false; return; }
   Object.assign(PLAY, { c: clone(c), m, d, pages, step: 'mod', i: 0, saved: null, preview: !courseLive(c) });
   Object.assign(PLAY, { order: freshOrder(), picks: PLAY.c.questions.map(() => null) });
   playGo();
@@ -770,8 +771,15 @@ function drawEditor(el, d, m) {
       ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}Skapa kursen ur manualen</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`);
     return;
   }
+  const stale = courseStale(c, m);
+  /* Utan manualens text går varken modulerna eller frågorna att kontrollera, och alla skulle se ut att vara fel. */
+  if (!stale && !ED.pages.length) {
+    ED.sig = '';
+    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${NO_TEXT}<br><button type="button" class="btn btn-s" data-act="kaReload">Försök igen</button></div></div>`);
+    return;
+  }
   ED.sig = edSig(c, m);
-  const stale = courseStale(c, m), issues = stale ? [] : courseIssues(c, m, ED.pages), live = c.status === 'approved' && !stale;
+  const issues = stale ? [] : courseIssues(c, m, ED.pages), live = c.status === 'approved' && !stale;
   const ds = [...new Set([...allDepts(), ...(c.depts || [])])].sort((a, b) => a.localeCompare(b, 'sv'));
   setHTML(el, html`${head}
     <div class="stack"><p class="page-sub">Skapad ${fmtDate(c.madeAt)} ur ${m.title || 'bruksanvisningen'}, ${c.version || 'okänd version'}.${c.status === 'approved' && c.approvedAt ? ' Godkänd ' + fmtDate(c.approvedAt) + '.' : ''} Modulerna är manualens egen text. Frågorna är formulerade av AI och kontrolleras mot manualen: citatet ska stå ordagrant och rätt svar får inte säga emot det.</p>
@@ -824,6 +832,7 @@ function edSync(f) {
   ED.c.months = Number(fd.get('months')) || 0;
   ED.c.questions = ED.c.questions.map((q, i) => (fd.has('q' + i) ? { ...q, q: g('q' + i), options: [0, 1, 2, 3].map(k => g(`o${i}_${k}`)), correct: fd.get('r' + i) === null ? -1 : Number(fd.get('r' + i)), page: Number(fd.get('p' + i)) || 0, quote: g('c' + i) } : q));
 }
+ACT.kaReload = () => V.kursadmin.render($('#view'), ROUTE);
 const redrawEditor = () => { const d = deviceById(ED.id); if (d && ROUTE.name === 'kursadmin') drawEditor($('#view'), d, manualFor(d)); };
 INPUT.kaDirty = (el, e) => {
   if (e && e.target && e.target.closest('.kreq')) return;

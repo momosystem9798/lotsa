@@ -8,48 +8,62 @@ function stem(t) {
   for (const s of SUFFIX) if (t.length - s.length >= 4 && t.endsWith(s)) return t.slice(0, -s.length);
   return t;
 }
-function terms(text) {
-  const out = [];
-  const toks = String(text || '').toLowerCase().normalize('NFKC').match(/[a-zåäöéüæø0-9]+(?:-[a-zåäöéüæø0-9]+)*/g) || [];
-  for (const tok of toks) {
-    if (tok.includes('-')) {
-      out.push(tok.replace(/-/g, ''));
-      for (const p of tok.split('-')) if (p.length > 1 && !STOP.has(p)) out.push(stem(p));
-    } else if (tok.length > 1 && !STOP.has(tok)) out.push(stem(tok));
+/* Texten delas i ord, och varje ord ger ett eller flera sökord: "E-23" ger "e23" och "23". */
+const tokensOf = text => String(text || '').toLowerCase().normalize('NFKC').match(/[a-zåäöéüæø0-9]+(?:-[a-zåäöéüæø0-9]+)*/g) || [];
+function wordTerms(w) {
+  if (!w.includes('-')) return w.length > 1 && !STOP.has(w) ? [stem(w)] : [];
+  return [w.replace(/-/g, ''), ...w.split('-').filter(p => p.length > 1 && !STOP.has(p)).map(stem)];
+}
+const terms = text => tokensOf(text).flatMap(wordTerms);
+
+/* ----- Sökindex -----
+   För varje sökord står det vilka texter det finns i och hur många gånger: post är [text, antal, text, antal, ...].
+   Då räcker det att läsa raderna för orden i frågan, inte att gå igenom alla sidor. Samma ord återkommer hundratals
+   gånger i en manual, så varje ord delas upp en gång (seen). Texterna är manualens sidor eller dess stycken. */
+function* buildIndex(list, textOf) {
+  const ns = [], lens = [], post = new Map(), seen = new Map();
+  for (const x of list) {
+    const i = ns.length;
+    let len = 0;
+    for (const w of tokensOf(textOf(x))) {
+      let ps = seen.get(w);
+      if (!ps) {
+        ps = wordTerms(w).map(t => { if (!post.has(t)) post.set(t, []); return post.get(t); });
+        seen.set(w, ps);
+      }
+      for (const p of ps) { if (p[p.length - 2] === i) p[p.length - 1]++; else p.push(i, 1); }
+      len += ps.length;
+    }
+    ns.push(x.n); lens.push(len || 1);
+    yield;
   }
-  return out;
+  return { ns, lens, post, avg: sum(lens) / (ns.length || 1) };
 }
 const indexCache = new Map();
-function pageIndex(m, pages) {
-  const key = m.id + ':' + (m.uploadedAt || 0) + ':' + pages.length;
-  if (indexCache.has(key)) return indexCache.get(key);
-  const docs = pages.map(p => {
-    const tf = new Map(), ts = terms(p.text);
-    ts.forEach(t => tf.set(t, (tf.get(t) || 0) + 1));
-    return { n: p.n, tf, len: ts.length || 1 };
+async function textIndex(key, list, textOf) {
+  return indexCache.get(key) || shared('index:' + key, async () => {
+    const idx = await inSteps(buildIndex(list, textOf));
+    indexCache.set(key, idx);
+    return idx;
   });
-  const df = new Map();
-  docs.forEach(d => d.tf.forEach((_, t) => df.set(t, (df.get(t) || 0) + 1)));
-  const idx = { docs, df, avg: sum(docs.map(d => d.len)) / (docs.length || 1) };
-  indexCache.set(key, idx);
-  return idx;
 }
+const pageIndex = (m, pages) => textIndex(`${m.id}:${m.uploadedAt || 0}:${pages.length}`, pages, p => p.text);
 /* BM25 över sidor. Sidan är enheten eftersom källhänvisningen ska peka på en sida. */
 function rankPages(idx, qTerms) {
-  const N = idx.docs.length, uniq = [...new Set(qTerms)], k1 = 1.4, b = 0.75;
-  return idx.docs.map(d => {
-    let s = 0;
-    for (const t of uniq) {
-      const f = d.tf.get(t);
-      if (!f) continue;
-      const idf = Math.log(1 + (N - (idx.df.get(t) || 0) + 0.5) / ((idx.df.get(t) || 0) + 0.5));
-      s += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / idx.avg));
+  const N = idx.ns.length, k1 = 1.4, b = 0.75, score = new Float64Array(N);
+  for (const t of new Set(qTerms)) {
+    const p = idx.post.get(t);
+    if (!p) continue;
+    const df = p.length / 2, idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+    for (let j = 0; j < p.length; j += 2) {
+      const i = p[j], f = p[j + 1];
+      score[i] += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * idx.lens[i] / idx.avg));
     }
-    return { n: d.n, score: s };
-  }).filter(x => x.score > 0).sort((a, b2) => b2.score - a.score);
+  }
+  return idx.ns.map((n, i) => ({ n, score: score[i] })).filter(x => x.score > 0).sort((a, b2) => b2.score - a.score);
 }
 function detectLang(text) {
-  const t = ' ' + String(text || '').toLowerCase().slice(0, 20000) + ' ';
+  const t = ' ' + String(text || '').slice(0, 20000).toLowerCase() + ' ';
   const count = ws => ws.reduce((s, w) => s + (t.split(' ' + w + ' ').length - 1), 0);
   const sv = count(['och', 'att', 'är', 'för', 'med', 'som', 'inte', 'ska', 'eller', 'vid']);
   const en = count(['the', 'and', 'is', 'of', 'to', 'for', 'with', 'not', 'or', 'be']);

@@ -82,6 +82,19 @@ Så går det till med flera filer:
 
 Filerna finns i minnet tills de är sparade. De ligger kvar när man byter sida i appen, men försvinner när webbläsarfliken stängs. Webbläsaren frågar därför först.
 
+**Appen går att använda medan en stor manual läses in.** Guiden har knappen **Använd appen under tiden**. Filen läses eller tolkas då klart på sidan för flera manualer, och det som redan är ifyllt följer med. När den är klar kommer en avisering med en länk dit. Manualer visar också att arbetet pågår.
+
+## Stora manualer
+
+En manual på 300–500 sidor är omkring en miljon tecken. Appen ska svara på tryck även i en telefon, både när en sådan läses in och när någon söker i den:
+
+- **Långa arbeten delas i korta bitar.** Läsningen, sökindexet och sökningen släpper fram tryck och skrivning ungefär var åttonde millisekund (`breathe` och `inSteps` i `src/js/01-util.js`). Pauserna bygger inte på `setTimeout`, eftersom webbläsaren bromsar den i en flik som inte syns.
+- **Sökindexet byggs en gång per manual** (`textIndex` i `src/js/03-text.js`). Det ligger i minnet tills manualen byts ut eller sidan stängs.
+- **Fristående läser appen manualernas text ur databasen först när den behövs** (`FAR` i `src/js/00-standalone.js`). Starten tar därför lika lång tid hur många manualer det än finns.
+- **Går en manuals text inte att läsa säger appen det**, och försöker igen nästa gång. En fråga till alla manualer får då svar ur de andra, med namnen på dem som saknas. Appen säger aldrig att något inte står i en manual som den inte kunde läsa (`unread` i `src/js/02-store.js`).
+
+Hur lång tid allt tar mäts med `test/matning.mjs`, se "Tester".
+
 ## Hur svaren tas fram
 
 AI:n skriver aldrig någon egen text till personalen, varken i molnet eller lokalt. Svaret är alltid tillverkarens egen text ur bruksanvisningen.
@@ -104,6 +117,7 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **Patientfrågor:** tydliga frågor om en viss patient ("min patient", "säng 4", "ska patienten ha") stoppas av ett mönster (`CLINICAL_RE`) innan något annat körs, och frågetexten sparas inte i loggen. Andra patientfrågor avgör modellen, och då kan sökträffar ha visats medan den arbetade. En fråga om en viss patient kan i sällsynta fall få handlingsinriktade utdrag.
 - **Osynlig text i PDF:er** (till exempel ett dolt textlager) läses in som manualtext och kan visas i utdrag, fast den inte syns på originalsidan. Källvisaren visar den inlästa texten, inte bilden av sidan.
 - **Uppladdning av flera manualer:** vilken enhet manualen hör till är ett förslag och kan vara fel, så den ansvariga ska kontrollera listan innan något sparas. En enhet har en manual. Gäller samma manual flera enheter laddas den upp en gång per enhet, i var sin omgång.
+- **Inläsningen kräver att sidan är öppen.** Byter man flik fortsätter den, men en telefon kan pausa den när skärmen är låst. Då går den vidare när telefonen väcks.
 - **OCR-sidor** är tolkade maskinellt. De märks "OCR" i utdrag, sökträffar, varningar, larmuppslag och kopior, men texten kan ändå avvika från originalsidan.
 - **Skannade sidor** skickas som bilder till AI:n för OCR (molnet) innan personnummer kan maskeras.
 - **Varningar** kan kapas när de fortsätter på nästa sida eller när ett långt stycke delas.
@@ -365,7 +379,9 @@ Varje fel blir en egen rad i resultatet. **Bygger du en ny sida eller dialog: l�
 
 Testerna använder samma typsnitt som appen, Atkinson Hyperlegible. Här installeras det från npm, eftersom testerna inte går ut på nätet.
 
-Den simulerade databasen (`test/mock.js`) beter sig som artefaktens: hämtad data går inte att ändra på plats, och en egen ändring syns i appen redan innan sparandet är klart. `window.__dbReads` räknar läsningarna som appen gör själv. `window.__MOCK_OPTS.failWrite` är ett reguljärt uttryck: skrivningar vars sökväg stämmer med det misslyckas, med felkoden i `failCode`. Manualerna till testerna av uppladdningen byggs i minnet i `test/filer.mjs`, även en trasig, en skannad och en med lösenord. Filer som appen laddar ner hamnar i `test/shots`, där också filer från tidigare körningar ligger kvar. Ett test som kontrollerar en nedladdning ska därför hämta filen med `savedFile(namn)`, som bara ser filer från det test som körs.
+Den simulerade databasen (`test/mock.js`) beter sig som artefaktens: hämtad data går inte att ändra på plats, och en egen ändring syns i appen redan innan sparandet är klart. `window.__dbReads` räknar läsningarna som appen gör själv. `window.__MOCK_OPTS.failWrite` är ett reguljärt uttryck: skrivningar vars sökväg stämmer med det misslyckas, med felkoden i `failCode`. Manualerna till testerna av uppladdningen byggs i minnet i `test/filer.mjs`, även en trasig, en skannad, en med lösenord och en så lång man vill (`bigManual`). Med `holdPdf` väntar läsningen på en bestämd sida, så att ett test kan prova appen under tiden. Filer som appen laddar ner hamnar i `test/shots`, där också filer från tidigare körningar ligger kvar. Ett test som kontrollerar en nedladdning ska därför hämta filen med `savedFile(namn)`, som bara ser filer från det test som körs.
+
+**Mätning.** `node matning.mjs` mäter appen med manualer på 300 och 500 sidor, och med 40 manualer på 300 sidor, i en simulerad telefon med fyra gånger långsammare processor. För varje steg visas hur lång tid det tar och den längsta stund som appen inte svarar på tryck ("Stopp"). Det tar några minuter. Ändrar du inläsningen eller sökningen: mät före och efter på samma dator, utan att något annat körs. `node matning.mjs ../../annan/index.html` mäter en annan byggd fil. Inställningarna står överst i filen. Mätningen ingår inte i testsviten. `stora-manualer-enhet` och `stor-manual-*` kontrollerar i stället att pauserna finns och att appen svarar medan en fil läses, utan att bero på hur snabb datorn är.
 
 På en egen dator (Windows, Mac eller Linux) där Playwright inte finns installerat: kör först `npm install playwright` och `npx playwright install chromium` i `test/`.
 

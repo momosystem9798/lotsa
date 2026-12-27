@@ -339,8 +339,7 @@ V.manualer = {
   update() {
     const el = $('#manList');
     if (!el) return;
-    const wait = batchUnsaved().length; /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
-    setHTML($('#manBatch'), wait ? html`<div class="notice" style="margin-bottom:14px">${icon('info')}<div><strong>${wait === 1 ? '1 manual' : wait + ' manualer'} är inte ${wait === 1 ? 'sparad' : 'sparade'} än</strong>Filerna finns kvar tills du stänger sidan.<br><a class="btn btn-s" href="#uppladdning">Fortsätt uppladdningen</a></div></div>` : '');
+    batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     setHTML(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
       <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? html`${verLine(m)}${s.months !== null ? ', ' + ageLabel(s.months) + ' gammal' : ''}. ${m.pageCount || (m.pages ? m.pages.length : 0)} sidor på ${LANG[m.lang || '']}${m.ocrPages ? ', varav ' + m.ocrPages + ' tolkade med OCR' : ''}.` : 'Ingen manual uppladdad.'}</span></div>
