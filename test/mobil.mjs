@@ -3,6 +3,7 @@
    och mäter dem med measure(). Tillkommer en sida, en dialog eller ett läge: lägg till en rad här. */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { batchFiles } from './filer.mjs';
 
 const PDF = join(dirname(fileURLToPath(import.meta.url)), 'testpump.pdf');
 
@@ -30,6 +31,8 @@ const ask = async (p, q) => {
   await p.waitForFunction(() => document.querySelector('.chat-log .msg-a:last-child') && !document.querySelector('.chat-log .typing'), null, { timeout: 9000 });
   await rest(p, 150);
 };
+/* Sidan för flera manualer, när ingen fil läses eller tolkas. */
+const batchCalm = async p => { await p.waitForFunction(() => document.querySelector('.bcard') && !document.querySelector('.bcard .typing'), null, { timeout: 30000 }); await rest(p, 150); };
 const lookUp = async (p, code) => {
   await visit(p, '#larm');
   await p.fill('#alCode', code);
@@ -159,6 +162,15 @@ export const ADMIN = [
   ['ladda-upp-last', async p => { await p.setInputFiles('#upFile', PDF); await p.waitForSelector('.up-root .filecard', { timeout: 20000 }); await rest(p, 200); }],
   ['ladda-upp-uppgifter', p => tap(p, '[data-u="next"]')],
   ['ladda-upp-klar', async p => { for (const [id, v] of [['Name', 'Testpump X1'], ['Dept', 'Avdelning 24'], ['Ver', 'Rev A'], ['Iss', '2025-06-01']]) await p.fill('#up' + id, v); await tap(p, '.up-root form .btn-primary'); await see(p, '.up-root [data-u="open"]'); }],
+  ['flera', async p => { await visit(p, '#manualer'); await tap(p, '[data-act="batchNew"]'); await see(p, '#bDrop'); }],
+  ['flera-kort', async p => { await p.setInputFiles('#bFile', await batchFiles()); await batchCalm(p); }],
+  ['flera-ocr', async p => { await mock(p, { slow: 4000 }); await tap(p, '.bcard [data-act="batchOcr"]', 1); await see(p, '.bcard [role="progressbar"]'); }],
+  ['flera-osparat', p => visit(p, '#manualer')],
+  ['flera-avdelning', async p => { await tap(p, '#manBatch a'); await mock(p, { slow: 0 }); await batchCalm(p); await p.locator('.bcard [name="dept"]').first().fill('Avdelning 24'); await tap(p, '[data-act="batchNext"]'); }],
+  ['flera-uppgifter', async p => { await tap(p, '.bcard summary'); await tap(p, '.bcard:has([name="name"]) summary'); }],
+  ['flera-fraga', p => tap(p, '[data-act="batchSave"]')],
+  ['flera-sparfel', async p => { await mock(p, { failWrite: '^manuals/m-flow300$' }); await tap(p, '[data-x="yes"]'); await p.waitForFunction(() => !document.querySelector('.modal') && document.querySelectorAll('.bcard a.btn').length > 2, null, { timeout: 9000 }); await mock(p, { failWrite: '' }); await rest(p, 150); }],
+  ['flera-klar', async p => { while (await p.locator('.bcard .b-warn').count()) await tap(p, '.bcard:has(.b-warn) [data-act="batchDrop"]').then(async () => { if (await p.locator('.modal [data-x="yes"]').count()) await tap(p, '.modal [data-x="yes"]'); }); await tap(p, '[data-act="batchSave"]'); await tap(p, '[data-x="yes"]'); await see(p, '#bTools .notice.ok'); await rest(p, 150); }],
   ['logg', p => visit(p, '#logg')],
   ['logg-handelser', p => tab(p, '#logg', 'a')],
   ['installningar', p => visit(p, '#installningar')],

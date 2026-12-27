@@ -64,6 +64,24 @@ För skarp drift med delad data och utan nycklar hos användarna behövs en egen
 
 **Rundturen** förklarar appens delar en i taget. Den kräver att exempeldatan är påslagen. Rundturen och demon använder samma guide, `TOUR` i `src/js/09-about-tour.js`.
 
+## Ladda upp manualer
+
+Den ansvariga lägger in tillverkarens bruksanvisningar under **Manualer**, som PDF eller textfil:
+
+- **Lägg till enhet**, eller **Ny version** på en enhet som finns, tar en fil i en guide (`openUpload` i `src/js/08-files.js`).
+- **Ladda upp flera** öppnar sidan `#uppladdning`, där många filer läses in på en gång (`src/js/16-batch.js`). Den som väljer flera filer i guiden hamnar också där.
+
+Så går det till med flera filer:
+
+1. **Välj filerna** eller dra dem till sidan. Varje fil får ett eget kort med eget förlopp. De läses en i taget, och under tiden går det att rätta korten som är klara.
+2. **Appen föreslår vilken enhet manualen hör till** (`matchDevice`). Enhetens modell eller namn ska stå i filnamnet eller på manualens två första sidor, och tillverkaren också. Tillverkaren behövs inte när en tydlig modell, till exempel `cardio12`, står i filnamnet. Kan flera enheter stämma väljs ingen, och den ansvariga pekar ut rätt enhet. Stämmer ingen föreslås en ny enhet.
+3. **Version, utgivningsdatum och språk** fylls i när de står i manualen. Kortet säger vad som saknas. AI:n fyller i uppgifter och tolkar skannade sidor (OCR) bara när den ansvariga trycker på knappen.
+4. **Spara** visar först en lista över vilken enhet varje manual hör till, och vilken version den ersätter. Inget sparas före det.
+
+**Ett fel i en fil stoppar aldrig de andra.** Felet står på filens eget kort och säger vad som går att göra, till exempel när filen är skadad, lösenordsskyddad eller tom. Går en manual inte att spara tas det som hann sparas bort igen, och de andra sparas ändå. Bara när lagringen är full stannar resten.
+
+Filerna finns i minnet tills de är sparade. De ligger kvar när man byter sida i appen, men försvinner när webbläsarfliken stängs. Webbläsaren frågar därför först.
+
 ## Hur svaren tas fram
 
 AI:n skriver aldrig någon egen text till personalen, varken i molnet eller lokalt. Svaret är alltid tillverkarens egen text ur bruksanvisningen.
@@ -85,6 +103,7 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **"Inget utdrag" betyder inte att manualen saknar svaret.** Modellen kan missa, och när manualen är stor får modellen bara ett förurval. Därför visas sökträffarna alltid.
 - **Patientfrågor:** tydliga frågor om en viss patient ("min patient", "säng 4", "ska patienten ha") stoppas av ett mönster (`CLINICAL_RE`) innan något annat körs, och frågetexten sparas inte i loggen. Andra patientfrågor avgör modellen, och då kan sökträffar ha visats medan den arbetade. En fråga om en viss patient kan i sällsynta fall få handlingsinriktade utdrag.
 - **Osynlig text i PDF:er** (till exempel ett dolt textlager) läses in som manualtext och kan visas i utdrag, fast den inte syns på originalsidan. Källvisaren visar den inlästa texten, inte bilden av sidan.
+- **Uppladdning av flera manualer:** vilken enhet manualen hör till är ett förslag och kan vara fel, så den ansvariga ska kontrollera listan innan något sparas. En enhet har en manual. Gäller samma manual flera enheter laddas den upp en gång per enhet, i var sin omgång.
 - **OCR-sidor** är tolkade maskinellt. De märks "OCR" i utdrag, sökträffar, varningar, larmuppslag och kopior, men texten kan ändå avvika från originalsidan.
 - **Skannade sidor** skickas som bilder till AI:n för OCR (molnet) innan personnummer kan maskeras.
 - **Varningar** kan kapas när de fortsätter på nästa sida eller när ett långt stycke delas.
@@ -280,7 +299,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | `src/js/05-ui.js` | Chatt, källvisare, larmkort och MT-kort med knappen Anmäl till MT |
 | `src/js/06-staff.js` | Vyer för personal: hem, bibliotek, enhet, larm, nattläge |
 | `src/js/07-admin.js` | Vyer för ansvariga: översikt, granska (tips, flaggade svar och kunskapsluckor), manualer, logg, inställningar |
-| `src/js/08-files.js` | PDF-uppladdning, OCR, QR-koder, PDF-utskrifter |
+| `src/js/08-files.js` | Läsa, tolka (OCR) och spara manualer, guiden Lägg till enhet, QR-koder, PDF-utskrifter |
 | `src/js/09-about-tour.js` | Om tjänsten, rundturen och guiden som rundturen och demon använder |
 | `src/js/10-app.js` | Navigering, skal och rollbyte |
 | `src/js/11-courses.js` | Apparatkörkort: kurser ur manualen, prov, kompetensintyg (PDF), kompetensmatris och granskning |
@@ -288,6 +307,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | `src/js/13-photo.js` | Fotografera displayen: kamera, avläsning, personnummerspärr, matchning mot biblioteket och exempelbilder |
 | `src/js/14-tickets.js` | Felanmälan till MT: förifyllt formulär, ärendekö med status och kommentarer, utskick via e-post och inställningar |
 | `src/js/15-demo.js` | Demon: de tolv stegen, sandlådan, start och slut |
+| `src/js/16-batch.js` | Flera manualer på en gång: ett kort per fil, förslag på enhet, köerna för läsning och AI |
 | `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
 
 ## Namnet
@@ -345,7 +365,7 @@ Varje fel blir en egen rad i resultatet. **Bygger du en ny sida eller dialog: l�
 
 Testerna använder samma typsnitt som appen, Atkinson Hyperlegible. Här installeras det från npm, eftersom testerna inte går ut på nätet.
 
-Den simulerade databasen (`test/mock.js`) beter sig som artefaktens: hämtad data går inte att ändra på plats, och en egen ändring syns i appen redan innan sparandet är klart. `window.__dbReads` räknar läsningarna som appen gör själv. Filer som appen laddar ner hamnar i `test/shots`, där också filer från tidigare körningar ligger kvar. Ett test som kontrollerar en nedladdning ska därför hämta filen med `savedFile(namn)`, som bara ser filer från det test som körs.
+Den simulerade databasen (`test/mock.js`) beter sig som artefaktens: hämtad data går inte att ändra på plats, och en egen ändring syns i appen redan innan sparandet är klart. `window.__dbReads` räknar läsningarna som appen gör själv. `window.__MOCK_OPTS.failWrite` är ett reguljärt uttryck: skrivningar vars sökväg stämmer med det misslyckas, med felkoden i `failCode`. Manualerna till testerna av uppladdningen byggs i minnet i `test/filer.mjs`, även en trasig, en skannad och en med lösenord. Filer som appen laddar ner hamnar i `test/shots`, där också filer från tidigare körningar ligger kvar. Ett test som kontrollerar en nedladdning ska därför hämta filen med `savedFile(namn)`, som bara ser filer från det test som körs.
 
 På en egen dator (Windows, Mac eller Linux) där Playwright inte finns installerat: kör först `npm install playwright` och `npx playwright install chromium` i `test/`.
 

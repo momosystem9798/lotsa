@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
+import { pdfFile, textFile, broken, locked, batchFiles } from './filer.mjs';
 
 /* Sökvägar räknas från testmappen. Playwright och Chrome kan pekas ut med PLAYWRIGHT och CHROME. */
 const TEST = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(TEST);
@@ -346,6 +347,63 @@ await test('foto-enhet', async () => {
   const near = K.photoMatch(R({ maker: 'Exempla Care', model: 'Vista M9' }));
   expect(near.status === 'none' && near.sugg.map(x => x.d.id).sort().join() === 'cardio12,vistam5', 'okänd modell från känd tillverkare ger förslag');
   expect(K.photoMatch(R({})).status === 'empty', 'inget avläst');
+});
+
+/* Flera manualer på en gång: version, datum och namn gissas ur manualen och filnamnet, och manualen kopplas till rätt
+   enhet. Kan flera enheter stämma väljs ingen. */
+await test('flera-manualer-enhet', async () => {
+  const vm = await import('node:vm');
+  const box = { V: {}, UI: {}, STANDALONE: null, console, setTimeout, clearTimeout, requestAnimationFrame: () => 0, addEventListener() {},
+    document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, documentElement: { classList: { toggle() {}, add() {}, remove() {} } } },
+    location: { hash: '', protocol: 'file:', href: 'file:///index.html' }, localStorage: { getItem: () => null, setItem() {} }, navigator: {} };
+  box.window = box;
+  vm.createContext(box);
+  vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  const K = vm.runInContext('({ hydrateDemo, findVersion, guessIssued, guessName, matchDevice, fileFail, batchItem, batchState, batchNeeds, batchGuess, BATCH, S })', box);
+  K.hydrateDemo();
+  const table = (what, fn, rows) => rows.forEach(([input, want]) => { const got = fn(input); expect(got === want, `${what} ur ${JSON.stringify(input)}: ${JSON.stringify(got)}, inte ${JSON.stringify(want)}`); });
+  table('versionen', K.findVersion, [['Bruksanvisning, Rev E', 'Rev E'], ['Rev.D 2025', 'Rev.D'], ['Version: 2.1', 'Version 2.1'], ['Revision 3.2', 'Revision 3.2'], ['UTGÅVA 2', 'UTGÅVA 2'], ['Edition B', 'Edition B'], ['Rev. AB', 'Rev. AB'], ['RevD', 'RevD'],
+    ['Software version 4.2, Rev C', 'Rev C'], ['Mjukvaruversion 3.1', ''], ['Programversion: 2.0', ''], ['Reviewed by the manufacturer', ''], ['revision av manualen', ''], ['Version of the device', ''], ['previous version', ''], ['Issue 7', 'Issue 7'], ['', '']]);
+  table('datumet', K.guessIssued, [['Utgiven 2025-06-01', '2025-06-01'], ['2025-06', '2025-06-01'], ['12 mars 2024', '2024-03-12'], ['March 12, 2024', '2024-03-12'], ['Oktober 2021', '2021-10-01'], ['Version: 1.4\nMarch 2024', '2024-03-01'], ['Rev. 1.4 March 2024', '2024-03-01'], ['31 februari 2024', ''], ['Gäller till 2099-01-01', ''], ['Artikel 2024-99', '']]);
+  const page = text => [{ n: 1, text }];
+  table('namnet', x => K.guessName(...x), [[['Flow_300-bruksanvisning_RevD (1).pdf', []], 'Flow 300'], [['Exempla-Vista-M5-user-manual-v3.2-en.pdf', []], 'Exempla Vista M5'], [['MX-500 manual 2024-05.pdf', []], 'MX-500'], [['Vac%2020%20bruksanvisning.pdf', []], 'Vac 20'],
+    [['manual_sv_2023.pdf', page('Innehåll\nSugenhet Vac 20\nBruksanvisning')], 'Sugenhet Vac 20'], [['IFU 1234567.pdf', page('Sida 1\nLäs manualen först.\nTestpump X1\nRev A')], 'Testpump X1'], [['bruksanvisning.pdf', page('')], ''], [['scan.pdf', page('Z-9 SENSORFEL\nTorka av sensorn.')], '']]);
+  const link = (file, text, target, hint) => { const r = K.matchDevice(file, page(text)); expect(r.target === target && (!hint || r.hint.includes(hint)), `${file} (${text.slice(0, 30)}) kopplas till ${target || 'ingen'}: ${JSON.stringify(r)}`); };
+  link('Flow 300 bruksanvisning Rev E.pdf', 'Demovia Flow 300', 'flow300', 'filnamnet');
+  link('FLOW300.pdf', 'Demovia Medical', 'flow300', 'filnamnet');
+  link('dok-88121.pdf', 'Demovia Medical AB\nInfusionspump Flow 300', 'flow300', 'första sidor');
+  link('cardio12_IFU_en.pdf', 'Exempla Care', 'cardio12');
+  link('Flow 3000.pdf', 'Demovia Flow 3000', 'new', 'Ingen enhet matchar'); /* en annan modell */
+  link('Testpump X1.pdf', 'Testbolaget AB', 'new');
+  link('manual.pdf', 'Passar Vista M5 och Cardio 12\nExempla Care', '', 'Flera enheter kan stämma');
+  link('Vista M5 och Cardio 12.pdf', 'Exempla Care', '', 'Flera enheter kan stämma');
+  link('Tillbehör.pdf', 'Kan användas med Flow 300', '', 'Manualen kan höra till Infusionspump Flow 300'); /* tillverkaren saknas */
+  table('felet', K.fileFail, [[{ code: 'cancelled' }, ''], [{ name: 'PasswordException' }, 'Filen är lösenordsskyddad. Spara en kopia utan lösenord och välj den i stället.'], [{ name: 'InvalidPDFException' }, 'Filen är skadad eller är ingen PDF. Hämta den igen från tillverkaren.'], [new Error('annat'), 'Filen kunde inte läsas. Kontrollera att den går att öppna på datorn och försök igen.']]);
+
+  /* Ett filnamn med personnummer läses aldrig, och numret visas inte. */
+  const pnr = K.batchItem({ name: 'Patient 19121212-1212.pdf', size: 9 });
+  expect(pnr.file === null && !pnr.job && !pnr.name.includes('1212-1212') && K.batchState(pnr) === 'fail', 'filen med personnummer i namnet läses inte: ' + JSON.stringify(pnr));
+  /* Gissningarna ersätter aldrig det som personen har skrivit, men en tidigare gissning får bytas. */
+  const it = K.batchItem({ name: 'skannad.pdf', size: 9 }), long = 'Text som räcker för att sidan inte ska räknas som en skannad bild.';
+  Object.assign(it, { job: '', pages: [{ n: 1, text: '' }] });
+  K.batchGuess(it, { version: '', issued: '', lang: '' });
+  expect(it.target === 'new' && K.batchNeeds(it).join(' ').includes('ingen sökbar text') && K.batchNeeds(it).join(' ').includes('Fyll i enhetens namn, avdelning, version och utgivningsdatum.'), 'det som saknas står på kortet: ' + K.batchNeeds(it).join(' '));
+  it.meta.version = 'Rev 9';
+  it.pages = [{ n: 1, text: 'Demovia Medical\nInfusionspump Flow 300\n' + long, ocr: true }];
+  K.batchGuess(it, { version: 'Rev E', issued: '2026-05-20', lang: 'sv' });
+  expect(it.target === 'flow300' && it.meta.version === 'Rev 9' && it.meta.issued === '2026-05-20' && K.batchState(it) === 'ok', 'efter OCR hittas enheten, och personens version står kvar: ' + JSON.stringify(it.meta));
+  /* Två filer till samma enhet stoppas tills en av dem har bytts. */
+  const two = K.batchItem({ name: 'Flow 300 igen.pdf', size: 9 });
+  Object.assign(two, { job: '', pages: it.pages, target: 'flow300', meta: { ...it.meta } });
+  K.BATCH.items = [it, two];
+  expect(K.batchState(it) === 'todo' && K.batchNeeds(two).join(' ').includes('Flera filer är kopplade till samma enhet'), 'två manualer till en enhet stoppas');
+  it.done = { deviceId: 'flow300' };
+  expect(K.batchState(two) === 'ok', 'en sparad fil stoppar inte nästa');
+  two.meta.issued = '2099-01-01';
+  expect(K.batchNeeds(two).join(' ') === 'Kontrollera utgivningsdatumet.', 'ett datum i framtiden stoppas');
+  two.meta.issued = '2026-05-20'; two.meta.version = 'Rev 19121212-1212';
+  expect(K.batchNeeds(two).join(' ').includes('personnummer'), 'personnummer i uppgifterna stoppas');
 });
 
 /* Felanmälan: status från äldre versioner, ärendenummer, e-postlänken, kön och det förifyllda "redan provat". */
@@ -3085,7 +3143,231 @@ await test('demo-vantar', async () => {
   await b.ctx.close();
 });
 
-const ALL_ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'om', 'enhet-flow300', 'korkort', 'kurs-flow300', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin-flow300', 'manualer', 'logg', 'installningar'];
+/* ----- Flera manualer på en gång (#uppladdning) ----- */
+const batchPage = async (opts = {}) => {
+  const o = await open(browser, { hash: '#manualer', ...opts });
+  await o.page.evaluate(() => document.querySelector('#railFoot [data-role="admin"]').click());
+  await go(o.page, '#manualer');
+  await o.page.click('[data-act="batchNew"]');
+  await o.page.waitForSelector('#bDrop');
+  return o;
+};
+const cardOf = (page, name) => page.locator('.bcard', { has: page.locator('.bcard-n', { hasText: name }) });
+/* Märket på kortet ändras när sidan ritas nästa gång. */
+const badge = async (page, name, want) => { const b = cardOf(page, name).locator('.bcard-h .badge'); for (let i = 0; i < 40 && await b.innerText() !== want; i++) await page.waitForTimeout(25); return await b.innerText() === want; };
+const batchCalm = page => page.waitForFunction(() => document.querySelector('.bcard') && !document.querySelector('.bcard .typing'), null, { timeout: 40000 });
+const batchSay = (page, text) => page.waitForFunction(t => document.querySelector('#bStat')?.textContent === t, text, { timeout: 20000 }).catch(async () => { throw new Error(`Förväntan: raden längst ner säger "${text}": "${await page.locator('#bStat').textContent()}"`); });
+const batchSave = async page => { await page.click('[data-act="batchSave"]'); await page.click('.modal [data-x="yes"]'); await page.waitForFunction(() => !document.querySelector('.modal') && ![...document.querySelectorAll('.bcard .badge')].some(b => /Sparar/.test(b.textContent)), null, { timeout: 20000 }); await page.waitForTimeout(80); };
+const manualsOf = async page => Object.fromEntries(Object.entries(await allDocs(page)).filter(([k]) => /^manuals\/[^/]+$/.test(k)).map(([, m]) => [m.deviceId, m]));
+
+/* Sex filer i en omgång: en är trasig och en är skannad. De andra hamnar på rätt enhet, och svaren kommer ur dem. */
+await test('uppladdning-flera', async () => {
+  const { ctx, page } = await batchPage();
+  await page.setInputFiles('#bFile', await batchFiles());
+  await batchCalm(page);
+  await batchSay(page, '3 klara att spara, 2 saknar uppgifter, 1 kunde inte läsas.');
+  expect(await page.locator('.bcard').count() === 6, 'ett kort per fil');
+  expect((await cardOf(page, 'Trasig manual.pdf').innerText()).includes('Filen är skadad eller är ingen PDF. Hämta den igen från tillverkaren.'), 'den trasiga filen säger vad som är fel');
+  expect(!Object.keys(await manualsOf(page)).length, 'inget är sparat än');
+  const val = (name, k) => cardOf(page, name).locator(`[name="${k}"]`).inputValue(), link = name => cardOf(page, name).locator('[data-change="batchTarget"]').inputValue();
+  for (const [name, dev, version, issued] of [['Flow 300', 'flow300', 'Rev E', '2026-05-20'], ['cardio12', 'cardio12', 'Version 1.4', '2024-03-01'], ['Vista M5', 'vistam5', 'Rev 3.3', '2026-01-15'], ['Testpump_X1', 'new', 'Rev A', '2025-06-01']]) {
+    const got = [await link(name), await val(name, 'version'), await val(name, 'issued')];
+    expect(got.join() === [dev, version, issued].join(), `${name} fylls i: ${got}`);
+  }
+  expect((await cardOf(page, 'Flow 300').innerText()).includes('Ersätter Rev D') && (await cardOf(page, 'Flow 300').innerText()).includes('Nya larmkoder: E-61.'), 'kortet visar vad som ersätts och nya larmkoder');
+  await page.screenshot({ path: SHOTS + '/60-flera-manualer.png' });
+
+  /* Den skannade filen tolkas med OCR. Under tiden går det att fylla i de andra korten. */
+  await page.evaluate(() => { window.__MOCK_OPTS.slow = 400; });
+  await cardOf(page, 'skannad.pdf').locator('[data-act="batchOcr"]').click();
+  await cardOf(page, 'skannad.pdf').locator('[role="progressbar"]').waitFor();
+  await cardOf(page, 'Testpump_X1').locator('[name="dept"]').fill('Avdelning 24');
+  expect(await badge(page, 'Testpump_X1', 'Klar att spara') && await badge(page, 'skannad.pdf', 'Tolkar'), 'kortet blir klart medan OCR pågår');
+  await batchCalm(page);
+  await page.evaluate(() => { window.__MOCK_OPTS.slow = 0; });
+  await page.click('[data-act="batchDept"]');
+  expect(await val('skannad.pdf', 'dept') === 'Avdelning 24' && await val('skannad.pdf', 'name') === '', 'avdelningen används för alla nya enheter');
+  await cardOf(page, 'skannad.pdf').locator('[name="name"]').fill('Sugenhet S7');
+  await cardOf(page, 'skannad.pdf').locator('[name="version"]').fill('Utgåva 3');
+  await cardOf(page, 'skannad.pdf').locator('[name="issued"]').fill('2022-04-01');
+  /* AI:n fyller bara i det som är tomt och som står i manualen. */
+  await page.click('[data-act="batchFill"]');
+  await batchCalm(page);
+  expect(await val('Testpump_X1', 'manufacturer') === 'Testbolaget' && await val('Testpump_X1', 'model') === 'X1' && await val('skannad.pdf', 'version') === 'Utgåva 3' && await val('skannad.pdf', 'manufacturer') === '', 'AI:n fyllde i tillverkare och modell där de saknades');
+
+  await page.click('[data-act="batchSave"]');
+  const ask = await page.locator('.modal').innerText();
+  expect(/Spara 5 manualer\?/.test(ask) && /Infusionspump Flow 300 \(Avdelning 24\)\s+Rev E ersätter Rev D\s+Flow 300 bruksanvisning Rev E\.pdf/.test(ask) && /Testpump X1 \(Avdelning 24\)\s+Ny enhet\. Rev A/.test(ask) && !ask.includes('Trasig'), 'frågan visar vilken enhet varje manual hör till: ' + ask);
+  await page.click('.modal [data-x="yes"]');
+  await batchSay(page, '5 sparade, 1 kunde inte läsas.');
+  const docs = await allDocs(page), man = await manualsOf(page), dev = Object.fromEntries(Object.entries(docs).filter(([k]) => /^devices\/[^/]+$/.test(k)).map(([k, d]) => [d.name, { ...d, id: k.slice(8) }]));
+  const x1 = dev['Testpump X1'], s7 = dev['Sugenhet S7'];
+  expect(x1 && s7 && Object.keys(dev).length === 2 && x1.dept === 'Avdelning 24' && x1.manufacturer === 'Testbolaget', 'två nya enheter: ' + Object.keys(dev));
+  const where = { flow300: 'Flow 300 bruksanvisning Rev E.pdf', cardio12: 'cardio12_IFU_en.pdf', vistam5: 'Vista M5 user manual.pdf', [x1.id]: 'Testpump_X1-bruksanvisning (1).pdf', [s7.id]: 'skannad.pdf' };
+  expect(Object.keys(man).length === 5 && Object.entries(where).every(([id, file]) => man[id] && man[id].fileName === file), 'varje manual hamnar på rätt enhet: ' + JSON.stringify(Object.fromEntries(Object.entries(man).map(([k, m]) => [k, m.fileName]))));
+  const words = { flow300: 'E-61 NÄTVERK SAKNAS', cardio12: 'Press the ON key', vistam5: 'T-112 SPO2 SENSOR OFF', [x1.id]: 'Tryck på START i två sekunder', [s7.id]: 'Z-9 SENSORFEL' };
+  for (const [id, w] of Object.entries(words)) { const text = Object.entries(docs).filter(([k]) => k.startsWith(`manuals/m-${id}/parts/`)).map(([, v]) => JSON.stringify(v)).join(' '); expect(text.includes(w), `manualens text hör till ${id}: ${text.slice(0, 120)}`); }
+  expect(man.cardio12.lang === 'en' && man.flow300.lang === 'sv' && man.flow300.history[0].version === 'Rev D' && man[s7.id].ocrPages === 2, 'språk, historik och OCR sparas');
+  expect((await auditOf(page, 'manual')).length === 5, 'fem rader i händelseloggen');
+  expect((await txt(page, '#bTools')).includes('5 manualer är sparade') && !(await page.locator('[data-act="batchSave"]').count()), 'inget är kvar att spara');
+  await page.screenshot({ path: SHOTS + '/61-flera-sparade.png' });
+  /* Larmkoden som är ny i Rev E går att slå upp direkt. */
+  await cardOf(page, 'Flow 300').locator('a', { hasText: 'Till enheten' }).click();
+  await page.click('[data-tab="larm"]');
+  await page.fill('.alarm-input', 'E-61');
+  await page.click('.alarm-form .btn-primary');
+  await page.waitForFunction(() => /NÄTVERK SAKNAS/.test(document.querySelector('#devPanel').innerText), null, { timeout: 8000 });
+  /* I en ny omgång är de sparade borta. Filen som inte gick att läsa ligger kvar tills den tas bort. */
+  await go(page, '#manualer');
+  await page.click('[data-act="batchNew"]');
+  await batchSay(page, '1 kunde inte läsas.');
+  await page.click('[data-act="batchDrop"]');
+  await page.waitForSelector('#bDrop');
+  await ctx.close();
+});
+
+/* Varje fel stannar på sitt kort: fel filtyp, tom fil, lösenord, personnummer, OCR, AI och lagring. */
+await test('uppladdning-flera-fel', async () => {
+  const { ctx, page } = await batchPage();
+  const mock = o => page.evaluate(v => Object.assign(window.__MOCK_OPTS, v), o), all = await batchFiles(), flow = all[0], scan = all[4];
+  const more = 'Läs den här texten innan apparaten används, och följ stegen i den ordning de står.';
+  await page.setInputFiles('#bFile', [textFile('Vac 20 bruksanvisning.txt', `Modellia Medical Vac 20\nUtgåva 3\nUtgiven 2026-02-01\n${more}\nTestad på patient 19900101-0017.`), { ...textFile('lathund.docx', 'x'), mimeType: 'application/msword' },
+    { name: 'tom.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0) }, locked('losenord.pdf'), textFile('Patient 19121212-1212.txt', 'x'), broken('trasig.pdf'), scan, flow]);
+  await batchCalm(page);
+  await batchSay(page, '2 klara att spara, 1 saknar uppgifter, 5 kunde inte läsas.');
+  for (const [name, text] of [['lathund.docx', 'Filtypen stöds inte'], ['tom.pdf', 'Filen är tom'], ['losenord.pdf', 'Filen är lösenordsskyddad'], ['Patient', 'Filnamnet ser ut att innehålla ett personnummer'], ['trasig.pdf', 'Filen är skadad']]) {
+    const t = await cardOf(page, name).innerText();
+    expect(t.includes(text) && t.includes('Kunde inte läsas'), `${name} säger "${text}": ${t}`);
+  }
+  const vac = await cardOf(page, 'Vac 20').innerText();
+  expect(vac.includes('Personnummer togs bort ur texten') && !(await page.locator('body').innerText()).includes('1212-1212'), 'personnumren tas bort och visas inte');
+  /* Den som hämtar en trasig fil på nytt får den läst igen på samma kort. Samma fil två gånger läggs inte till. */
+  await page.setInputFiles('#bFile', [textFile('trasig.pdf', 'x')]);
+  await batchCalm(page);
+  expect(await page.locator('.bcard').count() === 8, 'en trasig fil som väljs igen ersätter sitt kort');
+  await page.setInputFiles('#bFile', join(TEST, 'testpump.pdf'));
+  await batchCalm(page);
+  await page.setInputFiles('#bFile', join(TEST, 'testpump.pdf'));
+  await page.locator('.toast', { hasText: 'En av filerna fanns redan med.' }).waitFor();
+  expect(await page.locator('.bcard').count() === 9, 'samma fil läggs inte till två gånger');
+  await cardOf(page, 'testpump.pdf').locator('[data-act="batchDrop"]').click();
+  /* Ett fel hos AI:n under OCR står på kortet, och ett nytt försök fungerar. */
+  await mock({ aiError: 'rate_limited' });
+  await cardOf(page, 'skannad.pdf').locator('[data-act="batchOcr"]').click();
+  await batchCalm(page);
+  const lim = await cardOf(page, 'skannad.pdf').innerText();
+  expect(/AI/.test(lim) && await cardOf(page, 'skannad.pdf').locator('.notice.warn').count() === 2 && await badge(page, 'Flow 300', 'Klar att spara'), 'felet hos AI:n står på kortet: ' + lim);
+  await mock({ aiError: '', slow: 600 });
+  await cardOf(page, 'skannad.pdf').locator('[data-act="batchOcr"]').click();
+  await cardOf(page, 'skannad.pdf').locator('[data-act="batchStop"]').click(); /* avbryt är inget fel */
+  await batchCalm(page);
+  expect(await cardOf(page, 'skannad.pdf').locator('.notice.warn').count() === 1, 'avbruten OCR ger inget felmeddelande');
+  await mock({ slow: 0 });
+  await cardOf(page, 'skannad.pdf').locator('[data-act="batchOcr"]').click();
+  await batchCalm(page);
+  expect((await cardOf(page, 'skannad.pdf').innerText()).includes('Fyll i enhetens namn, avdelning, version och utgivningsdatum.'), 'OCR fungerar vid nästa försök');
+  /* Två filer till samma enhet stoppas tills en av dem har fått en annan. */
+  await cardOf(page, 'skannad.pdf').locator('[data-change="batchTarget"]').selectOption('flow300');
+  expect((await cardOf(page, 'Flow 300').innerText()).includes('Flera filer är kopplade till samma enhet') && await badge(page, 'Flow 300', 'Saknar uppgifter'), 'samma enhet två gånger stoppas');
+  await page.click('[data-act="batchNext"]');
+  expect(await page.evaluate(() => document.activeElement.dataset.id === document.querySelector('.bneed').closest('.bcard').id.slice(2)), 'Visa nästa går till det första kortet som saknar något');
+  await cardOf(page, 'skannad.pdf').locator('[data-change="batchTarget"]').selectOption('new');
+  await cardOf(page, 'skannad.pdf').locator('[name="name"]').fill('Sugenhet S7');
+  await cardOf(page, 'skannad.pdf').locator('[name="dept"]').fill('IVA');
+  await cardOf(page, 'skannad.pdf').locator('[name="version"]').fill('Utgåva 3');
+  await cardOf(page, 'skannad.pdf').locator('[name="issued"]').fill('2022-04-01');
+  /* Lagringen säger nej till en manual. De andra sparas, och inget halvt blir kvar. */
+  await mock({ failWrite: '^manuals/m-flow300$' });
+  await batchSave(page);
+  expect((await cardOf(page, 'Flow 300').innerText()).includes('Manualen kunde inte sparas. Försök igen.') && await badge(page, 'Vac 20', 'Sparad') && await badge(page, 'skannad.pdf', 'Sparad'), 'felet står på kortet och de andra är sparade');
+  expect((await txt(page, '.toasts')).includes('2 av 3 manualer är sparade. Felet står på kortet.'), 'beskedet säger hur många som sparades');
+  let docs = await allDocs(page), man = await manualsOf(page);
+  expect(!man.flow300 && !Object.keys(docs).some(k => k.startsWith('manuals/m-flow300/')) && man.vac20.version === 'Utgåva 3', 'ingen halv manual ligger kvar: ' + Object.keys(docs).filter(k => k.startsWith('manuals/')));
+  await mock({ failWrite: '' });
+  await batchSave(page);
+  man = await manualsOf(page);
+  expect(man.flow300 && man.flow300.version === 'Rev E' && await badge(page, 'Flow 300', 'Sparad'), 'nästa försök sparar manualen');
+  /* Är lagringen full är det ingen mening att försöka med resten. */
+  const pump = n => textFile(`Pump ${n}.txt`, `Pump ${n}\nRev A\nUtgiven 2025-01-0${n}\n${more}`);
+  await page.setInputFiles('#bFile', [pump(1), pump(2), pump(3)]);
+  await batchCalm(page);
+  expect(await page.locator('.bcard').count() === 8 - 3 + 3, 'de sparade korten tas bort när en ny omgång börjar');
+  await cardOf(page, 'Pump 1').locator('[name="dept"]').fill('IVA');
+  await page.click('[data-act="batchDept"]');
+  await mock({ failWrite: '^manuals/', failCode: 'quota_exceeded' });
+  await batchSave(page);
+  const says = await page.locator('.bcard', { hasText: 'Lagringen är full' }).count();
+  docs = await allDocs(page);
+  expect(says === 1 && !Object.keys(docs).some(k => k.startsWith('devices/pump-')), `full lagring stoppar resten och lämnar ingen tom enhet: ${says}`);
+  await ctx.close();
+});
+
+/* Arbetet fortsätter när man byter sida, och demon rör det inte. Filer kan också komma från guiden eller dras in. */
+await test('uppladdning-flera-sidor', async () => {
+  const { ctx, page } = await batchPage({ ctx: await demoCtx() });
+  const all = await batchFiles(), warns = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  expect(!(await warns()), 'sidan kan stängas utan fråga när inget väntar');
+  await page.setInputFiles('#bFile', [all[0], all[5]]);
+  await go(page, '#hem');
+  await page.locator('.toast', { hasText: 'Manualerna är lästa. Gå till Manualer för att spara dem.' }).waitFor({ timeout: 20000 });
+  expect(await warns(), 'webbläsaren frågar innan osparade manualer försvinner');
+  await go(page, '#manualer');
+  expect((await txt(page, '#manBatch')).includes('2 manualer är inte sparade än'), 'sidan Manualer påminner: ' + await txt(page, '#manBatch'));
+  /* Demon har sin egen tomma omgång, så att inget sparas i den av misstag. */
+  await page.click('.rail [data-act="demo"]');
+  await demoStep(page, 1);
+  expect(await page.evaluate(() => { const h = location.hash; location.hash = '#uppladdning'; return h; }) === '#hem' && await warns(), 'frågan finns kvar under demon');
+  await page.waitForTimeout(200);
+  expect(!(await page.locator('.bcard').count()), 'manualerna syns inte i demon');
+  await page.evaluate(() => { const b = document.querySelector('.tour-pop [data-t="end"]'); if (b) b.click(); });
+  await demoGone(page);
+  await go(page, '#manualer');
+  await page.click('#manBatch a');
+  await batchSay(page, '2 klara att spara.');
+  /* Ett kort tas bort direkt om inget är ifyllt, annars frågar appen först. */
+  await cardOf(page, 'Vista M5').locator('[data-act="batchDrop"]').click();
+  expect(await page.locator('.bcard').count() === 1, 'kortet är borta');
+  await cardOf(page, 'Flow 300').locator('[name="version"]').fill('Rev F');
+  await cardOf(page, 'Flow 300').locator('[data-act="batchDrop"]').click();
+  await page.click('.modal [data-x="no"]');
+  expect(await cardOf(page, 'Flow 300').locator('[name="version"]').inputValue() === 'Rev F', 'kortet är kvar');
+  await cardOf(page, 'Flow 300').locator('[data-act="batchDrop"]').click();
+  await page.click('.modal [data-x="yes"]');
+  await page.waitForSelector('#bDrop');
+  expect(await page.evaluate(() => document.activeElement.id) === 'bFile' && !(await warns()), 'fokus går till filvalet och inget väntar');
+  /* Filer som släpps bredvid rutan tas emot. En mapp går inte att läsa. */
+  const drop = (sel, names) => page.evaluate(([s, list]) => {
+    const dt = new DataTransfer(), el = document.querySelector(s);
+    list.forEach(n => dt.items.add(new File([`${n}\nRev A\nUtgiven 2025-01-01\nLäs den här texten innan apparaten används och spara den.`], n + '.txt', { type: 'text/plain' })));
+    const over = new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }), at = new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true });
+    el.dispatchEvent(over); const lit = !!document.querySelector('#bDrop.is-over'); el.dispatchEvent(at);
+    return [over.defaultPrevented, lit, at.defaultPrevented].join();
+  }, [sel, names]);
+  expect(await drop('.page-sub', ['Lampa L1', 'Lampa L2']) === 'true,true,true', 'filerna tas emot bredvid rutan');
+  await batchCalm(page);
+  expect(await page.locator('.bcard').count() === 2 && await cardOf(page, 'Lampa L1').locator('[name="name"]').inputValue() === 'Lampa L1', 'två kort');
+  await go(page, '#hem');
+  expect((await drop('#view', ['Lampa L3'])).startsWith('false'), 'andra sidor tar inte emot filer');
+  /* Guiden Lägg till enhet tar en fil. Väljs flera öppnas sidan för flera manualer. */
+  await go(page, '#manualer');
+  await page.click('.page-head [data-act="upload"]');
+  await page.setInputFiles('#upFile', [all[0], all[2]]);
+  await page.waitForFunction(() => location.hash === '#uppladdning' && !document.querySelector('.modal'));
+  await batchCalm(page);
+  expect(await page.locator('.bcard').count() === 4, 'filerna från guiden läggs till');
+  /* En ny version av en manual är en fil. */
+  await go(page, '#manualer');
+  await page.click('[data-act="upload"][data-id="flow300"]');
+  expect(!(await page.locator('#upFile').evaluate(el => el.multiple)) && !(await page.locator('.up-root a[href="#uppladdning"]').count()), 'ny version tar en fil');
+  /* Personal kommer inte åt sidan. */
+  await page.click('.up-root [data-act="closeOverlay"] >> nth=0');
+  await page.click('.rail [data-role="staff"]');
+  await go(page, '#uppladdning');
+  expect(!(await page.locator('#bFile').count()), 'sidan är bara för ansvariga');
+  await ctx.close();
+});
+
+const ALL_ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'om', 'enhet-flow300', 'korkort', 'kurs-flow300', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin-flow300', 'manualer', 'uppladdning', 'logg', 'installningar'];
 await test('namn-och-ordval', async () => {
   const { ctx, page } = await open(browser, { hash: '#hem' });
   await page.click('.rail [data-role="admin"]');

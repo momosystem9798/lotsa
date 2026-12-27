@@ -1,11 +1,11 @@
 /* ===== Cleamu: skal, navigering och start ===== */
 const ROUTE = { name: 'hem', id: '' };
-const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'manualer', 'logg', 'installningar', 'om'];
-const ADMIN_ROUTES = ['oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin', 'manualer', 'logg', 'installningar'];
+const ROUTES = ['hem', 'enheter', 'fraga', 'larm', 'natt', 'korkort', 'oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'manualer', 'uppladdning', 'logg', 'installningar', 'om'];
+const ADMIN_ROUTES = ['oversikt', 'rapport', 'arenden', 'granska', 'kompetens', 'kursadmin', 'manualer', 'uppladdning', 'logg', 'installningar'];
 const NAV_STAFF = [['hem', 'Hem', 'home'], ['enheter', 'Utrustning', 'grid'], ['fraga', 'Fråga manualerna', 'chat'], ['larm', 'Larmkod', 'bell'], ['natt', 'Nattläge', 'moon'], ['korkort', 'Apparatkörkort', 'award']];
 const NAV_ADMIN = [['oversikt', 'Översikt', 'chart'], ['rapport', 'Värderapport', 'trend'], ['arenden', 'Ärenden', 'clipboard'], ['granska', 'Granska', 'inbox'], ['kompetens', 'Kompetens', 'award'], ['manualer', 'Manualer', 'book'], ['logg', 'Logg', 'list'], ['installningar', 'Inställningar', 'gear']];
-/* Undersidor som markerar en annan sida i menyn: enhet-x hör till Utrustning och kursen till Apparatkörkort. */
-const NAV_PARENT = { enhet: 'enheter', kurs: 'korkort', kursadmin: 'kompetens' };
+/* Undersidor som markerar en annan sida i menyn: enhet-x hör till Utrustning, kursen till Apparatkörkort och uppladdning till Manualer. */
+const NAV_PARENT = { enhet: 'enheter', kurs: 'korkort', kursadmin: 'kompetens', uppladdning: 'manualer' };
 let curView = null, entered = '';
 
 function parseHash() {

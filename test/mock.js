@@ -2,6 +2,7 @@
 // Databasen beter sig som artefaktens: datan i en läsning är fryst, och en egen skrivning syns i lyssnarna innan
 // den är bekräftad (skrivningens löfte löses efter opts.ack millisekunder, 40 om inget anges).
 // opts.noImages: visningen kan inte ta emot bilder (artefakten har inte deklarerat det).
+// opts.failWrite: skrivningar vars sökväg stämmer med det reguljära uttrycket misslyckas, med koden opts.failCode.
 // window.__dbReads räknar läsningarna som appen gör själv (get). Lyssnarna räknas inte.
 (() => {
   const opts = window.__MOCK_OPTS || {};
@@ -26,7 +27,7 @@
       return {
         id: idOf(path), path,
         async get() { window.__dbReads++; const d = docs.get(path); return { id: idOf(path), exists: !!d, data: () => (d ? freeze(clone(d)) : undefined) }; },
-        async set(data) { if (opts.readOnly) return denied(); if (JSON.stringify(data).length > 262144) throw { code: 'invalid_argument', message: 'too large' }; docs.set(path, clone(data)); notify(collOf(path)); await ack(); },
+        async set(data) { if (opts.readOnly) return denied(); if (opts.failWrite && new RegExp(opts.failWrite).test(path)) throw { code: opts.failCode || 'internal', message: 'mock' }; if (JSON.stringify(data).length > 262144) throw { code: 'invalid_argument', message: 'too large' }; docs.set(path, clone(data)); notify(collOf(path)); await ack(); },
         async update(data) { if (opts.readOnly) return denied(); if (!docs.has(path)) throw { code: 'invalid_argument', message: 'missing' }; docs.set(path, merge(docs.get(path), data)); notify(collOf(path)); await ack(); },
         async delete() { if (opts.readOnly) return denied(); docs.delete(path); notify(collOf(path)); await ack(); }
       };

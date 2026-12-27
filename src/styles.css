@@ -149,6 +149,7 @@ img,svg{max-width:100%}
 .lead{font-size:18px;color:var(--ink-2);max-width:62ch}
 .page-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:20px}
 .page-head .h1{margin-right:auto}
+.pair{display:flex;gap:8px}
 .page-sub{color:var(--ink-2);max-width:68ch;margin:-10px 0 20px}
 .sect{margin-top:32px}
 .sect-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
@@ -640,6 +641,36 @@ a.kpi:hover{background:var(--brand-soft)}
 .wsteps span.is-on{color:var(--ink);font-weight:700}
 .wsteps span.is-on::before{background:var(--brand);color:var(--brand-ink)}
 .filecard{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg)}
+.drop:has(input:focus-visible),#bFile:focus-visible~#bTools label{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- Flera manualer på en gång ----------
+   Ett kort per fil. Raden längst ner följer med när man rullar, så att det alltid syns hur många som är klara att spara. */
+.bcard{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px 16px;scroll-margin-top:12px}
+.bcard>:not(:has(*)){display:none}
+.bcard-h{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center}
+.bcard-h .btn-icon{margin-right:-8px}
+.bcard-n{font-size:16.5px;font-weight:700;overflow-wrap:anywhere;text-wrap:auto}
+.bcard fieldset{min-width:0;margin:0;padding:0;border:0}
+.bcard fieldset:disabled{opacity:.6}
+.bform{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.bform .field{align-content:start}
+.bform .w2{grid-column:span 2}
+.bform :is(.input,.select):invalid{border-color:var(--warn)}
+.bpart{display:contents}
+.bmore{grid-column:1/-1}
+.bmore summary{width:max-content;cursor:pointer;font-weight:600;color:var(--brand)}
+.bmore .bform{margin-top:10px}
+.bneed{display:flex;gap:8px;color:var(--warn);font-weight:600}
+.bneed .ic{margin-top:4px}
+.blist{display:grid;gap:10px;padding:0;list-style:none}
+.blist li{display:grid;gap:1px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);overflow-wrap:anywhere}
+.bbar{position:sticky;bottom:12px;z-index:3;display:flex;align-items:center;gap:10px 16px;margin-top:16px;padding:12px 16px;border:1px solid var(--line-2);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--shadow)}
+.bstat{font-weight:600}
+#bGo:empty{display:none}
+.view:has(.bbar:not([hidden])){padding-bottom:12px}
+.main:has(.bbar:not([hidden])){scroll-padding-bottom:110px}
+@media (max-width:900px){.bform{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.bform{grid-template-columns:minmax(0,1fr)}.bform .w2{grid-column:auto}}
 
 /* ---------- Om tjänsten ---------- */
 .about-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:36px;align-items:center;padding:8px 0 8px}
@@ -887,7 +918,7 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
   .star{width:44px;height:44px}
   .back{min-height:44px;margin:-8px 0 2px}
   .check{padding:10px 0}
-  .hits-more summary,.kwrong summary{margin:0;padding:10px 0}
+  .hits-more summary,.kwrong summary,.bmore summary{margin:0;padding:10px 0}
   /* Länkar och textknappar får luft runt om. Den negativa marginalen håller raderna på plats. */
   .linkbtn{position:relative;min-width:44px;padding:12px 0;margin:-12px 0}
   .linkbtn.qsrc{padding:13px 0;margin:-5px 0 -13px}
@@ -924,6 +955,15 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
   .row.wrap-s .row-meta>.ic{margin-left:auto}
   .row.wrap-s .row-meta:has(>.ic:only-child){width:auto;padding-left:0}
   .solved-q,.solved.is-no .grow{flex:1 1 100%;margin:0}
+  .pair{flex:1 1 100%}
+  .pair .btn{flex:1 1 auto;padding-inline:8px}
+  /* Uppladdningen: märket står under filnamnet, och raden längst ner går från kant till kant ovanför menyn. */
+  .bcard-h{grid-template-columns:minmax(0,1fr) auto}
+  .bcard-h .badge{grid-area:2/1;justify-self:start}
+  .bbar{flex-wrap:wrap;gap:12px 16px;bottom:0;margin:16px -16px 0;border-width:1px 0 0;border-radius:0;box-shadow:none}
+  .bbar .grow{flex:1 1 100%}
+  .bbar #bGo,.bbar #bGo .btn,.btools .btn{flex:1 1 auto;width:100%}
+  .view:has(.bbar:not([hidden])){padding-bottom:0}
   .solved .btn,.alarm-foot .btn{flex:1 1 auto}
   .alarm-foot .btn{padding-inline:10px}
   .alarm-foot .sp{display:none}
