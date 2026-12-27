@@ -1,7 +1,8 @@
 /* Cleamu – inbyggd exempeldata.
    Allt här är fiktivt: tillverkare, produkter, telefonnummer och siffror.
    Exempeldatan visas direkt från sidan och skrivs aldrig till databasen;
-   databasen innehåller bara det som läggs till eller ändras i appen. */
+   databasen innehåller bara det som läggs till eller ändras i appen.
+   Den här filen är grunden. Samma exempel på engelska står i demo-en.js, se demoSets i js/02-store.js. */
 (function () {
   const P = (n, text) => ({ n, text: text.replace(/^\n+|\s+$/g, '') });
 
@@ -674,106 +675,84 @@ Support: support@testura.example`)
       contacts: { mt: mtJour, support: { name: 'Exempla service', phone: '031-390 06 14', email: 'service@exempla.example', hours: 'Vardagar 8–16.30' } } }
   ];
 
+  /* Larmregistret (alarms) och snabbkortet (card) säger bara var i manualen texten står. Det som visas hämtas ordagrant ur
+     sidorna när appen startar (verbatimCard och lookupAlarm i 04-ai.js). */
   const manuals = [
     {
       id: 'm-flow300', deviceId: 'flow300', title: 'Demovia Flow 300, bruksanvisning', fileName: 'Flow300_bruksanvisning_RevD.pdf',
       version: 'Rev D', issued: '2025-03-14', lang: 'sv', uploadedRel: { da: 41, hm: '10:20' }, pages: flowPages,
       history: [{ version: 'Rev C', issued: '2022-06-01', replacedRel: { da: 41, hm: '10:20' }, note: 'Nya larmkoder i Rev D: E-40. Borttagna: inga.' }],
       alarms: {
-        'E-07': { label: 'LUFT I SLANG', prio: 'hög', betyder: 'Pumpen har upptäckt luft i slangen och har stoppat infusionen.', orsak: 'Luftbubblor passerar luftdetektorn eller aggregatet är ofullständigt fyllt.', atgard: ['Stäng rullklämman.', 'Koppla bort aggregatet från patienten enligt lokal rutin och fyll om det via PRIMA.', 'Lägg tillbaka slangen, stäng luckan och tryck på START.'], sida: 7, mt: false },
-        'E-12': { label: 'LUCKA ÖPPEN', prio: 'hög', betyder: 'Luckan är inte stängd. Infusionen har stoppats.', orsak: 'Luckan är inte helt stängd eller slangen ligger fel i spåret.', atgard: ['Lägg slangen rakt i slangspåret.', 'Stäng luckan tills det klickar.'], sida: 7, mt: false },
-        'E-23': { label: 'OCKLUSION NEDSTRÖMS', prio: 'hög', betyder: 'Det är stopp i slangen mellan pumpen och patienten. Infusionen har stoppats.', orsak: 'Stängd rullklämma, vikt slang, stängd trevägskran eller tilltäppt infart mellan pumpen och patienten.', atgard: ['Tryck på TYSTA LARM.', 'Följ slangen från pumpen till patienten och kontrollera klämmor, kranar och veck.', 'Åtgärda hindret. Pumpen avlastar trycket automatiskt.', 'Tryck på START.', 'Om larmet återkommer utan synligt hinder: avbryt infusionen och kontrollera infarten enligt lokal rutin.'], sida: 7, mt: false },
-        'E-24': { label: 'OCKLUSION UPPSTRÖMS', prio: 'hög', betyder: 'Det kommer ingen vätska till pumpen.', orsak: 'Tom behållare, oluftad glasflaska eller stängd klämma ovanför pumpen.', atgard: ['Kontrollera behållaren, luftningen och klämman ovanför pumpen.', 'Tryck på START.'], sida: 8, mt: false },
-        'E-31': { label: 'BATTERI SVAGT', prio: 'medel', betyder: 'Batteriet är nästan slut. Infusionen fortsätter.', orsak: 'Mindre än 30 minuters drifttid återstår.', atgard: ['Anslut nätkabeln.'], sida: 8, mt: false },
-        'E-32': { label: 'BATTERI SLUT', prio: 'hög', betyder: 'Batteriet är urladdat och pumpen har stoppat.', orsak: 'Batteriet är urladdat.', atgard: ['Anslut nätkabeln omedelbart.', 'Tryck på START.'], sida: 8, mt: false },
-        'E-40': { label: 'INFUSION KLAR', prio: 'låg', betyder: 'Inställd volym är given. Pumpen fortsätter med håll-öppet-hastighet.', orsak: 'Inställd volym är given.', atgard: ['Byt behållare eller avsluta infusionen enligt ordination.'], sida: 8, mt: false },
-        'E-90–E-99': { label: 'TEKNISKT FEL', prio: 'hög', range: ['E', 90, 99], rad: 'E-90 till E-99', betyder: 'Pumpen har upptäckt ett internt fel.', orsak: 'Internt fel vid självtest eller under drift.', atgard: ['Anteckna koden.', 'Ta pumpen ur drift och märk den.', 'Kontakta medicinteknik.', 'Starta inte om pumpen på patient.'], sida: 8, mt: true }
+        'E-07': { label: 'LUFT I SLANG', prio: 'hög', sida: 7, mt: false },
+        'E-12': { label: 'LUCKA ÖPPEN', prio: 'hög', sida: 7, mt: false },
+        'E-23': { label: 'OCKLUSION NEDSTRÖMS', prio: 'hög', sida: 7, mt: false },
+        'E-24': { label: 'OCKLUSION UPPSTRÖMS', prio: 'hög', sida: 8, mt: false },
+        'E-31': { label: 'BATTERI SVAGT', prio: 'medel', sida: 8, mt: false },
+        'E-32': { label: 'BATTERI SLUT', prio: 'hög', sida: 8, mt: false },
+        'E-40': { label: 'INFUSION KLAR', prio: 'låg', sida: 8, mt: false },
+        'E-90–E-99': { label: 'TEKNISKT FEL', prio: 'hög', range: ['E', 90, 99], rad: 'E-90 till E-99', sida: 8, mt: true }
       },
       card: {
         status: 'approved', version: 'Rev D', madeRel: { da: 40, hm: '09:05' }, approvedRel: { da: 39, hm: '13:40' },
-        uppstart: { sida: 4, avsnitt: '3.2 Starta pumpen', citat: 'Öppna luckan, lägg slangen i slangspåret uppifrån och ned och stäng luckan tills det klickar.', steg: ['Anslut nätkabeln. Nätlampan ska lysa.', 'Tryck på PÅ/AV i en sekund och vänta på SJÄLVTEST OK (cirka 10 sekunder).', 'Öppna luckan, lägg slangen uppifrån och ned och stäng tills det klickar.', 'Välj PRIMA och håll OK tills slangen är luftfri. Aggregatet får inte vara anslutet till patienten.', 'Ange hastighet och volym enligt ordination. Bekräfta med OK.', 'Öppna rullklämman och tryck på START.'] },
-        larm: [
-          { kod: 'E-23', betyder: 'Stopp mellan pump och patient', gor: 'Kontrollera klämmor, kranar och veck. Tryck på START.' },
-          { kod: 'E-07', betyder: 'Luft i slangen', gor: 'Stäng klämman, koppla bort och fyll om via PRIMA.' },
-          { kod: 'E-24', betyder: 'Ingen vätska till pumpen', gor: 'Kontrollera behållare, luftning och klämma ovanför pumpen.' },
-          { kod: 'E-90 till E-99', betyder: 'Tekniskt fel', gor: 'Ta pumpen ur drift och kontakta MT.' }
-        ],
-        rengoring: { sida: 9, avsnitt: '6 Rengöring och desinfektion', citat: 'Desinfektera med alkoholbaserat ytdesinfektionsmedel, högst 70 % etanol eller isopropanol.', steg: ['Stäng av och dra ur nätkabeln.', 'Torka med mjuk duk och milt rengöringsmedel.', 'Desinfektera med alkoholbaserat medel, högst 70 %.', 'Torka luckans insida och slangspåret med fuktad bomullspinne.', 'Låt torka minst 10 minuter med luckan öppen.'] },
-        viktigt: ['Använd endast infusionsaggregat typ DF.', 'Inget klor på displayen. Spreja aldrig direkt på pumpen.']
+        uppstart: { sida: 4, avsnitt: '3.2 Starta pumpen', citat: 'Öppna luckan, lägg slangen i slangspåret uppifrån och ned och stäng luckan tills det klickar.' },
+        larm: [{ kod: 'E-23' }, { kod: 'E-07' }, { kod: 'E-24' }, { kod: 'E-90 till E-99' }],
+        rengoring: { sida: 9, avsnitt: '6 Rengöring och desinfektion', citat: 'Desinfektera med alkoholbaserat ytdesinfektionsmedel, högst 70 % etanol eller isopropanol.' }
       }
     },
     {
       id: 'm-vistam5', deviceId: 'vistam5', title: 'Exempla Vista M5, Instructions for Use', fileName: 'VistaM5_IFU_3-2_EN.pdf',
       version: 'Rev 3.2', issued: '2024-11-05', lang: 'en', uploadedRel: { da: 96, hm: '14:02' }, pages: vistaPages, history: [],
       alarms: {
-        'T-101': { label: 'ECG LEADS OFF', prio: 'medel', betyder: 'En eller flera EKG-elektroder har tappat kontakten.', orsak: 'Elektroder har lossnat eller torkat ut.', atgard: ['Kontrollera varje elektrod och avledningskabel.', 'Byt elektroder som har torkat ut.', 'Kontrollera att stamkabeln sitter helt i den gröna kontakten.'], sida: 7, mt: false },
-        'T-110': { label: 'SPO2 SENSOR OFF', prio: 'medel', betyder: 'SpO2-sensorn har lossnat.', orsak: 'Sensorn har lossnat från patienten eller kabeln är urkopplad.', atgard: ['Sätt tillbaka sensorn.', 'Kontrollera den blå kontakten.'], sida: 7, mt: false },
-        'T-112': { label: 'SPO2 LOW PERFUSION', prio: 'låg', betyder: 'Signalen från SpO2-sensorn är svag.', orsak: 'Svag signal, kall extremitet eller en sensor som sitter för hårt.', atgard: ['Flytta sensorn till ett annat ställe.', 'Kontrollera att den inte sitter på samma arm som blodtrycksmanschetten.'], sida: 7, mt: false },
-        'T-120': { label: 'NIBP CUFF LEAK', prio: 'medel', betyder: 'Blodtrycksmanschetten läcker eller är inte ansluten.', orsak: 'Manschett eller slang är inte ansluten, eller manschetten läcker.', atgard: ['Kontrollera slanganslutningen.', 'Byt manschetten om den är skadad.', 'Tryck på NIBP Start/Stop för att mäta igen.'], sida: 7, mt: false },
-        'T-121': { label: 'NIBP OVERPRESSURE', prio: 'hög', betyder: 'Trycket i manschetten blev för högt. Manschetten töms automatiskt.', orsak: 'Slangen är vikt eller manschetten är för liten.', atgard: ['Ta av manschetten från patienten.', 'Kontrollera att slangen inte är vikt.', 'Välj rätt manschettstorlek och mät igen.'], sida: 8, mt: false },
-        'T-130': { label: 'BATTERY LOW', prio: 'medel', betyder: 'Batteriet är nästan slut.', orsak: 'Mindre än 20 minuters batteritid återstår.', atgard: ['Anslut nätkabeln.'], sida: 8, mt: false },
-        'T-201': { label: 'SELF-TEST FAILED', prio: 'hög', betyder: 'Monitorn har hittat ett internt fel vid start.', orsak: 'Internt fel upptäckt vid självtestet.', atgard: ['Använd inte monitorn.', 'Märk den och kontakta medicinteknik.'], sida: 8, mt: true },
-        'T-205': { label: 'SPEAKER FAULT', prio: 'hög', betyder: 'Larmhögtalaren fungerar inte. Larm kan vara tysta.', orsak: 'Test av larmhögtalaren misslyckades.', atgard: ['Ta monitorn ur drift omedelbart.', 'Kontakta medicinteknik.'], sida: 8, mt: true }
+        'T-101': { label: 'ECG LEADS OFF', prio: 'medel', sida: 7, mt: false },
+        'T-110': { label: 'SPO2 SENSOR OFF', prio: 'medel', sida: 7, mt: false },
+        'T-112': { label: 'SPO2 LOW PERFUSION', prio: 'låg', sida: 7, mt: false },
+        'T-120': { label: 'NIBP CUFF LEAK', prio: 'medel', sida: 7, mt: false },
+        'T-121': { label: 'NIBP OVERPRESSURE', prio: 'hög', sida: 8, mt: false },
+        'T-130': { label: 'BATTERY LOW', prio: 'medel', sida: 8, mt: false },
+        'T-201': { label: 'SELF-TEST FAILED', prio: 'hög', sida: 8, mt: true },
+        'T-205': { label: 'SPEAKER FAULT', prio: 'hög', sida: 8, mt: true }
       },
       card: {
         status: 'approved', version: 'Rev 3.2', madeRel: { da: 95, hm: '08:30' }, approvedRel: { da: 94, hm: '11:15' },
-        uppstart: { sida: 4, avsnitt: '3.2 Switching on', citat: 'Press and hold the Power key for 2 seconds.', steg: ['Anslut nätkabeln. AC-lampan lyser grönt.', 'Håll in Power i 2 sekunder och vänta på självtestet (cirka 20 sekunder).', 'Välj New Patient eller Continue Patient med vridratten.', 'Välj patientkategori: Adult eller Pediatric.', 'Anslut EKG-kablar, SpO2-sensor och blodtrycksmanschett.', 'Kontrollera att kurvor och värden visas och att larmgränserna stämmer med er rutin.'] },
-        larm: [
-          { kod: 'T-101', betyder: 'EKG-elektrod har lossnat', gor: 'Kontrollera elektroder och kabel, byt torra elektroder.' },
-          { kod: 'T-112', betyder: 'Svag SpO2-signal', gor: 'Flytta sensorn, inte samma arm som manschetten.' },
-          { kod: 'T-120', betyder: 'Manschetten läcker', gor: 'Kontrollera slangen, byt skadad manschett.' },
-          { kod: 'T-205', betyder: 'Larmhögtalaren fungerar inte', gor: 'Ta ur drift direkt och kontakta MT.' }
-        ],
-        rengoring: { sida: 9, avsnitt: '6 Cleaning and disinfection', citat: 'Disinfect with 70 % isopropyl alcohol or approved quaternary ammonium wipes.', steg: ['Stäng av och koppla ur nätkabel och patientkablar.', 'Torka hölje och skärm med mjuk duk och milt rengöringsmedel.', 'Desinfektera med 70 % isopropanol eller godkända kvartära ammoniumdukar.', 'Torka kablarna från monitorn mot patientänden.', 'Låt allt torka helt före användning.'] },
-        viktigt: ['Ingen aceton och inget blekmedel starkare än 0,5 %.', 'Sänk aldrig ned monitor eller sensorer i vätska.']
+        uppstart: { sida: 4, avsnitt: '3.2 Switching on', citat: 'Press and hold the Power key for 2 seconds.' },
+        larm: [{ kod: 'T-101' }, { kod: 'T-112' }, { kod: 'T-120' }, { kod: 'T-205' }],
+        rengoring: { sida: 9, avsnitt: '6 Cleaning and disinfection', citat: 'Disinfect with 70 % isopropyl alcohol or approved quaternary ammonium wipes.' }
       }
     },
     {
       id: 'm-vac20', deviceId: 'vac20', title: 'Modellia Vac 20, bruksanvisning', fileName: 'Vac20_bruksanvisning_utg2.pdf',
       version: 'Utgåva 2', issued: '2023-01-20', lang: 'sv', uploadedRel: { da: 400, hm: '09:44' }, pages: vacPages, history: [],
       alarms: {
-        'F1': { label: 'LÅGT VAKUUM', prio: 'medel', betyder: 'Sugenheten når inte tillräckligt vakuum.', orsak: 'Läckage vid lock, slang eller kärl, eller felmonterat filter.', atgard: ['Tryck fast locket.', 'Kontrollera att slangarna sitter på rätt port.', 'Gör om funktionskontrollen enligt avsnitt 3.'], sida: 6, mt: false },
-        'F2': { label: 'FILTER BLOCKERAT', prio: 'medel', betyder: 'Bakteriefiltret släpper inte igenom luft.', orsak: 'Bakteriefiltret är fuktigt eller igensatt.', atgard: ['Byt bakteriefilter.', 'Ett fuktigt filter får aldrig återanvändas.'], sida: 6, mt: false },
-        'F3': { label: 'KÄRL FULLT', prio: 'medel', betyder: 'Uppsamlingskärlet är fullt och flottören har stängt suget.', orsak: 'Flottören har stängt suget.', atgard: ['Stäng av enheten.', 'Byt uppsamlingskärl.', 'Kontrollera filtret och starta igen.'], sida: 6, mt: false },
-        'F4': { label: 'BATTERI SVAGT', prio: 'medel', betyder: 'Batteriet är nästan slut.', orsak: 'Mindre än 10 minuters drifttid återstår.', atgard: ['Anslut laddaren. Enheten kan användas under laddning.'], sida: 6, mt: false },
-        'F5': { label: 'MOTORFEL', prio: 'hög', betyder: 'Motorn är överhettad eller vätska har nått pumpen.', orsak: 'Motorn är överhettad eller vätska har nått pumpen.', atgard: ['Stäng av enheten omedelbart.', 'Använd reservsug.', 'Märk enheten och kontakta medicinteknik.', 'Starta inte om enheten.'], sida: 6, mt: true }
+        'F1': { label: 'LÅGT VAKUUM', prio: 'medel', sida: 6, mt: false },
+        'F2': { label: 'FILTER BLOCKERAT', prio: 'medel', sida: 6, mt: false },
+        'F3': { label: 'KÄRL FULLT', prio: 'medel', sida: 6, mt: false },
+        'F4': { label: 'BATTERI SVAGT', prio: 'medel', sida: 6, mt: false },
+        'F5': { label: 'MOTORFEL', prio: 'hög', sida: 6, mt: true }
       },
       card: {
         status: 'approved', version: 'Utgåva 2', madeRel: { da: 200, hm: '15:10' }, approvedRel: { da: 199, hm: '08:20' },
-        uppstart: { sida: 4, avsnitt: '3 Uppstart och funktionskontroll', citat: 'Manometern ska nå minst 75 kPa inom 10 sekunder.', steg: ['Kontrollera att kärlet är tomt och helt och att locket sitter tätt.', 'Kontrollera att bakteriefiltret är torrt och sitter mellan kärl och pump.', 'Anslut patientslangen till porten PATIENT.', 'Slå på strömbrytaren. Grön lampa tänds.', 'Täpp till slangen och vrid till max: minst 75 kPa inom 10 sekunder.', 'Ställ in sugstyrkan enligt lokal rutin och anslut sugkatetern.'] },
-        larm: [
-          { kod: 'F1', betyder: 'Lågt vakuum', gor: 'Tryck fast locket, kontrollera slangar, gör funktionskontroll.' },
-          { kod: 'F2', betyder: 'Filtret är blockerat', gor: 'Byt bakteriefilter.' },
-          { kod: 'F3', betyder: 'Kärlet är fullt', gor: 'Stäng av, byt kärl, kontrollera filtret.' },
-          { kod: 'F5', betyder: 'Motorfel', gor: 'Stäng av, använd reservsug, kontakta MT.' }
-        ],
-        rengoring: { sida: 7, avsnitt: '6 Rengöring och desinfektion', citat: 'Byt bakteriefilter efter varje patient och alltid om det har blivit fuktigt.', steg: ['Stäng av och dra ur laddaren.', 'Kassera engångskärl, patientslang och sugkateter.', 'Byt bakteriefilter efter varje patient.', 'Torka höljet med ytdesinfektionsmedel.', 'Låt torka och gör funktionskontrollen.'] },
-        viktigt: ['Använd alltid bakteriefilter.', 'Ett fuktigt filter får aldrig återanvändas.']
+        uppstart: { sida: 4, avsnitt: '3 Uppstart och funktionskontroll', citat: 'Manometern ska nå minst 75 kPa inom 10 sekunder.' },
+        larm: [{ kod: 'F1' }, { kod: 'F2' }, { kod: 'F3' }, { kod: 'F5' }],
+        rengoring: { sida: 7, avsnitt: '6 Rengöring och desinfektion', citat: 'Byt bakteriefilter efter varje patient och alltid om det har blivit fuktigt.' }
       }
     },
     {
       id: 'm-arc200', deviceId: 'arc200', title: 'Fikta Arc 200, User Manual', fileName: 'Arc200_UserManual_EdB.pdf',
       version: 'Edition B', issued: '2021-05-10', lang: 'en', uploadedRel: { da: 320, hm: '11:30' }, pages: arcPages, history: [],
       alarms: {
-        'ERR 11': { label: 'NEUTRAL ELECTRODE', prio: 'hög', rad: 'Err 11', betyder: 'Neutralelektroden har inte godkänd kontakt. Uteffekten är spärrad.', orsak: 'Neutralelektroden är inte ansluten, har dålig hudkontakt eller kabeln är skadad.', atgard: ['Kontrollera kontakten i uttaget för neutralelektrod.', 'Kontrollera att hela elektrodytan ligger an mot huden. Byt elektrod om den har lyft. Flytta inte en använd elektrod.', 'Vänta på grön REM-indikator.'], sida: 6, mt: false },
-        'ERR 20': { label: 'ACTIVATION AT POWER-ON', prio: 'medel', rad: 'Err 20', betyder: 'En knapp eller fotpedalen var intryckt under självtestet.', orsak: 'Handtagets knapp eller fotpedalen var intryckt under självtestet, eller en knapp har fastnat.', atgard: ['Släpp alla knappar och starta om enheten.', 'Byt handtag om felet återkommer.'], sida: 6, mt: false },
-        'ERR 22': { label: 'ACTIVATION TIMEOUT', prio: 'låg', rad: 'Err 22', betyder: 'Aktiveringen har pågått för länge.', orsak: 'Kontinuerlig aktivering i mer än 60 sekunder.', atgard: ['Släpp knappen eller fotpedalen. Uteffekten är tillgänglig igen direkt.'], sida: 6, mt: false },
-        'ERR 31': { label: 'OVERTEMPERATURE', prio: 'medel', rad: 'Err 31', betyder: 'Enheten är för varm.', orsak: 'Blockerade ventilationsöppningar eller långvarig användning på hög effekt.', atgard: ['Släpp aktiveringen.', 'Frilägg ventilationsöppningarna.', 'Vänta tills meddelandet försvinner, cirka 3 minuter.'], sida: 6, mt: false },
-        'ERR 40': { label: 'OUTPUT FAULT', prio: 'hög', rad: 'Err 40', betyder: 'Internt fel i generatorn.', orsak: 'Internt fel i generatorn.', atgard: ['Sluta använda enheten och stäng av den.', 'Använd reservenheten.', 'Kontakta medicinteknik. Återställ inte enheten upprepade gånger.'], sida: 7, mt: true },
-        'ERR 45': { label: 'FOOTSWITCH FAULT', prio: 'medel', rad: 'Err 45', betyder: 'Fotpedalen fungerar inte.', orsak: 'Fotpedalen eller dess kabel är skadad eller blöt.', atgard: ['Koppla ur fotpedalen och använd handaktivering.', 'Byt fotpedal.'], sida: 7, mt: false },
-        'ERR 50–ERR 59': { label: 'SYSTEM ERROR', prio: 'hög', range: ['ERR', 50, 59], rad: 'Err 50 to Err 59', betyder: 'Internt systemfel.', orsak: 'Internt systemfel.', atgard: ['Anteckna koden.', 'Stäng av och slå på enheten en gång.', 'Om felet återkommer: ta enheten ur drift och kontakta medicinteknik.'], sida: 7, mt: true }
+        'ERR 11': { label: 'NEUTRAL ELECTRODE', prio: 'hög', rad: 'Err 11', sida: 6, mt: false },
+        'ERR 20': { label: 'ACTIVATION AT POWER-ON', prio: 'medel', rad: 'Err 20', sida: 6, mt: false },
+        'ERR 22': { label: 'ACTIVATION TIMEOUT', prio: 'låg', rad: 'Err 22', sida: 6, mt: false },
+        'ERR 31': { label: 'OVERTEMPERATURE', prio: 'medel', rad: 'Err 31', sida: 6, mt: false },
+        'ERR 40': { label: 'OUTPUT FAULT', prio: 'hög', rad: 'Err 40', sida: 7, mt: true },
+        'ERR 45': { label: 'FOOTSWITCH FAULT', prio: 'medel', rad: 'Err 45', sida: 7, mt: false },
+        'ERR 50–ERR 59': { label: 'SYSTEM ERROR', prio: 'hög', range: ['ERR', 50, 59], rad: 'Err 50 to Err 59', sida: 7, mt: true }
       },
       card: {
         status: 'draft', version: 'Edition B', madeRel: { da: 2, hm: '16:45' },
-        uppstart: { sida: 4, avsnitt: '3 Set-up and start', citat: 'The REM indicator must turn green.', steg: ['Ställ enheten på vagnen med fria ventilationsöppningar och anslut nätkabeln.', 'Slå på huvudströmbrytaren och vänta på PASS (cirka 8 sekunder).', 'Sätt delad neutralelektrod på patienten och anslut den. REM-indikatorn ska lysa grönt.', 'Anslut handtag till monopolärt uttag 1, eller pincett till bipolärt uttag.', 'Anslut fotpedalen om den används.', 'Välj läge och effekt enligt operatörens anvisning. Kontrollera att aktiveringstonen hörs.'] },
-        larm: [
-          { kod: 'Err 11', betyder: 'Neutralelektroden har dålig kontakt', gor: 'Kontrollera kontakt och hudkontakt, byt elektrod som har lyft.' },
-          { kod: 'Err 31', betyder: 'Övertemperatur', gor: 'Släpp aktiveringen, frilägg ventilationen, vänta cirka 3 minuter.' },
-          { kod: 'Err 45', betyder: 'Fel på fotpedalen', gor: 'Koppla ur pedalen, använd handaktivering.' },
-          { kod: 'Err 40', betyder: 'Fel i generatorn', gor: 'Stäng av, använd reservenhet, kontakta MT.' }
-        ],
-        rengoring: { sida: 8, avsnitt: '6 Cleaning and disinfection', citat: 'Flammable disinfectants must have evaporated.', steg: ['Stäng av och dra ur nätkabeln.', 'Koppla loss alla tillbehör.', 'Torka ytorna med milt rengöringsmedel eller alkoholbaserat ytdesinfektionsmedel.', 'Torka fotpedalen och kabeln. Sänk inte ned pedalen.', 'Låt enheten torka helt. Brandfarliga medel ska ha avdunstat före start.'] },
-        viktigt: ['Brandrisk: aktivera aldrig nära brandfarliga medel som inte har torkat.', 'Kontrollera inställningarna före varje ingrepp.']
+        uppstart: { sida: 4, avsnitt: '3 Set-up and start', citat: 'The REM indicator must turn green.' },
+        larm: [{ kod: 'Err 11' }, { kod: 'Err 31' }, { kod: 'Err 45' }, { kod: 'Err 40' }],
+        rengoring: { sida: 8, avsnitt: '6 Cleaning and disinfection', citat: 'Flammable disinfectants must have evaporated.' }
       }
     },
     {
@@ -781,26 +760,20 @@ Support: support@testura.example`)
       version: 'Version 2.1', issued: '2026-02-02', lang: 'sv', uploadedRel: { da: 12, hm: '13:15' }, pages: aerPages,
       history: [{ version: 'Version 2.0', issued: '2024-04-18', replacedRel: { da: 12, hm: '13:15' }, note: 'Nya larmkoder i Version 2.1: V-204, V-220. Borttagna: inga.' }],
       alarms: {
-        'V-201': { label: 'SYRGASTILLFÖRSEL LÅG', prio: 'hög', betyder: 'Ventilatorn får för lågt syrgastryck.', orsak: 'Syrgasslangen sitter löst, vägguttaget är stängt eller trycket i centralgasen är lågt.', atgard: ['Kontrollera att syrgasslangen sitter fast i vägguttaget.', 'Byt till ett annat uttag eller till gasflaska.', 'Kvarstår larmet: kontakta medicinteknik.'], sida: 7, mt: true },
-        'V-204': { label: 'LUFTTILLFÖRSEL LÅG', prio: 'medel', betyder: 'Ventilatorn får för lågt lufttryck och fortsätter med enbart syrgas.', orsak: 'Luftslangen sitter löst eller trycket i centralgasen är lågt.', atgard: ['Kontrollera luftslangen och vägguttaget.'], sida: 7, mt: false },
-        'V-210': { label: 'LÄCKAGE I SLANGSYSTEM', prio: 'medel', betyder: 'Det läcker någonstans i slangsystemet.', orsak: 'Lös koppling, otät befuktarkammare eller skadad slang.', atgard: ['Kontrollera alla kopplingar från ventilatorn till Y-stycket.', 'Byt slangset om en slang är skadad.'], sida: 7, mt: false },
-        'V-215': { label: 'FLÖDESSENSOR FEL', prio: 'medel', betyder: 'Flödessensorn mäter inte korrekt.', orsak: 'Fukt eller sekret i flödessensorn, eller felmonterad sensor.', atgard: ['Byt flödessensor, eller', 'kalibrera den via Meny > Kalibrering > Flödessensor.'], sida: 7, mt: false },
-        'V-220': { label: 'SYRGASCELL BEHÖVER KALIBRERAS', prio: 'låg', betyder: 'Syrgascellens mätvärde avviker.', orsak: 'Syrgascellens mätvärde avviker.', atgard: ['Kalibrera via Meny > Kalibrering > Syrgascell. Det tar cirka 2 minuter.'], sida: 8, mt: false },
-        'V-230': { label: 'BATTERIDRIFT', prio: 'låg', betyder: 'Ventilatorn drivs av batteri.', orsak: 'Nätspänning saknas.', atgard: ['Anslut nätkabeln när det är möjligt.'], sida: 8, mt: false },
-        'V-231': { label: 'BATTERI SVAGT', prio: 'hög', betyder: 'Mindre än 15 minuters drifttid återstår.', orsak: 'Batteriet är nästan urladdat.', atgard: ['Anslut nätkabeln omedelbart eller byt till reservbatteriet.'], sida: 8, mt: false },
-        'V-290': { label: 'TEKNISKT FEL', prio: 'hög', betyder: 'Ventilatorn har upptäckt ett internt fel.', orsak: 'Internt fel.', atgard: ['Ventilera patienten manuellt.', 'Byt ventilator.', 'Märk enheten UR DRIFT och kontakta medicinteknik.', 'Enheten får inte användas förrän den har kontrollerats.'], sida: 8, mt: true }
+        'V-201': { label: 'SYRGASTILLFÖRSEL LÅG', prio: 'hög', sida: 7, mt: true },
+        'V-204': { label: 'LUFTTILLFÖRSEL LÅG', prio: 'medel', sida: 7, mt: false },
+        'V-210': { label: 'LÄCKAGE I SLANGSYSTEM', prio: 'medel', sida: 7, mt: false },
+        'V-215': { label: 'FLÖDESSENSOR FEL', prio: 'medel', sida: 7, mt: false },
+        'V-220': { label: 'SYRGASCELL BEHÖVER KALIBRERAS', prio: 'låg', sida: 8, mt: false },
+        'V-230': { label: 'BATTERIDRIFT', prio: 'låg', sida: 8, mt: false },
+        'V-231': { label: 'BATTERI SVAGT', prio: 'hög', sida: 8, mt: false },
+        'V-290': { label: 'TEKNISKT FEL', prio: 'hög', sida: 8, mt: true }
       },
       card: {
         status: 'approved', version: 'Version 2.1', madeRel: { da: 11, hm: '10:00' }, approvedRel: { da: 9, hm: '14:25' },
-        uppstart: { sida: 4, avsnitt: '3 Uppstart och kontroll före användning', citat: 'Alla delmoment ska visa GODKÄND.', steg: ['Anslut nätkabel och gasslangar. Tillförseltrycket ska visas i grönt område.', 'Montera patientslangar, bakteriefilter och fuktvärmeväxlare eller befuktare.', 'Tryck på PÅ/STANDBY.', 'Välj Kontroll före användning och följ skärmen. Täpp till Y-stycket när skärmen ber om det.', 'Vänta cirka 3 minuter. Alla delmoment ska visa GODKÄND.', 'Välj patientkategori. Inställningar och larmgränser anges enligt ordination.'] },
-        larm: [
-          { kod: 'V-210', betyder: 'Läckage i slangsystemet', gor: 'Kontrollera kopplingarna fram till Y-stycket.' },
-          { kod: 'V-215', betyder: 'Fel på flödessensorn', gor: 'Byt eller kalibrera flödessensorn.' },
-          { kod: 'V-201', betyder: 'Lågt syrgastryck', gor: 'Kontrollera slang och uttag, byt uttag eller gasflaska.' },
-          { kod: 'V-290', betyder: 'Tekniskt fel', gor: 'Ventilera manuellt, byt ventilator, kontakta MT.' }
-        ],
-        rengoring: { sida: 9, avsnitt: '6 Rengöring och desinfektion', citat: 'Ta loss exspirationskassetten och kör den i diskdesinfektor, 90 °C.', steg: ['Stäng av och koppla bort patientslangarna.', 'Kassera engångsslangar, bakteriefilter och fuktvärmeväxlare.', 'Torka ytorna med ytdesinfektionsmedel med tensid. Spreja inte på skärmen.', 'Kör exspirationskassetten i diskdesinfektor, 90 °C.', 'Montera rena delar och gör kontroll före användning.'] },
-        viktigt: ['En handventilationsblåsa ska alltid finnas vid ventilatorn.', 'Vid larm: kontrollera patienten först.']
+        uppstart: { sida: 4, avsnitt: '3 Uppstart och kontroll före användning', citat: 'Alla delmoment ska visa GODKÄND.' },
+        larm: [{ kod: 'V-210' }, { kod: 'V-215' }, { kod: 'V-201' }, { kod: 'V-290' }],
+        rengoring: { sida: 9, avsnitt: '6 Rengöring och desinfektion', citat: 'Ta loss exspirationskassetten och kör den i diskdesinfektor, 90 °C.' }
       }
     }
   ];
@@ -817,8 +790,8 @@ Support: support@testura.example`)
   ];
 
   const flags = [
-    { id: 'f-vista-1', deviceId: 'vistam5', status: 'open', rel: { da: 2, hm: '21:15' }, reason: 'Otydligt eller ofullständigt', q: 'Kan jag torka skärmen med klorin?', a: 'Manualen anger att blekmedel starkare än 0,5 % inte får användas på monitorn. [1]', note: 'Oklart om vår klorlösning är starkare än 0,5 %. Behöver ett lokalt förtydligande.', version: 'Rev 3.2', sida: 9 },
-    { id: 'f-arc-1', deviceId: 'arc200', status: 'resolved', rel: { da: 9, hm: '13:40' }, decidedRel: { da: 3, hm: '09:10' }, reason: 'Otydligt eller ofullständigt', q: 'Hur byter jag säkring?', a: 'Det står inte i manualen.', note: 'Svaret borde hänvisa tydligare till MT.', resolution: 'Säkringsbyte görs endast av MT. Svaret är korrekt, manualen saknar avsnittet.', version: 'Edition B' }
+    { id: 'f-vista-1', deviceId: 'vistam5', status: 'open', rel: { da: 2, hm: '21:15' }, reason: 'unclear', q: 'Kan jag torka skärmen med klorin?', a: 'Manualen anger att blekmedel starkare än 0,5 % inte får användas på monitorn. [1]', note: 'Oklart om vår klorlösning är starkare än 0,5 %. Behöver ett lokalt förtydligande.', version: 'Rev 3.2', sida: 9 },
+    { id: 'f-arc-1', deviceId: 'arc200', status: 'resolved', rel: { da: 9, hm: '13:40' }, decidedRel: { da: 3, hm: '09:10' }, reason: 'unclear', q: 'Hur byter jag säkring?', a: 'Det står inte i manualen.', note: 'Svaret borde hänvisa tydligare till MT.', resolution: 'Säkringsbyte görs endast av MT. Svaret är korrekt, manualen saknar avsnittet.', version: 'Edition B' }
   ];
 
   /* Felanmälningar till MT, påhittade. Status new (Ny), doing (Pågår) eller done (Klar). Kommentarerna är MT:s. */

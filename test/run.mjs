@@ -205,20 +205,25 @@ await test('kursdata-enhet', async () => {
     location: { hash: '', protocol: 'file:', href: 'file:///index.html' }, localStorage: { getItem: () => null, setItem() {} }, navigator: {} };
   box.window = box;
   vm.createContext(box);
-  vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
+  for (const file of ['demo', 'demo-en']) vm.runInContext(readFileSync(join(ROOT, 'src', file + '.js'), 'utf8'), box);
   for (const file of ['01-util', '02-store', '03-text', '04-ai', '11-courses']) vm.runInContext(srcOf(file), box);
-  const K = vm.runInContext('({ DEMO, hydrateDemo, checkQuestion, courseIssues, certStatus, CERT_ST, matrixRows, addMonths, passMark, moduleMarks, personIssue, manRev, sameRev, knownDept })', box);
-  K.hydrateDemo();
-  const correct = [];
-  for (const c of K.DEMO.courses) {
-    const m = K.DEMO.manuals.find(x => x.deviceId === c.deviceId);
-    const issues = K.courseIssues(c, m, m.pages);
-    expect(!issues.length, c.id + ' har inga fel: ' + issues.join(' | '));
-    for (const x of c.modules) {
-      expect(m.pages.find(p => p.n === x.page).text.slice(x.start, x.end) === x.text, c.id + ': modulen är manualens text');
-      expect(x.marks.length > 0 && K.moduleMarks(m, m.pages, x).length > 0, c.id + ': modulen har markeringar');
+  const K = vm.runInContext('({ get DEMO() { return DEMO; }, useDemo, setLang, hydrateDemo, checkQuestion, courseIssues, certStatus, CERT_ST, matrixRows, addMonths, passMark, moduleMarks, personIssue, manRev, sameRev, knownDept })', box);
+  let correct = [];
+  /* Kurserna på varje språk. Svenskan sist, så att resten av testet använder den. */
+  for (const code of ['en', 'sv']) {
+    K.setLang(code);
+    K.useDemo(code);
+    correct = [];
+    for (const c of K.DEMO.courses) {
+      const m = K.DEMO.manuals.find(x => x.deviceId === c.deviceId);
+      const issues = K.courseIssues(c, m, m.pages);
+      expect(!issues.length, c.id + ' har inga fel: ' + issues.join(' | '));
+      for (const x of c.modules) {
+        expect(m.pages.find(p => p.n === x.page).text.slice(x.start, x.end) === x.text, c.id + ': modulen är manualens text');
+        expect(x.marks.length > 0 && K.moduleMarks(m, m.pages, x).length > 0, c.id + ': modulen har markeringar');
+      }
+      c.questions.forEach(q => correct.push(q.correct));
     }
-    c.questions.forEach(q => correct.push(q.correct));
   }
   expect(K.DEMO.courses.length === 5 && K.DEMO.courses.filter(c => c.status === 'approved').length === 4, 'fyra publicerade kurser och ett utkast');
   expect(new Set(correct).size === 4, 'rätt svar står på olika platser');
