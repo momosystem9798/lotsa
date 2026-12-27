@@ -29,17 +29,19 @@ function html(strings, ...vals) {
 /* Ritar en mall i ett element. Fokus stannar på samma knapp eller fält när det ritas om, se keepFocus. */
 function setHTML(el, tpl) {
   if (!el) return;
+  painted.delete(el);
   if (el !== document.activeElement) keepFocus(el);
   el.innerHTML = part(tpl);
   tieNames(el);
 }
-/* Ritar bara om mallen har ändrats sedan sist. key är det som avgör. Utan den byts en knapp ut under fingret, och
-   skärmläsaren läser om raden, varje gång något annat på sidan ändras. */
+/* Ritar bara om mallen har ändrats sedan sist, och svarar om den gjorde det. key är det som avgör. Utan den byts en knapp
+   ut under fingret, och skärmläsaren läser om raden, varje gång något annat på sidan ändras. */
 const painted = new WeakMap();
 function repaint(el, tpl, key = part(tpl)) {
-  if (!el || painted.get(el) === key) return;
-  painted.set(el, key);
+  if (!el || painted.get(el) === key) return false;
   setHTML(el, tpl);
+  painted.set(el, key);
+  return true;
 }
 /* Byter ut hela elementet mot en mall. */
 function swapHTML(el, tpl) {
@@ -243,7 +245,7 @@ function loadScript(src) {
    ritat: till samma knapp eller fält om det finns kvar, annars till raden som tog platsen i listan, annars till närmaste
    rubrik ovanför. Fokus går aldrig vidare till en annan likadan knapp, för då kan nästa tryck på Enter träffa fel rad.
    Koden som ritar om kan flytta fokus själv. Då rör setHTML det inte. */
-const HEADS = 'h1,h2,h3', ITEMS = '.rows > *,.stack > *,.tiles > *,tbody > tr,ul > li,ol > li';
+const HEADS = 'h1,h2,h3', ITEMS = '.rows > *,.stack > *,.tiles > *,.chat-log > *,tbody > tr,ul > li,ol > li';
 const shown = el => el.getClientRects().length > 0;
 /* Väljaren som hittar samma sak igen. data-ctx är nytt varje gång och räknas därför inte. */
 function focusKey(el) {
@@ -342,15 +344,18 @@ document.addEventListener('keydown', e => {
   all[(to + all.length) % all.length].focus();
 });
 /* Säger något för den som använder skärmläsare. Används när något ändras på sidan utan att fokus flyttas dit, till exempel
-   antalet träffar. wait är längre medan man skriver, så att bara det sista sägs. */
-let sayT = 0;
-function say(msg, wait = 80) {
-  clearTimeout(sayT);
-  sayT = setTimeout(() => {
-    const el = $('#live');
+   antalet träffar. wait är längre medan man skriver, så att bara det sista sägs. Är en dialog öppen läggs texten i den: en
+   del skärmläsare läser bara det som finns i dialogen. */
+let annT = 0;
+function announce(msg, wait = 80) {
+  clearTimeout(annT);
+  annT = setTimeout(() => {
+    const top = overlays[overlays.length - 1], d = top && !TOUR.on && (top.node.matches('[role="dialog"]') ? top.node : $('[role="dialog"]', top.node));
+    let el = d ? $(':scope > .live', d) : $('#live');
+    if (d && !el) { el = document.createElement('div'); el.className = 'sr live'; el.setAttribute('role', 'status'); d.append(el); }
     if (!el) return;
     el.textContent = '';
-    if (msg) setTimeout(() => { el.textContent = msg; }, 40);
+    if (msg) annT = setTimeout(() => { el.textContent = msg; }, 60);
   }, wait);
 }
 

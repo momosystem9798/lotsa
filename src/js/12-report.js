@@ -318,8 +318,8 @@ V.rapport = {
   update() { const a = document.activeElement; if ($('#repBody') && isAdmin() && !(a && a.matches('#view form input'))) this.load(); }
 };
 /* Efter ett byte av period: skärmläsaren läser upp vilka dagar som visas. */
-const sayPeriod = () => { const s = $('#repSpan'); if (s) say(s.textContent); };
-ACT.repDays = async el => { REP.days = Number(el.dataset.n); await V.rapport.render($('#view')); sayPeriod(); };
+const announcePeriod = () => { const s = $('#repSpan'); if (s) announce(s.textContent); };
+ACT.repDays = async el => { REP.days = Number(el.dataset.n); await V.rapport.render($('#view')); announcePeriod(); };
 FORM.repRange = async f => {
   const from = f.elements.from, to = f.elements.to, a = from.value, b = to.value;
   if (!a || !b) return;
@@ -329,7 +329,7 @@ FORM.repRange = async f => {
   REP.from = a; REP.to = b;
   $('button', f).focus({ preventScroll: true }); /* tangentbordet i en telefon stängs */
   await V.rapport.load();
-  sayPeriod();
+  announcePeriod();
 };
 FORM.repAssume = async f => {
   const a = Math.round(Number(f.elements.mtMinutes.value)), b = Math.round(Number(f.elements.hourCost.value)), okMin = a >= 1 && a <= 480;

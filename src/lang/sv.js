@@ -527,7 +527,8 @@ LANGS.sv = {
     flagNotSaved: 'Flaggningen kunde inte sparas. Försök igen.',
     flagThanks: 'Tack. Svaret är flaggat för granskning.',
     table: 'Tabell',
-    chart: 'Diagram'
+    chart: 'Diagram',
+    answer: 'Svar'
   },
   /* Lagringen (02-store.js) */
   store: {
@@ -626,7 +627,8 @@ LANGS.sv = {
     recent: 'Senast använda',
     showAll: 'Visa all utrustning',
     showAllShort: 'Visa alla',
-    askAll: 'Fråga manualerna: ”{q}”'
+    askAll: 'Fråga manualerna: ”{q}”',
+    nSug: { one: '{n} förslag under sökrutan', other: '{n} förslag under sökrutan' }
   },
   /* Enhetens sida (06-staff.js) */
   device: {
@@ -642,8 +644,6 @@ LANGS.sv = {
     tabTips: 'Tips',
     tabInfo: 'QR och kontakt',
     noMaker: 'Tillverkare saknas',
-    favRemove: 'Ta bort från favoriter',
-    favAdd: 'Lägg till som favorit',
     noDept: 'Avdelning saknas',
     openReport: 'Öppen felanmälan',
     noManualTitle: 'Ingen manual är uppladdad',
@@ -662,7 +662,8 @@ LANGS.sv = {
     copyLink: 'Kopiera länken',
     linkInfo: 'Länken fungerar för den som har tillgång till appen. Dela artefakten med kollegorna först.',
     assetNo: 'Inventarienummer',
-    linkCopied: 'Länken är kopierad'
+    linkCopied: 'Länken är kopierad',
+    fav: 'Favorit: {device}'
   },
   /* Snabbkortet på enhetens sida (06-staff.js) */
   card: {
@@ -807,13 +808,15 @@ LANGS.sv = {
     searchPh: 'Namn, modell, inventarienummer',
     searchLabel: 'Sök utrustning',
     noMatch: 'Ingen utrustning matchar sökningen',
-    noMatchInfo: 'Ändra sökordet eller välj en annan avdelning.'
+    noMatchInfo: 'Ändra sökordet eller välj en annan avdelning.',
+    nShown: { one: '{n} enhet visas', other: '{n} enheter visas' }
   },
   /* Fråga manualerna (06-staff.js) */
   ask: {
     newChat: 'Ny konversation',
     noManuals: 'Inga manualer än',
-    noManualsInfo: 'Ladda upp en bruksanvisning för att kunna ställa frågor.'
+    noManualsInfo: 'Ladda upp en bruksanvisning för att kunna ställa frågor.',
+    cleared: 'Konversationen är tömd.'
   },
   /* Foto av displayen (13-photo.js) */
   photo: {

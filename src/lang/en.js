@@ -519,7 +519,8 @@ LANGS.en = {
     flagNotSaved: 'The flag could not be saved. Try again.',
     flagThanks: 'Thank you. The answer has been flagged for review.',
     table: 'Table',
-    chart: 'Chart'
+    chart: 'Chart',
+    answer: 'Answer'
   },
   store: {
     full: 'The storage is full. Remove older manuals or data and try again.',
@@ -614,7 +615,8 @@ LANGS.en = {
     recent: 'Recently used',
     showAll: 'Show all equipment',
     showAllShort: 'Show all',
-    askAll: 'Ask the manuals: “{q}”'
+    askAll: 'Ask the manuals: “{q}”',
+    nSug: { one: '{n} suggestion below the search box', other: '{n} suggestions below the search box' }
   },
   device: {
     manualVer: 'Manual {version}',
@@ -629,8 +631,6 @@ LANGS.en = {
     tabTips: 'Tips',
     tabInfo: 'QR and contact',
     noMaker: 'Manufacturer not given',
-    favRemove: 'Remove from favourites',
-    favAdd: 'Add to favourites',
     noDept: 'Department not given',
     openReport: 'Open fault report',
     noManualTitle: 'No manual has been uploaded',
@@ -649,7 +649,8 @@ LANGS.en = {
     copyLink: 'Copy the link',
     linkInfo: 'The link works for anyone with access to the app. Share the artifact with your colleagues first.',
     assetNo: 'Asset number',
-    linkCopied: 'The link has been copied'
+    linkCopied: 'The link has been copied',
+    fav: 'Favourite: {device}'
   },
   card: {
     page: 'Manual page {page}',
@@ -719,7 +720,7 @@ LANGS.en = {
     contactMt: 'Contact biomed',
     byAi: 'Read by AI',
     registerInfo: 'The register grows when new codes are looked up. Every entry points to the page in the manual.',
-    photo: 'Photograph the display',
+    photo: 'Take photo of the display',
     photoBtn: 'Take photo',
     phi: 'The alarm look-up only shows the text of the manual. For all alarms: check the patient first and follow the routines of the department.',
     tryOne: 'Try for example'
@@ -788,12 +789,14 @@ LANGS.en = {
     searchPh: 'Name, model, asset number',
     searchLabel: 'Search equipment',
     noMatch: 'No equipment matches the search',
-    noMatchInfo: 'Change the search words or choose another department.'
+    noMatchInfo: 'Change the search words or choose another department.',
+    nShown: { one: '{n} device shown', other: '{n} devices shown' }
   },
   ask: {
     newChat: 'New conversation',
     noManuals: 'No manuals yet',
-    noManualsInfo: 'Upload instructions for use to be able to ask questions.'
+    noManualsInfo: 'Upload instructions for use to be able to ask questions.',
+    cleared: 'The conversation has been cleared.'
   },
   photo: {
     madeIn: 'Year of manufacture {year}',
