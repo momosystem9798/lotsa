@@ -218,11 +218,14 @@ function markRange(text, range) {
   if (!range) return html`${text}`;
   return html`${text.slice(0, range.start)}<mark>${text.slice(range.start, range.end)}</mark>${text.slice(range.end)}`;
 }
+/* Utdraget börjar och slutar mellan två ord. Ett avklippt tal, som "00 mL/h" ur "1 200 mL/h", vore ett annat värde. */
 function snippetAround(text, range, span = 170) {
-  if (!range) return html`${trunc(text.replace(/\s+/g, ' '), span * 2)}`;
-  const a = Math.max(0, range.start - span / 2), b = Math.min(text.length, range.end + span / 2);
-  const clean = s => s.replace(/\s+/g, ' ');
-  return html`${a > 0 ? '…' : ''}${clean(text.slice(a, range.start))}<mark>${clean(text.slice(range.start, range.end))}</mark>${clean(text.slice(range.end, b))}${b < text.length ? '…' : ''}`;
+  const inWord = i => i > 0 && i < text.length && (/^\S\S/.test(text.slice(i - 1, i + 1)) || /\d\s\d/.test(text.slice(Math.max(0, i - 2), i + 2)));
+  const { start, end } = range || { start: 0, end: 0 }, clean = s => s.replace(/\s+/g, ' ');
+  let a = Math.max(0, start - span / 2), b = Math.min(text.length, range ? end + span / 2 : span * 2);
+  while (a < start && inWord(a)) a++;
+  while (b > end && inWord(b)) b--;
+  return html`${a > 0 ? '…' : ''}${clean(text.slice(a, start)).trimStart()}${range ? html`<mark>${clean(text.slice(start, end))}</mark>` : ''}${clean(text.slice(end, b)).trimEnd()}${b < text.length ? '…' : ''}`;
 }
 
 /* ----- Larmkoder ----- */

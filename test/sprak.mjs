@@ -97,6 +97,44 @@ export function codeUse(sections) {
   return use;
 }
 
+/* Svensk text som står i koden med avsikt: frågorna till AI:n, och ord som appen letar efter i frågor och manualer. */
+const SWEDISH_OK = {
+  '03-text.js': 'STOP detectLang PRIO',
+  '04-ai.js': 'expandQuery UNIT_SYN UNITS EXCERPT_RULES localPrompt warmLocal selectLines CARD_Q autofillMeta ocrPages PHOTO_PROMPT',
+  '11-courses.js': 'COURSE_THEMES coursePrompt',
+  '16-batch.js': 'MANUAL_WORDS',
+  '17-words.js': 'WORD_SMALL WORDS'
+};
+/* Svensk text i koden som borde ligga i språkfilerna, och namn i SWEDISH_OK som inte längre behövs. Ett ensamt ord med
+   små bokstäver och utan mellanslag är en kod eller en adress (besvarad, #enhet-) och räknas inte, inte heller fel som bara utvecklare ser. */
+export function swedishInCode() {
+  const sv = wordsOf('sv'), en = wordsOf('en'), out = [], left = new Set(Object.entries(SWEDISH_OK).flatMap(([f, l]) => l.split(' ').map(n => f + ' ' + n)));
+  /* Varje text för sig: det som står mellan taggarna, och det som står i en etikett. Andra attribut är inte text. */
+  const parts = s => {
+    const labels = [], keep = (m, v) => { labels.push(v); return ' '; };
+    const rest = s.replace(/^([^"<>]*)"(?=[\s>/])/, keep).replace(/\s(?:aria-label|aria-description|aria-valuetext|title|placeholder|alt)="([^"]*)"?/g, keep).replace(/\s[\w:-]+="[^"]*"?/g, ' ');
+    return [...labels.map(v => v + ' '), ...rest.split(/<\/?[\w-]+|\/?>/)];
+  };
+  const swedish = s => /[åäö]/i.test(s) || (/\p{L}\s+\p{L}|^\s*\p{Lu}|^\s+\p{L}|\p{L}\s+$/u.test(s) && s !== 'POST' && tokens(s).some(w => sv.has(w) && !en.has(w)));
+  const own = n => (n.id && n.id.name) || (n.expression && n.expression.left && [n.expression.left.object?.name, n.expression.left.property?.name].filter(Boolean).join('.')) || '';
+  for (const file of readdirSync(join(SRC, 'js')).filter(f => f.endsWith('.js'))) {
+    const ast = parse(read('js/' + file), { ecmaVersion: 'latest', sourceType: 'script', locations: true, allowAwaitOutsideFunction: true, allowReturnOutsideFunction: true });
+    const visit = (n, name) => {
+      if (!n || typeof n.type !== 'string') return;
+      const by = n.type === 'CallExpression' || n.type === 'NewExpression' ? n.callee : null;
+      if (by && (by.object?.name === 'console' || /^(?:err|RegExp|\w*Error)$/.test(by.name))) return;
+      const s = n.type === 'Literal' && typeof n.value === 'string' ? n.value : n.type === 'TemplateElement' ? n.value.cooked : '';
+      if (s && parts(s).some(swedish)) {
+        const ok = (SWEDISH_OK[file] || '').split(' ').includes(name);
+        if (ok) left.delete(file + ' ' + name); else out.push(`${file}:${n.loc.start.line}: svensk text i koden: ${s.replace(/\s+/g, ' ').trim().slice(0, 80)}`);
+      }
+      for (const v of Object.values(n)) for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c === 'object') visit(c, name);
+    };
+    for (const top of ast.body) for (const d of top.declarations || [top]) visit(d, own(d));
+  }
+  return [...out, ...[...left].map(n => `${n} har ingen svensk text längre. Ta bort namnet ur SWEDISH_OK i test/sprak.mjs`)];
+}
+
 /* ----- Orden på skärmen ----- */
 /* Koder, serienummer, adresser och ensamma bokstäver är inte ord. Annars skulle inventarienumret MT-10482 göra att MT
    godtogs på engelska. */
@@ -122,5 +160,6 @@ export function shownText() {
   out.push(['title', document.title], ['description', document.querySelector('meta[name="description"]').content]);
   return out;
 }
-/* Texterna som har ett ord utanför ordlistan, med orden först. */
-export const strange = (texts, words) => [...new Set(texts.flatMap(([what, s]) => { const odd = [...new Set(tokens(s).filter(w => !words.has(w)))]; return odd.length ? [`${odd.join(', ')} (${what}: ${s.slice(0, 90)})`] : []; }))];
+/* Texterna som har ett ord utanför ordlistan, med orden först. known är det som testet själv har skrivit eller laddat upp,
+   till exempel ett filnamn: just den texten räknas bort, inte vart och ett av orden i den. */
+export const strange = (texts, words, known = []) => [...new Set(texts.flatMap(([what, s]) => { const odd = [...new Set(tokens(known.reduce((t, k) => t.split(k).join(' '), s)).filter(w => !words.has(w)))]; return odd.length ? [`${odd.join(', ')} (${what}: ${s.slice(0, 90)})`] : []; }))];

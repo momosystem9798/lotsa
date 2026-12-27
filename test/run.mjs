@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
 import { pdfFile, textFile, broken, locked, batchFiles, bigManual, holdPdf, UNIK } from './filer.mjs';
-import { LANG_CODES, SAVED, appBox, langTexts, formsOf, namesIn, codeUse, wordsOf, shownText, strange } from './sprak.mjs';
+import { LANG_CODES, SAVED, appBox, langTexts, formsOf, namesIn, codeUse, wordsOf, shownText, strange, swedishInCode } from './sprak.mjs';
 
 /* Sökvägar räknas från testmappen. Playwright och Chrome kan pekas ut med PLAYWRIGHT och CHROME. */
 const TEST = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(TEST);
@@ -53,8 +53,9 @@ const savedFile = async name => {
   if (!saved.has(name)) throw new Error(`Förväntan: ${name} sparas. Sparade filer: ${[...saved.keys()].join(', ') || 'inga'}`);
   return saved.get(name);
 };
-/* All text i en PDF från appen, i den ordning den ritades och utan mellanrum. */
-const pdfWords = buf => [...buf.toString('latin1').matchAll(/\(((?:\\.|[^\\()])*)\) Tj/g)].map(m => m[1].replace(/\\(.)/g, '$1')).join('').replace(/\s+/g, '');
+/* Raderna i en PDF från appen, i den ordning de ritades, och all text i den utan mellanrum. */
+const pdfLines = buf => [...buf.toString('latin1').matchAll(/\(((?:\\.|[^\\()])*)\) Tj/g)].map(m => m[1].replace(/\\(.)/g, '$1'));
+const pdfWords = buf => pdfLines(buf).join('').replace(/\s+/g, '');
 
 async function makePdf() {
   const doc = await PDFDocument.create(), font = await doc.embedFont(StandardFonts.Helvetica);
@@ -232,7 +233,7 @@ await test('sprak-enhet', async () => {
   for (const [k, names] of Object.entries(SAVED)) if (!known(k) || line(values(k)) !== line(names.split(' ').filter(Boolean))) bad.push(`${k} ligger sparad i loggar med värdena ${names || 'inga'}. Texten måste finnas kvar och klara sig med dem`);
   for (const [k, at] of use.saved) for (const full of k.endsWith('.') ? keys.filter(x => x.startsWith(k)) : [k]) if (!(full in SAVED)) bad.push(`${at}: ${full} sparas med tx. Lägg till den i SAVED i test/sprak.mjs`);
   expect(use.calls.length > 900 && use.exact.size > 800, `koden gick att läsa: ${use.calls.length} anrop och ${use.exact.size} nycklar`);
-  bad.push(...use.shadow.map(at => `${at}: en variabel heter T och skymmer textfunktionen`), ...use.early.map(at => `${at}: texten slås upp när filen läses in och följer inte med när språket byts`));
+  bad.push(...swedishInCode(), ...use.shadow.map(at => `${at}: en variabel heter T och skymmer textfunktionen`), ...use.early.map(at => `${at}: texten slås upp när filen läses in och följer inte med när språket byts`));
   expect(!bad.length, `språkfilerna och koden stämmer:\n${[...new Set(bad)].join('\n')}`);
 });
 
@@ -326,6 +327,21 @@ await test('fraga-sprak-enhet', async () => {
   const mark = (q, text) => run(`(() => { const t = ${JSON.stringify(text)}, r = groupRange(t, foreignTerms(${JSON.stringify(q)}, 'sv')); return r ? t.slice(r.start, r.end) : ''; })()`);
   expect(mark('How do I clean the pump?', 'Före användning: läs avsnittet om rengöring av pumpen.') === 'rengöring', 'rengöring markeras: ' + mark('How do I clean the pump?', 'Före användning: läs avsnittet om rengöring av pumpen.'));
   expect(mark('What does E-23 mean?', 'Larmet E-23 visas.') === 'E-23' && mark('Is it waterproof?', 'Läs bruksanvisningen.') === '', 'koden markeras, och inget alls när inget ord finns i texten');
+});
+
+/* Utdraget i en sökträff börjar och slutar mellan två ord, var i texten träffen än står. Ett avklippt tal vore ett annat
+   värde än det i manualen: "200 mL/h" ur "1 200 mL/h", eller "5 bar" ur "1,5 bar". */
+await test('utdrag-enhet', async () => {
+  const run = appBox(['01-util', '03-text']), text = 'Högsta hastighet är 1 200 mL/h vid 1,5 bar. Batteriet räcker 90 minuter, eller 1 500 cykler. Åtgärd: Kontrollera glasflaskan och slangen.';
+  const words = [...text.matchAll(/\S+/g)].map(m => [m.index, m.index + m[0].length]), nums = [...text.matchAll(/\d \d/g)].map(m => m.index + 1);
+  const cut = (range, span) => run(`snippetAround(${JSON.stringify(text)}, ${JSON.stringify(range)}, ${span}).__raw`);
+  for (const [start, end] of words) for (const span of [6, 20, 34, 60]) {
+    const [before, hit, after] = cut({ start, end }, span).split(/<\/?mark>/), a = start - before.replace('…', '').length, b = end + after.replace('…', '').length;
+    expect(hit === text.slice(start, end) && text.slice(a, b) === (before + hit + after).replace(/…/g, ''), `träffen står kvar i sin text: ${before}[${hit}]${after}`);
+    expect(before.startsWith('…') === a > 0 && after.endsWith('…') === b < text.length, `tre punkter där texten är klippt: ${before}[${hit}]${after}`);
+    expect(!/\S\S/.test(text.slice(Math.max(0, a - 1), a + 1).padStart(2)) && !/\S\S/.test(text.slice(b - 1, b + 1).padEnd(2)) && !nums.some(n => (a === n + 1 && start !== a) || (b === n && end !== b)), `klippt mellan två ord: ${before}[${hit}]${after}`);
+  }
+  expect(cut(null, 12) === 'Högsta hastighet är…', 'utan träff: början av texten, inte "1" ur "1 200": ' + cut(null, 12));
 });
 
 /* Mönstren som läser det användaren skriver klarar båda språken. En fråga om en viss patient stoppas, men inte en fråga om
@@ -3586,7 +3602,8 @@ await test('demo-sprak', async () => {
 /* Hela demon och sidorna som den visar, på engelska. Varje ord på skärmen ska finnas i den engelska språkfilen eller
    exempeldatan. Ett svenskt ord hittas då var det än står: i koden, i stilmallen eller i en etikett för skärmläsare. */
 const ENGLISH = wordsOf('en');
-const onlyEnglish = async (page, at) => { const odd = strange(await page.evaluate(shownText), ENGLISH); expect(!odd.length, `${at}: ord som inte är engelska:\n${odd.join('\n')}`); };
+const notEnglish = async (page, known) => { const odd = strange(await page.evaluate(shownText), ENGLISH, known); return odd.length ? 'ord som inte är engelska:\n' + odd.join('\n') : ''; };
+const onlyEnglish = async (page, at) => { const odd = await notEnglish(page); expect(!odd, `${at}: ${odd}`); };
 await test('demo-engelska', async () => {
   for (const ctx of [await demoCtx(1280, 860), await phone(browser)]) {
     const { page } = await open(browser, { noClaude: true, hash: '#demo-en', ctx }), flat = async sel => (await txt(page, sel)).replace(/\s+/g, ' ');
@@ -3612,6 +3629,49 @@ await test('demo-engelska', async () => {
     if (await page.locator('#tabbar').isVisible()) { await page.click('#tabbar [data-act="more"]'); await onlyEnglish(page, 'menyn Mer'); }
     await ctx.close();
   }
+});
+
+/* Det som lämnar appen på engelska: filerna som sparas, med sina namn, och mejlet till MT. */
+await test('filer-engelska', async () => {
+  const { ctx, page } = await open(browser, { hash: '#enhet-flow300', locale: 'en-GB', mock: { seed: { 'settings/app': { ticketMode: 'mail', ticketMailDefault: 'mt@demo.example' } } } });
+  const odd = [], check = (what, lines) => odd.push(...strange(lines.map(l => [what, l]), ENGLISH));
+  const file = async (sel, like) => {
+    saved.clear();
+    await page.click(sel);
+    for (let i = 0; i < 80 && !saved.size; i++) await page.waitForTimeout(100);
+    const [[name, buf] = ['inget', Buffer.from('')]] = saved, lines = /pdf$/.test(name) ? pdfLines(buf) : buf.toString('utf8').split(/[\n;]/);
+    expect(like.test(name) && lines.length > 4, `filen heter ${name} och har ${lines.length} rader`);
+    check(name, [...lines, name.replace(/[_-]/g, ' ')]);
+  };
+  await asAdmin(page);
+  await page.click('#devTabs [data-tab="kort"]');
+  await file('[data-act="cardPdf"]', /^Quick_card_.+pdf$/);
+  await page.click('#devTabs [data-tab="info"]');
+  await file('[data-act="labelPdf"]', /^QR_label_.+pdf$/);
+  await go(page, '#kompetens');
+  await file('[data-act="kompPdf"]', /^cleamu-competence-certificates.pdf$/);
+  await file('[data-act="kompCsv"]', /^cleamu-competence-certificates.csv$/);
+  await go(page, '#logg');
+  await file('[data-act="logCsv"]', /^cleamu-question-log.csv$/);
+  await go(page, '#rapport');
+  await page.waitForSelector('.rep-big');
+  await file('[data-act="repPdf"]', /^Value_report_.+pdf$/);
+  await go(page, '#korkort');
+  await page.fill('#meName', 'Sara Lindqvist');
+  await page.fill('#meDept', 'ICU');
+  await page.click('[data-form="me"] .btn-primary');
+  await file('[data-act="certPdf"]', /^Competence_certificate_.+pdf$/);
+  /* Mejlets ämnesrad och text ligger i länken. */
+  await go(page, '#enhet-flow300');
+  await page.click('#devHead [data-act="ticketNew"]');
+  await page.fill('#rpCode', 'E-94');
+  await page.fill('#rpWhat', 'The display does not start.');
+  await page.click('[data-form="report"] .btn-primary');
+  const mail = new URL(await page.getAttribute('#tkMailLink', 'href')).searchParams;
+  check('mejlet', [mail.get('subject'), ...mail.get('body').split('\r\n')]);
+  expect(/^Fault report FA-/.test(mail.get('subject')) && mail.get('body').includes('The display does not start.'), 'mejlet har ämnesrad och text: ' + mail.get('subject'));
+  expect(!odd.length, `ord som inte är engelska:\n${odd.join('\n')}`);
+  await ctx.close();
 });
 
 /* ----- Flera manualer på en gång (#uppladdning) ----- */
@@ -4112,14 +4172,17 @@ await test('ryms-pa-skarmen', async () => {
   }
 });
 
-/* Mobilgenomgången (mobil.mjs): varje scen visas, sparas som skärmbild och mäts. Varje fel blir en egen rad i resultatet. */
-const walk = async (page, scenes, prefix = 'mobil') => {
+/* Mobilgenomgången (mobil.mjs): varje scen visas, sparas som skärmbild och mäts. Varje fel blir en egen rad i resultatet.
+   check är en kontroll till, som svarar med felet eller med en tom text. */
+const walk = async (page, scenes, prefix = 'mobil', check = null) => {
   await page.addStyleTag({ content: '*{-webkit-tap-highlight-color:transparent}' }); /* annars syns det senaste trycket på bilden */
   for (const [name, steps] of scenes) {
     try { await steps(page); } catch (e) { throw new Error(`Scenen ${name} gick inte att visa. ${e.message}`); }
     await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
     await page.screenshot({ path: `${SHOTS}/${prefix}-${name}.png` });
     (await page.evaluate(measure)).forEach(x => errors.push(`${name}: ${x}`));
+    const more = check && await check(page);
+    if (more) errors.push(`${name}: ${more}`);
   }
 };
 for (const [name, role, scenes] of [['mobil-personal', 'staff', STAFF], ['mobil-ansvarig', 'admin', ADMIN], ['mobil-fristaende', '', SOLO]]) {
@@ -4131,16 +4194,19 @@ for (const [name, role, scenes] of [['mobil-personal', 'staff', STAFF], ['mobil-
   });
 }
 
-/* Engelska ord är ibland längre än de svenska. Samma scener en gång till på engelska, utom kurs-utan-text: den behöver
-   den svenska exempelmanualens utgåva. */
-await test('mobil-engelska', async () => {
-  for (const [role, scenes] of [['staff', STAFF], ['admin', ADMIN]]) {
-    const { ctx, page } = await open(browser, { ctx: await phone(browser, { locale: 'en-GB' }) });
-    await asRole(page, role);
-    await walk(page, scenes.filter(([name]) => name !== 'kurs-utan-text'), 'mobil-en');
+/* Samma scener en gång till på engelska: varje sida, dialog och läge i appen. Engelska ord är ibland längre än de svenska,
+   så måtten mäts igen, och varje ord på skärmen ska vara engelskt. TYPED är det som scenerna och den simulerade AI:n själva
+   skriver. kurs-utan-text är inte med: den behöver den svenska exempelmanualens utgåva. */
+const TYPED = ['zzzz', 'What dose should I give?', 'The display is black.', 'Testa Testsson', 'Testpump X1', 'testpump.pdf', 'Fingera Medical', 'Lux 7', '230 V ~ 50 Hz, 90 VA'];
+for (const [name, role, scenes] of [['mobil-engelska-personal', 'staff', STAFF], ['mobil-engelska-ansvarig', 'admin', ADMIN], ['mobil-engelska-fristaende', '', SOLO]]) {
+  await test(name, async () => {
+    const files = (await batchFiles()).map(f => f.name), known = [...files, ...TYPED];
+    const { ctx, page } = await open(browser, { noClaude: !role, ctx: await phone(browser, { locale: 'en-GB' }) });
+    if (role) await asRole(page, role);
+    await walk(page, scenes.filter(([scene]) => scene !== 'kurs-utan-text'), 'mobil-en', p => notEnglish(p, known));
     await ctx.close();
-  }
-});
+  });
+}
 
 /* Alla sidor en gång till i två vanliga bredder, den ena i mörkt läge. */
 await test('mobil-bredder', async () => {

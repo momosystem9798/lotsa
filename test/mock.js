@@ -100,7 +100,7 @@
       if (/välj raderna i uppstartsproceduren/.test(lowq)) return pickBy(/anslut|tryck på|starta|switch|connect|press|slå på|kontrollera att/i, 6);
       if (/välj raderna i rengöringsproceduren/.test(lowq)) return pickBy(/rengör|torka|desinf|wipe|clean|disinfect/i, 6);
       if (/vilka larm- eller felkoder/.test(lowq)) return pickBy(/^(?:[A-Z]{1,4}[-\s]?\d{1,4}|Err\s?\d)/, 4);
-      if (/säkring|extern skärm/.test(lowq)) return { status: 'saknas', rader: [] };
+      if (/säkring|extern skärm|\bfuse\b/.test(lowq)) return { status: 'saknas', rader: [] };
       if (/dos|vilken hastighet ska/.test(lowq)) return { status: 'avvisad', rader: [] };
       if (/påhittat id/.test(lowq)) return { status: 'besvarad', rader: ['S99999'] };
       const lines = [...text.matchAll(/^\[(S\d+)\] (.*)$/gm)].map(m => ({ id: m[1], t: m[2].toLowerCase() }));

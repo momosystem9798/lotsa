@@ -23,10 +23,12 @@ export const visit = async (p, hash) => {
 };
 /* Listen med Personal och Ansvarig är dold i mobilen. Där ligger valet i menyn Mer, som har en egen scen. */
 export const asRole = async (p, role) => { await p.evaluate(r => document.querySelector(`#railFoot [data-role="${r}"]`).click(), role); await rest(p); };
+/* Det som skrivs i ett fält följer språket som visas, precis som när någon använder appen. */
+const say = (p, sv, en) => p.evaluate(([a, b]) => (document.documentElement.lang === 'sv' ? a : b), [sv, en]);
 const tab = async (p, hash, name) => { await visit(p, hash); await tap(p, `#view [data-tab="${name}"]`); };
-const ask = async (p, q) => {
+const ask = async (p, sv, en = sv) => {
   await visit(p, '#fraga');
-  await p.fill('.composer textarea', q);
+  await p.fill('.composer textarea', await say(p, sv, en));
   await p.keyboard.press('Enter');
   await p.waitForFunction(() => document.querySelector('.chat-log .msg-a:last-child') && !document.querySelector('.chat-log .typing'), null, { timeout: 9000 });
   await rest(p, 150);
@@ -90,18 +92,18 @@ export const STAFF = [
   ['enhet-larmkoder', p => tab(p, '#enhet-flow300', 'larm')],
   ['enhet-larmkod', async p => { await tap(p, '#devPanel .codechip'); await see(p, '#devPanel .alarm-card'); }],
   ['enhet-tips', p => tab(p, '#enhet-flow300', 'tips')],
-  ['enhet-manual', async p => { await tab(p, '#enhet-flow300', 'manual'); await p.fill('[data-input="manualSearch"]', 'batteri'); await rest(p, 400); }],
+  ['enhet-manual', async p => { await tab(p, '#enhet-flow300', 'manual'); await p.fill('[data-input="manualSearch"]', await say(p, 'batteri', 'battery')); await rest(p, 400); }],
   ['enhet-qr', p => tab(p, '#enhet-flow300', 'info')],
   ['enhet-felanmald', p => visit(p, '#enhet-vistam5')],
   ['enhet-gammal-manual', p => visit(p, '#enhet-vac20')],
   ['enhet-utan-manual', p => visit(p, '#enhet-cardio12')],
   ['fraga', p => visit(p, '#fraga')],
-  ['fraga-svar', p => ask(p, 'Hur länge räcker batteriet?')],
+  ['fraga-svar', p => ask(p, 'Hur länge räcker batteriet?', 'How long does the battery last?')],
   ['fraga-larmkod', p => ask(p, 'E-23')],
-  ['fraga-saknas', p => ask(p, 'Var sitter säkring X på pumpen?')],
-  ['fraga-avvisad', p => ask(p, 'Vilken dos ska jag ge?')],
-  ['fraga-personnummer', p => ask(p, 'Patient 19121212-1212 batteri')],
-  ['fraga-fel', async p => { await mock(p, { aiError: 'internal' }); await ask(p, 'Hur byter jag filter?'); await mock(p, { aiError: '' }); }],
+  ['fraga-saknas', p => ask(p, 'Var sitter säkring X på pumpen?', 'Where is fuse X on the pump?')],
+  ['fraga-avvisad', p => ask(p, 'Vilken dos ska jag ge?', 'What dose should I give?')],
+  ['fraga-personnummer', p => ask(p, 'Patient 19121212-1212 batteri', 'Patient 19121212-1212 battery')],
+  ['fraga-fel', async p => { await mock(p, { aiError: 'internal' }); await ask(p, 'Hur byter jag filter?', 'How do I change the filter?'); await mock(p, { aiError: '' }); }],
   ['larm', p => visit(p, '#larm')],
   ['larm-svar', p => lookUp(p, 'E-23')],
   ['larm-tekniker', p => lookUp(p, 'E-92')],
@@ -113,7 +115,7 @@ export const STAFF = [
   ['foto-personnummer', async p => { await photo(p, 'pnr'); await tap(p, '[data-act="photoRead"]'); await see(p, '.modal .notice.crit'); }],
   ['felanmalan', async p => { await lookUp(p, 'E-23'); await tap(p, '#alOut [data-act="alarmReport"]'); }],
   ['felanmalan-akut', async p => { await tap(p, '.tk-opt.u-acute'); await see(p, '.modal .notice.crit'); }],
-  ['felanmalan-sparad', async p => { await p.fill('#rpWhat', 'Displayen är svart.'); await tap(p, '[data-form="report"] .btn-primary'); await see(p, '[data-x="copy"]'); }],
+  ['felanmalan-sparad', async p => { await p.fill('#rpWhat', await say(p, 'Displayen är svart.', 'The display is black.')); await tap(p, '[data-form="report"] .btn-primary'); await see(p, '[data-x="copy"]'); }],
   ['kopiera', async p => { await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('nekad')); }); await tap(p, '[data-x="copy"]'); await see(p, '.modal textarea[readonly][autofocus]'); }],
   ['natt-utan-manual', async p => { await visit(p, '#enhet-cardio12'); await visit(p, '#natt'); }],
   ['natt-valj', p => tap(p, '[data-act="nChange"]')],
@@ -122,7 +124,7 @@ export const STAFF = [
   ['natt-larm', p => tap(p, '.nbtn[data-k="alarm"]')],
   ['natt-larm-svar', async p => { await p.fill('#nCode', 'E-23'); await p.keyboard.press('Enter'); await see(p, '.nview .alarm-card'); await rest(p); }],
   ['natt-rengoring', async p => { await tap(p, '.nbtn[data-k="clean"]'); await see(p, '#nOut ol'); }],
-  ['natt-fraga', async p => { await p.fill('#nQ', 'Hur låser jag knapparna?'); await p.keyboard.press('Enter'); await see(p, '#nOut .a-actions'); await rest(p); }],
+  ['natt-fraga', async p => { await p.fill('#nQ', await say(p, 'Hur låser jag knapparna?', 'How do I lock the keys?')); await p.keyboard.press('Enter'); await see(p, '#nOut .a-actions'); await rest(p); }],
   ['korkort', p => visit(p, '#korkort')],
   ['kurs', p => visit(p, '#kurs-flow300')],
   ['kurs-modul', p => tap(p, '[data-act="kStart"]')],
@@ -130,7 +132,7 @@ export const STAFF = [
   ['kurs-fel-svar', p => answer(p, false)],
   ['kurs-underkand', async p => { await finishCourse(p, false); await p.evaluate(() => document.querySelectorAll('.kwrong').forEach(d => { d.open = true; })); }],
   ['kurs-godkand', async p => { await tap(p, '[data-act="kRetry"]'); await finishCourse(p, true); }],
-  ['kurs-intyg', async p => { await p.fill('#kcName', 'Testa Testsson'); await p.fill('#kcDept', 'IVA'); await tap(p, '[data-form="kCert"] .btn-primary'); await see(p, '[data-act="certPdf"]'); }],
+  ['kurs-intyg', async p => { await p.fill('#kcName', 'Testa Testsson'); await p.fill('#kcDept', await say(p, 'IVA', 'ICU')); await tap(p, '[data-form="kCert"] .btn-primary'); await see(p, '[data-act="certPdf"]'); }],
   ['korkort-mina', p => visit(p, '#korkort')],
   ['om', p => visit(p, '#om')],
   ['rundtur', async p => { await tap(p, '#topbar [data-act="tour"]'); await see(p, '.tour-pop'); await tap(p, '.tour-pop [data-t="next"]'); await p.waitForFunction(() => document.querySelector('.tour-pop .tour-prog').textContent.startsWith('2 ')); await rest(p, 200); }]
@@ -170,19 +172,19 @@ export const ADMIN = [
   ['ladda-upp-laser', async p => { await p.evaluate(holdPdf, 1); await p.setInputFiles('#upFile', PDF); await p.waitForFunction(() => / 4$/.test((document.querySelector('#upProgText') || {}).textContent)); }],
   ['ladda-upp-last', async p => { await p.evaluate(() => window.__openGate()); await p.waitForSelector('.up-root .filecard', { timeout: 20000 }); await rest(p, 200); }],
   ['ladda-upp-uppgifter', p => tap(p, '[data-u="next"]')],
-  ['ladda-upp-klar', async p => { for (const [id, v] of [['Name', 'Testpump X1'], ['Dept', 'Avdelning 24'], ['Ver', 'Rev A'], ['Iss', '2025-06-01']]) await p.fill('#up' + id, v); await tap(p, '.up-root form .btn-primary'); await see(p, '.up-root [data-u="open"]'); }],
+  ['ladda-upp-klar', async p => { for (const [id, v] of [['Name', 'Testpump X1'], ['Dept', await say(p, 'Avdelning 24', 'Ward 24')], ['Ver', 'Rev A'], ['Iss', '2025-06-01']]) await p.fill('#up' + id, v); await tap(p, '.up-root form .btn-primary'); await see(p, '.up-root [data-u="open"]'); }],
   ['manualer-laser', async p => { await visit(p, '#manualer'); await p.evaluate(holdPdf, 1); await tap(p, '#view .page-head [data-act="upload"]'); await p.setInputFiles('#upFile', PDF); await tap(p, '[data-u="later"]'); await see(p, '#manBatch .notice'); }],
   ['flera-laser', async p => { await tap(p, '#manBatch a'); await see(p, '.bcard [role="progressbar"]'); }],
   ['flera', async p => { await tap(p, '[data-act="batchDrop"]'); await p.evaluate(() => window.__openGate()); await visit(p, '#manualer'); await tap(p, '[data-act="batchNew"]'); await see(p, '#bDrop'); }],
   ['flera-kort', async p => { await p.setInputFiles('#bFile', await batchFiles()); await batchCalm(p); }],
   ['flera-ocr', async p => { await mock(p, { slow: 4000 }); await tap(p, '.bcard [data-act="batchOcr"]', 1); await see(p, '.bcard [role="progressbar"]'); }],
   ['flera-osparat', p => visit(p, '#manualer')],
-  ['flera-avdelning', async p => { await tap(p, '#manBatch a'); await mock(p, { slow: 0 }); await batchCalm(p); await p.locator('.bcard [name="dept"]').first().fill('Avdelning 24'); await tap(p, '[data-act="batchNext"]'); }],
+  ['flera-avdelning', async p => { await tap(p, '#manBatch a'); await mock(p, { slow: 0 }); await batchCalm(p); await p.locator('.bcard [name="dept"]').first().fill(await say(p, 'Avdelning 24', 'Ward 24')); await tap(p, '[data-act="batchNext"]'); }],
   ['flera-uppgifter', async p => { await tap(p, '.bcard summary'); await tap(p, '.bcard:has([name="name"]) summary'); }],
   ['flera-fraga', p => tap(p, '[data-act="batchSave"]')],
   ['flera-sparfel', async p => { await mock(p, { failWrite: '^manuals/m-flow300(-en)?$' }); await tap(p, '[data-x="yes"]'); await p.waitForFunction(() => !document.querySelector('.modal') && document.querySelectorAll('.bcard a.btn').length > 2, null, { timeout: 9000 }); await mock(p, { failWrite: '' }); await rest(p, 150); }],
   ['flera-klar', async p => { while (await p.locator('.bcard .b-warn').count()) await tap(p, '.bcard:has(.b-warn) [data-act="batchDrop"]').then(async () => { if (await p.locator('.modal [data-x="yes"]').count()) await tap(p, '.modal [data-x="yes"]'); }); await tap(p, '[data-act="batchSave"]'); await tap(p, '[data-x="yes"]'); await see(p, '#bTools .notice.ok'); await rest(p, 150); }],
-  ['fraga-oklar', async p => { await loseText(p, 'm-flow300'); await ask(p, 'Hur länge räcker batteriet?'); await see(p, '.msg-a .notice.warn'); }],
+  ['fraga-oklar', async p => { await loseText(p, 'm-flow300'); await ask(p, 'Hur länge räcker batteriet?', 'How long does the battery last?'); await see(p, '.msg-a .notice.warn'); }],
   ['kurs-utan-text', async p => { await loseText(p, 'm-vac20'); await visit(p, '#kursadmin-vac20'); await see(p, '[data-act="kaReload"]'); }],
   ['logg', p => visit(p, '#logg')],
   ['logg-handelser', p => tab(p, '#logg', 'a')],
@@ -194,7 +196,7 @@ export const ADMIN = [
 export const SOLO = [
   ['fristaende-hem', p => visit(p, '#hem')],
   ['fristaende-nyckel', p => tap(p, '#banner [data-act="apiKey"]')],
-  ['fristaende-fraga', p => ask(p, 'Hur länge räcker batteriet?')],
+  ['fristaende-fraga', p => ask(p, 'Hur länge räcker batteriet?', 'How long does the battery last?')],
   ['fristaende-foto', p => photo(p)]
 ];
 

@@ -593,7 +593,7 @@ LANGS.en = {
     todoCourses: { one: 'course to review', other: 'courses to review' },
     lookUp: 'Look up the alarm code {code}',
     title: 'What do you need help with?',
-    placeholder: 'Device, alarm code, question',
+    placeholder: 'Device, alarm, question',
     searchLabel: 'Search for a device, enter an alarm code or ask a question',
     search: 'Search',
     alarmSub: 'Meaning, cause and action',
