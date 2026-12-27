@@ -37,6 +37,8 @@ const passMark = n => Math.ceil(n * COURSE.pass - 1e-9);
 /* ----- Data ----- */
 const courses = () => forDevices('courses');
 const courseFor = deviceId => courses().find(c => c.deviceId === deviceId) || null;
+/* En enhet har en kurs. En ny kurs skrivs över den som finns, även när den är en exempelkurs med annat id. */
+const courseIdFor = deviceId => (courseFor(deviceId) || {}).id || 'c-' + deviceId;
 const certs = () => memo('certs', () => forDevices('certs').slice().sort((a, b) => (b.at || 0) - (a.at || 0)));
 /* Kursen hör till en viss uppladdning av manualen, precis som snabbkorten (manRev i 01-util.js). Samma versionsnamn
    räcker inte. */
@@ -63,14 +65,16 @@ const CERT_ST = {
   ok: certSt('ok', 'b-ok', 'check'), soon: certSt('soon', 'b-warn', 'clock'), expired: certSt('expired', 'b-crit', 'clock'),
   invalid: certSt('invalid', 'b-crit', 'warn'), missing: certSt('missing', 'b-crit', 'x'), none: certSt('none')
 };
+/* Hör intyget till manualen som används nu? Ett intyg för en exempelmanual gäller även när språket byts. */
+const certFits = (z, m) => sameRev(z.rev, m) || (!!m && !!m.demo && sampleRev(z.rev, m.deviceId));
 function certStatus(z, m, now = Date.now()) {
-  if (!sameRev(z.rev, m)) return CERT_ST.invalid;
+  if (!certFits(z, m)) return CERT_ST.invalid;
   if ((z.validUntil || 0) <= now) return CERT_ST.expired;
   if (z.validUntil - now <= 30 * 864e5) return CERT_ST.soon;
   return CERT_ST.ok;
 }
 /* Intyg som en ny uppladdning av manualen gör ogiltiga (räknas före uppladdningen). */
-const certsLostBy = m => certs().filter(z => z.deviceId === m.deviceId && sameRev(z.rev, m) && certStatus(z, m).key !== 'expired').length;
+const certsLostBy = m => certs().filter(z => z.deviceId === m.deviceId && certFits(z, m) && certStatus(z, m).key !== 'expired').length;
 
 /* ----- Personal: bara namn och avdelning ----- */
 const normKey = s => kstr(s).toLocaleLowerCase('sv');
@@ -305,7 +309,7 @@ function hydrateCourseDemo() {
   for (const z of DEMO.certs) {
     const m = DEMO.manuals.find(x => x.deviceId === z.deviceId);
     z.at = relToMs(z.rel); z.createdAt = z.at; z.months = 12; z.validUntil = addMonths(z.at, 12);
-    z.courseId = 'c-' + z.deviceId; z.manualTitle = m ? m.title || '' : '';
+    z.courseId = (DEMO.courses.find(c => c.deviceId === z.deviceId) || {}).id || ''; z.manualTitle = m ? m.title || '' : '';
     /* Intyg för en äldre manualversion hör till en tidigare uppladdning och gäller inte längre. */
     z.rev = m && z.version === m.version ? manRev(m) : 0;
   }
@@ -927,7 +931,7 @@ async function runCourseGen(d, m) {
     if (!fm || manRev(fm) !== manRev(m)) toast('Manualen byttes ut medan kursen skapades. Skapa kursen igen.', 'crit');
     else if (!gen.modules.length) toast('Manualen innehöll inget som passar en kurs.', 'crit');
     else {
-      await store.set(`courses/c-${d.id}`, newCourseDoc(d, m, gen, courseFor(d.id)));
+      await store.set(`courses/${courseIdFor(d.id)}`, newCourseDoc(d, m, gen, courseFor(d.id)));
       audit('course', d.id, `Apparatkörkort skapat ur ${m.version || 'manualen'}: ${gen.modules.length} moduler och ${gen.questions.length} frågor. Väntar på granskning.`);
       Object.assign(ED, { id: '', dirty: false });
       toast(gen.modules.length >= COURSE.minMod && gen.questions.length >= COURSE.minQ ? 'Kursen är skapad som utkast. Granska den innan du godkänner.' : 'Kursen är skapad som utkast men behöver kompletteras. Se listan överst.');

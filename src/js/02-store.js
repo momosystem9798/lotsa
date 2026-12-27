@@ -246,6 +246,7 @@ function demoSets() {
     for (const c of COLLS) set[c].forEach((x, i) => {
       set[c][i] = { ...demoMerge(x, (texts[c] || {})[x.id]), id: DEMO_SHARED.includes(c) ? x.id : demoId(x.id, code) };
     });
+    set.manuals.forEach(m => { m.rev = demoRev(m); });
     set.stats = demoMerge(set.stats, texts.stats);
   }
   for (const c of COLLS) DEMO_IDS[c] = new Set(Object.values(DEMO_SETS).flatMap(d => d[c].map(x => x.id)));
@@ -260,15 +261,16 @@ function demoMerge(a, b) {
   if (isObj(a) && isObj(b)) return Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, demoMerge(a[k], b[k])]));
   return b;
 }
-/* Samma exempel på ett annat språk, om det som sparats där gäller på alla språk: exemplet är borttaget, eller så har
-   enheten fått en egen manual eller en egen kurs i stället för exemplet. */
+/* Är rev en av enhetens exempelmanualer, på något språk? Exempelmanualen är samma manual även om språket byts. */
+const sampleRev = (rev, deviceId) => Object.values(DEMO_SETS).some(d => d.manuals.some(m => m.deviceId === deviceId && sameRev(rev, m)));
+/* Det som sparats om ett exempel gäller på det språk där ändringen gjordes. Undantagen gäller på alla språk: exemplet är
+   borttaget, eller så har enheten fått en egen manual eller en kurs gjord ur den. En enhet har alltid en manual. */
+const replacesDemo = (coll, deviceId, o) => !!o && (!!o.deleted || (coll === 'manuals' && o.bundled === false) || (coll === 'courses' && !!o.rev && !sampleRev(o.rev, deviceId)));
+/* Ett sådant dokument som sparades när ett annat språk visades. */
 function demoElsewhere(coll, b, over) {
   if (DEMO_SHARED.includes(coll)) return null;
   const base = I18N.code === 'sv' ? b.id : b.id.slice(0, -(I18N.code.length + 1));
-  for (const c of LANG_CODES) {
-    const id = demoId(base, c), o = id !== b.id && over.get(id);
-    if (o && (o.deleted || (coll === 'manuals' && o.bundled === false) || (coll === 'courses' && !sameRev(o.rev, DEMO.manuals.find(m => m.deviceId === b.deviceId))))) return { ...o, id };
-  }
+  for (const id of LANG_CODES.map(c => demoId(base, c))) if (id !== b.id && replacesDemo(coll, b.deviceId, over.get(id))) return { ...over.get(id), id };
   return null;
 }
 /* Byter exempeldatan till språket code. */
@@ -305,7 +307,7 @@ function all(coll) {
     const over = mergedColl(coll), out = [];
     if (S.settings.demoMode) {
       for (const b of DEMO[coll]) {
-        const o = over.get(b.id), own = o ? null : demoElsewhere(coll, b, over);
+        const o = over.get(b.id), own = replacesDemo(coll, b.deviceId, o) ? null : demoElsewhere(coll, b, over);
         if (own) { if (!own.deleted) out.push(own); }
         else if (!o) out.push({ ...b, demo: true });
         else if (!o.deleted) out.push(coll === 'manuals' ? mergeManual(b, o) : { ...b, ...o, id: b.id, demo: true });
