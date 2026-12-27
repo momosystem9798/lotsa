@@ -4242,6 +4242,22 @@ for (const [name, role, scenes, colorScheme] of [['dator-personal', 'staff', STA
   });
 }
 
+/* Texten större (WCAG 1.4.10 och 1.4.12). En dator med appen förstorad till 400 % har plats för 320 x 256 px, och den som läser
+   lättare med mer luft kan öka avståndet mellan rader, ord och bokstäver. Allt ska ändå få plats, utan att rullas i sidled.
+   Tabeller med siffror får rullas i sin egen ruta. Exempeltexten i ett fält får kortas av, för fältet har också en etikett. */
+const roomy = async page => (await fits(page)).filter(x => !/har inte plats för|chart-table|saknar knapp längst ner/.test(x));
+const AIR = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
+for (const [name, scale, role, scenes, device, style] of [['personal', 'forstorad', 'staff', STAFF, { width: 320, height: 256 }], ['ansvarig', 'forstorad', 'admin', ADMIN, { width: 320, height: 256 }],
+  ['personal', 'textavstand', 'staff', STAFF, { locale: 'en-GB' }, AIR], ['ansvarig', 'textavstand', 'admin', ADMIN, { locale: 'en-GB' }, AIR]]) {
+  await test(`mobil-${scale}-${name}`, async () => {
+    const { ctx, page } = await open(browser, { ctx: await phone(browser, device) });
+    await asRole(page, role);
+    if (style) await page.addStyleTag({ content: style });
+    await walk(page, scenes.filter(([scene]) => !device.locale || scene !== 'kurs-utan-text'), scale, [roomy]);
+    await ctx.close();
+  });
+}
+
 /* Med en hand och tangentbordet framme: det man letar efter syns utan att man rullar, och knapparna ligger vid tummen.
    430 px är ungefär det som blir kvar av höjden när tangentbordet är uppe. */
 await test('mobil-en-hand', async () => {
@@ -4698,6 +4714,118 @@ await test('manualens-sprak', async () => {
   await askChat(p, 'Hur rengör jag pumpen?');
   expect(await p.locator('.excerpt-text').count() >= 1 && !await p.locator('.excerpt-text:not([lang="sv"])').count(), 'utdragen är inte märkta med svenska');
   await b.ctx.close();
+});
+
+/* Linjen på översikten går att gå längs med piltangenterna. Varje dag läses upp och är samma siffra som i tabellen. Esc
+   stänger rutan med värdet. Knappen Tabell byter vy, och valet ligger kvar när sidan ritas om. */
+await test('tangentbord-diagram', async () => {
+  const { ctx, page } = await open(browser), bad = [], days = [];
+  await asAdmin(page);
+  await go(page, '#oversikt');
+  const look = () => page.evaluate(() => {
+    const s = document.querySelector('.viz-line'), t = document.querySelector('#vizTip');
+    return { now: Number(s.getAttribute('aria-valuenow')), max: Number(s.getAttribute('aria-valuemax')), text: s.getAttribute('aria-valuetext'), focus: document.activeElement === s, tip: t.hidden ? '' : [...t.childNodes].map(n => n.textContent).join(', ') };
+  });
+  const step = async key => { await page.keyboard.press(key); return look(); };
+  await page.locator('.viz-line').focus();
+  const today = await look();
+  expect(today.max === 30 && today.now === 30 && /^\d+ frågor, I dag$/.test(today.text) && today.tip === today.text, 'fokus visar den senaste dagen: ' + JSON.stringify(today));
+  for (let s = await step('Home'), i = 1; i <= 30; i++) {
+    if (s.now !== i || !s.focus || s.tip !== s.text) bad.push(`dag ${i}: ${JSON.stringify(s)}`);
+    days.push(s.text);
+    s = await step('ArrowRight');
+    if (i === 30 && s.now !== 30) bad.push('pilen går förbi den sista dagen');
+  }
+  expect(!bad.length, bad.join('\n'));
+  expect((await step('ArrowLeft')).now === 29 && (await step('End')).now === 30, 'vänsterpilen går en dag bakåt och End till den senaste');
+  const shut = await step('Escape');
+  expect(!shut.tip && shut.focus, 'Esc stänger rutan, och fokus är kvar i diagrammet: ' + JSON.stringify(shut));
+  expect((await step('ArrowLeft')).tip, 'nästa pil visar rutan igen');
+  expect(!(await step('Tab')).tip, 'rutan försvinner när man går vidare');
+
+  await press(page, '#ch-day-b');
+  expect(await holder(page) === 'BUTTON Diagram' && await page.evaluate(() => document.querySelector('.viz-line').getClientRects().length === 0), 'knappen byter till tabellen och har kvar fokus: ' + await holder(page));
+  const rows = await page.$$eval('.chart:has(#ch-day-b) tbody tr', l => l.map(r => [...r.cells].map(c => c.textContent)).reverse());
+  const same = rows.length === 30 && rows.every(([d, n], i) => days[i].startsWith(n + ' fråg') && (i === 29 || days[i].includes(` ${Number(d.slice(8))} `)));
+  expect(same, `tabellen har samma siffror som linjen: ${JSON.stringify(rows.slice(-3))} och ${JSON.stringify(days.slice(-3))}`);
+  await page.click('[data-act="dashDays"][data-n="7"]');
+  await page.waitForFunction(() => document.querySelectorAll('.chart:has(#ch-day-b) tbody tr').length === 7);
+  expect(await page.evaluate(() => { const c = document.querySelector('.chart:has(#ch-day-b)'); return c.querySelector('.table').getClientRects().length > 0 && !c.querySelector('.chart-b').getClientRects().length; }), 'tabellen är kvar när perioden byts');
+  await press(page, '#ch-day-b');
+  expect(await page.evaluate(() => { const s = document.querySelector('.viz-line'); return s.getClientRects().length > 0 && s.getAttribute('aria-valuemax') === '7'; }), 'Diagram visar linjen igen, med sju dagar');
+
+  /* I ett smalare fönster är loggens tabell bredare än rutan. Då går den att tabba till och rulla med pilarna. */
+  await go(page, '#logg');
+  const wrap = () => page.evaluate(() => { const b = document.querySelector('#view .table-wrap'), n = document.getElementById(b.getAttribute('aria-labelledby')); return { tab: b.tabIndex, role: b.getAttribute('role'), name: n && n.textContent, left: b.scrollLeft }; });
+  const wide = await wrap();
+  expect(wide.tab === -1 && !wide.role, 'tabellen är inget tabbstopp när den får plats: ' + JSON.stringify(wide));
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.waitForFunction(() => document.querySelector('#view .table-wrap').tabIndex === 0);
+  await page.locator('#view .table-wrap').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('#view .table-wrap').scrollLeft > 0);
+  const small = await wrap();
+  expect(small.role === 'region' && small.name, 'rutan är en namngiven region: ' + JSON.stringify(small));
+  await ctx.close();
+});
+
+/* Den som har valt mindre rörelse i sitt system får ingen alls. Samma steg utan valet visar att det finns rörelser att ta bort. */
+await test('mindre-rorelse', async () => {
+  const moved = {};
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const { ctx, page } = await open(browser, { mock: { slow: 500 }, ctx: await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 900 }, reducedMotion }) });
+    await page.evaluate(() => { window.__moved = new Set(); for (const ev of ['animationstart', 'transitionrun']) document.addEventListener(ev, e => window.__moved.add(e.animationName || e.propertyName), true); });
+    await asAdmin(page); /* avisering */
+    await go(page, '#enhet-flow300');
+    await page.click('.shortcut'); await page.waitForSelector('.typing'); await page.waitForSelector('.msg-a .excerpt'); /* prickarna */
+    await page.click('.msg-a .excerpt'); await page.waitForSelector('.drawer .paper'); await page.waitForTimeout(100); await page.keyboard.press('Escape');
+    await page.click('#devHead [data-act="editDevice"]'); await page.waitForTimeout(100); await page.keyboard.press('Escape');
+    await go(page, '#installningar'); for (let i = 0; i < 2; i++) { await page.click('.switch'); await page.waitForTimeout(100); }
+    await page.click('[data-act="tour"]:visible'); await page.waitForSelector('.tour-pop'); await page.click('.tour-pop [data-t="next"]'); await page.waitForTimeout(400);
+    moved[reducedMotion] = await page.evaluate(() => [...window.__moved].sort());
+    await ctx.close();
+  }
+  expect(!moved.reduce.length, 'det som rör sig: ' + moved.reduce.join(', '));
+  expect(['dot', 'fade', 'pop', 'slide', 'top', 'transform'].every(k => moved['no-preference'].includes(k)), 'rörelserna finns annars: ' + moved['no-preference'].join(', '));
+});
+
+/* Hög kontrast i Windows byter ut appens färger mot några få. Det som är valt ska ändå skilja sig från det som inte är det, och
+   en dialog ska ha en kant mot sidan bakom. */
+await test('hog-kontrast', async () => {
+  const { ctx, page } = await open(browser, { ctx: await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', forcedColors: 'active' }) }), bad = [], kinds = new Set();
+  const look = async at => {
+    await page.mouse.move(0, 0); /* knappen under pekaren och den som har fokus får en egen kant av webbläsaren */
+    const found = await page.evaluate(() => {
+      document.activeElement.blur();
+      const ON = '[aria-pressed="true"],[aria-selected="true"],[aria-current],input:checked', out = [];
+      const css = getComputedStyle, kind = el => el.className.replace('is-on', '').trim();
+      const under = el => { let p = el; while (p.parentElement && /, 0\)$/.test(css(p).backgroundColor)) p = p.parentElement; return css(p).backgroundColor; };
+      const paint = el => { const s = css(el), i = el.querySelector('.ic'); return [s.color, under(el), ...['Top', 'Bottom'].map(x => parseFloat(s[`border${x}Width`]) && s[`border${x}Color`]), i && css(i).fill].join(' '); };
+      const drawn = el => el.checkVisibility({ visibilityProperty: true }) && !(el.matches('input') && css(el).appearance !== 'none'); /* vanliga kryssrutor ritas av webbläsaren */
+      for (const el of [...document.querySelectorAll(ON)].filter(drawn)) {
+        const twin = [...document.querySelectorAll(el.tagName)].find(x => !x.matches(ON) && drawn(x) && kind(x) === kind(el) && x.parentElement.className === el.parentElement.className);
+        if (twin) out.push([el.parentElement.className.split(' ')[0] || el.parentElement.id, paint(el) !== paint(twin)]);
+      }
+      return out;
+    });
+    for (const [kind, ok] of found) { kinds.add(kind); if (!ok) bad.push(`${at}: det valda i .${kind} ser ut som det andra`); }
+  };
+  await asAdmin(page);
+  for (const r of ['enheter', 'enhet-flow300', 'oversikt', 'arenden', 'granska', 'kompetens']) { await go(page, '#' + r); await look('#' + r); }
+  await go(page, '#natt'); await page.click('.nbtn[data-k="start"]'); await page.waitForSelector('#nOut ol'); await look('nattläget');
+  await go(page, '#enhet-flow300'); await askChat(page, 'Hur länge räcker batteriet?'); await page.click('.msg-a [data-act="fb"][data-v="1"]'); await look('tummen');
+  for (const [btn, box] of [['.msg-a .excerpt', '.drawer'], ['#devHead [data-act="editDevice"]', '.modal']]) {
+    await page.click(btn); await page.waitForSelector(box);
+    if (await page.evaluate(q => parseFloat(getComputedStyle(document.querySelector(q)).borderTopWidth), box) < 1) bad.push(`${box} har ingen kant`);
+    await page.keyboard.press('Escape');
+  }
+  await go(page, '#installningar');
+  const knob = () => page.evaluate(() => { const i = document.querySelector('.switch input'); return [getComputedStyle(i).backgroundColor, getComputedStyle(i, '::after').backgroundColor].join(' '); }), on = await knob();
+  await page.click('.switch'); await page.waitForTimeout(100);
+  if (await knob() === on) bad.push('reglaget ser likadant ut av och på');
+  expect(!bad.length, bad.join('\n'));
+  expect([...kinds].sort().join() === 'a-actions,chips,nav,ngrid,seg,tabs,tile', 'sorterna som prövas: ' + [...kinds].sort().join());
+  await ctx.close();
 });
 
 await test('om-ljust', async () => {
