@@ -1032,9 +1032,7 @@ LANGS.en = {
     nDays: { one: '{n} day', other: '{n} days' },
     own: 'Custom period',
     nQuestions: { one: '{n} question', other: '{n} questions' },
-    nLookups: { one: '{n} look-up', other: '{n} look-ups' },
     tip: '{when}: {yes} yes, {no} no, {none} without an answer',
-    devTip: '{device}, {n}% solved without biomed',
     sub: 'What {brand} has given during the period: questions answered from the manual, problems the staff solved without biomed, and what that means in time and money. The figures come from the anonymous question log.',
     noYes: 'Nobody has answered yes to "Did that solve the problem?" during the period.',
     time: 'Equals {hours} of biomed time during the period.',
@@ -1104,7 +1102,8 @@ LANGS.en = {
     assumeNotSaved: 'The assumptions could not be saved.',
     assumeSaved: 'The assumptions have been saved.',
     total: 'Total',
-    share: 'Solved'
+    share: 'Solved',
+    devSolved: '{n}% solved without biomed'
   },
   solved: {
     q: 'Did that solve the problem?',
@@ -1285,7 +1284,6 @@ LANGS.en = {
     ofDevices: { one: 'of {n} device', other: 'of {n} devices' },
     lastDays: { one: 'Last {n} day', other: 'Last {n} days' },
     notInManual: '{device}, not in the manual',
-    share: '{kind} {n} percent',
     kindTip: { one: '{kind}, {n} question', other: '{kind}, {n} questions' },
     alarmN: { one: '{n} question was about alarms or faults.', other: '{n} questions were about alarms or faults.' },
     alarmSolved: { one: '{n} of them was solved with the actions in the manual, without referral to biomed.', other: '{n} of them were solved with the actions in the manual, without referral to biomed.' },

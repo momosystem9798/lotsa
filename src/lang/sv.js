@@ -1055,9 +1055,7 @@ LANGS.sv = {
     nDays: { one: '{n} dag', other: '{n} dagar' },
     own: 'Egen period',
     nQuestions: { one: '{n} fråga', other: '{n} frågor' },
-    nLookups: '{n} uppslag',
     tip: '{when}: {yes} ja, {no} nej, {none} utan svar',
-    devTip: '{device}, {n} % lösta utan MT',
     sub: 'Vad {brand} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen.',
     noYes: 'Ingen har svarat ja på "Löste det problemet?" under perioden.',
     time: 'Motsvarar {hours} MT-tid under perioden.',
@@ -1127,7 +1125,8 @@ LANGS.sv = {
     assumeNotSaved: 'Antagandena kunde inte sparas.',
     assumeSaved: 'Antagandena är sparade.',
     total: 'Frågor',
-    share: 'Lösta utan MT'
+    share: 'Lösta utan MT',
+    devSolved: '{n} % lösta utan MT'
   },
   /* Löste det problemet? (12-report.js) */
   solved: {
@@ -1313,7 +1312,6 @@ LANGS.sv = {
     ofDevices: { one: 'av {n} enhet', other: 'av {n} enheter' },
     lastDays: { one: 'Senaste {n} dagen', other: 'Senaste {n} dagarna' },
     notInManual: '{device}, saknas i manualen',
-    share: '{kind} {n} procent',
     kindTip: { one: '{kind}, {n} fråga', other: '{kind}, {n} frågor' },
     alarmN: { one: '{n} fråga gällde larm eller fel.', other: '{n} frågor gällde larm eller fel.' },
     alarmSolved: '{n} av dem löstes med manualens åtgärd utan hänvisning till MT.',

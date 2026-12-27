@@ -49,6 +49,8 @@ function swapHTML(el, tpl) {
   el.outerHTML = part(tpl);
   if (box) tieNames(box);
 }
+/* Vad en knapp i en lista gäller, för skärmläsare. Annars heter alla knappar i listan likadant. */
+const srFor = text => html`<span class="sr">: ${trunc(String(text || ''), 80).replace(/\s+\S*…$/, '…')}</span>`;
 const icon = (name, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"/></svg>`);
 
 const pad = n => String(n).padStart(2, '0');

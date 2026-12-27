@@ -2157,15 +2157,15 @@ await test('rapport-siffror', async () => {
   expect((await txt(page, '.rep-formula')).replace(/\s+/g, ' ').includes('4 ärenden lösta utan MT × 20 min × 450 kr/h'), 'formeln och antagandena visas: ' + await txt(page, '.rep-formula'));
   expect(/E-23\s*Testpump X1\s*2/.test(await txt(page, '[data-k="codes"]')), 'E-23 och E23 räknas som samma larmkod: ' + await txt(page, '[data-k="codes"]'));
   const devs = await txt(page, '[data-k="devs"]');
-  expect(/Testpump X1\s*5[\s\S]*Testsug S2\s*3/.test(devs), 'frågor per enhet: ' + devs);
+  expect(/Testpump X1\s*75 % lösta utan MT\s*5[\s\S]*Testsug S2\s*50 % lösta utan MT\s*3/.test(devs), 'frågor per enhet, och hur många av dem som löstes: ' + devs);
   await page.screenshot({ path: SHOTS + '/52-rapport.png' });
-  /* Diagrammet är en grupp, så att varje stapel kan läsas upp för sig. */
-  const bars = page.getByRole('group', { name: 'Frågor per dag, 30 staplar. Totalt 8 frågor, 4 lösta utan MT och 2 inte lösta.' }).getByRole('img');
-  expect(await bars.count() === 30, 'varje stapel har en egen text för skärmläsare: ' + await bars.count());
-  /* Tabellvyn summerar till samma antal. */
+  /* En skärmläsare får en sammanfattning av diagrammet. Siffrorna för varje dag står i tabellen. */
+  expect(await page.getByRole('img', { name: 'Frågor per dag, 30 staplar. Totalt 8 frågor, 4 lösta utan MT och 2 inte lösta.', exact: true }).count() === 1, 'diagrammet läses upp som en sammanfattning');
+  expect(await page.locator('[data-rchart] .hit').count() === 30, 'en stapel för varje dag');
+  /* Tabellvyn har en rad för varje dag och summerar till samma antal. */
   await page.click('.chart:has([data-rchart]) [data-act="vizTable"]');
-  const tot = await page.$$eval('.chart:has([data-rchart]) .chart-table tbody tr', trs => trs.reduce((a, tr) => a + Number(tr.children[1].textContent), 0));
-  expect(tot === 8, 'tabellen summerar till 8: ' + tot);
+  const rows = await page.$$eval('.chart:has([data-rchart]) .chart-table tbody tr', trs => trs.map(tr => Number(tr.children[1].textContent)));
+  expect(rows.length === 30 && rows.reduce((a, n) => a + n, 0) === 8, 'tabellen har alla dagar och summerar till 8: ' + rows.join(' '));
   /* 90 dagar tar med frågan för 40 dagar sedan. */
   await page.click('[data-act="repDays"][data-n="90"]');
   await page.waitForSelector('[data-rchart] svg');

@@ -28,7 +28,7 @@ ACT.solved = async el => {
     const s = SOLVED.get(ctx), row = el.closest('.solved');
     if (!s) return;
     s.v = v; ref = s.ref;
-    if (row) row.outerHTML = part(solvedTpl({ ctx, v }));
+    swapHTML(row, solvedTpl({ ctx, v }));
   }
   /* Fokus stannar i raden: på felanmälan efter nej, på raden efter ja och på Ja efter ångra. */
   const row = $(`.solved[data-sk="${mid || ctx}"]`);
@@ -196,18 +196,19 @@ function trendSvg(W, bk, unit) {
   for (const t of [0, max / 2, max]) g += `<line class="${t === 0 ? 'axis' : 'grid'}" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${nf(t)}</text>`;
   bk.forEach((b, i) => {
     const cx = L + band * (i + 0.5), x0 = cx - bw / 2, v = partVals(b), on = TREND_PARTS.filter(p => v[p[0]] > 0);
+    const paint = c => `fill="var(${c})"${b.part ? ` stroke="var(${c})"` : ''}`;
     let base = y(0), marks = '';
     on.forEach((p, k) => {
       const h = PH * v[p[0]] / max, top = base - h, gap = k ? 2 : 0, yb = base - gap;
       if (yb - top >= 0.5) {
         const r = k === on.length - 1 ? Math.min(4, bw / 2, yb - top) : 0;
-        marks += r ? `<path d="M${x0.toFixed(1)},${yb.toFixed(1)}V${(top + r).toFixed(1)}Q${x0.toFixed(1)},${top.toFixed(1)} ${(x0 + r).toFixed(1)},${top.toFixed(1)}H${(x0 + bw - r).toFixed(1)}Q${(x0 + bw).toFixed(1)},${top.toFixed(1)} ${(x0 + bw).toFixed(1)},${(top + r).toFixed(1)}V${yb.toFixed(1)}Z" fill="var(${p[2]})"/>`
-          : `<rect x="${x0.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${(yb - top).toFixed(1)}" fill="var(${p[2]})"/>`;
+        marks += r ? `<path d="M${x0.toFixed(1)},${yb.toFixed(1)}V${(top + r).toFixed(1)}Q${x0.toFixed(1)},${top.toFixed(1)} ${(x0 + r).toFixed(1)},${top.toFixed(1)}H${(x0 + bw - r).toFixed(1)}Q${(x0 + bw).toFixed(1)},${top.toFixed(1)} ${(x0 + bw).toFixed(1)},${(top + r).toFixed(1)}V${yb.toFixed(1)}Z" ${paint(p[2])}/>`
+          : `<rect x="${x0.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${(yb - top).toFixed(1)}" ${paint(p[2])}/>`;
       }
       base = top;
     });
     const tip = `${T('rep.nQuestions', { n: b.n })}|${T('rep.tip', { when: partText(b), yes: v.yes, no: v.no, none: v.none })}`;
-    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${PH}" tabindex="0" role="img" aria-label="${esc(tip.replace('|', ', '))}" data-tip="${esc(tip)}"/><g class="mark${b.part ? ' part' : ''}">${marks}</g>`;
+    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${PH}" data-tip="${esc(tip)}"/><g class="mark${b.part ? ' part' : ''}">${marks}</g>`;
     if ((n - 1 - i) % every === 0) g += `<text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="${i === n - 1 && lab ? 'middle' : i === n - 1 ? 'end' : 'middle'}">${esc(b.short)}</text>`;
   });
   /* Direkta etiketter vid den sista stapeln, när delen är hög nog och inte krockar med grannen. */
@@ -222,7 +223,7 @@ function trendSvg(W, bk, unit) {
     g += `<text class="val" x="${(L + band * (n - 0.5)).toFixed(1)}" y="${(y(b.n) - 7).toFixed(1)}" text-anchor="middle">${nf(b.n)}</text>`;
   }
   const tot = sum(bk.map(b => b.n)), yes = sum(bk.map(b => b.yes)), no = sum(bk.map(b => b.no));
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(T('rep.chartLabel', { unit: T('rep.unit.' + unit), n, total: nf(tot), yes: nf(yes), no: nf(no) }))}">${g}</svg>`);
+  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T('rep.chartLabel', { unit: T('rep.unit.' + unit), n, total: nf(tot), yes: nf(yes), no: nf(no) }))}">${g}</svg>`);
 }
 function drawRepChart() {
   const st = REP.st;
@@ -275,14 +276,14 @@ function repTpl(st, prev) {
       <a class="kpi" data-k="tickets" href="#arenden"><span class="kpi-label">${T('rep.tickets')}</span><span class="kpi-value">${st.tickets.length}</span><span class="kpi-sub">${tkSub(tkCounts(st.tickets))}</span></a>
     </div>
     <div class="dash">
-      ${chartCard({ cls: 'w12', title: T('rep.chart', { unit: T('rep.unit.' + st.unit) }), sub: T('rep.chartSub') + (partial ? ' ' + T('rep.chartPart') : ''),
+      ${chartCard({ id: 'trend', cls: 'w12', title: T('rep.chart', { unit: T('rep.unit.' + st.unit) }), sub: T('rep.chartSub') + (partial ? ' ' + T('rep.chartPart') : ''),
         body: html`<div data-rchart="trend"></div><div class="legend">${TREND_PARTS.map(p => html`<span><i style="background:var(${p[2]})"></i>${T(p[1])}</span>`)}</div>`,
         table: html`<table class="table rep-table"><thead><tr><th>${T('rep.col.' + st.unit)}</th><th class="r">${T('rep.total')}</th><th class="r">${T('common.yes')}</th><th class="r">${T('common.no')}</th><th class="r">${T('rep.noAnswer')}</th><th class="r">${T('rep.share')}</th></tr></thead>
           <tbody>${st.bk.map(b => html`<tr><td>${partText(b)}</td><td class="r num">${b.n}</td><td class="r num">${b.yes}</td><td class="r num">${b.no}</td><td class="r num">${b.n - b.yes - b.no}</td><td class="r num">${b.yes + b.no ? pctText(pc(b.yes, b.yes + b.no)) : '–'}</td></tr>`).reverse()}</tbody></table>` })}
-      ${chartCard({ title: T('rep.topDevices'), sub: T('rep.topDevicesSub'),
-        body: devs.length ? html`<div class="meters" data-k="devs">${devs.map(([id, x]) => html`<div class="meter" tabindex="0" data-tip="${T('rep.nQuestions', { n: x.n })}|${x.yes + x.no ? T('rep.devTip', { device: name(id), n: pc(x.yes, x.yes + x.no) }) : name(id)}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('rep.noQuestions')}</p>` })}
-      ${chartCard({ title: T('rep.topCodes'), sub: T('rep.topCodesSub'),
-        body: codes.length ? html`<div class="meters" data-k="codes">${codes.map(x => html`<div class="meter" tabindex="0" data-tip="${T('rep.nLookups', { n: x.n })}|${x.c}, ${name(x.d)}"><span class="meter-name"><span class="code">${x.c}</span><small>${name(x.d)}</small></span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxCode * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('rep.noCodes')}</p>` })}
+      ${chartCard({ id: 'rdev', title: T('rep.topDevices'), sub: T('rep.topDevicesSub'),
+        body: devs.length ? html`<div class="meters" data-k="devs">${devs.map(([id, x]) => html`<div class="meter"><span class="meter-name">${name(id)}${x.yes + x.no ? html`<small>${T('rep.devSolved', { n: pc(x.yes, x.yes + x.no) })}</small>` : ''}</span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('rep.noQuestions')}</p>` })}
+      ${chartCard({ id: 'rcode', title: T('rep.topCodes'), sub: T('rep.topCodesSub'),
+        body: codes.length ? html`<div class="meters" data-k="codes">${codes.map(x => html`<div class="meter"><span class="meter-name"><span class="code">${x.c}</span><small>${name(x.d)}</small></span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxCode * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('rep.noCodes')}</p>` })}
     </div>
     <p class="assume">${st.demo ? T('rep.howSample') + ' ' : ''}${T('rep.how')}</p>`;
 }
@@ -310,29 +311,32 @@ V.rapport = {
     const st = reportStats(rows, per.from, per.to), prev = reportStats(rows, per.from - (per.to - per.from), per.from, false);
     st.per = per; REP.st = st; REP.prev = prev;
     setHTML($('#repSpan'), `${fmtDate(per.from)} – ${fmtDate(per.to - 1)}`);
-    setHTML(body, repTpl(st, prev));
+    repaint(body, repTpl(st, prev));
     drawRepChart();
   },
   /* Ritas inte om medan någon skriver i ett av vyns formulär. */
-  update() { const a = document.activeElement; if ($('#repBody') && isAdmin() && !(a && a.closest && a.closest('#view form'))) this.load(); }
+  update() { const a = document.activeElement; if ($('#repBody') && isAdmin() && !(a && a.matches('#view form input'))) this.load(); }
 };
-ACT.repDays = el => { REP.days = Number(el.dataset.n); V.rapport.render($('#view')); };
-FORM.repRange = f => {
-  const a = f.elements.from.value, b = f.elements.to.value;
+/* Efter ett byte av period: skärmläsaren läser upp vilka dagar som visas. */
+const sayPeriod = () => { const s = $('#repSpan'); if (s) say(s.textContent); };
+ACT.repDays = async el => { REP.days = Number(el.dataset.n); await V.rapport.render($('#view')); sayPeriod(); };
+FORM.repRange = async f => {
+  const from = f.elements.from, to = f.elements.to, a = from.value, b = to.value;
   if (!a || !b) return;
-  if (a > b) { toast(T('rep.badOrder'), 'crit'); return; }
-  if (b > dayKey()) { toast(T('rep.badFuture'), 'crit'); return; }
-  if (new Date(b) - new Date(a) > 3 * 366 * 864e5) { toast(T('rep.badLong'), 'crit'); return; }
+  if (a > b) { badField(from, T('rep.badOrder')); return; }
+  if (b > dayKey()) { badField(to, T('rep.badFuture')); return; }
+  if (new Date(b) - new Date(a) > 3 * 366 * 864e5) { badField(from, T('rep.badLong')); return; }
   REP.from = a; REP.to = b;
-  document.activeElement && document.activeElement.blur && document.activeElement.blur();
-  V.rapport.load();
+  $('button', f).focus({ preventScroll: true }); /* tangentbordet i en telefon stängs */
+  await V.rapport.load();
+  sayPeriod();
 };
 FORM.repAssume = async f => {
-  const a = Math.round(Number(f.elements.mtMinutes.value)), b = Math.round(Number(f.elements.hourCost.value));
-  if (!(a >= 1 && a <= 480) || !(b >= 1 && b <= 10000)) { toast(T('rep.badAssume'), 'crit'); return; }
+  const a = Math.round(Number(f.elements.mtMinutes.value)), b = Math.round(Number(f.elements.hourCost.value)), okMin = a >= 1 && a <= 480;
+  if (!okMin || !(b >= 1 && b <= 10000)) { badField(f.elements[okMin ? 'hourCost' : 'mtMinutes'], T('rep.badAssume')); return; }
   try { await saveSettings({ mtMinutes: a, hourCost: b }); } catch (e) { toast(T('rep.assumeNotSaved'), 'crit'); return; }
   audit('settings', '', tx('log.ev.assume', { min: a, cost: b }));
-  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  $('button', f).focus({ preventScroll: true });
   toast(T('rep.assumeSaved'));
   V.rapport.load();
 };

@@ -2,7 +2,7 @@
 const DASH = { days: 30, st: null };
 const adminGate = el => {
   if (isAdmin()) return false;
-  setHTML(el, html`<div class="empty"><h3 class="h3">${T('nav.gateTitle')}</h3><p>${T('nav.gateText')}</p><button class="btn btn-primary" data-act="role" data-role="admin">${T('nav.gateBtn')}</button></div>`);
+  setHTML(el, html`<div class="empty"><h1 class="h3">${T('nav.gateTitle')}</h1><p>${T('nav.gateText')}</p><button class="btn btn-primary" data-act="role" data-role="admin">${T('nav.gateBtn')}</button></div>`);
   return true;
 };
 function apportion(weights, total) {
@@ -66,7 +66,10 @@ function niceMax(v) {
 }
 const dayLabel = (d, i, n) => (i === n - 1 ? T('time.todayOnly') : `${d.getDate()} ${monthName(d)}`);
 
-/* ----- Diagram. Ritas i containerns verkliga bredd så att texten alltid är läsbar. ----- */
+/* ----- Diagram. Ritas i containerns verkliga bredd så att texten alltid är läsbar. -----
+   Alla siffror i ett diagram finns också som text eller i tabellen som knappen Tabell visar. Rutan vid pekaren är bara en
+   genväg. Linjen går att gå längs med piltangenterna, och skärmläsaren läser upp varje dag. */
+const dayTip = (values, dates, i) => [T('rep.nQuestions', { n: values[i] }), i === values.length - 1 ? T('time.todayCap') : `${I18N.texts['time.weekdays'][dates[i].getDay()]} ${dates[i].getDate()} ${monthName(dates[i])}`];
 function lineSvg(W, values, dates) {
   const H = 196, L = 34, R = 16, TOP = 14, B = 26, n = values.length, max = niceMax(Math.max(1, ...values));
   const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1)), y = v => TOP + (H - TOP - B) * (1 - v / max);
@@ -76,7 +79,7 @@ function lineSvg(W, values, dates) {
   for (const t of [0, max / 2, max]) g += `<line class="${t === 0 ? 'axis' : 'grid'}" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${nf(t)}</text>`;
   for (let i = n - 1; i >= 0; i -= every) g += `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : 'middle'}">${esc(dayLabel(dates[i], i, n))}</text>`;
   const last = n - 1;
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(T('dash.lineLabel', { max: nf(Math.max(...values)), last: nf(values[last]) }))}">${g}
+  return raw(`<svg class="viz viz-line" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="slider" tabindex="0" aria-label="${esc(T('dash.lineLabel', { max: nf(Math.max(...values)), last: nf(values[last]) }))}" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${n}" aria-valuetext="${esc(dayTip(values, dates, last).join(', '))}">${g}
     <path d="M${pts.join('L')}L${x(last).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z" fill="var(--viz-1)" opacity=".1"/>
     <path d="M${pts.join('L')}" fill="none" stroke="var(--viz-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <line class="axis cross" y1="${TOP}" y2="${y(0)}" x1="0" x2="0" visibility="hidden"/>
@@ -92,7 +95,7 @@ function hoursSvg(W, byHour) {
   byHour.forEach((v, h) => {
     const cx = L + band * (h + 0.5), x0 = cx - bw / 2, top = y(v), r = Math.min(4, bw / 2, (y(0) - top));
     const d = v > 0 ? `M${x0},${y(0)}V${top + r}Q${x0},${top} ${x0 + r},${top}H${x0 + bw - r}Q${x0 + bw},${top} ${x0 + bw},${top + r}V${y(0)}Z` : '';
-    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${H - TOP - B}" tabindex="0" data-tip="${esc(`${T('rep.nQuestions', { n: v })}|${T('dash.clock', { from: pad(h), to: pad((h + 1) % 24) })}`)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
+    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${H - TOP - B}" data-tip="${esc(`${T('rep.nQuestions', { n: v })}|${T('dash.clock', { from: pad(h), to: pad((h + 1) % 24) })}`)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
     if (h % 6 === 0 || h === 23) g += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad(h)}</text>`;
   });
   return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T('dash.hoursLabel'))}">${g}</svg>`);
@@ -102,34 +105,45 @@ function sparkSvg(values) {
   const pts = values.map((v, i) => `${(2 + (W - 4) * i / (n - 1 || 1)).toFixed(1)},${(H - 3 - (H - 6) * v / max).toFixed(1)}`);
   return raw(`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${pts.join('L')}" fill="none" stroke="var(--viz-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`);
 }
+/* Rutan med ett värde vid pekaren. Esc stänger den, och den ligger kvar medan man pekar på den. key är värdet som visas,
+   shut värdet som personen har stängt och done körs när rutan försvinner. */
 const vizTip = {
-  el: null,
-  show(x, y, value, label) {
-    const t = this.el || (this.el = $('#vizTip'));
+  el: null, t: 0, key: '', shut: '', done: null,
+  show(x, y, value, label = '', done = null) {
+    const t = this.el || (this.el = $('#vizTip')), key = value + '|' + label;
+    this.stay();
+    Object.assign(this, { key, done });
+    if (key === this.shut) return;
+    this.shut = '';
     t.textContent = '';
     const b = document.createElement('b');
     b.textContent = value;
-    t.append(b, document.createTextNode(label || ''));
+    t.append(b, document.createTextNode(label));
     t.hidden = false;
     const w = t.offsetWidth, h = t.offsetHeight;
     t.style.left = clamp(x - w / 2, 8, window.innerWidth - w - 8) + 'px';
     t.style.top = (y - h - 14 < 8 ? y + 18 : y - h - 14) + 'px';
   },
-  hide() { if (this.el) this.el.hidden = true; }
+  stay() { clearTimeout(this.t); this.t = 0; },
+  /* Väntar lite, så att pekaren hinner fram till rutan. */
+  later() { if (this.key && !this.t) this.t = setTimeout(() => this.hide(), 250); },
+  hide() {
+    const { done } = this;
+    this.stay();
+    Object.assign(this, { key: '', shut: '', done: null });
+    if (this.el) this.el.hidden = true;
+    if (done) done();
+  }
 };
-const tipOf = el => { const t = el.dataset.tip || '', i = t.indexOf('|'); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)]; };
-document.addEventListener('pointermove', e => {
-  const el = e.target.closest && e.target.closest('[data-tip]');
-  if (el) { const [v, l] = tipOf(el); vizTip.show(e.clientX, e.clientY, v, l); }
-  else if (!e.target.closest || !e.target.closest('.viz')) vizTip.hide();
+/* Pekaren visar värdet där den är. I en telefon räcker ett tryck, och rutan ligger kvar till nästa tryck. */
+for (const ev of ['pointermove', 'pointerdown']) document.addEventListener(ev, e => {
+  const at = q => e.target.closest && e.target.closest(q), el = at('[data-tip]');
+  if (el) { const [v, l] = el.dataset.tip.split('|'); vizTip.show(e.clientX, e.clientY, v, l); }
+  else if (at('#vizTip')) vizTip.stay();
+  else if (!at('.viz-line')) vizTip.later();
 });
-document.addEventListener('focusin', e => {
-  const el = e.target.closest && e.target.closest('[data-tip]');
-  if (!el) return;
-  const r = el.getBoundingClientRect(), [v, l] = tipOf(el);
-  vizTip.show(r.left + r.width / 2, r.top + r.height / 3, v, l);
-});
-document.addEventListener('focusout', () => vizTip.hide());
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && vizTip.key) { vizTip.shut = vizTip.key; vizTip.el.hidden = true; } });
+document.addEventListener('scroll', () => { if (vizTip.key) vizTip.hide(); }, { capture: true, passive: true });
 function wireLine(svg, values, dates) {
   const n = values.length, cross = $('.cross', svg), dot = $('.crossdot', svg), hit = $('.hit', svg), endv = $('.endval', svg);
   const L = Number(hit.getAttribute('x')), w = Number(hit.getAttribute('width')), TOP = Number(hit.getAttribute('y')), h = Number(hit.getAttribute('height'));
@@ -141,15 +155,19 @@ function wireLine(svg, values, dates) {
     cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
     dot.setAttribute('cx', px); dot.setAttribute('cy', py);
     endv.setAttribute('visibility', 'hidden');
-    const r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width;
-    const d = dates[cur];
-    vizTip.show(r.left + px * k, r.top + py * k, T('rep.nQuestions', { n: values[cur] }), cur === n - 1 ? T('time.todayCap') : `${I18N.texts['time.weekdays'][d.getDay()]} ${d.getDate()} ${monthName(d)}`);
+    const r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width, tip = dayTip(values, dates, cur);
+    svg.setAttribute('aria-valuenow', cur + 1); svg.setAttribute('aria-valuetext', tip.join(', '));
+    vizTip.show(r.left + px * k, r.top + py * k, ...tip, reset);
   };
-  const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); vizTip.hide(); const px = L + w, py = TOP + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
-  svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });
-  svg.addEventListener('pointerleave', reset);
-  svg.addEventListener('blur', reset);
-  svg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { e.preventDefault(); at(cur - 1); } else if (e.key === 'ArrowRight') { e.preventDefault(); at(cur + 1); } });
+  const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); const px = L + w, py = TOP + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
+  for (const ev of ['pointermove', 'pointerdown']) svg.addEventListener(ev, e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });
+  svg.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') vizTip.later(); });
+  svg.addEventListener('focus', () => at(cur));
+  svg.addEventListener('blur', () => vizTip.hide());
+  svg.addEventListener('keydown', e => {
+    const to = { ArrowLeft: cur - 1, ArrowDown: cur - 1, ArrowRight: cur + 1, ArrowUp: cur + 1, Home: 0, End: n - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); at(to); }
+  });
 }
 function drawCharts() {
   const st = DASH.st;
@@ -163,17 +181,21 @@ function drawCharts() {
   });
 }
 window.addEventListener('resize', debounce(() => { if (ROUTE.name === 'oversikt') drawCharts(); }, 150));
+/* Diagram som visas som tabell. Valet ligger kvar när sidan ritas om, så att den som läser tabellen inte tappar den. */
+const AS_TABLE = new Set();
 ACT.vizTable = el => {
   const fig = el.closest('.chart'), b = $('.chart-b', fig), t = $('.chart-table', fig), on = t.hidden;
+  AS_TABLE[on ? 'add' : 'delete'](el.dataset.id);
   t.hidden = !on; b.hidden = on;
-  el.setAttribute('aria-pressed', String(on));
   el.textContent = T(on ? 'ui.chart' : 'ui.table');
   if (!on) { $$('[data-chart],[data-rchart]', fig).forEach(c => { c.dataset.w = ''; }); drawCharts(); drawRepChart(); }
 };
-function chartCard({ title, sub = '', body, table = '', cls = '', tour = '' }) {
-  return html`<figure class="chart ${cls}" ${tour ? raw(`data-tour="${tour}"`) : ''}>
-    <div class="chart-h"><div><div class="chart-t">${title}</div>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" data-act="vizTable" aria-pressed="false">${T('ui.table')}</button>` : ''}</div>
-    <div class="chart-b">${body}</div>${table ? html`<div class="chart-table table-wrap" hidden>${table}</div>` : ''}</figure>`;
+/* id är ett kort namn på diagrammet. Knappen Tabell heter också som diagrammet, så att den går att skilja från de andra. */
+function chartCard({ id, title, sub = '', body, table = '', cls = '' }) {
+  const on = !!table && AS_TABLE.has(id);
+  return html`<figure class="chart ${cls}" aria-labelledby="ch-${id}">
+    <div class="chart-h"><div><h2 class="chart-t" id="ch-${id}">${title}</h2>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" id="ch-${id}-b" aria-labelledby="ch-${id}-b ch-${id}" data-act="vizTable" data-id="${id}">${T(on ? 'ui.chart' : 'ui.table')}</button>` : ''}</div>
+    <div class="chart-b" ${on ? 'hidden' : ''}>${body}</div>${table ? html`<div class="chart-table table-wrap" ${on ? '' : 'hidden'}>${table}</div>` : ''}</figure>`;
 }
 /* Manualens version och ålder i en rad: "Rev D, utgiven 1 jan 2024, 2 år gammal". */
 const verAge = (m, s) => (s.months === null ? verLine(m) : T('manuals.verAge', { version: verLine(m), age: ageLabel(s.months) }));
@@ -188,7 +210,7 @@ function dashTpl(st) {
   const byDev = [...st.byDev].sort((a, b) => b[1] - a[1]), maxDev = byDev.length ? byDev[0][1] : 1;
   const topQ = [...st.qs.values()].sort((a, b) => b.n - a.n).slice(0, 7), maxQ = topQ.length ? topQ[0].n : 1;
   const gaps = [...st.qs.values()].filter(q => q.miss > 0 && !S.settings.gapsDone[q.key]).sort((a, b) => b.miss - a.miss);
-  const kinds = Object.keys(KINDS), kindTot = sum(kinds.map(k => st.byKind[k])) || 1;
+  const kinds = Object.keys(KINDS), kindTot = sum(kinds.map(k => st.byKind[k])) || 1, kindPct = k => T('common.pct', { n: Math.round(st.byKind[k] / kindTot * 100) });
   const heatMax = Math.max(1, ...st.heat.values());
   const step = v => (v <= 0 ? 0 : clamp(Math.ceil(v / heatMax * 5), 1, 5));
   return html`
@@ -200,23 +222,23 @@ function dashTpl(st) {
       <a class="kpi ${old.length ? 'attn' : ''}" href="#manualer"><span class="kpi-label">${T('dash.toCheck')}</span><span class="kpi-value">${old.length}</span><span class="kpi-sub">${T('dash.ofDevices', { n: devs.length })}</span></a>
     </div>
     <div class="dash">
-      ${chartCard({ cls: 'w7', title: T('dash.perDay'), sub: T('dash.lastDays', { n: st.days }), body: raw('<div data-chart="line"></div>'),
+      ${chartCard({ id: 'day', cls: 'w7', title: T('dash.perDay'), sub: T('dash.lastDays', { n: st.days }), body: raw('<div data-chart="line"></div>'),
         table: html`<table class="table"><thead><tr><th>${T('rep.col.day')}</th><th class="r">${T('common.questions')}</th></tr></thead><tbody>${st.dates.map((d, i) => html`<tr><td>${dayKey(d)}</td><td class="r num">${st.perDay[i]}</td></tr>`).reverse()}</tbody></table>` })}
-      ${chartCard({ cls: 'w5', title: T('rep.topDevices'), sub: T('dash.perDevice'), body: byDev.length ? html`<div class="meters">${byDev.map(([id, n]) => html`<div class="meter" tabindex="0" data-tip="${T('rep.nQuestions', { n })}|${name(id)}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(n)}</span><div class="meter-bar" style="width:${Math.max(1, n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('dash.none')}</p>` })}
-      ${chartCard({ cls: 'w7', title: T('dash.topQ'), sub: T('dash.topQSub'), body: topQ.length ? html`<div class="meters">${topQ.map(q => html`<div class="meter"><span class="meter-name">${q.q}<small>${q.miss ? T('dash.notInManual', { device: name(q.d) }) : name(q.d)}</small></span><span class="meter-val">${nf(q.n)}</span><div class="meter-bar" style="width:${Math.max(1, q.n / maxQ * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('dash.none')}</p>` })}
+      ${chartCard({ id: 'dev', cls: 'w5', title: T('rep.topDevices'), sub: T('dash.perDevice'), body: byDev.length ? html`<div class="meters">${byDev.map(([id, n]) => html`<div class="meter"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(n)}</span><div class="meter-bar" style="width:${Math.max(1, n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('dash.none')}</p>` })}
+      ${chartCard({ id: 'q', cls: 'w7', title: T('dash.topQ'), sub: T('dash.topQSub'), body: topQ.length ? html`<div class="meters">${topQ.map(q => html`<div class="meter"><span class="meter-name">${q.q}<small>${q.miss ? T('dash.notInManual', { device: name(q.d) }) : name(q.d)}</small></span><span class="meter-val">${nf(q.n)}</span><div class="meter-bar" style="width:${Math.max(1, q.n / maxQ * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('dash.none')}</p>` })}
       <div class="dash-col w5">
-      ${chartCard({ title: T('dash.about'), sub: T('dash.aboutSub'),
-        body: html`<div class="segbar" role="img" aria-label="${kinds.map(k => T('dash.share', { kind: KINDS[k], n: Math.round(st.byKind[k] / kindTot * 100) })).join(', ')}">${kinds.map((k, i) => { const p = st.byKind[k] / kindTot * 100; return p > 0 ? html`<div tabindex="0" style="flex:${p} 1 0;background:var(--viz-${i + 1})" data-tip="${T('common.pct', { n: Math.round(p) })}|${T('dash.kindTip', { kind: KINDS[k], n: st.byKind[k] })}">${p >= 11 ? T('common.pct', { n: Math.round(p) }) : ''}</div>` : ''; })}</div>
-          <div class="legend mt14">${kinds.map((k, i) => html`<span><i style="background:var(--viz-${i + 1})"></i>${KINDS[k]}</span>`)}</div>
+      ${chartCard({ id: 'kind', title: T('dash.about'), sub: T('dash.aboutSub'),
+        body: html`<div class="segbar" aria-hidden="true">${kinds.map((k, i) => (st.byKind[k] ? html`<div style="flex:${st.byKind[k]} 1 0;background:var(--viz-${i + 1})" data-tip="${kindPct(k)}|${T('dash.kindTip', { kind: KINDS[k], n: st.byKind[k] })}"></div>` : ''))}</div>
+          <div class="legend mt14">${kinds.map((k, i) => html`<span><i style="background:var(--viz-${i + 1})"></i>${KINDS[k]} <b>${kindPct(k)}</b></span>`)}</div>
           <p class="chart-s mt14">${T('dash.alarmN', { n: st.alarmQ })} ${T('dash.alarmSolved', { n: Math.max(0, st.alarmQ - st.mt) })}</p>`,
-        table: html`<table class="table"><thead><tr><th>${T('common.type')}</th><th class="r">${T('common.questions')}</th><th class="r">${T('dash.part')}</th></tr></thead><tbody>${kinds.map(k => html`<tr><td>${KINDS[k]}</td><td class="r num">${st.byKind[k]}</td><td class="r num">${T('common.pct', { n: Math.round(st.byKind[k] / kindTot * 100) })}</td></tr>`)}</tbody></table>` })}
-      ${chartCard({ title: T('dash.when'), sub: T('dash.nightShare', { n: nightPct }),
+        table: html`<table class="table"><thead><tr><th>${T('common.type')}</th><th class="r">${T('common.questions')}</th><th class="r">${T('dash.part')}</th></tr></thead><tbody>${kinds.map(k => html`<tr><td>${KINDS[k]}</td><td class="r num">${st.byKind[k]}</td><td class="r num">${kindPct(k)}</td></tr>`)}</tbody></table>` })}
+      ${chartCard({ id: 'hour', title: T('dash.when'), sub: T('dash.nightShare', { n: nightPct }),
         body: html`<div data-chart="hours"></div><div class="legend"><span><i style="background:var(--viz-1)"></i>${T('dash.night')}</span><span><i style="background:var(--viz-mute)"></i>${T('dash.daytime')}</span></div>`,
         table: html`<table class="table"><thead><tr><th>${T('dash.hour')}</th><th class="r">${T('common.questions')}</th></tr></thead><tbody>${st.byHour.map((v, h) => html`<tr><td>${pad(h)}–${pad((h + 1) % 24)}</td><td class="r num">${v}</td></tr>`)}</tbody></table>` })}
       </div>
-      ${chartCard({ cls: 'w7', title: T('dash.needs'), sub: T('dash.needsSub'),
-        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><th></th>${kinds.map(k => html`<th>${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th>${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}" tabindex="0" data-tip="${T('rep.nQuestions', { n: v })}|${name(id)}, ${KINDS[k].toLowerCase()}">${v || ''}</td>`; })}</tr>`)}</tbody></table></div>
-          <div class="scale mt8"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` })}
+      ${chartCard({ id: 'heat', cls: 'w7', title: T('dash.needs'), sub: T('dash.needsSub'),
+        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><td></td>${kinds.map(k => html`<th scope="col">${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th scope="row">${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}">${v || raw('<span class="sr">0</span>')}</td>`; })}</tr>`)}</tbody></table></div>
+          <div class="scale mt8" aria-hidden="true"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` })}
       <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('dash.toCheck')}</h2><a href="#manualer">${T('dash.showManuals')}</a></div>
         ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
       <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
@@ -230,7 +252,7 @@ V.oversikt = {
   async render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.oversikt')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}
-      <div class="seg" role="group" aria-label="${T('rep.period')}">${[7, 30].map(n => html`<button class="${DASH.days === n ? 'is-on' : ''}" data-act="dashDays" data-n="${n}">${T('rep.nDays', { n })}</button>`)}</div></div>
+      <div class="seg" role="group" aria-label="${T('rep.period')}">${[7, 30].map(n => html`<button class="${DASH.days === n ? 'is-on' : ''}" aria-pressed="${DASH.days === n}" data-act="dashDays" data-n="${n}">${T('rep.nDays', { n })}</button>`)}</div></div>
       <div id="dashBody"><div class="skel" style="height:120px"></div><div class="skel mt14" style="height:260px"></div></div>`);
     await this.load();
   },
@@ -239,7 +261,7 @@ V.oversikt = {
     const body = $('#dashBody');
     if (!body || ROUTE.name !== 'oversikt') return;
     DASH.st = st;
-    setHTML(body, dashTpl(st));
+    repaint(body, dashTpl(st));
     drawCharts();
   },
   update() { if ($('#dashBody') && isAdmin()) this.load(); }
@@ -259,7 +281,7 @@ function askNote({ title, label, placeholder = '', ok = T('common.save'), requir
     f.addEventListener('submit', e => {
       e.preventDefault(); e.stopPropagation();
       const v = $('#noteTxt', f).value.trim();
-      if (findPNR(v).length) { toast(T('common.pnrText'), 'crit'); return; }
+      if (findPNR(v).length) { badField($('#noteTxt', f), T('common.pnrText')); return; }
       done = true; m.close(); resolve(v);
     });
     f.addEventListener('click', e => { if (e.target.closest('[data-x="no"]')) { done = true; m.close(); resolve(null); } });
@@ -284,25 +306,26 @@ V.granska = {
     const openF = fl.filter(f => f.status === 'open');
     const gaps = (UI.gaps || []).filter(q => !S.settings.gapsDone[q.key]).sort((a, b) => b.miss - a.miss);
     const tabs = [['tips', T('device.tabTips'), pend.length], ['flags', T('review.flags'), openF.length], ['gaps', T('review.gaps'), gaps.length]];
-    setHTML($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${String(UI.revTab === k)}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
+    repaint($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${String(UI.revTab === k)}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
+    linkTabs($('#revTabs'), body);
     let out;
     if (UI.revTab === 'tips') {
       const decided = tips().filter(t => t.status !== 'pending' && t.decidedAt).sort((a, b) => b.decidedAt - a.decidedAt).slice(0, 5);
       out = html`${pend.length ? html`<div class="rows">${pend.map(t => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${name(t.deviceId)}</strong><span>${t.text}</span><span class="row-sub">${T('tips.sentIn', { when: fmtWhen(t.createdAt) })}</span></div>
-          <div class="row-meta"><button class="btn btn-s btn-primary" data-act="tipDecide" data-id="${t.id}" data-v="approved">${icon('check', 'ic-s')}${T('tips.approve')}</button><button class="btn btn-s" data-act="tipDecide" data-id="${t.id}" data-v="rejected">${T('tips.reject')}</button></div></div>`)}</div>` : html`<div class="empty"><p>${T('review.noTips')}</p></div>`}
+          <div class="row-meta"><button class="btn btn-s btn-primary" data-act="tipDecide" data-id="${t.id}" data-v="approved">${icon('check', 'ic-s')}${T('tips.approve')}${srFor(t.text)}</button><button class="btn btn-s" data-act="tipDecide" data-id="${t.id}" data-v="rejected">${T('tips.reject')}${srFor(t.text)}</button></div></div>`)}</div>` : html`<div class="empty"><p>${T('review.noTips')}</p></div>`}
         ${decided.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('review.decided')}</h2></div><div class="rows">${decided.map(t => html`<div class="row"><div class="row-main"><span>${t.text}</span><span class="row-sub">${name(t.deviceId)}, ${fmtDate(t.decidedAt)}</span></div><span class="badge ${t.status === 'approved' ? 'b-ok' : ''}">${t.status === 'approved' ? T('review.approved') : T('review.rejected')}</span></div>`)}</div></section>` : ''}`;
     } else if (UI.revTab === 'flags') {
       const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? flagReason(f.reason) : T('review.resolved')}</span></div>
         <dl class="kv"><dt>${T('common.question')}</dt><dd>${txText(f.q)}</dd><dt>${T('review.answer')}</dt><dd>${flagAnswer(f)}</dd>${f.note ? html`<dt>${T('ui.comment')}</dt><dd>${f.note}</dd>` : ''}<dt>${T('review.basisLabel')}</dt><dd>${T(f.sida ? 'review.basisPage' : 'review.basis', { version: f.version || T('review.verUnknown'), page: f.sida, when: fmtWhen(f.createdAt) })}</dd>${f.resolution ? html`<dt>${T('review.action')}</dt><dd>${f.resolution}</dd>` : ''}</dl>
-        ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}${T('review.resolve')}</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}${T('review.showPage')}</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">${T('review.answerTip')}</button></div>` : ''}</div>`;
+        ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}${T('review.resolve')}${srFor(txText(f.q))}</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}${T('review.showPage')}</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">${T('review.answerTip')}</button></div>` : ''}</div>`;
       out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>${T('review.noFlags')}</p></div>`}
         ${fl.some(f => f.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('review.resolvedList')}</h2></div><div class="stack">${fl.filter(f => f.status !== 'open').slice(0, 4).map(flagTpl)}</div></section>` : ''}`;
     } else {
       out = UI.gaps === null ? html`<div class="skel"></div>` : gaps.length ? html`<div class="rows">${gaps.map(q => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${q.q}</strong><span class="row-sub">${T('review.askedTimes', { device: name(q.d), n: q.miss })}</span></div>
-        <div class="row-meta"><button class="btn btn-s btn-primary" data-act="gapTip" data-dev="${q.d}" data-q="${q.q}" data-key="${q.key}">${T('review.answerTip')}</button><button class="btn btn-s" data-act="gapDone" data-key="${q.key}">${T('review.dismiss')}</button></div></div>`)}</div>
+        <div class="row-meta"><button class="btn btn-s btn-primary" data-act="gapTip" data-dev="${q.d}" data-q="${q.q}" data-key="${q.key}">${T('review.answerTip')}${srFor(q.q)}</button><button class="btn btn-s" data-act="gapDone" data-key="${q.key}">${T('review.dismiss')}${srFor(q.q)}</button></div></div>`)}</div>
         <p class="hint mt14">${T('review.gapsInfo')}</p>` : html`<div class="empty"><p>${T('review.noGaps')}</p></div>`;
     }
-    setHTML(body, out);
+    repaint(body, out);
   }
 };
 ACT.revTab = el => { UI.revTab = el.dataset.tab; if (ROUTE.name === 'granska') V.granska.update(); };
@@ -342,9 +365,9 @@ V.manualer = {
     if (!el) return;
     batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
-    setHTML(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
+    repaint(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
       <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? `${verAge(m, s)}. ${T(m.ocrPages ? 'manuals.pagesOcr' : 'manuals.pagesIn', { n: m.pageCount || (m.pages ? m.pages.length : 0), lang: langName(m.lang), ocr: m.ocrPages })}` : T('manuals.none') + '.'}</span></div>
-      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: d.name })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h3 class="h3">${T('home.noDevices')}</h3><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
+      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}${srFor(d.name)}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: d.name })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h2 class="h3">${T('home.noDevices')}</h2><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
   }
 };
 
@@ -365,8 +388,9 @@ V.logg = {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.logg')}</h1><button class="btn btn-s" data-act="logCsv">${icon('download', 'ic-s')}${T('certs.csv')}</button></div>
       <p class="page-sub">${T('log.sub')}</p>
-      <div class="tabs" role="tablist"><button role="tab" class="${UI.logTab === 'q' ? 'is-on' : ''}" data-act="logTab" data-tab="q">${T('log.tabQ')}</button><button role="tab" class="${UI.logTab === 'a' ? 'is-on' : ''}" data-act="logTab" data-tab="a">${T('log.tabEv')}</button></div>
+      <div class="tabs" role="tablist" id="logTabs">${[['q', T('log.tabQ')], ['a', T('log.tabEv')]].map(([k, label]) => html`<button role="tab" aria-selected="${UI.logTab === k}" class="${UI.logTab === k ? 'is-on' : ''}" data-act="logTab" data-tab="${k}">${label}</button>`)}</div>
       <div id="logBody"><div class="skel"></div></div>`);
+    linkTabs($('#logTabs'), $('#logBody'));
     await this.load();
   },
   async load() {
@@ -382,12 +406,14 @@ V.logg = {
     if (!body) return;
     UI.logCache = all;
     const rows = all.filter(r => (!UI.logDev || r.d === UI.logDev) && (!UI.logSt || r.st === UI.logSt));
-    setHTML(body, html`<div class="rowflex" style="margin-bottom:12px">
+    /* Filtren ritas en gång. Byts de ut medan man går igenom en lista med tangentbordet börjar skärmläsaren om. */
+    if (!$('#logHits')) setHTML(body, html`<div class="rowflex" style="margin-bottom:12px">
         <select class="select" style="width:auto" data-change="logDev" aria-label="${T('log.byDevice')}"><option value="">${T('common.allDevices')}</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select>
         <select class="select" style="width:auto" data-change="logSt" aria-label="${T('log.byOutcome')}"><option value="">${T('log.allOutcomes')}</option>${Object.keys(ST_CLS).map(k => html`<option value="${k}" ${UI.logSt === k ? 'selected' : ''}>${ST_LABEL[k]}</option>`)}</select>
-        <span class="muted small num">${T('rep.nQuestions', { n: rows.length })}</span></div>
-      ${rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>${T('log.time')}</th><th>${T('common.device')}</th><th>${T('common.question')}</th><th>${T('common.type')}</th><th>${T('log.outcome')}</th><th>${T('log.rating')}</th></tr></thead><tbody>
-        ${rows.slice(0, 300).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q wide">${r.q}${r.demo ? html` <span class="badge b-demo">${T('common.sample')}</span>` : ''}</td><td>${KINDS[r.k] || KINDS.other}</td><td><span class="badge ${ST_CLS[outcome(r)]}">${ST_LABEL[outcome(r)]}</span>${r.mt ? html` <span class="badge b-crit">${T('log.mt')}</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">${T('ui.flagged')}</span>` : r.fb === 1 ? icon('thumb-up', 'ic-s') : r.fb === -1 ? icon('thumb-down', 'ic-s') : ''}</td></tr>`)}
+        <span class="muted small num" id="logN" role="status"></span></div><div id="logHits"></div>`);
+    $('#logN').textContent = T('rep.nQuestions', { n: rows.length });
+    setHTML($('#logHits'), html`${rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>${T('log.time')}</th><th>${T('common.device')}</th><th>${T('common.question')}</th><th>${T('common.type')}</th><th>${T('log.outcome')}</th><th>${T('log.rating')}</th></tr></thead><tbody>
+        ${rows.slice(0, 300).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q wide">${r.q}${r.demo ? html` <span class="badge b-demo">${T('common.sample')}</span>` : ''}</td><td>${KINDS[r.k] || KINDS.other}</td><td><span class="badge ${ST_CLS[outcome(r)]}">${ST_LABEL[outcome(r)]}</span>${r.mt ? html` <span class="badge b-crit">${T('log.mt')}</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">${T('ui.flagged')}</span>` : r.fb === 1 || r.fb === -1 ? html`${icon(r.fb === 1 ? 'thumb-up' : 'thumb-down', 'ic-s')}<span class="sr">${T(r.fb === 1 ? 'log.up' : 'log.down')}</span>` : ''}</td></tr>`)}
       </tbody></table></div>` : html`<div class="empty"><p>${T('log.noMatch')}</p></div>`}`);
   },
   update() { /* loggen laddas om vid tabbyte och filter, inte vid varje ändring */ }
@@ -443,8 +469,8 @@ V.installningar = {
 };
 FORM.settings = async f => {
   const fd = formData(f);
-  if (Object.values(fd).some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
-  if (fd.baseUrl && !/^https:\/\//i.test(fd.baseUrl)) { toast(T('settings.badUrl'), 'crit'); return; }
+  if (pnrField(f)) { badField(pnrField(f), T('common.pnrText')); return; }
+  if (fd.baseUrl && !/^https:\/\//i.test(fd.baseUrl)) { badField(f.elements.baseUrl, T('settings.badUrl')); return; }
   try {
     await saveSettings({ orgName: fd.orgName, mtName: fd.mtName, mtPhone: fd.mtPhone, mtHours: fd.mtHours, staleMonths: Number(fd.staleMonths), aiTier: fd.aiTier, minutesPerAnswer: Number(fd.minutesPerAnswer), certMonths: Number(fd.certMonths) || 12, baseUrl: fd.baseUrl === ARTIFACT_URL ? '' : fd.baseUrl });
     toast(T('settings.saved'));
@@ -491,7 +517,7 @@ ACT.editDevice = el => {
 FORM.device = async f => {
   const fd = formData(f), d = deviceById(f.dataset.id);
   if (!d) return;
-  if (Object.values(fd).some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
+  if (pnrField(f)) { badField(pnrField(f), T('common.pnrText')); return; }
   try {
     await saveDoc('devices', d.id, { name: fd.name, manufacturer: fd.manufacturer, model: fd.model, category: fd.category, dept: fd.dept, inventoryNo: fd.inventoryNo,
       contacts: { mt: { name: fd.mtName, phone: fd.mtPhone, hours: ((d.contacts || {}).mt || {}).hours || '' }, support: { name: fd.spName, phone: fd.spPhone, email: fd.spEmail, hours: fd.spHours } } });
