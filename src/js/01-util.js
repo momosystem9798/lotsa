@@ -509,7 +509,7 @@ async function copyText(text, okMsg = T('common.copied')) {
 const ACT = {}, FORM = {}, INPUT = {}, CHANGE = {};
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
-  if (!el || el.disabled) return;
+  if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
   const fn = ACT[el.dataset.act];
   if (!fn) return;
   if (el.tagName === 'A' && (el.getAttribute('href') || '#') === '#') e.preventDefault();
@@ -532,6 +532,8 @@ document.addEventListener('change', e => {
   const el = e.target.closest('[data-change]');
   if (el && CHANGE[el.dataset.change]) CHANGE[el.dataset.change](el, e);
 });
+/* En knapp som arbetar tar inte emot fler tryck. Med disabled skulle den tappa fokus, så den märks i stället. */
+const hold = (el, on = true) => { if (on) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled'); };
 ACT.closeOverlay = () => { if (overlays.length) overlays[overlays.length - 1].close(); };
 /* Formulär som skapar något: ett dubbelklick skapar inte två. */
 const once = fn => async (f, e) => {

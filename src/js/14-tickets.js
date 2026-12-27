@@ -98,15 +98,15 @@ function openReport({ deviceId = '', code = '', what = '', did = [], steps = [],
         <div class="field"><label for="rpSerial">${T('tk.serial')}</label><input class="input" id="rpSerial" name="serial" value="${serial}" maxlength="60" autocomplete="off"><span class="hint">${T('tk.serialHint')}</span></div>
         <div class="field"><label for="rpDept">${T('common.dept')}</label><input class="input" id="rpDept" name="dept" value="${dept}" list="rpDepts" required maxlength="60" autocomplete="off"><datalist id="rpDepts">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
         <div class="field"><label for="rpCode">${T('alarm.field')}</label><input class="input code" id="rpCode" name="code" value="${code}" maxlength="30" autocomplete="off" autocapitalize="characters"></div>
-        <div class="field"><span class="label">${T('tk.outOfUse')}</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>${T('tk.setAside')}</span></label></div>
+        <div class="field" role="group" aria-labelledby="rpOosL"><span class="label" id="rpOosL">${T('tk.outOfUse')}</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>${T('tk.setAside')}</span></label></div>
         <div class="field full"><label for="rpWhat">${T('tk.short')}</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="${T('tk.shortPh')}">${what}</textarea></div>
-        ${did.length || rest.length ? html`<div class="field full"><span class="label">${T('tk.whatTried')}</span>
+        ${did.length || rest.length ? html`<div class="field full" role="group" aria-labelledby="rpTriedL"><span class="label" id="rpTriedL">${T('tk.whatTried')}</span>
           ${did.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}" checked><span>${t}</span></label>`)}
           ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
         <div class="field full"><label for="rpMore">${T('tk.otherTried')}</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
         <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">${T('tk.howUrgent')}</legend>
           <div class="tk-urg-opts">${Object.entries(URGENCY).map(([k, l]) => html`<label class="tk-opt u-${k}"><input type="radio" name="urgency" value="${k}" ${k === 'today' ? 'checked' : ''}><span>${l}</span></label>`)}</div>
-          <div class="tk-acute">${acuteTpl(dev, false)}</div></fieldset>
+          <div class="tk-acute" aria-live="polite">${acuteTpl(dev, false)}</div></fieldset>
       </div>
       ${phiNote(T('tk.phi'))}
     </div>
@@ -133,8 +133,9 @@ CHANGE.rpDev = el => {
 FORM.report = once(async f => {
   const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
   const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
+  const pnr = pnrField(f);
   if (!what || !dev) return;
-  if ([...fd.values()].some(v => findPNR(String(v)).length)) { toast(T('tk.pnr'), 'crit'); return; }
+  if (pnr) { badField(pnr, T('tk.pnr')); return; }
   const tried = fd.getAll('tried').map(String);
   if (more) tried.push(more);
   const urgency = URGENCY[fd.get('urgency')] ? String(fd.get('urgency')) : 'today', now = Date.now();
@@ -280,7 +281,7 @@ V.arenden = {
     const opt = (k, v, label) => html`<option value="${v}" ${UI.tk[k] === v ? 'selected' : ''}>${label}</option>`;
     setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.arenden')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}</div>
       <p class="page-sub">${T('tk.sub')} <span id="tkMode">${modeLine()}</span></p>
-      <div class="tabs" role="tablist" id="tkTabs" aria-label="${T('tk.status')}"></div>
+      <div class="tabs" role="tablist" id="tkTabs"></div>
       <div class="tk-bar">
         <div class="searchbox">${icon('search')}<input class="input" id="tkSearch" type="search" placeholder="${T('tk.searchPh')}" value="${UI.tk.q}" data-input="tkSearch" aria-label="${T('tk.searchLabel')}"></div>
         <select class="select" id="tkUrg" data-change="tkFilter" data-k="urg" aria-label="${T('tk.prio')}">${opt('urg', '', T('tk.allPrios'))}${Object.keys(URGENCY_RANK).map(k => opt('urg', k, URGENCY[k]))}</select>
@@ -294,18 +295,20 @@ V.arenden = {
     const list = $('#tkList');
     if (!list) return;
     const base = tkFiltered(), f = UI.tk;
-    setHTML($('#tkTabs'), TK_TABS.map(([k, l]) => { const n = base.filter(r => tkMatch(r, k)).length; return html`<button role="tab" aria-selected="${String(f.st === k)}" class="${f.st === k ? 'is-on' : ''}" data-act="tkTab" data-tab="${k}">${T(l)}<span class="count num ${k === 'new' && n ? 'hot' : ''}">${n}</span></button>`; }));
-    setHTML($('#tkMode'), modeLine());
+    repaint($('#tkTabs'), TK_TABS.map(([k, l]) => { const n = base.filter(r => tkMatch(r, k)).length; return html`<button role="tab" aria-selected="${String(f.st === k)}" class="${f.st === k ? 'is-on' : ''}" data-act="tkTab" data-tab="${k}">${T(l)}<span class="count num ${k === 'new' && n ? 'hot' : ''}">${n}</span></button>`; }));
+    linkTabs($('#tkTabs'), list);
+    repaint($('#tkMode'), modeLine());
     const shown = base.filter(r => tkMatch(r, f.st)).sort(tkSort), filtered = f.q || f.urg || f.dept || f.dev || f.st !== 'open';
-    setHTML(list, shown.length ? html`<div class="rows tk-rows">${shown.map(tkRow)}</div>`
+    repaint(list, shown.length ? html`<div class="rows tk-rows">${shown.map(tkRow)}</div>`
       : html`<div class="empty"><p>${!reports().length ? T('tk.noReports') : f.st === 'open' && !f.q && !f.urg && !f.dept && !f.dev ? T('tk.noOpen') : T('tk.noMatch')}</p>${reports().length && filtered ? html`<button class="btn" data-act="tkClear">${T('tk.showAll')}</button>` : ''}</div>`);
     redrawTicket();
   }
 };
 ACT.tkTab = el => { UI.tk.st = el.dataset.tab; V.arenden.update(); };
-CHANGE.tkFilter = el => { UI.tk[el.dataset.k] = el.value; V.arenden.update(); };
-INPUT.tkSearch = el => { UI.tk.q = el.value.trim(); V.arenden.update(); };
-ACT.tkClear = () => { UI.tk = { st: 'all', urg: '', dept: '', dev: '', q: '' }; V.arenden.render($('#view')); };
+const announceTickets = wait => announce(T('tk.nShown', { n: $$('#tkList .tk-row').length }), wait);
+CHANGE.tkFilter = el => { UI.tk[el.dataset.k] = el.value; V.arenden.update(); announceTickets(); };
+INPUT.tkSearch = el => { UI.tk.q = el.value.trim(); V.arenden.update(); announceTickets(700); };
+ACT.tkClear = () => { UI.tk = { st: 'all', urg: '', dept: '', dev: '', q: '' }; V.arenden.render($('#view')); announceTickets(); };
 /* Länken Ändra öppnar Inställningar vid panelen för utskick. */
 let tkFocus = false;
 ACT.tkSettings = () => { tkFocus = true; if (ROUTE.name === 'installningar') focusTkSettings(); };
@@ -399,7 +402,7 @@ ACT.ticketSet = async el => {
 FORM.ticketComment = async f => {
   const r = reports().find(x => x.id === f.dataset.id), text = String(f.elements.text.value || '').trim();
   if (!r || !text) return;
-  if (findPNR(text).length) { toast(T('common.pnrText'), 'crit'); return; }
+  if (findPNR(text).length) { badField(f.elements.text, T('common.pnrText')); return; }
   const now = Date.now(), note = () => TK.o && $('#tkNote', TK.o.body);
   /* Fältet töms före sparandet, så att texten inte följer med när ärendet ritas om. */
   f.elements.text.value = '';
@@ -433,11 +436,13 @@ function ticketSettingsTpl() {
 FORM.ticketSettings = async f => {
   const mode = f.elements.ticketMode.value === 'mail' ? 'mail' : 'app', def = f.elements.ticketMailDefault.value.trim();
   const list = $$('input[data-dept]', f).map(i => ({ dept: i.dataset.dept, to: i.value.trim() })).filter(x => x.to);
-  const all = [def, ...list.map(x => x.to)].filter(Boolean);
-  if (all.some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
-  const bad = all.flatMap(v => v.split(',')).map(x => x.trim()).find(x => !MAIL_RE.test(x));
-  if (bad !== undefined) { toast(bad ? T('tk.badMail', { address: bad }) : T('tk.emptyMail'), 'crit'); return; }
-  if (mode === 'mail' && !all.length) { toast(T('tk.mailNeeded'), 'crit'); return; }
+  const inputs = [f.elements.ticketMailDefault, ...$$('input[data-dept]', f)], pnr = inputs.find(i => findPNR(i.value).length);
+  if (pnr) { badField(pnr, T('common.pnrText')); return; }
+  for (const i of inputs.filter(x => x.value.trim())) {
+    const bad = i.value.split(',').map(x => x.trim()).find(x => !MAIL_RE.test(x));
+    if (bad !== undefined) { badField(i, bad ? T('tk.badMail', { address: bad }) : T('tk.emptyMail')); return; }
+  }
+  if (mode === 'mail' && !def && !list.length) { badField(f.elements.ticketMailDefault, T('tk.mailNeeded')); return; }
   try { await saveSettings({ ticketMode: mode, ticketMailDefault: def, ticketMail: list }); }
   catch (e) { toast(T('tk.setNotSaved'), 'crit'); return; }
   audit('settings', '', tx(mode === 'mail' ? 'log.ev.modeMail' : 'log.ev.modeApp'));

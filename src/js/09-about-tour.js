@@ -123,7 +123,7 @@ ACT.tour = () => {
      role           'admin' för de ansvarigas sidor, annars visas appen som personal
      pre, before    körs innan sidan ritas och när den är ritad. Får gone(), som är sant om steget har avbrutits
      keep           sant om dialogen från förra steget ska ligga kvar */
-const TOUR = { on: false, i: -1, run: 0, busy: false, steps: [], label: '', badge: '', again: false, onEnd: null, block: null, hole: null, pop: null, el: null };
+const TOUR = { on: false, i: -1, run: 0, busy: false, steps: [], label: '', badge: '', again: false, onEnd: null, block: null, hole: null, pop: null, el: null, from: null };
 const waitRoute = () => new Promise(r => {
   const t = setTimeout(r, 700);
   /* Händelsen heter lotsa:route sedan appen hette Lotsa. Den är intern och används av testerna. */
@@ -132,6 +132,7 @@ const waitRoute = () => new Promise(r => {
 /* badge är märkningen i rutan, again lägger till Kör igen i sista steget och onEnd körs när guiden är slut. */
 function tourStart({ steps, label, badge = '', again = false, onEnd = null }) {
   if (TOUR.on) return;
+  const a = document.activeElement, from = a && a !== document.body ? focusTrace(a) : null;
   closeAllOverlays();
   const box = cls => { const n = document.createElement('div'); n.className = cls; return n; };
   const pop = box('tour-pop');
@@ -142,19 +143,23 @@ function tourStart({ steps, label, badge = '', again = false, onEnd = null }) {
     const b = e.target.closest('[data-t]'), t = b && b.dataset.t;
     if (t === 'next') tourGo(TOUR.i + 1); else if (t === 'prev') tourGo(TOUR.i - 1); else if (t === 'again') tourGo(0); else if (t === 'end') tourEnd();
   });
-  Object.assign(TOUR, { on: true, i: -1, busy: false, steps, label, badge, again, onEnd, pop, block: box('tour-block'), hole: box('tour-hole'), el: null });
+  Object.assign(TOUR, { on: true, i: -1, busy: false, steps, label, badge, again, onEnd, pop, block: box('tour-block'), hole: box('tour-hole'), el: null, from });
   document.documentElement.classList.add('tour-on');
   document.body.append(TOUR.block, TOUR.hole, TOUR.pop);
   tourGo(0);
 }
 function tourEnd() {
   if (!TOUR.on) return;
-  const { onEnd } = TOUR;
+  const { onEnd, from } = TOUR;
   [TOUR.block, TOUR.hole, TOUR.pop].forEach(n => n.remove());
   document.documentElement.classList.remove('tour-on');
-  Object.assign(TOUR, { on: false, i: -1, run: TOUR.run + 1, busy: false, steps: [], onEnd: null, block: null, hole: null, pop: null, el: null });
+  Object.assign(TOUR, { on: false, i: -1, run: TOUR.run + 1, busy: false, steps: [], onEnd: null, block: null, hole: null, pop: null, el: null, from: null });
   closeAllOverlays();
   if (onEnd) onEnd();
+  /* Tillbaka till knappen som startade guiden, eller till sidans rubrik när guiden slutar på en annan sida. */
+  if (!focusFree()) return;
+  const back = from && sameAgain(from);
+  if (back && shown(back)) back.focus({ preventScroll: true }); else focusHead();
 }
 async function tourGo(i) {
   if (!TOUR.on || TOUR.busy || i < 0) return;
@@ -193,7 +198,7 @@ async function tourGo(i) {
 const keepCodes = text => String(text).split(/([A-Z]{1,3}-\d+)/).map((x, i) => (i % 2 ? html`<span class="nowrap">${x}</span>` : x));
 function tourDraw() {
   const { i, steps, badge, again, pop } = TOUR, s = steps[i], last = i === steps.length - 1;
-  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h3 class="h3">${s.title}</h3><p>${keepCodes(s.text)}</p>`);
+  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h2 class="h3">${s.title}</h2><p>${keepCodes(s.text)}</p>`);
   setHTML($('.tour-foot', pop), html`<span class="tour-prog">${T('tour.progress', { i: i + 1, of: steps.length })}</span><span class="sp"></span>
     ${last && again ? '' : html`<button class="btn btn-s btn-quiet" data-t="end">${T('tour.stop')}</button>`}
     ${i > 0 ? html`<button class="btn btn-s" data-t="prev">${T('common.back')}</button>` : ''}

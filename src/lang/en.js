@@ -1013,7 +1013,8 @@ LANGS.en = {
     saveSettings: 'Save',
     mailNeeded: 'Add at least one email address to biomed first.',
     setNotSaved: 'The setting could not be saved.',
-    setSaved: 'The setting has been saved.'
+    setSaved: 'The setting has been saved.',
+    nShown: { one: '{n} ticket shown', other: '{n} tickets shown' }
   },
   rep: {
     noAnswer: 'No answer',

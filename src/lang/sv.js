@@ -1035,7 +1035,8 @@ LANGS.sv = {
     saveSettings: 'Spara utskick',
     mailNeeded: 'Lägg in minst en e-postadress till MT först.',
     setNotSaved: 'Inställningen kunde inte sparas.',
-    setSaved: 'Utskicket är sparat.'
+    setSaved: 'Utskicket är sparat.',
+    nShown: { one: '{n} ärende visas', other: '{n} ärenden visas' }
   },
   /* Värderapporten (12-report.js) */
   rep: {

@@ -97,7 +97,7 @@ function photoTpl(state, msg) {
   }
   if (state === 'busy') {
     return html`${photoHead(T('photo.title'))}
-      <div class="modal-b"><div class="typing" role="status">${dots()}<span>${msg || T('photo.reading')}</span></div></div>
+      <div class="modal-b"><div class="typing">${dots()}<span>${msg || T('photo.reading')}</span></div></div>
       <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">${T('common.cancel')}</button></div>`;
   }
   if (state === 'blocked') {
@@ -129,6 +129,7 @@ function drawPhoto(state, msg = '') {
   if (state === 'result') drawPhotoMatch();
   const f = $('[data-focus]', box);
   if (f) f.focus();
+  if (state === 'busy') announce(msg || T('photo.reading'));
 }
 ACT.photoAgain = () => { if (PHOTO.ctl) PHOTO.ctl.abort(); Object.assign(PHOTO, { blob: null, canvas: null, read: null, demo: '', pick: '', manual: false }); drawPhoto('intro'); };
 ACT.photoDemo = el => { PHOTO.demo = el.dataset.id; PHOTO.blob = null; PHOTO.canvas = null; drawPhoto('preview'); };
@@ -325,8 +326,8 @@ function drawPhotoMatch() {
 
 /* Öppnar apparaten eller larmläget. Bilden och avläsningen glöms när dialogen stängs. */
 ACT.photoGo = el => {
-  const r = photoFields();
-  if (Object.values(r).some(v => findPNR(v).length)) { toast(T('photo.pnrToast'), 'crit'); return; }
+  const pnr = PHOTO.o && $$('[data-input="photoField"]', PHOTO.o.body).find(i => findPNR(i.value).length);
+  if (pnr) { badField(pnr, T('photo.pnrToast')); return; }
   const go = el.dataset.go, id = el.dataset.id || '', code = el.dataset.code || '';
   if (PHOTO.o) PHOTO.o.close();
   if (go === 'alarm') openAlarmWith(code, id);

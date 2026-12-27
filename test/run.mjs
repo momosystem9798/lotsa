@@ -173,9 +173,9 @@ await test('a456-enhet', async () => {
     deviceById: () => device,
     addDoc: () => { throw new Error('Felanmälan får inte sparas med personnummer i kodfältet'); }
   });
-  vm.runInNewContext('toast = msg => messages.push(msg)', Object.assign(box, { messages }));
-  await vm.runInNewContext("FORM.report({ dataset: { id: 'test' } })", box);
-  expect(messages.some(msg => msg.includes('personnummer')), 'felanmälans kodfält kontrolleras före lagring');
+  vm.runInNewContext('badField = (el, msg) => messages.push(el.name + ": " + msg)', Object.assign(box, { messages, elements: [...fields].map(([name, value]) => ({ name, value })) }));
+  await vm.runInNewContext("FORM.report({ dataset: { id: 'test' }, elements })", box);
+  expect(messages.length === 1 && messages[0].startsWith('code: ') && messages[0].includes('personnummer'), 'felanmälans kodfält kontrolleras före lagring: ' + messages);
   expect(!isCodeQuery('Flow 300'), 'modellen behandlas som enhet');
   expect((await alarmEvidence('E7')).textHits?.length === 1, 'en kod i manualen räcker som belägg');
   expect((await alarmEvidence('E8')).notFound, 'saknad kod ger inget belägg');
@@ -2883,7 +2883,7 @@ await test('felanmalan-i-foljd', async () => {
   await page.waitForTimeout(400);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
-  expect(await focusOn(page) === 'tkTab', 'raden har lämnat listan: fokus går till fliken: ' + await focusOn(page));
+  expect(await focusOn(page) === 'tkTabs-open', 'raden har lämnat listan: fokus går till fliken: ' + await focusOn(page));
   await ctx.close();
 });
 
@@ -3059,7 +3059,7 @@ const demoStep = async (page, n, lang = 'sv') => {
   await page.waitForTimeout(80);
   const s = await page.evaluate(() => {
     const $ = q => document.querySelector(q), box = q => { const b = $(q).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
-    return { title: $('.tour-pop h3').textContent, badge: $('.tour-pop .badge').textContent, banner: $('#banner').textContent.trim(), pop: box('.tour-pop'), hole: box('.tour-hole'), text: document.body.innerText,
+    return { title: $('.tour-pop h2').textContent, badge: $('.tour-pop .badge').textContent, banner: $('#banner').textContent.trim(), pop: box('.tour-pop'), hole: box('.tour-hole'), text: document.body.innerText,
       btns: [...document.querySelectorAll('.tour-pop .btn')].map(b => b.getBoundingClientRect()).map(b => [Math.round(b.top), Math.round(b.height)]),
       fits: document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && $('#main').scrollWidth <= $('#main').clientWidth, w: innerWidth, h: innerHeight };
   });

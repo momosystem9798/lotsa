@@ -174,7 +174,7 @@ img,svg{max-width:100%}
 /* ---------- Knappar ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border:1px solid var(--line-2);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none;line-height:1.2;transition:background .12s,border-color .12s}
 .btn:hover{background:var(--surface-2)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .btn-primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .btn-primary:hover{background:var(--brand-strong);border-color:var(--brand-strong)}
 .btn-quiet{border-color:transparent;background:none;color:var(--brand-strong);padding-left:10px;padding-right:10px}
@@ -742,7 +742,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .mtext mark.warn{background:transparent;color:var(--crit);font-weight:700;padding:0}
 .kwarn{display:block;margin-top:4px}
 .knav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
-.kq{margin:0;font-size:19px;font-weight:700;line-height:1.4}
+.kq{font:700 19px/1.4 var(--font-body);letter-spacing:0;text-wrap:wrap}
 .opts{display:grid;gap:10px}
 .opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:2px solid var(--line-2);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:inherit;font-size:16.5px;line-height:1.4;text-align:left;cursor:pointer}
 .opt:hover:not(:disabled){border-color:var(--brand)}

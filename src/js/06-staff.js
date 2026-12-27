@@ -275,7 +275,7 @@ let cardsBusy = 0; /* snabbkort som skapas just nu. Demon startar inte förrän 
 ACT.cardMake = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
   if (!m || !aiReady()) return;
-  el.disabled = true; cardsBusy++;
+  hold(el); cardsBusy++;
   setHTML(el, html`${dots()} ${T('card.reading')}`);
   announce(T('card.reading'));
   try {

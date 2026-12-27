@@ -187,7 +187,7 @@ img,svg{max-width:100%}
 /* ---------- Knappar ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border:1px solid var(--line-2);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font-weight:600;text-decoration:none;line-height:1.2;transition:background .12s,border-color .12s}
 .btn:hover{background:var(--surface-2)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .btn-primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .btn-primary:hover{background:var(--brand-strong);border-color:var(--brand-strong)}
 .btn-quiet{border-color:transparent;background:none;color:var(--brand-strong);padding-left:10px;padding-right:10px}
@@ -755,7 +755,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .mtext mark.warn{background:transparent;color:var(--crit);font-weight:700;padding:0}
 .kwarn{display:block;margin-top:4px}
 .knav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
-.kq{margin:0;font-size:19px;font-weight:700;line-height:1.4}
+.kq{font:700 19px/1.4 var(--font-body);letter-spacing:0;text-wrap:wrap}
 .opts{display:grid;gap:10px}
 .opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:2px solid var(--line-2);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:inherit;font-size:16.5px;line-height:1.4;text-align:left;cursor:pointer}
 .opt:hover:not(:disabled){border-color:var(--brand)}
@@ -3790,7 +3790,8 @@ LANGS.sv = {
     saveSettings: 'Spara utskick',
     mailNeeded: 'Lägg in minst en e-postadress till MT först.',
     setNotSaved: 'Inställningen kunde inte sparas.',
-    setSaved: 'Utskicket är sparat.'
+    setSaved: 'Utskicket är sparat.',
+    nShown: { one: '{n} ärende visas', other: '{n} ärenden visas' }
   },
   /* Värderapporten (12-report.js) */
   rep: {
@@ -5610,7 +5611,8 @@ LANGS.en = {
     saveSettings: 'Save',
     mailNeeded: 'Add at least one email address to biomed first.',
     setNotSaved: 'The setting could not be saved.',
-    setSaved: 'The setting has been saved.'
+    setSaved: 'The setting has been saved.',
+    nShown: { one: '{n} ticket shown', other: '{n} tickets shown' }
   },
   rep: {
     noAnswer: 'No answer',
@@ -7341,7 +7343,7 @@ async function copyText(text, okMsg = T('common.copied')) {
 const ACT = {}, FORM = {}, INPUT = {}, CHANGE = {};
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
-  if (!el || el.disabled) return;
+  if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
   const fn = ACT[el.dataset.act];
   if (!fn) return;
   if (el.tagName === 'A' && (el.getAttribute('href') || '#') === '#') e.preventDefault();
@@ -7364,6 +7366,8 @@ document.addEventListener('change', e => {
   const el = e.target.closest('[data-change]');
   if (el && CHANGE[el.dataset.change]) CHANGE[el.dataset.change](el, e);
 });
+/* En knapp som arbetar tar inte emot fler tryck. Med disabled skulle den tappa fokus, så den märks i stället. */
+const hold = (el, on = true) => { if (on) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled'); };
 ACT.closeOverlay = () => { if (overlays.length) overlays[overlays.length - 1].close(); };
 /* Formulär som skapar något: ett dubbelklick skapar inte två. */
 const once = fn => async (f, e) => {
@@ -9937,7 +9941,7 @@ let cardsBusy = 0; /* snabbkort som skapas just nu. Demon startar inte förrän 
 ACT.cardMake = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
   if (!m || !aiReady()) return;
-  el.disabled = true; cardsBusy++;
+  hold(el); cardsBusy++;
   setHTML(el, html`${dots()} ${T('card.reading')}`);
   announce(T('card.reading'));
   try {
@@ -11347,7 +11351,7 @@ ACT.cardPdf = async el => {
   const card = m.card, c = contactsOf(d), url = deviceUrl(d), P = pdfText;
   const allText = [...card.uppstart.steg, ...card.rengoring.steg, ...card.larm.map(a => a.betyder), ...(card.viktigt || [])];
   if (allText.some(pdfLossy)) { toast(T('print.chars'), 'crit'); return; }
-  el.disabled = true;
+  hold(el);
   try {
     const q = url ? await qrMatrix(url) : null;
     const W = 148, H = 210, M = 10, CW = W - 2 * M, FOOT = 34, fy = H - FOOT, WHITE = [255, 255, 255];
@@ -11417,12 +11421,12 @@ ACT.cardPdf = async el => {
     }
     await saveFile(T('print.cardFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast(T('print.failed'), 'crit'); }
-  el.disabled = false;
+  hold(el, false);
 };
 ACT.labelPdf = async el => {
   const d = deviceById(el.dataset.id), url = d && deviceUrl(d), P = pdfText;
   if (!url) return;
-  el.disabled = true;
+  hold(el);
   try {
     const q = await qrMatrix(url), doc = await newPdf('a6', 'landscape'), W = 148, H = 105, c = contactsOf(d);
     doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.3); doc.roundedRect(5, 5, W - 10, H - 10, 3, 3, 'S');
@@ -11445,7 +11449,7 @@ ACT.labelPdf = async el => {
     doc.text(doc.splitTextToSize(P(url), W - 22), 11, 84);
     await saveFile(T('print.labelFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast(T('print.labelFailed'), 'crit'); }
-  el.disabled = false;
+  hold(el, false);
 };
 
 /* ===== Cleamu: Om tjänsten, guiden och rundturen ===== */
@@ -11573,7 +11577,7 @@ ACT.tour = () => {
      role           'admin' för de ansvarigas sidor, annars visas appen som personal
      pre, before    körs innan sidan ritas och när den är ritad. Får gone(), som är sant om steget har avbrutits
      keep           sant om dialogen från förra steget ska ligga kvar */
-const TOUR = { on: false, i: -1, run: 0, busy: false, steps: [], label: '', badge: '', again: false, onEnd: null, block: null, hole: null, pop: null, el: null };
+const TOUR = { on: false, i: -1, run: 0, busy: false, steps: [], label: '', badge: '', again: false, onEnd: null, block: null, hole: null, pop: null, el: null, from: null };
 const waitRoute = () => new Promise(r => {
   const t = setTimeout(r, 700);
   /* Händelsen heter lotsa:route sedan appen hette Lotsa. Den är intern och används av testerna. */
@@ -11582,6 +11586,7 @@ const waitRoute = () => new Promise(r => {
 /* badge är märkningen i rutan, again lägger till Kör igen i sista steget och onEnd körs när guiden är slut. */
 function tourStart({ steps, label, badge = '', again = false, onEnd = null }) {
   if (TOUR.on) return;
+  const a = document.activeElement, from = a && a !== document.body ? focusTrace(a) : null;
   closeAllOverlays();
   const box = cls => { const n = document.createElement('div'); n.className = cls; return n; };
   const pop = box('tour-pop');
@@ -11592,19 +11597,23 @@ function tourStart({ steps, label, badge = '', again = false, onEnd = null }) {
     const b = e.target.closest('[data-t]'), t = b && b.dataset.t;
     if (t === 'next') tourGo(TOUR.i + 1); else if (t === 'prev') tourGo(TOUR.i - 1); else if (t === 'again') tourGo(0); else if (t === 'end') tourEnd();
   });
-  Object.assign(TOUR, { on: true, i: -1, busy: false, steps, label, badge, again, onEnd, pop, block: box('tour-block'), hole: box('tour-hole'), el: null });
+  Object.assign(TOUR, { on: true, i: -1, busy: false, steps, label, badge, again, onEnd, pop, block: box('tour-block'), hole: box('tour-hole'), el: null, from });
   document.documentElement.classList.add('tour-on');
   document.body.append(TOUR.block, TOUR.hole, TOUR.pop);
   tourGo(0);
 }
 function tourEnd() {
   if (!TOUR.on) return;
-  const { onEnd } = TOUR;
+  const { onEnd, from } = TOUR;
   [TOUR.block, TOUR.hole, TOUR.pop].forEach(n => n.remove());
   document.documentElement.classList.remove('tour-on');
-  Object.assign(TOUR, { on: false, i: -1, run: TOUR.run + 1, busy: false, steps: [], onEnd: null, block: null, hole: null, pop: null, el: null });
+  Object.assign(TOUR, { on: false, i: -1, run: TOUR.run + 1, busy: false, steps: [], onEnd: null, block: null, hole: null, pop: null, el: null, from: null });
   closeAllOverlays();
   if (onEnd) onEnd();
+  /* Tillbaka till knappen som startade guiden, eller till sidans rubrik när guiden slutar på en annan sida. */
+  if (!focusFree()) return;
+  const back = from && sameAgain(from);
+  if (back && shown(back)) back.focus({ preventScroll: true }); else focusHead();
 }
 async function tourGo(i) {
   if (!TOUR.on || TOUR.busy || i < 0) return;
@@ -11643,7 +11652,7 @@ async function tourGo(i) {
 const keepCodes = text => String(text).split(/([A-Z]{1,3}-\d+)/).map((x, i) => (i % 2 ? html`<span class="nowrap">${x}</span>` : x));
 function tourDraw() {
   const { i, steps, badge, again, pop } = TOUR, s = steps[i], last = i === steps.length - 1;
-  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h3 class="h3">${s.title}</h3><p>${keepCodes(s.text)}</p>`);
+  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h2 class="h3">${s.title}</h2><p>${keepCodes(s.text)}</p>`);
   setHTML($('.tour-foot', pop), html`<span class="tour-prog">${T('tour.progress', { i: i + 1, of: steps.length })}</span><span class="sp"></span>
     ${last && again ? '' : html`<button class="btn btn-s btn-quiet" data-t="end">${T('tour.stop')}</button>`}
     ${i > 0 ? html`<button class="btn btn-s" data-t="prev">${T('common.back')}</button>` : ''}
@@ -12031,6 +12040,8 @@ function personIssue(name, dept) {
   if (name.length > 80 || dept.length > 60) return T('course.person.long');
   return '';
 }
+/* Fältet som felet gäller. */
+const personField = ({ elements: e }) => (!e.name.value.trim() ? e.name : !e.dept.value.trim() ? e.dept : findPNR(e.dept.value).length || e.dept.value.trim().length > 60 ? e.dept : e.name);
 
 /* ----- Moduler: manualens egna stycken ----- */
 /* spans är de utpekade raderna på sidan (start och slut i sidans text). Modulen blir stycket eller
@@ -12245,8 +12256,8 @@ V.korkort = {
     const me = $('#kkMe'), list = $('#kkList');
     if (!list) return;
     const typing = me.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
-    if (!typing) setHTML(me, meTpl());
-    setHTML(list, courseListTpl());
+    if (!typing) repaint(me, meTpl());
+    repaint(list, courseListTpl());
   }
 };
 function meTpl() {
@@ -12268,12 +12279,12 @@ function myRowTpl({ c, d, st }) {
   const sub = z ? T('course.passedOn', { date: fmtDate(z.at), version: z.version || T('card.theManual') }) + ' ' + (st.key === 'invalid' ? T('course.redoNew') : st.key === 'expired' ? T('course.expired') : T('course.validTo', { date: fmtDate(z.validUntil) })) : T('course.requiredFor', { depts: S.prefs.me.dept });
   return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><strong>${d.name}</strong><span class="row-sub">${sub}</span></div>
     <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>
-      ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}</button>` : ''}
-      ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
+      ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}${srFor(d.name)}</button>` : ''}
+      ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}${srFor(d.name)}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
 }
 function courseListTpl() {
   const list = courses().filter(c => c.status === 'approved').map(c => ({ c, d: deviceById(c.deviceId), live: courseLive(c) })).filter(x => x.d);
-  if (!list.length) return html`<div class="empty"><h3 class="h3">${T('course.none')}</h3><p>${T('course.noneInfo')}</p></div>`;
+  if (!list.length) return html`<div class="empty"><h2 class="h3">${T('course.none')}</h2><p>${T('course.noneInfo')}</p></div>`;
   const key = meKey();
   return html`<div class="sect-head"><h2 class="h2">${T('certs.tabCourses')}</h2></div><div class="rows">${list.map(({ c, d, live }) => {
     const st = key ? cellStatus({ key, dept: S.prefs.me.dept }, c) : null;
@@ -12284,10 +12295,14 @@ function courseListTpl() {
 }
 FORM.me = f => {
   const fd = formData(f), name = kstr(fd.name), dept = knownDept(fd.dept), bad = personIssue(name, dept);
-  if (bad) { toast(bad, 'crit'); return; }
-  S.prefs.me = { name, dept }; savePrefs(); emit();
+  if (bad) { badField(personField(f), bad); return; }
+  S.prefs.me = { name, dept }; savePrefs();
+  drawMe();
+  emit();
 };
-ACT.meForget = () => { S.prefs.me = null; savePrefs(); emit(); };
+ACT.meForget = () => { S.prefs.me = null; savePrefs(); drawMe(); $('#meName').focus(); emit(); };
+/* Ritas direkt: så länge ett fält i rutan har fokus ritar update inte om den. */
+const drawMe = () => { const el = $('#kkMe'); if (el) repaint(el, meTpl()); };
 /* Påminnelse på Hem när den egna personens intyg behöver förnyas eller saknas. */
 function myCourseNotice() {
   const due = myStatuses().filter(x => x.st.key !== 'ok');
@@ -12317,7 +12332,7 @@ const kTop = () => { const s = $('#main'); if (s) s.scrollTop = 0; };
 function playHead(label) {
   const d = PLAY.d;
   return html`<a class="back" href="#korkort">${icon('left', 'ic-s')}${T('common.licence')}</a>
-    <div class="ktop"><div><p class="kicker">${T('common.licence')}</p><h1 class="h2">${d.name}</h1></div><span class="badge b-brand">${label}</span></div>
+    <div class="ktop"><div><p class="kicker">${T('common.licence')}</p><h1 class="h2" data-title="${T('course.titleFor', { device: d.name })}">${d.name}</h1></div><span class="badge b-brand" id="kPos">${label}</span></div>
     ${PLAY.preview ? html`<div class="notice warn kpreview">${icon('info')}<div>${T('course.previewInfo')}</div></div>` : ''}`;
 }
 function drawPlay(el) {
@@ -12325,15 +12340,15 @@ function drawPlay(el) {
   const d = deviceById(PLAY.id), c = d && courseFor(d.id), m = d && manualFor(d);
   if (PLAY.step === 'intro') {
     const back = html`<a class="back" href="#korkort">${icon('left', 'ic-s')}${T('common.licence')}</a>`;
-    if (!d || !c || !m) { setHTML(el, html`${back}<div class="empty"><h3 class="h3">${T('course.gone')}</h3><p>${T('course.goneInfo')}</p><a class="btn btn-primary" href="#korkort">${T('certs.toCourses')}</a></div>`); return; }
+    if (!d || !c || !m) { repaint(el, html`${back}<div class="empty"><h1 class="h3">${T('course.gone')}</h1><p>${T('course.goneInfo')}</p><a class="btn btn-primary" href="#korkort">${T('certs.toCourses')}</a></div>`); return; }
     const stale = courseStale(c, m), live = courseLive(c);
     if (stale || (!live && !isAdmin())) {
-      setHTML(el, html`${back}<div class="empty"><h3 class="h3">${stale ? T('course.updating') : T('course.inReview')}</h3><p>${stale ? T('course.updatingInfo') : T('course.inReviewInfo')}</p>
+      repaint(el, html`${back}<div class="empty"><h1 class="h3">${stale ? T('course.updating') : T('course.inReview')}</h1><p>${stale ? T('course.updatingInfo') : T('course.inReviewInfo')}</p>
         ${isAdmin() ? html`<a class="btn btn-primary" href="#kursadmin-${d.id}">${T('course.toReview')}</a>` : html`<a class="btn" href="#korkort">${T('certs.toCourses')}</a>`}</div>`);
       return;
     }
-    setHTML(el, html`${back}
-      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1">${d.name}</h1><p class="dev-sub">${m.title || T('ui.ifu')}, ${verLine(m)}</p></div></div>
+    repaint(el, html`${back}
+      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1" data-title="${T('course.titleFor', { device: d.name })}">${d.name}</h1><p class="dev-sub">${m.title || T('ui.ifu')}, ${verLine(m)}</p></div></div>
       ${!live ? html`<div class="notice warn mt14">${icon('info')}<div><strong>${T('course.previewDraft')}</strong>${T('course.previewDraftInfo')}</div></div>` : ''}
       <div class="panel mt14 stack">
         <ol class="kplan">${c.modules.map(x => html`<li>${themeTitle(x.tema)} <span class="muted small">${T('ui.pageIn', { page: x.page })}</span></li>`)}<li>${T('course.testOf', sizeOf(c))}</li></ol>
@@ -12343,17 +12358,17 @@ function drawPlay(el) {
       </div>`);
     return;
   }
-  const C = PLAY.c;
+  const C = PLAY.c, lang = inLang(PLAY.m);
   if (PLAY.step === 'mod') {
     const mod = C.modules[PLAY.i], n = C.modules.length, warns = moduleWarnings(PLAY.m, PLAY.pages, mod);
     setHTML(el, html`${playHead(T('course.moduleOf', { i: PLAY.i + 1, n }))}
       <div class="steps-dots" aria-hidden="true">${C.modules.map((_, i) => raw(`<i class="${i <= PLAY.i ? 'done' : ''}"></i>`))}</div>
       <section class="kmod">
-        <h2 class="h2" tabindex="-1" id="kHead">${themeTitle(mod.tema)}</h2>
+        <h2 class="h2" tabindex="-1" id="kHead" aria-describedby="kPos">${themeTitle(mod.tema)}</h2>
         <p class="small muted">${T('course.from', { place: placeOf(mod) })}</p>
         ${mod.ocr ? html`<p class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</p>` : ''}
-        <div class="mtext">${markedText(mod.text, moduleMarks(PLAY.m, PLAY.pages, mod))}</div>
-        ${warns.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${warns.map(w => html`<span class="kwarn">${w.text} <span class="muted small">(${T('ui.pageIn', { page: w.page })})</span></span>`)}</div></div>` : ''}
+        <div class="mtext" ${lang}>${markedText(mod.text, moduleMarks(PLAY.m, PLAY.pages, mod))}</div>
+        ${warns.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${warns.map(w => html`<span class="kwarn"><span ${lang}>${w.text}</span> <span class="muted small">(${T('ui.pageIn', { page: w.page })})</span></span>`)}</div></div>` : ''}
         <div><button class="btn btn-s" data-act="kSrc" data-i="${PLAY.i}">${icon('book', 'ic-s')}${T('course.showPage')}</button></div>
       </section>
       <div class="knav"><button class="btn" data-act="kPrev" ${PLAY.i === 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}${T('ui.prev')}</button><button class="btn btn-primary" data-act="kNext">${PLAY.i === n - 1 ? T('course.toTest') : T('course.nextModule')}${icon('right', 'ic-s')}</button></div>`);
@@ -12365,13 +12380,13 @@ function drawPlay(el) {
     setHTML(el, html`${playHead(T('course.questionOf', { i: i + 1, n }))}
       <div class="steps-dots" aria-hidden="true">${C.questions.map((_, k) => raw(`<i class="${k <= i ? 'done' : ''}"></i>`))}</div>
       <section class="kquiz">
-        <p class="kq" id="kHead" tabindex="-1">${q.q}</p>
+        <h2 class="kq" id="kHead" tabindex="-1" aria-describedby="kPos">${q.q}</h2>
         <div class="opts" role="group" aria-labelledby="kHead">${ord.map((k, j) => {
           const isRight = done && k === q.correct, mine = done && k === pick;
           return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}${T('course.right')}</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}${T('course.yours')}</span>` : ''}</button>`;
         })}</div>
-        <div aria-live="polite">${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb" id="kFb">${icon(right ? 'check' : 'x')}<div><strong>${right ? T('course.correct') : T('course.wrong')}</strong>${right ? '' : html`<span>${T('course.rightIs', { letter: L[ord.indexOf(q.correct)], text: q.options[q.correct] })}</span>`}
-          <span class="small">${T('course.inManual', { page: q.page })}</span><blockquote class="mquote">${q.quote}</blockquote><button class="linkbtn" data-act="kQuote" data-i="${i}">${icon('book', 'ic-s')}${T('night.showInManual')}</button></div></div>` : ''}</div>
+        <div>${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb" id="kFb">${icon(right ? 'check' : 'x')}<div><strong>${right ? T('course.correct') : T('course.wrong')}</strong>${right ? '' : html`<span>${T('course.rightIs', { letter: L[ord.indexOf(q.correct)], text: q.options[q.correct] })}</span>`}
+          <span class="small">${T('course.inManual', { page: q.page })}</span><blockquote class="mquote" ${lang}>${q.quote}</blockquote><button class="linkbtn" data-act="kQuote" data-i="${i}">${icon('book', 'ic-s')}${T('night.showInManual')}</button></div></div>` : ''}</div>
       </section>
       <div class="knav">${done ? html`<button class="btn btn-primary" data-act="kNextQ" aria-describedby="kFb">${i === n - 1 ? T('course.seeResult') : T('course.nextQ')}${icon('right', 'ic-s')}</button>` : html`<span class="hint">${T('course.pick')}</span>`}</div>`);
     return;
@@ -12383,7 +12398,7 @@ function drawPlay(el) {
       <section class="kres stack">
         <p class="kscore" id="kHead" tabindex="-1">${T('course.score', { score: html`<b class="num">${T('course.nOf', { right, total: n })}</b>`, pct: html`<span class="muted">(${T('common.pct', { n: Math.round(right / n * 100) })})</span>` })}</p>
         ${ok ? html`<div class="notice ok">${icon('check')}<div><strong>${T('course.passed')}</strong>${T('course.limit', { need: passMark(n), total: n })}</div></div>` : html`<div class="notice warn">${icon('x')}<div><strong>${T('course.notPassed')}</strong>${T('course.notPassedInfo', { need: passMark(n), total: n })}</div></div>`}
-        ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>${T('course.wrongOnes', { n: wrong.length })}</summary>${wrong.map(x => html`<div class="kw"><strong>${x.q.q}</strong><span>${T('course.rightWas', { text: x.q.options[x.q.correct] })}</span><blockquote class="mquote">${x.q.quote}</blockquote><span class="small muted">${T('card.page', { page: x.q.page })}</span></div>`)}</details>` : ''}
+        ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>${T('course.wrongOnes', { n: wrong.length })}</summary>${wrong.map(x => html`<div class="kw"><strong>${x.q.q}</strong><span>${T('course.rightWas', { text: x.q.options[x.q.correct] })}</span><blockquote class="mquote" ${lang}>${x.q.quote}</blockquote><span class="small muted">${T('card.page', { page: x.q.page })}</span></div>`)}</details>` : ''}
         ${ok && !PLAY.preview ? html`<form class="panel formgrid" data-form="kCert">
           <div class="field full"><h2 class="h3">${T('course.saveTitle')}</h2><p class="hint">${T('course.saveInfo')}</p></div>
           <div class="field"><label for="kcName">${T('common.name')}</label><input class="input" id="kcName" name="name" value="${me.name || ''}" autocomplete="name" maxlength="80" required></div>
@@ -12397,19 +12412,19 @@ function drawPlay(el) {
   /* Bekräftelsen säger var intyget finns. En visning som inte kan spara får inte se ut att ha gjort det. */
   const z = PLAY.saved, lost = z.where === 'memory';
   setHTML(el, html`${playHead(T('course.finished'))}
-    <div class="notice ${lost ? 'warn' : 'ok'}" id="kHead" tabindex="-1">${icon(lost ? 'warn' : 'award')}<div><strong>${lost ? T('course.notSavedTitle') : T('course.savedTitle')}</strong>${T('course.savedInfo', { name: z.name, dept: z.dept, date: fmtDate(z.validUntil) })}${lost ? ' ' + T('course.savedLost') : z.where === 'browser' ? ' ' + T('course.savedHere') : ''}</div></div>
+    <div class="notice ${lost ? 'warn' : 'ok'}" id="kHead" tabindex="-1" role="group" aria-labelledby="kHead">${icon(lost ? 'warn' : 'award')}<div><strong>${lost ? T('course.notSavedTitle') : T('course.savedTitle')}</strong>${T('course.savedInfo', { name: z.name, dept: z.dept, date: fmtDate(z.validUntil) })}${lost ? ' ' + T('course.savedLost') : z.where === 'browser' ? ' ' + T('course.savedHere') : ''}</div></div>
     <div class="knav"><button class="btn btn-primary" data-act="certPdf" data-id="${z.id}">${icon('download')}${T('course.getCert')}</button><a class="btn" href="#korkort">${T('certs.toCourses')}</a></div>`);
 }
 /* Efter varje steg: överst på sidan och fokus på rubriken, så att skärmläsare läser det nya steget. Efter ett
    svar flyttas fokus till knappen för nästa fråga, som beskrivs av rutan med rätt svar (aria-describedby). */
-function playGo() { drawPlay($('#view')); kTop(); const h = $('#kHead'); if (h) h.focus({ preventScroll: true }); }
+function playGo() { drawPlay($('#view')); kTop(); park($('#kHead')); }
 const freshOrder = () => PLAY.c.questions.map(() => shuffle([0, 1, 2, 3]));
 ACT.kStart = async el => {
   const d = deviceById(PLAY.id), c = d && courseFor(d.id), m = d && manualFor(d);
   if (!c || !m || courseStale(c, m) || (!courseLive(c) && !isAdmin())) return;
-  el.disabled = true;
+  hold(el);
   const pages = await pagesOf(m);
-  if (!pages.length) { toast(noText(), 'crit'); el.disabled = false; return; }
+  if (!pages.length) { toast(noText(), 'crit'); hold(el, false); return; }
   Object.assign(PLAY, { c: clone(c), m, d, pages, step: 'mod', i: 0, saved: null, preview: !courseLive(c) });
   Object.assign(PLAY, { order: freshOrder(), picks: PLAY.c.questions.map(() => null) });
   playGo();
@@ -12431,13 +12446,13 @@ ACT.kQuote = el => { const q = PLAY.c && PLAY.c.questions[Number(el.dataset.i)];
 FORM.kCert = async f => {
   if (PLAY.busy || PLAY.step !== 'result' || PLAY.preview) return;
   const fd = formData(f), name = kstr(fd.name), dept = knownDept(fd.dept), bad = personIssue(name, dept);
-  if (bad) { toast(bad, 'crit'); return; }
+  if (bad) { badField(personField(f), bad); return; }
   const C = PLAY.c, n = C.questions.length;
   if (C.questions.filter((q, i) => PLAY.picks[i] === q.correct).length < passMark(n)) return;
   PLAY.busy = true;
   const btn = $('button', f);
-  if (btn) btn.disabled = true;
-  const stop = msg => { toast(msg, 'crit'); PLAY.busy = false; if (btn) btn.disabled = false; };
+  if (btn) hold(btn);
+  const stop = msg => { toast(msg, 'crit'); PLAY.busy = false; if (btn) hold(btn, false); };
   let fm, fc;
   try { fm = await freshManual(PLAY.m); fc = await freshCourse(C); } catch (e) { stop(T('course.fail.check')); return; }
   if (!sameRev(C.rev, fm)) { stop(T('course.fail.manual')); return; }
@@ -12460,9 +12475,9 @@ ACT.certPdf = async el => {
   if (!z) return;
   const d = deviceById(z.deviceId), st = d ? certStatus(z, manualFor(d)) : CERT_ST.invalid;
   if (st.key !== 'ok' && st.key !== 'soon') { toast(T('course.notValid'), 'crit'); return; }
-  el.disabled = true;
+  hold(el);
   try { await certPdf(z, d); } catch (e) { console.warn('PDF:', e); toast(T('print.failed'), 'crit'); }
-  el.disabled = false;
+  hold(el, false);
 };
 async function certPdf(z, d) {
   const P = pdfText, org = S.settings.orgName || '', INK = [13, 43, 51], INK2 = [62, 89, 98];
@@ -12522,8 +12537,9 @@ V.kompetens = {
     const body = $('#kompBody');
     if (!body) return;
     const todo = courseTodo();
-    setHTML($('#kompTabs'), [['intyg', T('certs.tabCerts'), 0], ['kurser', T('certs.tabCourses'), todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
-    setHTML(body, UI.kompTab === 'kurser' ? coursesAdminTpl() : matrixTpl());
+    repaint($('#kompTabs'), [['intyg', T('certs.tabCerts'), 0], ['kurser', T('certs.tabCourses'), todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
+    linkTabs($('#kompTabs'), body);
+    repaint(body, UI.kompTab === 'kurser' ? coursesAdminTpl() : matrixTpl());
   }
 };
 ACT.kompTab = el => { UI.kompTab = el.dataset.tab; V.kompetens.update(); };
@@ -12537,7 +12553,7 @@ function matrixTpl() {
       <div class="chips" role="group" aria-label="${T('certs.filter')}">${chip('', T('certs.all'), ps.length)}${ds.map(x => chip(x, x, ps.filter(p => p.dept === x).length))}</div>
       <div class="rowflex"><button class="btn btn-s" data-act="kompAdd">${icon('plus', 'ic-s')}${T('certs.addPerson')}</button><button class="btn btn-s" data-act="kompCsv">${icon('download', 'ic-s')}${T('certs.csv')}</button><button class="btn btn-s" data-act="kompPdf">${icon('download', 'ic-s')}${T('certs.pdf')}</button></div></div>
     <div class="kstats" role="list" aria-label="${T('certs.perStatus')}">${['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => html`<span class="badge ${CERT_ST[k].cls}" role="listitem">${icon(CERT_ST[k].ic)}${CERT_ST[k].label}: <b class="num">${counts[k] || 0}</b></span>`)}</div>
-    ${!cols.length ? html`<div class="empty"><h3 class="h3">${T('certs.noCourses')}</h3><p>${T('certs.noCoursesInfo')}</p></div>`
+    ${!cols.length ? html`<div class="empty"><h2 class="h3">${T('certs.noCourses')}</h2><p>${T('certs.noCoursesInfo')}</p></div>`
       : !rows.length ? html`<div class="empty"><p>${UI.kompDept ? T('certs.noStaffIn', { dept: UI.kompDept }) : T('certs.noStaff')} ${T('certs.addStaff')}</p></div>`
       : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">${T('certs.caption')}</caption>
         <thead><tr><th scope="col">${T('common.name')}</th><th scope="col">${T('common.dept')}</th>${cols.map(x => html`<th scope="col">${x.d.name}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? T('certs.newManual') : x.c.version}</span></th>`)}<th scope="col"><span class="sr">${T('common.remove')}</span></th></tr></thead>
@@ -12557,8 +12573,8 @@ ACT.kompAdd = () => {
 };
 FORM.kompAdd = once(async f => {
   const fd = formData(f), name = kstr(fd.name), dept = knownDept(fd.dept), bad = personIssue(name, dept);
-  if (bad) { toast(bad, 'crit'); return; }
-  if (people().some(p => p.key === personKey(name, dept))) { toast(T('certs.exists')); return; }
+  if (bad) { badField(personField(f), bad); return; }
+  if (people().some(p => p.key === personKey(name, dept))) { badField(f.elements.name, T('certs.exists')); return; }
   try { await addDoc('staff', { name, dept }); } catch (e) { toast(T('certs.notAdded'), 'crit'); return; }
   ACT.closeOverlay();
   audit('staff', '', tx('log.ev.staffAdded', { dept }));
@@ -12588,7 +12604,7 @@ ACT.kompCsv = () => {
 ACT.kompPdf = async el => {
   const { cols, rows } = matrixRows(UI.kompDept), P = pdfText;
   if (!rows.length || !cols.length) { toast(T('certs.nothing')); return; }
-  el.disabled = true;
+  hold(el);
   try {
     const doc = await newPdf('a4', 'landscape'), W = 297, H = 210, M = 12, nameW = 50, deptW = 34;
     const colW = Math.min(42, (W - 2 * M - nameW - deptW) / cols.length), rowH = 9.4;
@@ -12631,7 +12647,7 @@ ACT.kompPdf = async el => {
     doc.text(doc.splitTextToSize(P(T('certs.pdfInfo') + (STANDALONE ? ' ' + T('certs.pdfHere') : '')), W - 2 * M), M, H - 12);
     await saveFile(T('certs.file') + '.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast(T('print.failed'), 'crit'); }
-  el.disabled = false;
+  hold(el, false);
 };
 function courseState(c, m) {
   if (!c) return { label: T('course.state.none'), cls: '', ic: '' };
@@ -12647,7 +12663,7 @@ function coursesAdminTpl() {
     return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#kursadmin-${d.id}">${d.name}</a>
       <span class="row-sub">${c ? T('course.madeRow', { ...sizeOf(c), date: fmtDate(c.madeAt), version: c.version || T('card.theManual') }) + neededBy(c) : T('course.noneRow', { version: verLine(m) })}</span></div>
       <div class="row-meta"><span class="badge ${st.cls}">${st.ic ? icon(st.ic) : ''}${st.label}</span>${demoBadge(c)}
-        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : T('course.review')}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}${T('course.make')}</button>` : ''}</div></div>`;
+        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : T('course.review')}${srFor(d.name)}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}${T('course.make')}${srFor(d.name)}</button>` : ''}</div></div>`;
   })}</div>
   <p class="hint mt8">${T('course.makeInfo')}${aiReady() ? '' : html` ${aiWhyBtn()}`}</p>`;
 }
@@ -12661,7 +12677,7 @@ V.kursadmin = {
   async render(el, route) {
     if (adminGate(el)) return;
     const d = deviceById(route.id), m = d && manualFor(d);
-    if (!d || !m) { setHTML(el, html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="empty"><h3 class="h3">${T('course.noDevice')}</h3><p>${T('course.noDeviceInfo')}</p></div>`); return; }
+    if (!d || !m) { setHTML(el, html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="empty"><h1 class="h3">${T('course.noDevice')}</h1><p>${T('course.noDeviceInfo')}</p></div>`); return; }
     /* Ett påbörjat utkast behålls. Undantag: när språket byts är exempelkursen en annan. */
     const now = courseFor(d.id), swapped = !!ED.c && !!ED.c.demo && (now || {}).id !== ED.c.id;
     if (ED.id !== d.id || !ED.dirty || swapped) Object.assign(ED, { id: d.id, c: now ? clone(now) : null, dirty: false });
@@ -12684,7 +12700,7 @@ function drawEditor(el, d, m) {
   const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="page-head"><h1 class="h1">${T('course.titleFor', { device: d.name })}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? T('course.unsaved') : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
   if (GEN.busy && GEN.id === d.id) { setHTML(el, html`${head}<div id="kaGen"></div>`); drawGen(); return; }
   if (!c) {
-    setHTML(el, html`${head}<div class="empty"><h3 class="h3">${T('course.noneYet')}</h3><p>${T('course.canMake', { min: COURSE.minMod, max: COURSE.maxMod, qmin: COURSE.minQ, qmax: COURSE.maxQ })}</p>
+    setHTML(el, html`${head}<div class="empty"><h2 class="h3">${T('course.noneYet')}</h2><p>${T('course.canMake', { min: COURSE.minMod, max: COURSE.maxMod, qmin: COURSE.minQ, qmax: COURSE.maxQ })}</p>
       ${aiReady() ? html`<button class="btn btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark')}${T('course.makeNow')}</button>` : html`<p class="hint">${aiWhyBtn()}</p>`}</div>`);
     return;
   }
@@ -12701,7 +12717,7 @@ function drawEditor(el, d, m) {
   setHTML(el, html`${head}
     <div class="stack"><p class="page-sub">${T('course.madeFrom', { date: fmtDate(c.madeAt), manual: m.title || T('card.theIfu'), version: c.version || T('card.noVersion') })}${c.status === 'approved' && c.approvedAt ? ' ' + T('course.approvedOn', { date: fmtDate(c.approvedAt) }) : ''} ${T('course.howMade')}</p>
     ${stale ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('course.oldTitle')}</strong>${T('course.oldInfo', { from: c.version || T('course.anEarlier'), now: m.version || T('course.changed') })}${aiReady() ? html`<br><button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}${T('card.remake')}</button>` : html` ${aiWhyBtn()}`}</div></div>` : ''}
-    ${issues.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${T('course.todo')}</strong><ul class="kissues">${issues.map(x => html`<li>${x}</li>`)}</ul></div></div>` : ''}
+    ${issues.length ? html`<div class="notice warn" id="kaTodo">${icon('warn')}<div><strong>${T('course.todo')}</strong><ul class="kissues">${issues.map(x => html`<li>${x}</li>`)}</ul></div></div>` : ''}
     ${!stale && !issues.length && !live ? html`<div class="notice">${icon('info')}<div><strong>${T('card.draftTitle')}</strong>${T('course.draftInfo')}</div></div>` : ''}
     <form class="stack kedit" data-form="courseSave" data-id="${c.id}" data-input="kaDirty" data-change="kaDirty">
       <section class="panel kreq"><div class="panel-h"><h2 class="h3">${T('course.who')}</h2></div>
@@ -12723,22 +12739,22 @@ function drawEditor(el, d, m) {
     </form></div>`);
 }
 function moduleEditTpl(m, x, i, c) {
-  const n = c.modules.length;
-  return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3">${i + 1}. ${themeTitle(x.tema)}</h3><span class="small muted">${T('common.pageN', { page: x.page })}${x.section ? ', ' + x.section : ''}</span></div>
-    <div class="mtext small">${markedText(x.text, moduleMarks(m, ED.pages, x))}</div>
-    <div class="rowflex mt8"><button type="button" class="btn btn-s" data-act="openPage" data-m="${m.id}" data-r="${c.rev}" data-p="${x.page}" data-s="${x.start}" data-e="${x.end}">${icon('book', 'ic-s')}${T('night.showInManual')}</button><span class="sp"></span>
-      <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>${T('course.up')}</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>${T('course.down')}</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">${T('common.remove')}</button></div></div>`;
+  const n = c.modules.length, name = srFor(themeTitle(x.tema));
+  return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3" id="kmT${i}">${i + 1}. ${themeTitle(x.tema)}</h3><span class="small muted">${T('common.pageN', { page: x.page })}${x.section ? ', ' + x.section : ''}</span></div>
+    <div class="mtext small" tabindex="0" role="group" aria-labelledby="kmT${i}" ${inLang(m)}>${markedText(x.text, moduleMarks(m, ED.pages, x))}</div>
+    <div class="rowflex mt8"><button type="button" class="btn btn-s" data-act="openPage" data-m="${m.id}" data-r="${c.rev}" data-p="${x.page}" data-s="${x.start}" data-e="${x.end}">${icon('book', 'ic-s')}${T('night.showInManual')}${name}</button><span class="sp"></span>
+      <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>${T('course.up')}${name}</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>${T('course.down')}${name}</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">${T('common.remove')}${name}</button></div></div>`;
 }
 function questionEditTpl(q, i) {
   const chk = checkQuestion(ED.pages, q), opts = q.options || [];
-  return html`<fieldset class="panel kqedit"><legend class="sr">${T('course.question', { i: i + 1 })}</legend>
-    <div class="panel-h"><h3 class="h3">${T('course.question', { i: i + 1 })}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}${T('course.matches')}</span>` : html`<span class="badge b-warn">${icon('warn')}${T('course.fix')}</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">${T('common.remove')}</button></div>
+  return html`<fieldset class="panel kqedit" ${chk.why.length ? raw(`aria-describedby="kqw${i}"`) : ''}><legend class="sr">${T('course.question', { i: i + 1 })}</legend>
+    <div class="panel-h"><h3 class="h3">${T('course.question', { i: i + 1 })}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}${T('course.matches')}</span>` : html`<span class="badge b-warn">${icon('warn')}${T('course.fix')}</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">${T('common.remove')}${srFor(T('course.question', { i: i + 1 }))}</button></div>
     <div class="field"><label for="kq${i}">${T('common.question')}</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300">${q.q}</textarea></div>
     <div class="kopts" role="radiogroup" aria-label="${T('course.answers', { i: i + 1 })}">${[0, 1, 2, 3].map(k => html`<div class="kopt"><label class="kopt-r"><input type="radio" name="r${i}" value="${k}" ${q.correct === k ? 'checked' : ''}><span class="sr">${T('course.answerRight', { i: k + 1 })}</span></label><input class="input" name="o${i}_${k}" value="${opts[k] || ''}" maxlength="200" aria-label="${T('course.answer', { i: k + 1 })}"></div>`)}</div>
     <p class="hint">${T('course.markRight')}</p>
     <div class="formgrid mt8"><div class="field"><label for="kp${i}">${T('common.page')}</label><input class="input" id="kp${i}" name="p${i}" type="number" min="1" value="${q.page || ''}"></div>
       <div class="field full"><label for="kc${i}">${T('course.quote')}</label><textarea class="textarea" id="kc${i}" name="c${i}" rows="2">${q.quote}</textarea><span class="hint">${T('course.quoteInfo')}</span></div></div>
-    ${chk.why.length ? html`<ul class="kissues">${chk.why.map(w => html`<li>${w}</li>`)}</ul>` : ''}
+    ${chk.why.length ? html`<ul class="kissues" id="kqw${i}">${chk.why.map(w => html`<li>${w}</li>`)}</ul>` : ''}
   </fieldset>`;
 }
 /* Läser formuläret till utkastet i minnet, så att inget skrivet försvinner när listan ritas om. */
@@ -12757,20 +12773,30 @@ INPUT.kaDirty = (el, e) => {
   ED.dirty = true;
   const b = $('#kaState');
   if (b) setHTML(b, html`${icon('edit')}${T('course.unsaved')}`);
+  announce(T('course.unsaved'));
 };
 CHANGE.kaDirty = INPUT.kaDirty;
+/* Fokus följer med modulen som flyttas. Tas något bort väntar fokus på det som tog platsen, inte på dess knapp Ta bort. */
 ACT.kaMod = el => {
   edSync(el.closest('form'));
-  const i = Number(el.dataset.i), ms = ED.c.modules;
-  if (el.dataset.op === 'del') ms.splice(i, 1);
-  else { const j = el.dataset.op === 'up' ? i - 1 : i + 1; if (ms[j]) [ms[i], ms[j]] = [ms[j], ms[i]]; }
+  const { op } = el.dataset, i = Number(el.dataset.i), ms = ED.c.modules, j = op === 'up' ? i - 1 : i + 1;
+  if (op === 'del') ms.splice(i, 1);
+  else if (ms[j]) [ms[i], ms[j]] = [ms[j], ms[i]];
   ED.dirty = true; redrawEditor();
+  if (op === 'del') { parkEdit('.kmodedit', i); return; }
+  const at = $$(`[data-act="kaMod"][data-i="${j}"]:not([data-op="del"]):not(:disabled)`), b = at.find(x => x.dataset.op === op) || at[0];
+  if (b) b.focus({ preventScroll: true });
 };
+function parkEdit(sel, i) {
+  const all = $$('#view ' + sel);
+  park(all[Math.min(i, all.length - 1)] || $$('#view .sect h2')[sel === '.kmodedit' ? 0 : 1]);
+}
 ACT.kaQ = el => {
   edSync(el.closest('form'));
   if (el.dataset.op === 'add') ED.c.questions.push({ id: 'q' + uid(), q: '', options: ['', '', '', ''], correct: 0, page: 0, quote: '', range: null, ocr: false });
   else ED.c.questions.splice(Number(el.dataset.i), 1);
   ED.dirty = true; redrawEditor();
+  if (el.dataset.op === 'add') $('#kq' + (ED.c.questions.length - 1)).focus(); else parkEdit('.kqedit', Number(el.dataset.i));
 };
 /* Sparar kursen och visar sedan det som sparades. Under tiden går inget att ändra, och redigeraren ritas inte om av
    ändringar utifrån: i artefakten kommer den egna ändringen tillbaka redan innan sparandet är klart. */
@@ -12814,23 +12840,37 @@ ACT.courseApprove = async el => {
   const d = deviceById(ED.id), m = d && manualFor(d);
   if (!ED.c || !m) return;
   edSync(el.closest('form'));
-  el.disabled = true;
+  hold(el);
   let fm;
-  try { fm = await freshManual(m); } catch (e) { toast(T('card.notChecked'), 'crit'); el.disabled = false; return; }
-  if (!sameRev(ED.c.rev, fm)) { toast(T('course.manualNew'), 'crit'); el.disabled = false; return; }
+  try { fm = await freshManual(m); } catch (e) { toast(T('card.notChecked'), 'crit'); hold(el, false); return; }
+  if (!sameRev(ED.c.rev, fm)) { toast(T('course.manualNew'), 'crit'); hold(el, false); return; }
   normalizeQuestions(ED.c, ED.pages);
-  if (courseIssues(ED.c, m, ED.pages).length) { toast(T('course.notYet'), 'crit'); redrawEditor(); return; }
+  if (courseIssues(ED.c, m, ED.pages).length) { toast(T('course.notYet'), 'crit'); redrawEditor(); showIssues(); return; }
   const c = courseDoc({ ...ED.c, rev: manRev(fm), status: 'approved', approvedAt: Date.now(), approvedBy: S.uid || '', editedAt: ED.dirty ? Date.now() : ED.c.editedAt || 0 });
-  if (!await edStore(c)) { toast(T('course.saved.notCourse'), 'crit'); el.disabled = false; return; }
+  if (!await edStore(c)) { toast(T('course.saved.notCourse'), 'crit'); hold(el, false); return; }
   audit('course', d.id, tx('log.ev.coursePub', { modules: tx('log.ev.nModules', { n: c.modules.length }), questions: tx('rep.nQuestions', { n: c.questions.length }), version: c.version || tx('card.theManual') }));
   toast(T('course.saved.live'));
 };
-function drawGen() {
-  const el = $('#kaGen');
+/* Listan med det som saknas ligger överst, långt ovanför knappen Godkänn. */
+function showIssues() {
+  const el = $('#kaTodo');
   if (!el) return;
-  setHTML(el, html`<div class="panel stack"><div class="typing">${dots()}<span>${txText(GEN.text)}</span><span class="sp"></span><button class="btn btn-s" data-act="genStop">${T('common.cancel')}</button></div>
-    <div class="progress"><i style="width:${GEN.prog}%"></i></div>
-    <p class="hint">${T('course.genInfo')}</p></div>`);
+  park(el);
+  el.scrollIntoView({ block: 'start' });
+}
+/* Rutan ritas en gång. Sedan byts bara texten och stapeln, så att Avbryt behåller fokus. */
+function drawGen() {
+  const el = $('#kaGen'), text = txText(GEN.text);
+  if (!el) return;
+  if (!$('.progress', el)) {
+    setHTML(el, html`<div class="panel stack"><div class="typing">${dots()}<span id="kaGenText"></span><span class="sp"></span><button class="btn btn-s" data-act="genStop">${T('common.cancel')}</button></div>
+      <div class="progress" role="progressbar" aria-labelledby="kaGenText" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <p class="hint">${T('course.genInfo')}</p></div>`);
+  }
+  const bar = $('.progress', el), at = $('#kaGenText');
+  bar.setAttribute('aria-valuenow', GEN.prog);
+  bar.firstElementChild.style.width = GEN.prog + '%';
+  if (at.textContent !== text) { at.textContent = text; announce(text); }
 }
 ACT.genStop = () => { if (GEN.ctl) GEN.ctl.abort(); };
 ACT.courseMake = async el => {
@@ -13431,7 +13471,7 @@ function photoTpl(state, msg) {
   }
   if (state === 'busy') {
     return html`${photoHead(T('photo.title'))}
-      <div class="modal-b"><div class="typing" role="status">${dots()}<span>${msg || T('photo.reading')}</span></div></div>
+      <div class="modal-b"><div class="typing">${dots()}<span>${msg || T('photo.reading')}</span></div></div>
       <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">${T('common.cancel')}</button></div>`;
   }
   if (state === 'blocked') {
@@ -13463,6 +13503,7 @@ function drawPhoto(state, msg = '') {
   if (state === 'result') drawPhotoMatch();
   const f = $('[data-focus]', box);
   if (f) f.focus();
+  if (state === 'busy') announce(msg || T('photo.reading'));
 }
 ACT.photoAgain = () => { if (PHOTO.ctl) PHOTO.ctl.abort(); Object.assign(PHOTO, { blob: null, canvas: null, read: null, demo: '', pick: '', manual: false }); drawPhoto('intro'); };
 ACT.photoDemo = el => { PHOTO.demo = el.dataset.id; PHOTO.blob = null; PHOTO.canvas = null; drawPhoto('preview'); };
@@ -13659,8 +13700,8 @@ function drawPhotoMatch() {
 
 /* Öppnar apparaten eller larmläget. Bilden och avläsningen glöms när dialogen stängs. */
 ACT.photoGo = el => {
-  const r = photoFields();
-  if (Object.values(r).some(v => findPNR(v).length)) { toast(T('photo.pnrToast'), 'crit'); return; }
+  const pnr = PHOTO.o && $$('[data-input="photoField"]', PHOTO.o.body).find(i => findPNR(i.value).length);
+  if (pnr) { badField(pnr, T('photo.pnrToast')); return; }
   const go = el.dataset.go, id = el.dataset.id || '', code = el.dataset.code || '';
   if (PHOTO.o) PHOTO.o.close();
   if (go === 'alarm') openAlarmWith(code, id);
@@ -13779,15 +13820,15 @@ function openReport({ deviceId = '', code = '', what = '', did = [], steps = [],
         <div class="field"><label for="rpSerial">${T('tk.serial')}</label><input class="input" id="rpSerial" name="serial" value="${serial}" maxlength="60" autocomplete="off"><span class="hint">${T('tk.serialHint')}</span></div>
         <div class="field"><label for="rpDept">${T('common.dept')}</label><input class="input" id="rpDept" name="dept" value="${dept}" list="rpDepts" required maxlength="60" autocomplete="off"><datalist id="rpDepts">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
         <div class="field"><label for="rpCode">${T('alarm.field')}</label><input class="input code" id="rpCode" name="code" value="${code}" maxlength="30" autocomplete="off" autocapitalize="characters"></div>
-        <div class="field"><span class="label">${T('tk.outOfUse')}</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>${T('tk.setAside')}</span></label></div>
+        <div class="field" role="group" aria-labelledby="rpOosL"><span class="label" id="rpOosL">${T('tk.outOfUse')}</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>${T('tk.setAside')}</span></label></div>
         <div class="field full"><label for="rpWhat">${T('tk.short')}</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="${T('tk.shortPh')}">${what}</textarea></div>
-        ${did.length || rest.length ? html`<div class="field full"><span class="label">${T('tk.whatTried')}</span>
+        ${did.length || rest.length ? html`<div class="field full" role="group" aria-labelledby="rpTriedL"><span class="label" id="rpTriedL">${T('tk.whatTried')}</span>
           ${did.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}" checked><span>${t}</span></label>`)}
           ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
         <div class="field full"><label for="rpMore">${T('tk.otherTried')}</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
         <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">${T('tk.howUrgent')}</legend>
           <div class="tk-urg-opts">${Object.entries(URGENCY).map(([k, l]) => html`<label class="tk-opt u-${k}"><input type="radio" name="urgency" value="${k}" ${k === 'today' ? 'checked' : ''}><span>${l}</span></label>`)}</div>
-          <div class="tk-acute">${acuteTpl(dev, false)}</div></fieldset>
+          <div class="tk-acute" aria-live="polite">${acuteTpl(dev, false)}</div></fieldset>
       </div>
       ${phiNote(T('tk.phi'))}
     </div>
@@ -13814,8 +13855,9 @@ CHANGE.rpDev = el => {
 FORM.report = once(async f => {
   const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
   const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
+  const pnr = pnrField(f);
   if (!what || !dev) return;
-  if ([...fd.values()].some(v => findPNR(String(v)).length)) { toast(T('tk.pnr'), 'crit'); return; }
+  if (pnr) { badField(pnr, T('tk.pnr')); return; }
   const tried = fd.getAll('tried').map(String);
   if (more) tried.push(more);
   const urgency = URGENCY[fd.get('urgency')] ? String(fd.get('urgency')) : 'today', now = Date.now();
@@ -13961,7 +14003,7 @@ V.arenden = {
     const opt = (k, v, label) => html`<option value="${v}" ${UI.tk[k] === v ? 'selected' : ''}>${label}</option>`;
     setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.arenden')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}</div>
       <p class="page-sub">${T('tk.sub')} <span id="tkMode">${modeLine()}</span></p>
-      <div class="tabs" role="tablist" id="tkTabs" aria-label="${T('tk.status')}"></div>
+      <div class="tabs" role="tablist" id="tkTabs"></div>
       <div class="tk-bar">
         <div class="searchbox">${icon('search')}<input class="input" id="tkSearch" type="search" placeholder="${T('tk.searchPh')}" value="${UI.tk.q}" data-input="tkSearch" aria-label="${T('tk.searchLabel')}"></div>
         <select class="select" id="tkUrg" data-change="tkFilter" data-k="urg" aria-label="${T('tk.prio')}">${opt('urg', '', T('tk.allPrios'))}${Object.keys(URGENCY_RANK).map(k => opt('urg', k, URGENCY[k]))}</select>
@@ -13975,18 +14017,20 @@ V.arenden = {
     const list = $('#tkList');
     if (!list) return;
     const base = tkFiltered(), f = UI.tk;
-    setHTML($('#tkTabs'), TK_TABS.map(([k, l]) => { const n = base.filter(r => tkMatch(r, k)).length; return html`<button role="tab" aria-selected="${String(f.st === k)}" class="${f.st === k ? 'is-on' : ''}" data-act="tkTab" data-tab="${k}">${T(l)}<span class="count num ${k === 'new' && n ? 'hot' : ''}">${n}</span></button>`; }));
-    setHTML($('#tkMode'), modeLine());
+    repaint($('#tkTabs'), TK_TABS.map(([k, l]) => { const n = base.filter(r => tkMatch(r, k)).length; return html`<button role="tab" aria-selected="${String(f.st === k)}" class="${f.st === k ? 'is-on' : ''}" data-act="tkTab" data-tab="${k}">${T(l)}<span class="count num ${k === 'new' && n ? 'hot' : ''}">${n}</span></button>`; }));
+    linkTabs($('#tkTabs'), list);
+    repaint($('#tkMode'), modeLine());
     const shown = base.filter(r => tkMatch(r, f.st)).sort(tkSort), filtered = f.q || f.urg || f.dept || f.dev || f.st !== 'open';
-    setHTML(list, shown.length ? html`<div class="rows tk-rows">${shown.map(tkRow)}</div>`
+    repaint(list, shown.length ? html`<div class="rows tk-rows">${shown.map(tkRow)}</div>`
       : html`<div class="empty"><p>${!reports().length ? T('tk.noReports') : f.st === 'open' && !f.q && !f.urg && !f.dept && !f.dev ? T('tk.noOpen') : T('tk.noMatch')}</p>${reports().length && filtered ? html`<button class="btn" data-act="tkClear">${T('tk.showAll')}</button>` : ''}</div>`);
     redrawTicket();
   }
 };
 ACT.tkTab = el => { UI.tk.st = el.dataset.tab; V.arenden.update(); };
-CHANGE.tkFilter = el => { UI.tk[el.dataset.k] = el.value; V.arenden.update(); };
-INPUT.tkSearch = el => { UI.tk.q = el.value.trim(); V.arenden.update(); };
-ACT.tkClear = () => { UI.tk = { st: 'all', urg: '', dept: '', dev: '', q: '' }; V.arenden.render($('#view')); };
+const announceTickets = wait => announce(T('tk.nShown', { n: $$('#tkList .tk-row').length }), wait);
+CHANGE.tkFilter = el => { UI.tk[el.dataset.k] = el.value; V.arenden.update(); announceTickets(); };
+INPUT.tkSearch = el => { UI.tk.q = el.value.trim(); V.arenden.update(); announceTickets(700); };
+ACT.tkClear = () => { UI.tk = { st: 'all', urg: '', dept: '', dev: '', q: '' }; V.arenden.render($('#view')); announceTickets(); };
 /* Länken Ändra öppnar Inställningar vid panelen för utskick. */
 let tkFocus = false;
 ACT.tkSettings = () => { tkFocus = true; if (ROUTE.name === 'installningar') focusTkSettings(); };
@@ -14080,7 +14124,7 @@ ACT.ticketSet = async el => {
 FORM.ticketComment = async f => {
   const r = reports().find(x => x.id === f.dataset.id), text = String(f.elements.text.value || '').trim();
   if (!r || !text) return;
-  if (findPNR(text).length) { toast(T('common.pnrText'), 'crit'); return; }
+  if (findPNR(text).length) { badField(f.elements.text, T('common.pnrText')); return; }
   const now = Date.now(), note = () => TK.o && $('#tkNote', TK.o.body);
   /* Fältet töms före sparandet, så att texten inte följer med när ärendet ritas om. */
   f.elements.text.value = '';
@@ -14114,11 +14158,13 @@ function ticketSettingsTpl() {
 FORM.ticketSettings = async f => {
   const mode = f.elements.ticketMode.value === 'mail' ? 'mail' : 'app', def = f.elements.ticketMailDefault.value.trim();
   const list = $$('input[data-dept]', f).map(i => ({ dept: i.dataset.dept, to: i.value.trim() })).filter(x => x.to);
-  const all = [def, ...list.map(x => x.to)].filter(Boolean);
-  if (all.some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
-  const bad = all.flatMap(v => v.split(',')).map(x => x.trim()).find(x => !MAIL_RE.test(x));
-  if (bad !== undefined) { toast(bad ? T('tk.badMail', { address: bad }) : T('tk.emptyMail'), 'crit'); return; }
-  if (mode === 'mail' && !all.length) { toast(T('tk.mailNeeded'), 'crit'); return; }
+  const inputs = [f.elements.ticketMailDefault, ...$$('input[data-dept]', f)], pnr = inputs.find(i => findPNR(i.value).length);
+  if (pnr) { badField(pnr, T('common.pnrText')); return; }
+  for (const i of inputs.filter(x => x.value.trim())) {
+    const bad = i.value.split(',').map(x => x.trim()).find(x => !MAIL_RE.test(x));
+    if (bad !== undefined) { badField(i, bad ? T('tk.badMail', { address: bad }) : T('tk.emptyMail')); return; }
+  }
+  if (mode === 'mail' && !def && !list.length) { badField(f.elements.ticketMailDefault, T('tk.mailNeeded')); return; }
   try { await saveSettings({ ticketMode: mode, ticketMailDefault: def, ticketMail: list }); }
   catch (e) { toast(T('tk.setNotSaved'), 'crit'); return; }
   audit('settings', '', tx(mode === 'mail' ? 'log.ev.modeMail' : 'log.ev.modeApp'));

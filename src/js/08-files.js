@@ -577,7 +577,7 @@ ACT.cardPdf = async el => {
   const card = m.card, c = contactsOf(d), url = deviceUrl(d), P = pdfText;
   const allText = [...card.uppstart.steg, ...card.rengoring.steg, ...card.larm.map(a => a.betyder), ...(card.viktigt || [])];
   if (allText.some(pdfLossy)) { toast(T('print.chars'), 'crit'); return; }
-  el.disabled = true;
+  hold(el);
   try {
     const q = url ? await qrMatrix(url) : null;
     const W = 148, H = 210, M = 10, CW = W - 2 * M, FOOT = 34, fy = H - FOOT, WHITE = [255, 255, 255];
@@ -647,12 +647,12 @@ ACT.cardPdf = async el => {
     }
     await saveFile(T('print.cardFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast(T('print.failed'), 'crit'); }
-  el.disabled = false;
+  hold(el, false);
 };
 ACT.labelPdf = async el => {
   const d = deviceById(el.dataset.id), url = d && deviceUrl(d), P = pdfText;
   if (!url) return;
-  el.disabled = true;
+  hold(el);
   try {
     const q = await qrMatrix(url), doc = await newPdf('a6', 'landscape'), W = 148, H = 105, c = contactsOf(d);
     doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.3); doc.roundedRect(5, 5, W - 10, H - 10, 3, 3, 'S');
@@ -675,5 +675,5 @@ ACT.labelPdf = async el => {
     doc.text(doc.splitTextToSize(P(url), W - 22), 11, 84);
     await saveFile(T('print.labelFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast(T('print.labelFailed'), 'crit'); }
-  el.disabled = false;
+  hold(el, false);
 };
