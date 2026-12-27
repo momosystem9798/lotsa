@@ -655,11 +655,11 @@ a.kpi:hover{background:var(--brand-soft)}
 .drop .ic{color:var(--brand-strong)}
 .progress{height:8px;border-radius:4px;background:var(--surface-3);overflow:hidden}
 .progress i{display:block;height:100%;background:var(--brand);border-radius:4px;transition:width .2s}
-.wsteps{display:flex;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--ink-3);counter-reset:w}
-.wsteps span{display:inline-flex;align-items:center;gap:6px;counter-increment:w}
-.wsteps span::before{content:counter(w);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface-3);font-weight:700;font-size:13px;color:var(--ink-2)}
-.wsteps span.is-on{color:var(--ink);font-weight:700}
-.wsteps span.is-on::before{background:var(--brand);color:var(--brand-ink)}
+.wsteps{display:flex;gap:8px;flex-wrap:wrap;padding:0;font-size:14px;color:var(--ink-3);counter-reset:w}
+.wsteps li{display:inline-flex;align-items:center;gap:6px;counter-increment:w}
+.wsteps li::before{content:counter(w);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface-3);font-weight:700;font-size:13px;color:var(--ink-2)}
+.wsteps li.is-on{color:var(--ink);font-weight:700}
+.wsteps li.is-on::before{background:var(--brand);color:var(--brand-ink)}
 .filecard{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg)}
 .drop:has(input:focus-visible),#bFile:focus-visible~#bTools label{outline:3px solid var(--focus);outline-offset:2px}
 

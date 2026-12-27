@@ -315,8 +315,8 @@ function batchDraw() {
   repaint($('#bDepts'), html`${[...new Set([...depts(), ...BATCH.depts])].map(v => html`<option value="${v}"></option>`)}`);
   const work = n.wait + n.busy, left = BATCH.items.length - n.done;
   $('#bBar').hidden = !left;
-  const say = [['done', n.done], ['save', n.save], ['work', work], ['ok', n.ok], ['todo', n.todo], ['fail', n.fail]].filter(x => x[1]).map(([k, v]) => T('batch.say.' + k, { n: v })).join(', ');
-  const s = $('#bStat'), text = say ? say[0].toUpperCase() + say.slice(1) + '.' : '';
+  const parts = [['done', n.done], ['save', n.save], ['work', work], ['ok', n.ok], ['todo', n.todo], ['fail', n.fail]].filter(x => x[1]).map(([k, v]) => T('batch.say.' + k, { n: v })).join(', ');
+  const s = $('#bStat'), text = parts ? parts[0].toUpperCase() + parts.slice(1) + '.' : '';
   if (s.textContent !== text) s.textContent = text; /* samma element hela tiden, så att skärmläsare läser upp ändringen */
   repaint($('#bNext'), n.todo ? html`<button type="button" class="linkbtn" data-act="batchNext">${T('batch.showNext')}</button>` : '');
   repaint($('#bGo'), left > n.fail ? html`<button type="button" class="btn btn-primary" data-act="batchSave" ${n.ok && !BATCH.saving ? '' : 'disabled'}>${n.ok ? T('batch.saveN', { n: n.ok }) : T('common.save')}</button>` : '');

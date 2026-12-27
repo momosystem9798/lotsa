@@ -302,16 +302,17 @@ function openUpload(deviceId) {
   const shut = () => { if (st.pdf) st.pdf.destroy(); st.pdf = null; };
   const root = $('.up-root', m.body);
   const title = T(dev ? (oldM ? 'upload.newVersion' : 'device.uploadManual') : 'home.addDevice');
-  const steps = n => html`<div class="wsteps"><span class="${n === 1 ? 'is-on' : ''}">${T('common.manual')}</span><span class="${n === 2 ? 'is-on' : ''}">${T('upload.stepInfo')}</span><span class="${n === 3 ? 'is-on' : ''}">${T('upload.stepDone')}</span></div>`;
-  const head = html`<div class="modal-h"><h2 class="h2">${title}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>`;
+  const steps = () => html`<ol class="wsteps">${['common.manual', 'upload.stepInfo', 'upload.stepDone'].map((k, i) => html`<li ${i + 1 === st.step ? raw('class="is-on" aria-current="step"') : ''}>${T(k)}</li>`)}</ol>`;
+  /* Steget står också i rubriken, för skärmläsare. Fokus hamnar på den när knappen Nästa försvinner. */
+  const head = () => html`<div class="modal-h"><h2 class="h2">${title}<span class="sr">. ${T('ui.stepOf', { i: st.step, of: 3 })}</span></h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>`;
   const devCard = () => (dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${oldM ? T('upload.now', { version: verLine(oldM) }) : T('manuals.none')}</div></div></div>` : '');
   const draw = () => {
     if (st.step === 1) {
       const textN = st.pages ? st.pages.filter(p => !isBlank(p)).length : 0, chars = st.pages ? sum(st.pages.map(p => p.text.length)) : 0, ocrN = st.pages ? st.pages.filter(p => p.ocr).length : 0;
-      setHTML(root, html`${head}<div class="modal-b">${steps(1)}${devCard()}
+      setHTML(root, html`${head()}<div class="modal-b">${steps()}${devCard()}
         ${!st.pages && !st.busy ? html`<label class="drop" id="upDrop"><input type="file" id="upFile" accept="${FILE_TYPES}" class="sr" ${dev ? '' : 'multiple'}>${icon('upload', 'ic-xl')}<strong>${T('upload.pick')}</strong><span class="hint">${localAi() ? T('upload.dropLocal') : T('upload.drop')}</span></label>
           ${dev ? '' : html`<p class="small">${T('upload.several')} <a href="#uppladdning">${T('upload.severalLink')}</a></p>`}` : ''}
-        ${st.busy ? html`<div class="stack"><div class="typing">${dots()}<span id="upProgText">${st.progText}</span><span class="sp"></span>${st.ctl ? html`<button class="btn btn-s" data-u="stop">${T('common.cancel')}</button>` : ''}</div><div class="progress"><i id="upProgBar" style="width:${st.prog}%"></i></div>
+        ${st.busy ? html`<div class="stack"><div class="typing">${dots()}<span id="upProgText">${st.progText}</span><span class="sp"></span>${st.ctl ? html`<button class="btn btn-s" data-u="stop">${T('common.cancel')}</button>` : ''}</div><div class="progress" id="upProgBar" role="progressbar" aria-label="${T('batch.progress')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${st.prog}"><i style="width:${st.prog}%"></i></div>
           <div class="rowflex"><button type="button" class="btn btn-s" data-u="later">${T('upload.later')}</button><span class="hint">${T(st.busy === 'ocr' ? 'upload.bgOcr' : 'upload.bgRead')} ${T('upload.keepOpen')}</span></div></div>` : ''}
         ${st.err ? html`<div class="notice crit">${icon('warn')}<div>${st.err}</div></div>` : ''}
         ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${T('upload.fileInfo', { n: st.pages.length, chars: nf(chars), lang: langName(st.meta.lang) })}</div></div><button class="btn btn-s" data-u="reset">${T('upload.otherFile')}</button></div>
@@ -321,7 +322,7 @@ function openUpload(deviceId) {
         </div><div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary" data-u="next" ${st.pages && !st.busy && textN ? '' : 'disabled'}>${T('upload.next')}</button></div>`);
     } else if (st.step === 2) {
       const x = st.meta;
-      setHTML(root, html`<form data-u="form">${head}<div class="modal-b">${steps(2)}${devCard()}
+      setHTML(root, html`<form data-u="form">${head()}<div class="modal-b">${steps()}${devCard()}
         ${st.err ? html`<div class="notice crit">${icon('warn')}<div>${st.err}</div></div>` : ''}
         ${st.busy ? html`<div class="typing">${dots()}<span>${st.progText}</span></div>` : ''}
         ${aiReady() && !st.busy ? html`<div class="rowflex"><button type="button" class="btn btn-s" data-u="autofill">${icon('spark', 'ic-s')}${T('upload.fill')}</button><span class="hint">${T('upload.fillInfo')}</span></div>` : ''}
@@ -340,7 +341,7 @@ function openUpload(deviceId) {
         </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" ${st.busy ? 'disabled' : ''}>${T('upload.save')}</button></div></form>`);
     } else {
       const d = deviceById(st.savedId);
-      setHTML(root, html`${head}<div class="modal-b">${steps(3)}
+      setHTML(root, html`${head()}<div class="modal-b">${steps()}
         <div class="notice ok">${icon('check')}<div><strong>${T('upload.savedTitle')}</strong>${T('upload.savedInfo', { device: d ? d.name : T('upload.theDevice'), version: st.meta.version })}</div></div>
         ${st.hadCourse || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>${T('upload.redoTitle')}</strong>${st.lost ? T('upload.certsLost', { n: st.lost, version: oldM.version || T('upload.lastVer') }) + ' ' : ''}${T(st.hadCourse ? 'upload.redoCourse' : 'upload.newCourse')}<br><a class="btn btn-s" href="#kursadmin-${st.savedId}">${T('upload.toCourse')}</a></div></div>` : ''}
         <p>${T('upload.nextStep')}</p></div>
@@ -350,14 +351,16 @@ function openUpload(deviceId) {
   const step = (k, text) => {
     st.prog = Math.round(k * 100); st.progText = text;
     const b = $('#upProgBar', root), t = $('#upProgText', root);
-    if (b) b.style.width = st.prog + '%';
+    if (b) { b.setAttribute('aria-valuenow', String(st.prog)); b.firstElementChild.style.width = st.prog + '%'; }
     if (t) t.textContent = text;
   };
+  /* När något är klart: ritar om och läser upp rutorna som säger hur det gick. */
+  const drawDone = () => { draw(); announce($$('.notice', root).map(x => x.innerText.trim().replace(/\s*\n\s*/g, '. ')).join(' ')); };
   const handleFile = async file => {
     if (findPNR(file.name).length) { toast(FILE_FAIL.pnr, 'crit'); return; }
     const link = startRead(file, step);
     Object.assign(st, { file, link, ctl: link.ctl, err: '', busy: 'read', prog: 0, progText: T('upload.readingFile', { file: file.name }) });
-    draw();
+    draw(); announce(st.progText);
     try {
       const r = await link.p;
       if (st.moved) return;
@@ -368,7 +371,7 @@ function openUpload(deviceId) {
       st.meta.version = st.meta.version || r.version; st.meta.issued = st.meta.issued || r.issued;
       if (oldM) st.note = await codeDiff(oldM, r.pages);
     } catch (e) { if (st.moved) return; shut(); st.pages = null; st.err = fileFail(e); console.warn('Uppladdning:', e); }
-    st.busy = ''; st.ctl = null; draw();
+    st.busy = ''; st.ctl = null; drawDone();
   };
   /* Flera filer på en gång hör hemma på sidan för flera manualer. Den som laddar upp en ny version väljer en fil. */
   const handleFiles = files => {
@@ -379,13 +382,13 @@ function openUpload(deviceId) {
   const runOcr = async () => {
     const nums = st.scanned.slice(0, OCR_MAX);
     Object.assign(st, { err: '', busy: 'ocr', prog: 0, progText: T('upload.preparing'), ctl: new AbortController() });
-    draw();
+    draw(); announce(st.progText);
     st.err = txText(await ocrInto(st.pages, st.pdf, nums, step, st.ctl.signal));
     st.masked = [...new Set([...st.masked, ...await maskPages(st.pages)])];
     st.scanned = blankPages(st.pages);
     if (!st.meta.lang) st.meta.lang = detectLang(st.pages.map(p => p.text).join(' '));
     if (st.moved) { batchTake(st, nums.filter(n => st.scanned.includes(n))); return; }
-    st.busy = ''; st.ctl = null; draw();
+    st.busy = ''; st.ctl = null; drawDone();
   };
   /* Läsningen lämnas över som den är. OCR avbryts här och fortsätter där med sidorna som är kvar (runOcr). */
   const later = () => {
@@ -398,14 +401,14 @@ function openUpload(deviceId) {
   const keep = () => { const f = $('form', root); if (f) Object.assign(st.meta, formData(f)); };
   const save = async () => {
     keep();
-    const x = st.meta;
-    if (Object.values(x).some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
+    const x = st.meta, bad = pnrField($('form', root));
+    if (bad) { badField(bad, T('common.pnrText')); return; }
     st.err = ''; st.busy = 'save'; st.progText = T('upload.saving'); draw();
     try {
       const r = await saveManual({ dev, x, fileName: st.file.name, pages: st.pages });
       Object.assign(st, { savedId: r.deviceId, lost: r.lost, hadCourse: r.hadCourse, step: 3 });
     } catch (e) { console.warn('Spara manual:', e); st.err = saveFail(e); }
-    st.busy = ''; draw();
+    st.busy = ''; drawDone();
   };
   root.addEventListener('change', e => { if (e.target.id === 'upFile') handleFiles(e.target.files); });
   root.addEventListener('dragover', e => { const d = e.target.closest('#upDrop'); if (d) { e.preventDefault(); d.classList.add('is-over'); } });
@@ -424,11 +427,12 @@ function openUpload(deviceId) {
     else if (a === 'back') { keep(); st.step = 1; st.err = ''; draw(); }
     else if (a === 'open') { m.close(); UI.devTab[st.savedId] = b.dataset.tab; if (ROUTE.name === 'enhet' && ROUTE.id === st.savedId) setDevTab(st.savedId, b.dataset.tab); else location.hash = '#enhet-' + st.savedId; }
     else if (a === 'autofill') {
-      keep(); st.busy = 'ai'; st.progText = T('upload.aiReading'); st.err = ''; draw();
+      keep(); st.busy = 'ai'; st.progText = T('upload.aiReading'); st.err = ''; draw(); announce(st.progText);
       try {
         fillMeta(st.meta, await autofillMeta(st.pages), !dev);
       } catch (err) { const t = aiFail(err); if (t) st.err = t; }
-      st.busy = ''; draw();
+      st.busy = ''; drawDone();
+      if (focusFree() && $('[data-u="autofill"]', root)) $('[data-u="autofill"]', root).focus({ preventScroll: true });
     }
   });
   draw();
