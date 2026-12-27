@@ -27,7 +27,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 ---
 
 ## 2026-12-27 – Veckans idéer: fyra förslag i IDEER.md
-**Gren:** `auto/2026-12-27-ideer` (från `main`) · **Av:** Claude, veckovis forskningskörning
+**Gren:** `auto/2026-12-27-ideer` (från `main`), [pull request 17](https://github.com/momosystem9798/lotsa/pull/17) · **Av:** Claude, veckovis forskningskörning
 **Vad:** den första omgången förslag i `IDEER.md`. Ingen kod är ändrad.
 - **1. Orsak när ett ärende stängs**, så att Värderapporten visar varför ärendena kommer in.
 - **2. Svar till avdelningen som felanmälde**, eftersom personalen i dag inte får veta hur det gick.
