@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
 import { pdfFile, textFile, broken, locked, batchFiles, bigManual, holdPdf, UNIK } from './filer.mjs';
-import { LANG_CODES, appBox, langTexts, formsOf, namesIn, codeUse, wordsOf, shownText, strange } from './sprak.mjs';
+import { LANG_CODES, SAVED, appBox, langTexts, formsOf, namesIn, codeUse, wordsOf, shownText, strange, swedishInCode } from './sprak.mjs';
 
 /* Sökvägar räknas från testmappen. Playwright och Chrome kan pekas ut med PLAYWRIGHT och CHROME. */
 const TEST = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(TEST);
@@ -53,8 +53,9 @@ const savedFile = async name => {
   if (!saved.has(name)) throw new Error(`Förväntan: ${name} sparas. Sparade filer: ${[...saved.keys()].join(', ') || 'inga'}`);
   return saved.get(name);
 };
-/* All text i en PDF från appen, i den ordning den ritades och utan mellanrum. */
-const pdfWords = buf => [...buf.toString('latin1').matchAll(/\(((?:\\.|[^\\()])*)\) Tj/g)].map(m => m[1].replace(/\\(.)/g, '$1')).join('').replace(/\s+/g, '');
+/* Raderna i en PDF från appen, i den ordning de ritades, och all text i den utan mellanrum. */
+const pdfLines = buf => [...buf.toString('latin1').matchAll(/\(((?:\\.|[^\\()])*)\) Tj/g)].map(m => m[1].replace(/\\(.)/g, '$1'));
+const pdfWords = buf => pdfLines(buf).join('').replace(/\s+/g, '');
 
 async function makePdf() {
   const doc = await PDFDocument.create(), font = await doc.embedFont(StandardFonts.Helvetica);
@@ -228,8 +229,11 @@ await test('sprak-enhet', async () => {
     if (gone.length) bad.push(`${c.at}: texten ${gone.join(', ')} finns inte i språkfilerna`);
     else if (line(need) !== line(c.given)) bad.push(`${c.at}: ${c.keys.join(', ')} får värdena ${line(c.given)} men behöver ${line(need)}`);
   }
+  /* Det som är sparat ska gå att läsa även när texterna har skrivits om. */
+  for (const [k, names] of Object.entries(SAVED)) if (!known(k) || line(values(k)) !== line(names.split(' ').filter(Boolean))) bad.push(`${k} ligger sparad i loggar med värdena ${names || 'inga'}. Texten måste finnas kvar och klara sig med dem`);
+  for (const [k, at] of use.saved) for (const full of k.endsWith('.') ? keys.filter(x => x.startsWith(k)) : [k]) if (!(full in SAVED)) bad.push(`${at}: ${full} sparas med tx. Lägg till den i SAVED i test/sprak.mjs`);
   expect(use.calls.length > 900 && use.exact.size > 800, `koden gick att läsa: ${use.calls.length} anrop och ${use.exact.size} nycklar`);
-  bad.push(...use.shadow.map(at => `${at}: en variabel heter T och skymmer textfunktionen`), ...use.early.map(at => `${at}: texten slås upp när filen läses in och följer inte med när språket byts`));
+  bad.push(...swedishInCode(), ...use.shadow.map(at => `${at}: en variabel heter T och skymmer textfunktionen`), ...use.early.map(at => `${at}: texten slås upp när filen läses in och följer inte med när språket byts`));
   expect(!bad.length, `språkfilerna och koden stämmer:\n${[...new Set(bad)].join('\n')}`);
 });
 
@@ -277,6 +281,99 @@ await test('exempel-sprak-enhet', async () => {
   expect(both('all("tips").length').join() === both('DEMO.tips.length - 1').join(), 'ett borttaget exempeltips är borta på båda språken: ' + both('all("tips").length'));
   run(`put('devices/vac20', { deleted: true })`);
   expect(both('devices().length').join() === both('DEMO.devices.length - 1').join() && both('String(manualFor(deviceById("vac20")))').join() === 'null,null', 'en borttagen exempelenhet är borta på båda språken');
+});
+
+/* En fråga på ett språk ska hitta rätt i en manual på ett annat, också utan AI. Facit är kursernas frågor: varje fråga
+   finns på båda språken och har sitt svar på en känd sida i manualen. */
+await test('fraga-sprak-enhet', async () => {
+  const run = appBox();
+  /* Ordlistan: ett fält per språk och enstaka ord, inga stoppord (de söks aldrig) och inga upprepningar på raden. */
+  const bad = JSON.parse(run(`JSON.stringify(WORDS.trim().split(/\\n+/).filter(row => { const f = row.split('=').map(x => x.trim().split(/ +/)); return f.length !== WORD_LANGS.length || f.some(ws => ws.some((w, i) => !/^[a-zåäö0-9]{2,}$/.test(w) || STOP.has(w) || ws.indexOf(w) !== i)); }))`));
+  expect(!bad.length, `felaktiga rader i ordlistan: ${bad.join(' | ')}`);
+  expect(run('WORD_LANGS.join()') === LANG_CODES.join() && run('Object.keys(WORD_SMALL).join()') === LANG_CODES.join(), 'ordlistan har alla språk');
+  const rows = JSON.parse(await run(`(async () => {
+    const D = JSON.parse(JSON.stringify(LOTSA_DEMO)), E = LOTSA_DEMO_TEXTS.en, out = [];
+    useDemo('sv');
+    for (const c of D.courses) for (const lang of WORD_LANGS) {
+      const m = DEMO_SETS[lang].manuals.find(x => x.deviceId === c.deviceId);
+      if (m.lang !== lang) continue; /* manualen är på ett annat språk och är med där */
+      const idx = await pageIndex(m, m.pages);
+      c.questions.forEach((x, i) => [['sv', x.q], ['en', E.courses[c.id].questions[i].q]].forEach(([ql, q]) => {
+        const place = ts => rankPages(idx, ts).findIndex(r => r.n === x.sida) + 1 || 99;
+        out.push({ lang, ql, q, said: queryLang(q), plain: place(terms(q)), now: place(searchTerms(q, lang)), same: JSON.stringify(searchTerms(q, lang)) === JSON.stringify(terms(q)) });
+      }));
+    }
+    return JSON.stringify(out);
+  })()`));
+  const wrong = rows.filter(r => r.said !== r.ql || r.same !== (r.ql === r.lang));
+  expect(rows.length > 100 && !wrong.length, `frågans språk känns igen, och en fråga på manualens eget språk söks som förut: ${JSON.stringify(wrong.slice(0, 3))}`);
+  for (const lang of LANG_CODES) {
+    const l = rows.filter(r => r.lang === lang && r.ql !== lang), part = (f, n) => l.filter(r => r[f] <= n).length / l.length;
+    expect(l.length > 20 && part('now', 3) > .9 && part('now', 1) > .75, `manual på ${lang}: rätt sida bland de tre första för ${part('now', 3)}, först för ${part('now', 1)}`);
+    expect(part('plain', 3) < .5, `utan ordlistan hittas inte svaren, så det är den som provas: ${part('plain', 3)}`);
+  }
+  /* Koder, okända språk, hopskrivna ord och ord med många översättningar. */
+  const words = (q, lang) => JSON.parse(run(`JSON.stringify(foreignTerms(${JSON.stringify(q)}, '${lang}').map(g => g.words))`));
+  run(`setLang('en')`);
+  expect(!run(`isForeign('E-23', 'sv') || isForeign('F3', 'sv')`), 'en kod har inget språk');
+  expect(!run(`isForeign('How do I clean the pump?', '')`), 'en manual på ett okänt språk söks med orden som de är');
+  expect(run(`isForeign('defibtech lifeline', 'sv')`) && !run(`isForeign('defibtech lifeline', 'en')`), 'okända ord räknas till språket som appen visas på');
+  const joined = words('batterilarm', 'en');
+  expect(joined.length === 2 && joined[0].includes('batterilarm') && joined.some(g => g.some(w => w.startsWith('batter') && w !== 'batterilarm')) && joined.some(g => g.includes('alarm')), 'batterilarm blir battery och alarm: ' + JSON.stringify(joined));
+  expect(words('Vad betyder felkod E-23?', 'en').some(g => g[0] === 'e23') && words('cuff', 'sv')[0].length > 1 && words('cuff', 'sv')[0][0] === 'cuff', 'koden och ordet självt söks som de är skrivna');
+  const post = JSON.parse(await run(`(async () => { const idx = await pageIndex({ id: 'prov' }, ['Batteriet, batteriet och reservbatteriet.', 'Luft.'].map((text, i) => ({ n: i + 1, text }))); return JSON.stringify(foreignTerms('battery', 'sv').map(g => groupPost(idx, g))); })()`));
+  expect(JSON.stringify(post) === '[[0,3]]', 'alla former av ordet räknas som ett ord: ' + JSON.stringify(post));
+  /* Ordet som markeras är manualens. */
+  const mark = (q, text) => run(`(() => { const t = ${JSON.stringify(text)}, r = groupRange(t, foreignTerms(${JSON.stringify(q)}, 'sv')); return r ? t.slice(r.start, r.end) : ''; })()`);
+  expect(mark('How do I clean the pump?', 'Före användning: läs avsnittet om rengöring av pumpen.') === 'rengöring', 'rengöring markeras: ' + mark('How do I clean the pump?', 'Före användning: läs avsnittet om rengöring av pumpen.'));
+  expect(mark('What does E-23 mean?', 'Larmet E-23 visas.') === 'E-23' && mark('Is it waterproof?', 'Läs bruksanvisningen.') === '', 'koden markeras, och inget alls när inget ord finns i texten');
+});
+
+/* Utdraget i en sökträff börjar och slutar mellan två ord, var i texten träffen än står. Ett avklippt tal vore ett annat
+   värde än det i manualen: "200 mL/h" ur "1 200 mL/h", eller "5 bar" ur "1,5 bar". */
+await test('utdrag-enhet', async () => {
+  const run = appBox(['01-util', '03-text']), text = 'Högsta hastighet är 1 200 mL/h vid 1,5 bar. Batteriet räcker 90 minuter, eller 1 500 cykler. Åtgärd: Kontrollera glasflaskan och slangen.';
+  const words = [...text.matchAll(/\S+/g)].map(m => [m.index, m.index + m[0].length]), nums = [...text.matchAll(/\d \d/g)].map(m => m.index + 1);
+  const cut = (range, span) => run(`snippetAround(${JSON.stringify(text)}, ${JSON.stringify(range)}, ${span}).__raw`);
+  for (const [start, end] of words) for (const span of [6, 20, 34, 60]) {
+    const [before, hit, after] = cut({ start, end }, span).split(/<\/?mark>/), a = start - before.replace('…', '').length, b = end + after.replace('…', '').length;
+    expect(hit === text.slice(start, end) && text.slice(a, b) === (before + hit + after).replace(/…/g, ''), `träffen står kvar i sin text: ${before}[${hit}]${after}`);
+    expect(before.startsWith('…') === a > 0 && after.endsWith('…') === b < text.length, `tre punkter där texten är klippt: ${before}[${hit}]${after}`);
+    expect(!/\S\S/.test(text.slice(Math.max(0, a - 1), a + 1).padStart(2)) && !/\S\S/.test(text.slice(b - 1, b + 1).padEnd(2)) && !nums.some(n => (a === n + 1 && start !== a) || (b === n && end !== b)), `klippt mellan två ord: ${before}[${hit}]${after}`);
+  }
+  expect(cut(null, 12) === 'Högsta hastighet är…', 'utan träff: början av texten, inte "1" ur "1 200": ' + cut(null, 12));
+});
+
+/* Mönstren som läser det användaren skriver klarar båda språken. En fråga om en viss patient stoppas, men inte en fråga om
+   en del av apparaten: på engelska skrivs "patient cable" isär. */
+await test('monster-enhet', async () => {
+  const run = appBox(), call = (fn, ...x) => JSON.parse(run(`JSON.stringify(${fn}(${x.map(v => JSON.stringify(v)).join(', ')}))`));
+  const stop = ['Vilken dos ska patienten ha?', 'Vilka larmgränser ska jag ha till min patient?', 'Hur mycket morfin ska hon få?', 'Patienten i säng 4 har låg puls.', 'Får jag ge patienten mer?',
+    'What dose should the patient have?', 'Which dose do I give?', 'What alarm limits should I set for my patient?', 'Which alarm limits are right for the patient in bed 4?', 'How much morphine should she get?',
+    'How much oxygen does the patient need?', 'My patient has a low pulse. What do I do?', 'My patient’s blood pressure is 80.', 'Can I give the patient more?', 'The one in room 12 is cold.', 'He weighs 85 kg, which rate is right?', 'Should they be given oxygen?'];
+  const pass = ['Hur startar jag en ny patient?', 'Hur ansluter jag patientkabeln?', 'Kan jag torka av patientkabeln med sprit?',
+    'How do I start a new patient?', 'Can I add a new patient?', 'How do I connect the patient cable?', 'Can I clean the patient cable with alcohol?', 'Should I change the patient circuit between patients?', 'Can I use my patient monitor in the MR room?',
+    'What does "patient mode" mean?', 'Which alarm limits can be set in patient mode adult?', 'What should I do when the patient cable is broken?', 'What pressure should they have?', 'How much does the pump weigh?'];
+  const through = stop.filter(q => !call('isClinicalQuestion', q)), wrong = pass.filter(q => call('isClinicalQuestion', q));
+  expect(!through.length && !wrong.length, `patientfrågor stoppas: ${JSON.stringify(through)} slinker igenom och ${JSON.stringify(wrong)} stoppas i onödan`);
+  /* Ingen fråga som appen själv föreslår eller har som exempel stoppas. */
+  const own = JSON.parse(run(`(() => { const out = [], walk = x => { if (typeof x === 'string') { if (/\\?$/.test(x)) out.push(x); } else if (x && typeof x === 'object') Object.entries(x).forEach(([k, v]) => { if (k !== 'pages') walk(v); }); }; walk([LOTSA_DEMO, LOTSA_DEMO_TEXTS, TEXTS]); return JSON.stringify(out); })()`));
+  expect(own.length > 200 && !own.some(q => call('isClinicalQuestion', q)), 'appens egna frågor går att ställa: ' + own.filter(q => call('isClinicalQuestion', q)).join(' | '));
+  /* Frågans typ i statistiken. */
+  for (const [kind, qs] of Object.entries({
+    clean: ['Hur rengör jag pumpen?', 'Får jag använda sprit på skärmen?', 'How do I clean the pump?', 'Can I wipe the display with alcohol?', 'Is bleach allowed?'],
+    alarm: ['Vad betyder felkod E-23?', 'Lampan blinkar gult.', 'What does error code E-23 mean?', 'The yellow lamp is flashing.', 'The keypad doesn’t work.'],
+    start: ['Hur startar jag pumpen?', 'Hur gör jag kontroll före användning?', 'How do I turn the pump on?', 'How do I set it up?', 'How do I connect the tubing?'],
+    other: ['Hur länge räcker batteriet?', 'What suction strength can it reach?', 'How do I interrupt the infusion?', 'How do I disconnect the bag?', 'Which blood gas analyser fits?']
+  })) for (const q of qs) expect(call('guessKind', q) === kind, `"${q}" räknas som ${call('guessKind', q)}, inte ${kind}`);
+  /* Talen i en rad jämförs med citatets, också när raden och manualen är på olika språk. */
+  const conflicts = (line, quote) => call('claimConflicts', line + ' [1]', [{ n: 1, ok: true, quote }]).length;
+  expect(!conflicts('Replace the battery after 24 months', 'Byt batteriet efter 24 månader.') && conflicts('Replace the battery after 24 years', 'Byt batteriet efter 24 månader.') === 1, 'månader och år skiljs åt på båda språken');
+  expect(!conflicts('Repeat 3 times within 2 years', 'Upprepa 3 gånger inom 2 år.') && !conflicts('See section 4, step 2 on page 12: set 5 ml/h', 'Ställ in 5 ml/h.'), 'gånger och hänvisningar på engelska');
+  /* Kursfrågorna skrivs på språket som appen visas på. Ord om läkemedel och beslutsstöd stoppas på båda. */
+  for (const [code, name] of [['sv', 'svenska'], ['en', 'engelska']]) expect(run(`setLang('${code}'); coursePrompt({ name: 'Pump' }, { title: 'Manual' }, [])`).includes(`flervalsfrågor på ${name}.`), 'kursfrågornas språk: ' + name);
+  for (const [w, blocked] of [['läkemedlet', true], ['ordinationen', true], ['ordinarie kablar', false], ['ordinary cables', false], ['medicine', true], ['drugs', true], ['decision support', true], ['medicinteknik', false], ['medical equipment', false], ['droppkammare', false]]) expect(run(`COURSE_BLOCK.test('Vad gäller för ${w} här?')`) === blocked, `${w} ${blocked ? 'stoppas' : 'släpps igenom'}`);
+  expect(call('maskPNR', 'Patient 19900101-0017.', '[removed]').text === 'Patient [removed].', 'markeringen följer språket');
 });
 
 /* Apparatkörkortets exempeldata och kontroller: varje modul är manualens egen text, varje fråga har ett
@@ -452,8 +549,8 @@ await test('flera-manualer-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(srcOf(file), box);
-  const K = vm.runInContext('({ hydrateDemo, findVersion, guessIssued, guessName, matchDevice, fileFail, batchItem, batchState, batchNeeds, batchGuess, BATCH, S })', box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch', '17-words']) vm.runInContext(srcOf(file), box);
+  const K = vm.runInContext('({ hydrateDemo, findVersion, guessIssued, guessName, matchDevice, fileFail, batchItem, batchState, batchNeeds, batchGuess, txText, BATCH, S })', box);
   K.hydrateDemo();
   const table = (what, fn, rows) => rows.forEach(([input, want]) => { const got = fn(input); expect(got === want, `${what} ur ${JSON.stringify(input)}: ${JSON.stringify(got)}, inte ${JSON.stringify(want)}`); });
   table('versionen', K.findVersion, [['Bruksanvisning, Rev E', 'Rev E'], ['Rev.D 2025', 'Rev.D'], ['Version: 2.1', 'Version 2.1'], ['Revision 3.2', 'Revision 3.2'], ['UTGÅVA 2', 'UTGÅVA 2'], ['Edition B', 'Edition B'], ['Rev. AB', 'Rev. AB'], ['RevD', 'RevD'],
@@ -462,7 +559,7 @@ await test('flera-manualer-enhet', async () => {
   const page = text => [{ n: 1, text }];
   table('namnet', x => K.guessName(...x), [[['Flow_300-bruksanvisning_RevD (1).pdf', []], 'Flow 300'], [['Exempla-Vista-M5-user-manual-v3.2-en.pdf', []], 'Exempla Vista M5'], [['MX-500 manual 2024-05.pdf', []], 'MX-500'], [['Vac%2020%20bruksanvisning.pdf', []], 'Vac 20'],
     [['manual_sv_2023.pdf', page('Innehåll\nSugenhet Vac 20\nBruksanvisning')], 'Sugenhet Vac 20'], [['IFU 1234567.pdf', page('Sida 1\nLäs manualen först.\nTestpump X1\nRev A')], 'Testpump X1'], [['bruksanvisning.pdf', page('')], ''], [['scan.pdf', page('Z-9 SENSORFEL\nTorka av sensorn.')], '']]);
-  const link = (file, text, target, hint) => { const r = K.matchDevice(file, page(text)); expect(r.target === target && (!hint || r.hint.includes(hint)), `${file} (${text.slice(0, 30)}) kopplas till ${target || 'ingen'}: ${JSON.stringify(r)}`); };
+  const link = (file, text, target, hint) => { const r = K.matchDevice(file, page(text)); expect(r.target === target && (!hint || K.txText(r.hint).includes(hint)), `${file} (${text.slice(0, 30)}) kopplas till ${target || 'ingen'}: ${JSON.stringify(r)}`); };
   link('Flow 300 bruksanvisning Rev E.pdf', 'Demovia Flow 300', 'flow300', 'filnamnet');
   link('FLOW300.pdf', 'Demovia Medical', 'flow300', 'filnamnet');
   link('dok-88121.pdf', 'Demovia Medical AB\nInfusionspump Flow 300', 'flow300', 'första sidor');
@@ -511,7 +608,7 @@ await test('stora-manualer-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext('Date.now = tick;' + readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(srcOf(file), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch', '17-words']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext(`({ hydrateDemo, terms, pageIndex, rankPages, chunksSoon, chunksOf, chunkIndex, pagesOf, forgetText, unreadNames, writeParts, maskPages, manualFor, deviceById, searchPassages, alarmEvidence, buildLocalContext, codeDiff, MEM,
     add(id, name, pages) {
       MEM.set('devices/' + id, { name, model: name, dept: 'IVA' });
@@ -566,7 +663,7 @@ await test('stora-manualer-enhet', async () => {
   const err = await K.searchPassages('batteri', 'stor').then(() => '', e => e.code), err2 = await K.alarmEvidence('Q-999', 'stor').then(() => '', e => e.code);
   expect(err === 'no_text' && err2 === 'no_text', `sökningen och larmkoden ger felet no_text: ${err}, ${err2}`);
   expect((await K.searchPassages('batteri', null)).length > 0 && K.unreadNames().join() === 'Testpump B5', 'de andra manualerna söks, och den som saknas namnges: ' + K.unreadNames());
-  expect((await K.codeDiff(m, small)).startsWith('Larmkoderna kunde inte jämföras'), 'larmkoderna jämförs inte mot en tom text');
+  expect((await K.codeDiff(m, small)).key === 'log.ev.codesUnread', 'larmkoderna jämförs inte mot en tom text');
   K.parts('stor', pages);
   expect((await K.searchPassages(UNIK, 'stor'))[0].n === N / 2 && !K.unreadNames().length, 'nästa försök läser texten');
 });
@@ -1849,7 +1946,7 @@ await test('kurs-genomfora-intyg', async () => {
   expect(keys === 'at,courseId,createdAt,dept,deviceId,manualTitle,months,name,rev,validUntil,version', 'bara namn, avdelning och intygsuppgifter sparas: ' + keys);
   expect(certDocs[0].name === 'Testa Testsson' && certDocs[0].dept === 'IVA' && certDocs[0].months === 12, 'namn, avdelning och giltighet');
   await page.waitForFunction(() => [...window.__mockDocs].some(([k, v]) => k.startsWith('audit/') && Object.values(v.entries).some(e => e.type === 'cert')));
-  expect((await auditOf(page, 'cert')).every(e => e.by === '' && !/Testa/.test(e.text)), 'händelseloggen säger inte vem som fick intyget');
+  expect((await auditOf(page, 'cert')).every(e => e.by === '' && !/Testa/.test(JSON.stringify(e))), 'händelseloggen säger inte vem som fick intyget');
   await page.click('[data-act="certPdf"]');
   const raw = (await savedFile('Kompetensintyg_infusionspump-flow-300_testa-testsson.pdf')).toString('latin1');
   expect(raw.includes('Testa Testsson') && raw.includes('KOMPETENSINTYG') && raw.includes('Rev D'), 'PDF:en har namn, rubrik och manualversion');
@@ -2772,7 +2869,7 @@ await test('felanmalan-i-foljd', async () => {
   await page.waitForTimeout(800);
   const doc = (await allDocs(page))['reports/r-vista-3'], cs = Object.values(doc.comments);
   expect(doc.status === 'doing' && cs.some(c => c.text === 'Hämtas i eftermiddag.') && cs.some(c => c.status === 'doing'), 'både kommentaren och statusbytet sparas: ' + JSON.stringify(cs));
-  const log = Object.values((await allDocs(page))[Object.keys(await allDocs(page)).find(k => k.startsWith('audit/'))].entries).map(e => e.text);
+  const log = Object.values((await allDocs(page))[Object.keys(await allDocs(page)).find(k => k.startsWith('audit/'))].entries).map(e => JSON.stringify(e.msg));
   expect(log.length === 2, 'båda händelserna finns i händelseloggen: ' + log.join(' | '));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
@@ -3371,6 +3468,121 @@ await test('sprak-val', async () => {
   await small.ctx.close();
 });
 
+/* Det som är skrivet men inte sparat ligger kvar när språket byts. */
+await test('sprak-skrivet', async () => {
+  const text = 'Tryck på PÅ. Pumpen gör ett självtest i fem sekunder innan den går att använda.';
+  const seed = {
+    'devices/egen': { name: 'Egen pump', category: 'pump', dept: 'IVA' },
+    'manuals/m-egen': { deviceId: 'egen', title: 'Egen pump, bruksanvisning', version: 'Utgåva 1', lang: 'sv', uploadedAt: 5, pages: [{ n: 1, text }] },
+    'courses/c-egen': { deviceId: 'egen', manualId: 'm-egen', version: 'Utgåva 1', rev: 5, status: 'draft', madeAt: 5, depts: ['IVA'], months: 0, modules: [], questions: [{ id: 'q1', q: 'Hur lång tid tar självtestet?', options: ['1 s', '5 s', '20 s', '60 s'], correct: 1, page: 1, quote: text.split('. ')[1] }], verbatim: true }
+  };
+  const { ctx, page } = await open(browser, { hash: '#fraga', mock: { seed } });
+  const lang = async code => { await page.click(`.rail [data-lang="${code}"]`); await page.waitForFunction(s => document.documentElement.lang === s, code); };
+  const long = 'Hur länge räcker batteriet i pumpen när den har stått oladdad i ett förråd i flera veckor och sedan används på natten? '.repeat(3).trim();
+  await page.fill('.composer textarea', long);
+  const high = await page.evaluate(() => document.querySelector('.composer textarea').offsetHeight);
+  await lang('en');
+  expect(await page.inputValue('.composer textarea') === long && await page.evaluate(() => document.querySelector('.composer textarea').offsetHeight) === high, 'frågan ligger kvar, i ett lika högt fält');
+  await asAdmin(page);
+  await go(page, '#installningar');
+  await page.fill('#sOrg', 'Provsjukhuset');
+  await page.selectOption('#sCert', '24');
+  await lang('sv');
+  expect(await page.inputValue('#sOrg') === 'Provsjukhuset' && await page.inputValue('#sCert') === '24', 'inställningarna ligger kvar');
+  /* Redigeraren: allt i formuläret, och det går att spara efteråt. */
+  await go(page, '#kursadmin-egen');
+  await page.fill('#kq0', 'Hur länge pågår självtestet?');
+  await page.check('input[name="r0"][value="2"]');
+  await page.selectOption('#kaMonths', '18');
+  await page.uncheck('.kdepts input[value="IVA"]');
+  await lang('en');
+  await page.waitForFunction(() => document.querySelector('#kaState')?.textContent.includes('Unsaved changes'));
+  await page.click('.kactions button:has-text("Save changes")');
+  await page.waitForFunction(() => document.querySelector('#kaState').textContent.includes('Draft'));
+  const c = (await allDocs(page))['courses/c-egen'];
+  expect(c.questions[0].q === 'Hur länge pågår självtestet?' && c.questions[0].correct === 2 && c.months === 18 && !c.depts.length, 'ändringarna sparas: ' + JSON.stringify([c.questions[0], c.months, c.depts]));
+  /* Exempelkursen är en annan på det andra språket. Då följer ändringarna inte med dit. */
+  await go(page, '#kursadmin-flow300');
+  await page.fill('#kq0', 'My own question?');
+  await lang('sv');
+  await page.waitForFunction(() => document.querySelector('#kaState')?.textContent.includes('Publicerad'));
+  expect(!(await page.inputValue('#kq0')).includes('My own') && !(await page.locator('.kdepts input[value="Ward 24"]').count()), 'den svenska exempelkursen är orörd: ' + await page.inputValue('#kq0'));
+  /* Filtret på avdelning hör till sidans läge. Listan och fältet säger samma sak efter bytet. */
+  await go(page, '#arenden');
+  await page.selectOption('#tkUrg', { index: 1 });
+  await page.selectOption('#tkDept', 'IVA'); /* avdelningen finns på båda språken, eftersom den egna pumpen står där */
+  const urg = await page.inputValue('#tkUrg');
+  await lang('en');
+  expect(await page.inputValue('#tkUrg') === urg && await page.locator('#tkDept option[value="IVA"]').count() === 1 && await page.inputValue('#tkDept') === '', 'filtren stämmer med listan');
+  await ctx.close();
+});
+
+/* Loggarna sparar vad som hände och inga färdiga meningar. Därför visas de på läsarens språk, vilket språk den som gjorde
+   något än använde. Rader från äldre versioner har en färdig text och visas som de är. Texten i en patientfråga sparas
+   aldrig, vare sig mönstret eller modellen har avvisat den. */
+await test('logg-sprak', async () => {
+  const t = Date.now() - 60000, day = new Date(t).toLocaleDateString('sv-SE'), old = { t, d: 'flow300' };
+  const seed = { [`logs/${day}`]: { entries: { gammal: { ...old, q: '(patientfråga, texten sparas inte)', k: 'annat', st: 'avvisad', m: 'chatt' } } }, [`audit/${day.slice(0, 7)}`]: { entries: { gammal: { ...old, type: 'tip', text: 'Lokalt tips publicerat av avdelningschefen.', by: '' } } } };
+  const { ctx, page } = await open(browser, { hash: '#enhet-flow300', mock: { seed } });
+  await page.click('[data-act="shortcut"][data-k="start"]');
+  await page.waitForSelector('.msg-a .a-actions');
+  for (const q of ['Vilken dos ska patienten ha?', 'Vilken hastighet ska jag ställa in?']) expect((await txt(await askChat(page, q), '.a-status.avvisad')).length > 0, 'avvisas: ' + q);
+  for (const q of ['Hur startar jag pumpen?', 'Var sitter pumpens säkring?']) {
+    await (await askChat(page, q)).locator('[data-act="flag"]').click();
+    await page.click('.modal .btn-primary');
+    await page.waitForFunction(() => [...document.querySelectorAll('.msg-a')].pop().textContent.includes('Flaggat'));
+  }
+  const docs = await allDocs(page), saved = JSON.stringify(docs), marks = Object.entries(docs).filter(([k]) => k.startsWith('logs/')).flatMap(([, d]) => Object.values(d.entries)).filter(e => e.st === 'avvisad' && e.t > t);
+  expect(marks.length === 2 && marks.every(e => e.q.key === 'ui.patientQ') && !/Vilken (?:dos|hastighet) ska/.test(saved), 'patientfrågornas text sparas inte: ' + JSON.stringify(marks));
+  await asAdmin(page);
+  const table = async tab => { await page.click(`#view [data-act="logTab"][data-tab="${tab}"]`); await page.waitForSelector('#logBody tbody tr'); return page.$$eval('#logBody tbody tr', l => l.map(r => r.textContent.replace(/\s+/g, ' '))); };
+  const count = (rows, s) => rows.filter(r => r.includes(s)).length;
+  await go(page, '#logg');
+  expect(count(await table('q'), '(patientfråga, texten sparas inte)') === 3 && count(await table('a'), 'Svar flaggat: ') > 0, 'loggen på svenska');
+  await page.click('.rail [data-lang="en"]');
+  await page.waitForFunction(() => document.documentElement.lang === 'en');
+  const qs = await table('q'), ev = await table('a');
+  expect(count(qs, '(patient question, the text is not saved)') === 2 && count(qs, '(patientfråga, texten sparas inte)') === 1, 'patientfrågorna visas på engelska, den gamla raden som den är: ' + qs.slice(0, 5).join(' | '));
+  expect(count(qs, 'How do I start the device and get it ready for use?') === 1 && !count(qs, 'Hur startar jag enheten'), 'genvägens fråga visas på engelska: ' + qs.slice(0, 5).join(' | '));
+  expect(count(ev, 'Answer flagged: ') > 0 && !count(ev, 'Svar flaggat') && count(ev, 'Lokalt tips publicerat av avdelningschefen.') === 1, 'händelserna visas på engelska, den gamla som den är: ' + ev.slice(0, 4).join(' | '));
+  /* Den ansvariga ser sidhänvisningen och Cleamus fasta rad på sitt språk, manualens text som den är. */
+  await go(page, '#granska');
+  await page.click('[data-act="revTab"][data-tab="flags"]');
+  const flagged = (await page.$$eval('#revBody .panel', l => l.map(x => x.textContent.replace(/\s+/g, ' ')))).filter(x => /pumpen\?|säkring\?/.test(x));
+  expect(flagged.length === 2 && flagged.some(x => /Excerpt: Infusionspump Flow 300, page 3, 2 Översikt; /.test(x)) && flagged.some(x => x.includes('No excerpt in the manual answers the question')) && !flagged.some(x => /Utdrag|sida \d|Inget utdrag/.test(x)), 'flaggade svar på engelska: ' + flagged.join(' | '));
+  await ctx.close();
+});
+
+/* En fråga på engelska till en svensk manual, först utan AI och sedan med. Svaret är manualens egen text på svenska. */
+await test('fraga-sprak', async () => {
+  const pages = ['1 Säkerhet\n\nLäs hela bruksanvisningen innan pumpen används.', '2 Skötsel\n\nTorka av höljet med en fuktig duk efter varje rengöring. Använd aldrig aceton.',
+    '3 Batteri\n\nBatteriet laddas när nätkabeln är ansluten. Ett fulladdat batteri räcker i fyra timmar.', '4 Förvaring\n\nFörvara pumpen torrt och dammfritt.'].map((text, i) => ({ n: i + 1, text }));
+  const seed = { 'devices/egen': { name: 'Egen pump', category: 'pump', dept: 'IVA' }, 'manuals/m-egen': { deviceId: 'egen', title: 'Egen pump, bruksanvisning', version: 'Utgåva 1', lang: 'sv', uploadedAt: 5, pages } };
+  const a = await open(browser, { hash: '#enhet-egen', locale: 'en-GB', mock: { noAI: true, seed } });
+  const hits = msg => msg.locator('.fallback-hit').allTextContents();
+  let got = await hits(await askChat(a.page, 'How do I clean the pump?'));
+  expect(/page 2/.test(got[0]) && got[0].includes('fuktig duk'), 'sidan om rengöring kommer först: ' + JSON.stringify(got));
+  got = await hits(await askChat(a.page, 'How long does a fully charged battery last?'));
+  expect(/page 3/.test(got[0]) && got[0].includes('räcker i fyra timmar'), 'sidan om batteriet kommer först: ' + JSON.stringify(got));
+  await a.page.locator('.msg-a').last().locator('.fallback-hit').first().click();
+  expect(await txt(a.page, '.drawer .paper mark') === 'fulladdat', 'ordet är markerat i manualen: ' + await txt(a.page, '.drawer .paper mark'));
+  await a.page.keyboard.press('Escape');
+  await a.page.click('[data-tab="manual"]');
+  await a.page.fill('[data-input="manualSearch"]', 'storage');
+  await a.page.waitForFunction(() => document.querySelector('[id^="msOut"] .fallback-hit'));
+  expect((await txt(a.page, '[id^="msOut"] .fallback-hit')).includes('Förvara pumpen torrt'), 'sökrutan i manualen klarar det också');
+  await a.ctx.close();
+  /* Med AI frågas modellen efter fler sökord, men bara när frågan och någon av manualerna har olika språk. */
+  for (const [locale, own, question, extra] of [['en-GB', seed, 'How do I clean the pump?', 1], ['en-GB', {}, 'How do I clean the pump?', 0], ['sv-SE', {}, 'Hur rengör jag pumpen?', 1]]) {
+    const b = await open(browser, { hash: '#fraga', locale, mock: { seed: own } });
+    await askChat(b.page, question);
+    const calls = await b.page.evaluate(() => window.__aiCalls.map(c => JSON.stringify(c.input))), ask = calls.filter(c => c.includes('Ge sökord')).length;
+    expect(ask === extra && calls.length === 1 + extra, `${locale}: ${ask} anrop efter sökord av ${calls.length}, inte ${extra}`);
+    if (own === seed) expect(calls[calls.length - 1].includes('Torka av höljet med en fuktig duk'), 'den svenska texten skickas med');
+    await b.ctx.close();
+  }
+});
+
 /* Länken #demo-en går att dela med den som inte läser svenska. Språket i länken är inget val: den som har valt ett
    eget språk får tillbaka det efter demon. */
 await test('demo-sprak', async () => {
@@ -3399,7 +3611,8 @@ await test('demo-sprak', async () => {
 /* Hela demon och sidorna som den visar, på engelska. Varje ord på skärmen ska finnas i den engelska språkfilen eller
    exempeldatan. Ett svenskt ord hittas då var det än står: i koden, i stilmallen eller i en etikett för skärmläsare. */
 const ENGLISH = wordsOf('en');
-const onlyEnglish = async (page, at) => { const odd = strange(await page.evaluate(shownText), ENGLISH); expect(!odd.length, `${at}: ord som inte är engelska:\n${odd.join('\n')}`); };
+const notEnglish = async (page, known) => { const odd = strange(await page.evaluate(shownText), ENGLISH, known); return odd.length ? 'ord som inte är engelska:\n' + odd.join('\n') : ''; };
+const onlyEnglish = async (page, at) => { const odd = await notEnglish(page); expect(!odd, `${at}: ${odd}`); };
 await test('demo-engelska', async () => {
   for (const ctx of [await demoCtx(1280, 860), await phone(browser)]) {
     const { page } = await open(browser, { noClaude: true, hash: '#demo-en', ctx }), flat = async sel => (await txt(page, sel)).replace(/\s+/g, ' ');
@@ -3425,6 +3638,49 @@ await test('demo-engelska', async () => {
     if (await page.locator('#tabbar').isVisible()) { await page.click('#tabbar [data-act="more"]'); await onlyEnglish(page, 'menyn Mer'); }
     await ctx.close();
   }
+});
+
+/* Det som lämnar appen på engelska: filerna som sparas, med sina namn, och mejlet till MT. */
+await test('filer-engelska', async () => {
+  const { ctx, page } = await open(browser, { hash: '#enhet-flow300', locale: 'en-GB', mock: { seed: { 'settings/app': { ticketMode: 'mail', ticketMailDefault: 'mt@demo.example' } } } });
+  const odd = [], check = (what, lines) => odd.push(...strange(lines.map(l => [what, l]), ENGLISH));
+  const file = async (sel, like) => {
+    saved.clear();
+    await page.click(sel);
+    for (let i = 0; i < 80 && !saved.size; i++) await page.waitForTimeout(100);
+    const [[name, buf] = ['inget', Buffer.from('')]] = saved, lines = /pdf$/.test(name) ? pdfLines(buf) : buf.toString('utf8').split(/[\n;]/);
+    expect(like.test(name) && lines.length > 4, `filen heter ${name} och har ${lines.length} rader`);
+    check(name, [...lines, name.replace(/[_-]/g, ' ')]);
+  };
+  await asAdmin(page);
+  await page.click('#devTabs [data-tab="kort"]');
+  await file('[data-act="cardPdf"]', /^Quick_card_.+pdf$/);
+  await page.click('#devTabs [data-tab="info"]');
+  await file('[data-act="labelPdf"]', /^QR_label_.+pdf$/);
+  await go(page, '#kompetens');
+  await file('[data-act="kompPdf"]', /^cleamu-competence-certificates.pdf$/);
+  await file('[data-act="kompCsv"]', /^cleamu-competence-certificates.csv$/);
+  await go(page, '#logg');
+  await file('[data-act="logCsv"]', /^cleamu-question-log.csv$/);
+  await go(page, '#rapport');
+  await page.waitForSelector('.rep-big');
+  await file('[data-act="repPdf"]', /^Value_report_.+pdf$/);
+  await go(page, '#korkort');
+  await page.fill('#meName', 'Sara Lindqvist');
+  await page.fill('#meDept', 'ICU');
+  await page.click('[data-form="me"] .btn-primary');
+  await file('[data-act="certPdf"]', /^Competence_certificate_.+pdf$/);
+  /* Mejlets ämnesrad och text ligger i länken. */
+  await go(page, '#enhet-flow300');
+  await page.click('#devHead [data-act="ticketNew"]');
+  await page.fill('#rpCode', 'E-94');
+  await page.fill('#rpWhat', 'The display does not start.');
+  await page.click('[data-form="report"] .btn-primary');
+  const mail = new URL(await page.getAttribute('#tkMailLink', 'href')).searchParams;
+  check('mejlet', [mail.get('subject'), ...mail.get('body').split('\r\n')]);
+  expect(/^Fault report FA-/.test(mail.get('subject')) && mail.get('body').includes('The display does not start.'), 'mejlet har ämnesrad och text: ' + mail.get('subject'));
+  expect(!odd.length, `ord som inte är engelska:\n${odd.join('\n')}`);
+  await ctx.close();
 });
 
 /* ----- Flera manualer på en gång (#uppladdning) ----- */
@@ -3925,14 +4181,17 @@ await test('ryms-pa-skarmen', async () => {
   }
 });
 
-/* Mobilgenomgången (mobil.mjs): varje scen visas, sparas som skärmbild och mäts. Varje fel blir en egen rad i resultatet. */
-const walk = async (page, scenes, prefix = 'mobil') => {
+/* Mobilgenomgången (mobil.mjs): varje scen visas, sparas som skärmbild och mäts. Varje fel blir en egen rad i resultatet.
+   check är en kontroll till, som svarar med felet eller med en tom text. */
+const walk = async (page, scenes, prefix = 'mobil', check = null) => {
   await page.addStyleTag({ content: '*{-webkit-tap-highlight-color:transparent}' }); /* annars syns det senaste trycket på bilden */
   for (const [name, steps] of scenes) {
     try { await steps(page); } catch (e) { throw new Error(`Scenen ${name} gick inte att visa. ${e.message}`); }
     await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
     await page.screenshot({ path: `${SHOTS}/${prefix}-${name}.png` });
     (await page.evaluate(measure)).forEach(x => errors.push(`${name}: ${x}`));
+    const more = check && await check(page);
+    if (more) errors.push(`${name}: ${more}`);
   }
 };
 for (const [name, role, scenes] of [['mobil-personal', 'staff', STAFF], ['mobil-ansvarig', 'admin', ADMIN], ['mobil-fristaende', '', SOLO]]) {
@@ -3944,16 +4203,19 @@ for (const [name, role, scenes] of [['mobil-personal', 'staff', STAFF], ['mobil-
   });
 }
 
-/* Engelska ord är ibland längre än de svenska. Samma scener en gång till på engelska, utom kurs-utan-text: den behöver
-   den svenska exempelmanualens utgåva. */
-await test('mobil-engelska', async () => {
-  for (const [role, scenes] of [['staff', STAFF], ['admin', ADMIN]]) {
-    const { ctx, page } = await open(browser, { ctx: await phone(browser, { locale: 'en-GB' }) });
-    await asRole(page, role);
-    await walk(page, scenes.filter(([name]) => name !== 'kurs-utan-text'), 'mobil-en');
+/* Samma scener en gång till på engelska: varje sida, dialog och läge i appen. Engelska ord är ibland längre än de svenska,
+   så måtten mäts igen, och varje ord på skärmen ska vara engelskt. TYPED är det som scenerna och den simulerade AI:n själva
+   skriver. kurs-utan-text är inte med: den behöver den svenska exempelmanualens utgåva. */
+const TYPED = ['zzzz', 'What dose should I give?', 'The display is black.', 'Testa Testsson', 'Testpump X1', 'testpump.pdf', 'Fingera Medical', 'Lux 7', '230 V ~ 50 Hz, 90 VA'];
+for (const [name, role, scenes] of [['mobil-engelska-personal', 'staff', STAFF], ['mobil-engelska-ansvarig', 'admin', ADMIN], ['mobil-engelska-fristaende', '', SOLO]]) {
+  await test(name, async () => {
+    const files = (await batchFiles()).map(f => f.name), known = [...files, ...TYPED];
+    const { ctx, page } = await open(browser, { noClaude: !role, ctx: await phone(browser, { locale: 'en-GB' }) });
+    if (role) await asRole(page, role);
+    await walk(page, scenes.filter(([scene]) => scene !== 'kurs-utan-text'), 'mobil-en', p => notEnglish(p, known));
     await ctx.close();
-  }
-});
+  });
+}
 
 /* Alla sidor en gång till i två vanliga bredder, den ena i mörkt läge. */
 await test('mobil-bredder', async () => {

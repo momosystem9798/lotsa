@@ -83,8 +83,9 @@ function render() {
   drawShell();
   const el = $('#view');
   if (!S.ready) setHTML(el, html`<div class="skel" style="height:54px;max-width:420px"></div><div class="skel mt20" style="height:66px"></div><div class="skel mt14" style="height:180px"></div>`);
-  else curView.render(el, ROUTE);
+  const drawn = S.ready && curView.render(el, ROUTE); /* ett löfte när sidan först läser in något */
   document.dispatchEvent(new CustomEvent('lotsa:route')); /* internt namn, se 09-about-tour.js */
+  return drawn;
 }
 function route() {
   const r = parseHash(), prev = ROUTE.name;
@@ -108,7 +109,23 @@ ACT.role = el => {
   toast(role === 'admin' ? T('nav.nowAdmin') : T('nav.nowStaff'));
   if (role === 'staff' && ADMIN_ROUTES.includes(ROUTE.name)) location.hash = '#hem'; else render();
 };
-ACT.lang = el => {
+/* Det som är skrivet i sidans formulär men inte sparat. Svarar med en funktion som skriver in det igen när sidan har
+   ritats om. Sökfält och fält med eget data-change har sitt värde i sidans läge och ritas rätt ändå. Ett formulär för en
+   viss sak har data-id: visar sidan sedan något annat, till exempel exempelkursen på det andra språket, skrivs inget in. */
+function typedFields(root) {
+  const fields = () => [...root.querySelectorAll('input, textarea, select')].filter(x => !x.matches('[type="file"], [type="search"], [data-change]'));
+  const tick = x => /^(?:radio|checkbox)$/.test(x.type);
+  const key = x => { const f = (x.closest('form') || root).dataset; return [f.form, f.id, x.id, x.name, tick(x) ? x.value : ''].join('|'); };
+  const changed = x => (tick(x) ? x.checked !== x.defaultChecked : x.options ? [...x.options].some(o => o.selected !== o.defaultSelected) : x.value !== x.defaultValue);
+  const kept = new Map(fields().filter(changed).map(x => [key(x), tick(x) ? x.checked : x.value]));
+  return () => fields().filter(x => kept.has(key(x))).forEach(x => {
+    const v = kept.get(key(x));
+    if (tick(x)) x.checked = v;
+    else if (!x.options || [...x.options].some(o => o.value === v)) x.value = v;
+    x.dispatchEvent(new Event('input', { bubbles: true })); /* till exempel höjden på ett fält som växer */
+  });
+}
+ACT.lang = async el => {
   const code = el.dataset.lang;
   if (code === I18N.code) return;
   /* Knappen ritas om. Fokus går till samma knapp igen, eller till menyknappen om valet gjordes i menyn Mer. */
@@ -118,10 +135,13 @@ ACT.lang = el => {
   useLang(code);
   dropOldChats();
   Object.assign(UI, { dept: '', kompDept: '', tk: { ...UI.tk, dept: '' } }); /* exempelavdelningarna heter något annat nu */
-  render();
+  const putBack = typedFields($('#view'));
+  const drawn = render();
   toast(T('nav.nowIn'));
   const b = $(back);
   if (b) b.focus({ preventScroll: true });
+  await drawn;
+  putBack();
 };
 /* Byter språk på allt som visas: texterna, exempeldatan och det som står fast i index.html. Den som anropar ritar om. */
 function useLang(code) {

@@ -2,7 +2,7 @@
 const DASH = { days: 30, st: null };
 const adminGate = el => {
   if (isAdmin()) return false;
-  setHTML(el, html`<div class="empty"><h3 class="h3">Den här vyn är för ansvariga</h3><p>Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I prototypen byter du roll själv.</p><button class="btn btn-primary" data-act="role" data-role="admin">Visa som ansvarig</button></div>`);
+  setHTML(el, html`<div class="empty"><h3 class="h3">${T('nav.gateTitle')}</h3><p>${T('nav.gateText')}</p><button class="btn btn-primary" data-act="role" data-role="admin">${T('nav.gateBtn')}</button></div>`);
   return true;
 };
 function apportion(weights, total) {
@@ -64,7 +64,7 @@ function niceMax(v) {
   for (const m of [1, 2, 4, 5, 10]) if (v <= m * p) return m * p;
   return 10 * p;
 }
-const dayLabel = (d, i, n) => (i === n - 1 ? 'i dag' : `${d.getDate()} ${monthName(d)}`);
+const dayLabel = (d, i, n) => (i === n - 1 ? T('time.todayOnly') : `${d.getDate()} ${monthName(d)}`);
 
 /* ----- Diagram. Ritas i containerns verkliga bredd så att texten alltid är läsbar. ----- */
 function lineSvg(W, values, dates) {
@@ -76,7 +76,7 @@ function lineSvg(W, values, dates) {
   for (const t of [0, max / 2, max]) g += `<line class="${t === 0 ? 'axis' : 'grid'}" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${nf(t)}</text>`;
   for (let i = n - 1; i >= 0; i -= every) g += `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : 'middle'}">${esc(dayLabel(dates[i], i, n))}</text>`;
   const last = n - 1;
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="Frågor per dag. Högsta värde ${Math.max(...values)}, senaste ${values[last]}.">${g}
+  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(T('dash.lineLabel', { max: nf(Math.max(...values)), last: nf(values[last]) }))}">${g}
     <path d="M${pts.join('L')}L${x(last).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z" fill="var(--viz-1)" opacity=".1"/>
     <path d="M${pts.join('L')}" fill="none" stroke="var(--viz-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <line class="axis cross" y1="${TOP}" y2="${y(0)}" x1="0" x2="0" visibility="hidden"/>
@@ -92,10 +92,10 @@ function hoursSvg(W, byHour) {
   byHour.forEach((v, h) => {
     const cx = L + band * (h + 0.5), x0 = cx - bw / 2, top = y(v), r = Math.min(4, bw / 2, (y(0) - top));
     const d = v > 0 ? `M${x0},${y(0)}V${top + r}Q${x0},${top} ${x0 + r},${top}H${x0 + bw - r}Q${x0 + bw},${top} ${x0 + bw},${top + r}V${y(0)}Z` : '';
-    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${H - TOP - B}" tabindex="0" data-tip="${v} frågor|Klockan ${pad(h)}–${pad((h + 1) % 24)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
+    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${H - TOP - B}" tabindex="0" data-tip="${esc(`${T('rep.nQuestions', { n: v })}|${T('dash.clock', { from: pad(h), to: pad((h + 1) % 24) })}`)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
     if (h % 6 === 0 || h === 23) g += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad(h)}</text>`;
   });
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Frågor per timme på dygnet">${g}</svg>`);
+  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T('dash.hoursLabel'))}">${g}</svg>`);
 }
 function sparkSvg(values) {
   const W = 120, H = 28, max = Math.max(1, ...values), n = values.length;
@@ -143,7 +143,7 @@ function wireLine(svg, values, dates) {
     endv.setAttribute('visibility', 'hidden');
     const r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width;
     const d = dates[cur];
-    vizTip.show(r.left + px * k, r.top + py * k, `${values[cur]} frågor`, cur === n - 1 ? 'I dag' : `${['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'][d.getDay()]} ${d.getDate()} ${monthName(d)}`);
+    vizTip.show(r.left + px * k, r.top + py * k, T('rep.nQuestions', { n: values[cur] }), cur === n - 1 ? T('time.todayCap') : `${I18N.texts['time.weekdays'][d.getDay()]} ${d.getDate()} ${monthName(d)}`);
   };
   const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); vizTip.hide(); const px = L + w, py = TOP + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
   svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });
@@ -175,8 +175,10 @@ function chartCard({ title, sub = '', body, table = '', cls = '', tour = '' }) {
     <div class="chart-h"><div><div class="chart-t">${title}</div>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" data-act="vizTable" aria-pressed="false">${T('ui.table')}</button>` : ''}</div>
     <div class="chart-b">${body}</div>${table ? html`<div class="chart-table table-wrap" hidden>${table}</div>` : ''}</figure>`;
 }
+/* Manualens version och ålder i en rad: "Rev D, utgiven 1 jan 2024, 2 år gammal". */
+const verAge = (m, s) => (s.months === null ? verLine(m) : T('manuals.verAge', { version: verLine(m), age: ageLabel(s.months) }));
 function dashTpl(st) {
-  const devs = devices(), name = id => (deviceById(id) || {}).name || 'Okänd enhet';
+  const devs = devices(), name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
   const pct = st.total ? Math.round(st.answered / st.total * 100) : 0;
   const hours = st.answered * S.settings.minutesPerAnswer / 60;
   const openFlags = flags().filter(f => f.status === 'open');
@@ -191,44 +193,44 @@ function dashTpl(st) {
   const step = v => (v <= 0 ? 0 : clamp(Math.ceil(v / heatMax * 5), 1, 5));
   return html`
     <div class="kpis" data-tour="kpis">
-      <div class="kpi"><span class="kpi-label">Frågor, ${st.days} dagar</span><span class="kpi-value">${nf(st.total)}</span>${trend !== null ? html`<span class="kpi-sub ${trend > 0 ? 'up' : ''}">${trend > 0 ? '+' : ''}${trend} % mot veckan före</span>` : html`<span class="kpi-sub">${nf(st.real)} ställda i den här appen</span>`}${sparkSvg(st.perDay)}</div>
-      <div class="kpi"><span class="kpi-label">Besvarade direkt ur manualen</span><span class="kpi-value">${pct}<small>%</small></span><span class="kpi-sub">${nf(st.missing)} frågor saknade svar i manualen</span></div>
-      <div class="kpi"><span class="kpi-label">Uppskattad sparad tid</span><span class="kpi-value">${hours >= 10 ? nf(Math.round(hours)) : nf(Math.round(hours * 10) / 10)}<small>timmar</small></span><span class="kpi-sub">${nf(st.answered)} svar à ${S.settings.minutesPerAnswer} min</span></div>
-      <a class="kpi ${openFlags.length ? 'attn' : ''}" href="#granska"><span class="kpi-label">Flaggade svar att granska</span><span class="kpi-value">${openFlags.length}</span><span class="kpi-sub">${nf(st.up)} tummar upp, ${nf(st.down)} ned</span></a>
-      <a class="kpi ${old.length ? 'attn' : ''}" href="#manualer"><span class="kpi-label">Manualer att se över</span><span class="kpi-value">${old.length}</span><span class="kpi-sub">av ${devs.length} enheter</span></a>
+      <div class="kpi"><span class="kpi-label">${T('dash.qDays', { n: st.days })}</span><span class="kpi-value">${nf(st.total)}</span>${trend !== null ? html`<span class="kpi-sub ${trend > 0 ? 'up' : ''}">${T('dash.trend', { diff: (trend > 0 ? '+' : '') + trend })}</span>` : html`<span class="kpi-sub">${T('dash.asked', { n: st.real })}</span>`}${sparkSvg(st.perDay)}</div>
+      <div class="kpi"><span class="kpi-label">${T('dash.direct')}</span><span class="kpi-value">${pct}<small>%</small></span><span class="kpi-sub">${T('dash.noAnswer', { n: st.missing })}</span></div>
+      <div class="kpi"><span class="kpi-label">${T('dash.timeSaved')}</span><span class="kpi-value">${hours >= 10 ? nf(Math.round(hours)) : nf(Math.round(hours * 10) / 10)}<small>${T('dash.hours')}</small></span><span class="kpi-sub">${T('dash.perAnswer', { n: st.answered, min: S.settings.minutesPerAnswer })}</span></div>
+      <a class="kpi ${openFlags.length ? 'attn' : ''}" href="#granska"><span class="kpi-label">${T('dash.toReview')}</span><span class="kpi-value">${openFlags.length}</span><span class="kpi-sub">${T('rep.thumbs', { up: nf(st.up), down: nf(st.down) })}</span></a>
+      <a class="kpi ${old.length ? 'attn' : ''}" href="#manualer"><span class="kpi-label">${T('dash.toCheck')}</span><span class="kpi-value">${old.length}</span><span class="kpi-sub">${T('dash.ofDevices', { n: devs.length })}</span></a>
     </div>
     <div class="dash">
-      ${chartCard({ cls: 'w7', title: 'Frågor per dag', sub: `Senaste ${st.days} dagarna`, body: raw('<div data-chart="line"></div>'),
-        table: html`<table class="table"><thead><tr><th>Dag</th><th class="r">Frågor</th></tr></thead><tbody>${st.dates.map((d, i) => html`<tr><td>${dayKey(d)}</td><td class="r num">${st.perDay[i]}</td></tr>`).reverse()}</tbody></table>` })}
-      ${chartCard({ cls: 'w5', title: 'Mest efterfrågade enheter', sub: 'Antal frågor per enhet', body: byDev.length ? html`<div class="meters">${byDev.map(([id, n]) => html`<div class="meter" tabindex="0" data-tip="${n} frågor|${name(id)}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(n)}</span><div class="meter-bar" style="width:${Math.max(1, n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga frågor än.</p>` })}
-      ${chartCard({ cls: 'w7', title: 'Vanligaste frågorna', sub: 'Det här frågar personalen oftast om. Underlag för utbildning och snabbkort.', body: topQ.length ? html`<div class="meters">${topQ.map(q => html`<div class="meter"><span class="meter-name">${q.q}<small>${name(q.d)}${q.miss ? ', saknas i manualen' : ''}</small></span><span class="meter-val">${nf(q.n)}</span><div class="meter-bar" style="width:${Math.max(1, q.n / maxQ * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga frågor än.</p>` })}
+      ${chartCard({ cls: 'w7', title: T('dash.perDay'), sub: T('dash.lastDays', { n: st.days }), body: raw('<div data-chart="line"></div>'),
+        table: html`<table class="table"><thead><tr><th>${T('rep.col.day')}</th><th class="r">${T('common.questions')}</th></tr></thead><tbody>${st.dates.map((d, i) => html`<tr><td>${dayKey(d)}</td><td class="r num">${st.perDay[i]}</td></tr>`).reverse()}</tbody></table>` })}
+      ${chartCard({ cls: 'w5', title: T('rep.topDevices'), sub: T('dash.perDevice'), body: byDev.length ? html`<div class="meters">${byDev.map(([id, n]) => html`<div class="meter" tabindex="0" data-tip="${T('rep.nQuestions', { n })}|${name(id)}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(n)}</span><div class="meter-bar" style="width:${Math.max(1, n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('dash.none')}</p>` })}
+      ${chartCard({ cls: 'w7', title: T('dash.topQ'), sub: T('dash.topQSub'), body: topQ.length ? html`<div class="meters">${topQ.map(q => html`<div class="meter"><span class="meter-name">${q.q}<small>${q.miss ? T('dash.notInManual', { device: name(q.d) }) : name(q.d)}</small></span><span class="meter-val">${nf(q.n)}</span><div class="meter-bar" style="width:${Math.max(1, q.n / maxQ * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('dash.none')}</p>` })}
       <div class="dash-col w5">
-      ${chartCard({ title: 'Vad frågorna gäller', sub: 'Fördelning per typ av fråga',
-        body: html`<div class="segbar" role="img" aria-label="${kinds.map(k => `${KINDS[k]} ${Math.round(st.byKind[k] / kindTot * 100)} procent`).join(', ')}">${kinds.map((k, i) => { const p = st.byKind[k] / kindTot * 100; return p > 0 ? html`<div tabindex="0" style="flex:${p} 1 0;background:var(--viz-${i + 1})" data-tip="${Math.round(p)} %|${KINDS[k]}, ${st.byKind[k]} frågor">${p >= 11 ? Math.round(p) + ' %' : ''}</div>` : ''; })}</div>
+      ${chartCard({ title: T('dash.about'), sub: T('dash.aboutSub'),
+        body: html`<div class="segbar" role="img" aria-label="${kinds.map(k => T('dash.share', { kind: KINDS[k], n: Math.round(st.byKind[k] / kindTot * 100) })).join(', ')}">${kinds.map((k, i) => { const p = st.byKind[k] / kindTot * 100; return p > 0 ? html`<div tabindex="0" style="flex:${p} 1 0;background:var(--viz-${i + 1})" data-tip="${T('common.pct', { n: Math.round(p) })}|${T('dash.kindTip', { kind: KINDS[k], n: st.byKind[k] })}">${p >= 11 ? T('common.pct', { n: Math.round(p) }) : ''}</div>` : ''; })}</div>
           <div class="legend mt14">${kinds.map((k, i) => html`<span><i style="background:var(--viz-${i + 1})"></i>${KINDS[k]}</span>`)}</div>
-          <p class="chart-s mt14">${nf(st.alarmQ)} frågor gällde larm eller fel. ${nf(Math.max(0, st.alarmQ - st.mt))} av dem löstes med manualens åtgärd utan hänvisning till MT.</p>`,
-        table: html`<table class="table"><thead><tr><th>Typ</th><th class="r">Frågor</th><th class="r">Andel</th></tr></thead><tbody>${kinds.map(k => html`<tr><td>${KINDS[k]}</td><td class="r num">${st.byKind[k]}</td><td class="r num">${Math.round(st.byKind[k] / kindTot * 100)} %</td></tr>`)}</tbody></table>` })}
-      ${chartCard({ title: 'När på dygnet frågorna ställs', sub: `${nightPct} % ställs mellan 22 och 06, när MT och support har stängt`,
-        body: html`<div data-chart="hours"></div><div class="legend"><span><i style="background:var(--viz-1)"></i>Natt, 22 till 06</span><span><i style="background:var(--viz-mute)"></i>Dag och kväll</span></div>`,
-        table: html`<table class="table"><thead><tr><th>Timme</th><th class="r">Frågor</th></tr></thead><tbody>${st.byHour.map((v, h) => html`<tr><td>${pad(h)}–${pad((h + 1) % 24)}</td><td class="r num">${v}</td></tr>`)}</tbody></table>` })}
+          <p class="chart-s mt14">${T('dash.alarmN', { n: st.alarmQ })} ${T('dash.alarmSolved', { n: Math.max(0, st.alarmQ - st.mt) })}</p>`,
+        table: html`<table class="table"><thead><tr><th>${T('common.type')}</th><th class="r">${T('common.questions')}</th><th class="r">${T('dash.part')}</th></tr></thead><tbody>${kinds.map(k => html`<tr><td>${KINDS[k]}</td><td class="r num">${st.byKind[k]}</td><td class="r num">${T('common.pct', { n: Math.round(st.byKind[k] / kindTot * 100) })}</td></tr>`)}</tbody></table>` })}
+      ${chartCard({ title: T('dash.when'), sub: T('dash.nightShare', { n: nightPct }),
+        body: html`<div data-chart="hours"></div><div class="legend"><span><i style="background:var(--viz-1)"></i>${T('dash.night')}</span><span><i style="background:var(--viz-mute)"></i>${T('dash.daytime')}</span></div>`,
+        table: html`<table class="table"><thead><tr><th>${T('dash.hour')}</th><th class="r">${T('common.questions')}</th></tr></thead><tbody>${st.byHour.map((v, h) => html`<tr><td>${pad(h)}–${pad((h + 1) % 24)}</td><td class="r num">${v}</td></tr>`)}</tbody></table>` })}
       </div>
-      ${chartCard({ cls: 'w7', title: 'Utbildningsbehov', sub: 'Frågor per enhet och typ. Mörkare ruta betyder fler frågor.',
-        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><th></th>${kinds.map(k => html`<th>${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th>${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}" tabindex="0" data-tip="${v} frågor|${name(id)}, ${KINDS[k].toLowerCase()}">${v || ''}</td>`; })}</tr>`)}</tbody></table></div>
-          <div class="scale mt8"><span>Färre</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>Fler</span></div>` })}
-      <div class="panel w5"><div class="panel-h"><h2 class="h3">Manualer att se över</h2><a href="#manualer">Visa manualer</a></div>
-        ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? `${verLine(x.m)}${x.s.months !== null ? ', ' + ageLabel(x.s.months) + ' gammal' : ''}` : 'Ingen manual uppladdad'}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">Alla manualer är aktuella.</p>`}</div>
-      <div class="panel w7"><div class="panel-h"><h2 class="h3">Kunskapsluckor: frågor som manualen inte besvarar</h2><a href="#granska" data-act="revTab" data-tab="gaps">Hantera</a></div>
-        ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${q.miss} gånger</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">Inga obesvarade frågor under perioden.</p>`}</div>
-      <div class="panel w5"><div class="panel-h"><h2 class="h3">Flaggade svar</h2><a href="#granska" data-act="revTab" data-tab="flags">Granska</a></div>
-        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">Inga flaggade svar väntar.</p>`}</div>
+      ${chartCard({ cls: 'w7', title: T('dash.needs'), sub: T('dash.needsSub'),
+        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><th></th>${kinds.map(k => html`<th>${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th>${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}" tabindex="0" data-tip="${T('rep.nQuestions', { n: v })}|${name(id)}, ${KINDS[k].toLowerCase()}">${v || ''}</td>`; })}</tr>`)}</tbody></table></div>
+          <div class="scale mt8"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` })}
+      <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('dash.toCheck')}</h2><a href="#manualer">${T('dash.showManuals')}</a></div>
+        ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
+      <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
+        ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${T('dash.times', { n: q.miss })}</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">${T('dash.noGaps')}</p>`}</div>
+      <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('review.flags')}</h2><a href="#granska" data-act="revTab" data-tab="flags">${T('nav.pages.granska')}</a></div>
+        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(txText(f.q), 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">${T('dash.noFlags')}</p>`}</div>
     </div>
-    <p class="assume">${st.demo ? 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen. ' : ''}Sparad tid är en uppskattning: antal besvarade frågor gånger ${S.settings.minutesPerAnswer} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar. Lösta ärenden och uppskattad besparing för MT finns i <a href="#rapport">Värderapporten</a>.</p>`;
+    <p class="assume">${st.demo ? T('dash.demoMix') + ' ' : ''}${T('dash.assume', { min: S.settings.minutesPerAnswer, report: html`<a href="#rapport">${T('dash.theReport')}</a>` })}</p>`;
 }
 V.oversikt = {
   async render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Översikt</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}
-      <div class="seg" role="group" aria-label="Period">${[7, 30].map(n => html`<button class="${DASH.days === n ? 'is-on' : ''}" data-act="dashDays" data-n="${n}">${n} dagar</button>`)}</div></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.oversikt')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}
+      <div class="seg" role="group" aria-label="${T('rep.period')}">${[7, 30].map(n => html`<button class="${DASH.days === n ? 'is-on' : ''}" data-act="dashDays" data-n="${n}">${T('rep.nDays', { n })}</button>`)}</div></div>
       <div id="dashBody"><div class="skel" style="height:120px"></div><div class="skel mt14" style="height:260px"></div></div>`);
     await this.load();
   },
@@ -247,27 +249,29 @@ ACT.dashDays = el => { DASH.days = Number(el.dataset.n); V.oversikt.render($('#v
 /* ----- Granska: tips, flaggade svar och kunskapsluckor. Felanmälningarna har en egen kö, se 14-tickets.js. ----- */
 UI.revTab = 'tips';
 UI.gaps = null;
-function askNote({ title, label, placeholder = '', ok = 'Spara', required = false }) {
+function askNote({ title, label, placeholder = '', ok = T('common.save'), required = false }) {
   return new Promise(resolve => {
     let done = false;
     const m = modal(html`<form><div class="modal-h"><h2 class="h2">${title}</h2></div>
       <div class="modal-b"><div class="field"><label for="noteTxt">${label}</label><textarea class="textarea" id="noteTxt" maxlength="500" placeholder="${placeholder}" ${required ? 'required' : ''} autofocus></textarea></div></div>
-      <div class="modal-f"><button type="button" class="btn" data-x="no">Avbryt</button><button class="btn btn-primary">${ok}</button></div></form>`, { onClose: () => { if (!done) resolve(null); } });
+      <div class="modal-f"><button type="button" class="btn" data-x="no">${T('common.cancel')}</button><button class="btn btn-primary">${ok}</button></div></form>`, { onClose: () => { if (!done) resolve(null); } });
     const f = $('form', m.body);
     f.addEventListener('submit', e => {
       e.preventDefault(); e.stopPropagation();
       const v = $('#noteTxt', f).value.trim();
-      if (findPNR(v).length) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+      if (findPNR(v).length) { toast(T('common.pnrText'), 'crit'); return; }
       done = true; m.close(); resolve(v);
     });
     f.addEventListener('click', e => { if (e.target.closest('[data-x="no"]')) { done = true; m.close(); resolve(null); } });
   });
 }
+/* Svaret som personalen såg. Äldre flaggningar har sidorna inbakade i texten och saknar refs. */
+const flagAnswer = f => ((f.refs || []).length ? T('ui.excerpt') + ': ' + f.refs.map(u => T('ui.devPage', { device: u.device, page: u.page }) + (u.section ? ', ' + u.section : '')).join('; ') + '\n' : '') + trunc(plainAnswer(txText(f.a)), 420);
 V.granska = {
   render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Granska</h1></div>
-      <p class="page-sub">Det personalen har skickat in och det som ${BRAND} inte kunde svara på. Inget lokalt innehåll visas för personalen förrän du har godkänt det.</p>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.granska')}</h1></div>
+      <p class="page-sub">${T('review.sub')}</p>
       <div class="tabs" role="tablist" id="revTabs" data-tour="review"></div><div id="revBody"></div>`);
     this.update();
     gatherStats(30).then(st => { UI.gaps = [...st.qs.values()].filter(q => q.miss > 0); if (ROUTE.name === 'granska') this.update(); });
@@ -275,52 +279,52 @@ V.granska = {
   update() {
     const body = $('#revBody');
     if (!body) return;
-    const name = id => (deviceById(id) || {}).name || 'Okänd enhet';
+    const name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
     const pend = tips().filter(t => t.status === 'pending'), fl = flags();
     const openF = fl.filter(f => f.status === 'open');
     const gaps = (UI.gaps || []).filter(q => !S.settings.gapsDone[q.key]).sort((a, b) => b.miss - a.miss);
-    const tabs = [['tips', 'Tips', pend.length], ['flags', 'Flaggade svar', openF.length], ['gaps', 'Kunskapsluckor', gaps.length]];
+    const tabs = [['tips', T('device.tabTips'), pend.length], ['flags', T('review.flags'), openF.length], ['gaps', T('review.gaps'), gaps.length]];
     setHTML($('#revTabs'), tabs.map(([k, label, n]) => html`<button role="tab" aria-selected="${String(UI.revTab === k)}" class="${UI.revTab === k ? 'is-on' : ''}" data-act="revTab" data-tab="${k}">${label}<span class="count num ${n && k !== 'gaps' ? 'hot' : ''}">${n}</span></button>`));
     let out;
     if (UI.revTab === 'tips') {
       const decided = tips().filter(t => t.status !== 'pending' && t.decidedAt).sort((a, b) => b.decidedAt - a.decidedAt).slice(0, 5);
-      out = html`${pend.length ? html`<div class="rows">${pend.map(t => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${name(t.deviceId)}</strong><span>${t.text}</span><span class="row-sub">Inskickat ${fmtWhen(t.createdAt)}</span></div>
-          <div class="row-meta"><button class="btn btn-s btn-primary" data-act="tipDecide" data-id="${t.id}" data-v="approved">${icon('check', 'ic-s')}Godkänn</button><button class="btn btn-s" data-act="tipDecide" data-id="${t.id}" data-v="rejected">Avslå</button></div></div>`)}</div>` : html`<div class="empty"><p>Inga tips väntar på godkännande.</p></div>`}
-        ${decided.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Senast avgjorda</h2></div><div class="rows">${decided.map(t => html`<div class="row"><div class="row-main"><span>${t.text}</span><span class="row-sub">${name(t.deviceId)}, ${fmtDate(t.decidedAt)}</span></div><span class="badge ${t.status === 'approved' ? 'b-ok' : ''}">${t.status === 'approved' ? 'Godkänt' : 'Avslaget'}</span></div>`)}</div></section>` : ''}`;
+      out = html`${pend.length ? html`<div class="rows">${pend.map(t => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${name(t.deviceId)}</strong><span>${t.text}</span><span class="row-sub">${T('tips.sentIn', { when: fmtWhen(t.createdAt) })}</span></div>
+          <div class="row-meta"><button class="btn btn-s btn-primary" data-act="tipDecide" data-id="${t.id}" data-v="approved">${icon('check', 'ic-s')}${T('tips.approve')}</button><button class="btn btn-s" data-act="tipDecide" data-id="${t.id}" data-v="rejected">${T('tips.reject')}</button></div></div>`)}</div>` : html`<div class="empty"><p>${T('review.noTips')}</p></div>`}
+        ${decided.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('review.decided')}</h2></div><div class="rows">${decided.map(t => html`<div class="row"><div class="row-main"><span>${t.text}</span><span class="row-sub">${name(t.deviceId)}, ${fmtDate(t.decidedAt)}</span></div><span class="badge ${t.status === 'approved' ? 'b-ok' : ''}">${t.status === 'approved' ? T('review.approved') : T('review.rejected')}</span></div>`)}</div></section>` : ''}`;
     } else if (UI.revTab === 'flags') {
-      const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? flagReason(f.reason) : 'Åtgärdat'}</span></div>
-        <dl class="kv"><dt>Fråga</dt><dd>${f.q}</dd><dt>Svar</dt><dd>${trunc(plainAnswer(f.a), 420)}</dd>${f.note ? html`<dt>Kommentar</dt><dd>${f.note}</dd>` : ''}<dt>Underlag</dt><dd>${f.version || 'Version okänd'}${f.sida ? ', sida ' + f.sida : ''}, flaggat ${fmtWhen(f.createdAt)}</dd>${f.resolution ? html`<dt>Åtgärd</dt><dd>${f.resolution}</dd>` : ''}</dl>
-        ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}Markera som åtgärdat</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}Visa sidan i manualen</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">Svara med lokalt tips</button></div>` : ''}</div>`;
-      out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>Inga flaggade svar väntar på granskning.</p></div>`}
-        ${fl.some(f => f.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Åtgärdade</h2></div><div class="stack">${fl.filter(f => f.status !== 'open').slice(0, 4).map(flagTpl)}</div></section>` : ''}`;
+      const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? flagReason(f.reason) : T('review.resolved')}</span></div>
+        <dl class="kv"><dt>${T('common.question')}</dt><dd>${txText(f.q)}</dd><dt>${T('review.answer')}</dt><dd>${flagAnswer(f)}</dd>${f.note ? html`<dt>${T('ui.comment')}</dt><dd>${f.note}</dd>` : ''}<dt>${T('review.basisLabel')}</dt><dd>${T(f.sida ? 'review.basisPage' : 'review.basis', { version: f.version || T('review.verUnknown'), page: f.sida, when: fmtWhen(f.createdAt) })}</dd>${f.resolution ? html`<dt>${T('review.action')}</dt><dd>${f.resolution}</dd>` : ''}</dl>
+        ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}${T('review.resolve')}</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}${T('review.showPage')}</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">${T('review.answerTip')}</button></div>` : ''}</div>`;
+      out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>${T('review.noFlags')}</p></div>`}
+        ${fl.some(f => f.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('review.resolvedList')}</h2></div><div class="stack">${fl.filter(f => f.status !== 'open').slice(0, 4).map(flagTpl)}</div></section>` : ''}`;
     } else {
-      out = UI.gaps === null ? html`<div class="skel"></div>` : gaps.length ? html`<div class="rows">${gaps.map(q => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${q.q}</strong><span class="row-sub">${name(q.d)}. Ställd ${q.miss} ${q.miss === 1 ? 'gång' : 'gånger'} utan att manualen gav svar.</span></div>
-        <div class="row-meta"><button class="btn btn-s btn-primary" data-act="gapTip" data-dev="${q.d}" data-q="${q.q}" data-key="${q.key}">Svara med lokalt tips</button><button class="btn btn-s" data-act="gapDone" data-key="${q.key}">Avfärda</button></div></div>`)}</div>
-        <p class="hint mt14">Kunskapsluckorna visar var manualen inte räcker till. De är underlag för lokala rutiner, utbildning och återkoppling till tillverkaren.</p>` : html`<div class="empty"><p>Inga obesvarade frågor de senaste 30 dagarna.</p></div>`;
+      out = UI.gaps === null ? html`<div class="skel"></div>` : gaps.length ? html`<div class="rows">${gaps.map(q => html`<div class="row wrap-s stack-s"><div class="row-main"><strong>${q.q}</strong><span class="row-sub">${T('review.askedTimes', { device: name(q.d), n: q.miss })}</span></div>
+        <div class="row-meta"><button class="btn btn-s btn-primary" data-act="gapTip" data-dev="${q.d}" data-q="${q.q}" data-key="${q.key}">${T('review.answerTip')}</button><button class="btn btn-s" data-act="gapDone" data-key="${q.key}">${T('review.dismiss')}</button></div></div>`)}</div>
+        <p class="hint mt14">${T('review.gapsInfo')}</p>` : html`<div class="empty"><p>${T('review.noGaps')}</p></div>`;
     }
     setHTML(body, out);
   }
 };
 ACT.revTab = el => { UI.revTab = el.dataset.tab; if (ROUTE.name === 'granska') V.granska.update(); };
 ACT.flagResolve = async el => {
-  const note = await askNote({ title: 'Markera som åtgärdat', label: 'Vad gjordes? Syns i händelseloggen.', placeholder: 'Till exempel: manualen kontrollerad, svaret stämmer.' });
+  const note = await askNote({ title: T('review.resolve'), label: T('review.whatDone'), placeholder: T('review.whatDonePh') });
   if (note === null) return;
   const f = flags().find(x => x.id === el.dataset.id);
   if (!f) return;
   await saveDoc('flags', f.id, { status: 'resolved', resolution: note, decidedAt: Date.now(), decidedBy: S.uid || '' });
-  audit('flag', f.deviceId, 'Flaggat svar åtgärdat av ansvarig.' + (note ? ' ' + note : ''));
-  toast('Flaggan är åtgärdad.');
+  audit('flag', f.deviceId, [tx('log.ev.flagDone'), note]);
+  toast(T('review.flagDone'));
 };
-ACT.gapDone = async el => { await saveSettings({ gapsDone: { [el.dataset.key]: Date.now() } }); toast('Frågan är avfärdad.'); if (ROUTE.name === 'granska') V.granska.update(); };
+ACT.gapDone = async el => { await saveSettings({ gapsDone: { [el.dataset.key]: Date.now() } }); toast(T('review.gapDone')); if (ROUTE.name === 'granska') V.granska.update(); };
 ACT.gapTip = async el => {
   const d = deviceById(el.dataset.dev);
-  if (!d) { toast('Frågan är inte kopplad till en enhet.'); return; }
-  const text = await askNote({ title: 'Svara med ett lokalt tips', label: `Fråga: ${el.dataset.q}`, placeholder: 'Skriv den lokala rutinen eller var svaret finns. Tipset märks som ej från tillverkaren.', ok: 'Publicera tipset', required: true });
+  if (!d) { toast(T('review.noDevice')); return; }
+  const text = await askNote({ title: T('review.tipTitle'), label: T('review.qLabel', { q: el.dataset.q }), placeholder: T('review.tipPh'), ok: T('review.publish'), required: true });
   if (!text) return;
   await addDoc('tips', { deviceId: d.id, text, status: 'approved', by: S.uid || '', createdAt: Date.now(), decidedAt: Date.now(), fromQuestion: el.dataset.q });
   if (el.dataset.key) await saveSettings({ gapsDone: { [el.dataset.key]: Date.now() } });
-  audit('tip', d.id, 'Lokalt tips publicerat som svar på en obesvarad fråga.');
-  toast('Tipset är publicerat på enhetens sida.');
+  audit('tip', d.id, tx('log.ev.tipAnswer'));
+  toast(T('review.published'));
   if (ROUTE.name === 'granska') V.granska.update();
 };
 
@@ -328,8 +332,8 @@ ACT.gapTip = async el => {
 V.manualer = {
   render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Manualer och versioner</h1><div class="pair"><button class="btn" data-act="batchNew">${icon('upload')}Ladda upp flera</button><button class="btn btn-primary" data-act="upload" data-tour="upload">${icon('plus')}Lägg till enhet</button></div></div>
-      <p class="page-sub">Varje svar visar vilken version det bygger på. ${BRAND} varnar när en manual är äldre än ${S.settings.staleMonths} månader. <a href="#installningar">Ändra gränsen</a></p>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('manuals.title')}</h1><div class="pair"><button class="btn" data-act="batchNew">${icon('upload')}${T('manuals.uploadSeveral')}</button><button class="btn btn-primary" data-act="upload" data-tour="upload">${icon('plus')}${T('home.addDevice')}</button></div></div>
+      <p class="page-sub">${T('manuals.sub', { n: S.settings.staleMonths })} <a href="#installningar">${T('manuals.changeLimit')}</a></p>
       <div id="manBatch"></div><div id="manList"></div>`);
     this.update();
   },
@@ -339,15 +343,18 @@ V.manualer = {
     batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     setHTML(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
-      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? html`${verLine(m)}${s.months !== null ? ', ' + ageLabel(s.months) + ' gammal' : ''}. ${m.pageCount || (m.pages ? m.pages.length : 0)} sidor på ${langName(m.lang)}${m.ocrPages ? ', varav ' + m.ocrPages + ' tolkade med OCR' : ''}.` : 'Ingen manual uppladdad.'}</span></div>
-      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? 'Ny version' : 'Ladda upp'}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="Redigera ${d.name}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF. Har du flera manualer kan du ladda upp dem på en gång.</p></div>`);
+      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? `${verAge(m, s)}. ${T(m.ocrPages ? 'manuals.pagesOcr' : 'manuals.pagesIn', { n: m.pageCount || (m.pages ? m.pages.length : 0), lang: langName(m.lang), ocr: m.ocrPages })}` : T('manuals.none') + '.'}</span></div>
+      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: d.name })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h3 class="h3">${T('home.noDevices')}</h3><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
   }
 };
 
 /* ----- Logg ----- */
 UI.logTab = 'q'; UI.logDev = ''; UI.logSt = '';
-const ST_LABEL = { ok: ['Ur manualen', 'b-ok'], urval: ['Utdrag ur manualen', 'b-ok'], ostyrkt: ['Inte styrkt', 'b-warn'], delvis: ['Delvis', 'b-warn'], saknas: ['Inget utdrag', 'b-warn'], avvisad: ['Avvisad, klinisk fråga', 'b-crit'], reserv: ['Sökning utan AI', ''] };
-const AUDIT_LABEL = { manual: 'Manual', tip: 'Tips', card: 'Snabbkort', flag: 'Flagga', report: 'Felanmälan', settings: 'Inställning', device: 'Enhet', course: 'Apparatkörkort', cert: 'Kompetensintyg', staff: 'Personal' };
+/* Utfallet av en fråga: märkets färg och text. */
+const ST_CLS = { ok: 'b-ok', urval: 'b-ok', ostyrkt: 'b-warn', delvis: 'b-warn', saknas: 'b-warn', avvisad: 'b-crit', reserv: '' };
+const ST_LABEL = textMap('log.st', ['ok', 'urval', 'ostyrkt', 'delvis', 'saknas', 'avvisad', 'reserv']);
+const AUDIT_LABEL = textMap('log.type', ['manual', 'tip', 'card', 'flag', 'report', 'settings', 'device', 'course', 'cert', 'staff']);
+const outcome = r => (ST_LABEL[r.st] ? r.st : 'ok');
 async function logRows() {
   const rows = (await loadLogs()).map(r => ({ ...r }));
   if (S.settings.demoMode && DEMO.stats) DEMO.stats.recent.forEach(r => rows.push({ t: relToMs(r), d: r.d, q: r.q, k: r.k, st: r.st, fb: r.fb, mt: r.mt, demo: true }));
@@ -356,19 +363,19 @@ async function logRows() {
 V.logg = {
   async render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Logg</h1><button class="btn btn-s" data-act="logCsv">${icon('download', 'ic-s')}Hämta som CSV</button></div>
-      <p class="page-sub">Frågeloggen är anonym: den sparar frågan, enheten och utfallet, aldrig vem som frågade. Personnummer stoppas innan frågan skickas.</p>
-      <div class="tabs" role="tablist"><button role="tab" class="${UI.logTab === 'q' ? 'is-on' : ''}" data-act="logTab" data-tab="q">Ställda frågor</button><button role="tab" class="${UI.logTab === 'a' ? 'is-on' : ''}" data-act="logTab" data-tab="a">Händelser</button></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.logg')}</h1><button class="btn btn-s" data-act="logCsv">${icon('download', 'ic-s')}${T('certs.csv')}</button></div>
+      <p class="page-sub">${T('log.sub')}</p>
+      <div class="tabs" role="tablist"><button role="tab" class="${UI.logTab === 'q' ? 'is-on' : ''}" data-act="logTab" data-tab="q">${T('log.tabQ')}</button><button role="tab" class="${UI.logTab === 'a' ? 'is-on' : ''}" data-act="logTab" data-tab="a">${T('log.tabEv')}</button></div>
       <div id="logBody"><div class="skel"></div></div>`);
     await this.load();
   },
   async load() {
-    const name = id => (deviceById(id) || {}).name || (id ? 'Borttagen enhet' : 'Alla enheter');
+    const name = id => (deviceById(id) || {}).name || (id ? T('log.goneDevice') : T('common.allDevices'));
     if (UI.logTab === 'a') {
       const rows = await loadAudit(), body = $('#logBody');
       if (!body) return;
-      setHTML(body, rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>Tid</th><th>Typ</th><th>Enhet</th><th>Händelse</th></tr></thead><tbody>${rows.slice(0, 200).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${AUDIT_LABEL[r.type] || r.type}</td><td>${r.d ? name(r.d) : ''}</td><td class="wide">${r.text}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td></tr>`)}</tbody></table></div>
-        <p class="hint mt8">Händelseloggen visar vad som har ändrats och när: manualversioner, godkända tips och snabbkort, flaggor och felanmälningar.</p>` : html`<div class="empty"><p>Inga händelser än.</p></div>`);
+      setHTML(body, rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>${T('log.time')}</th><th>${T('common.type')}</th><th>${T('common.device')}</th><th>${T('log.event')}</th></tr></thead><tbody>${rows.slice(0, 200).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${AUDIT_LABEL[r.type] || r.type}</td><td>${r.d ? name(r.d) : ''}</td><td class="wide">${eventText(r)}${r.demo ? html` <span class="badge b-demo">${T('common.sample')}</span>` : ''}</td></tr>`)}</tbody></table></div>
+        <p class="hint mt8">${T('log.evInfo')}</p>` : html`<div class="empty"><p>${T('log.noEvents')}</p></div>`);
       return;
     }
     const all = await logRows(), body = $('#logBody');
@@ -376,12 +383,12 @@ V.logg = {
     UI.logCache = all;
     const rows = all.filter(r => (!UI.logDev || r.d === UI.logDev) && (!UI.logSt || r.st === UI.logSt));
     setHTML(body, html`<div class="rowflex" style="margin-bottom:12px">
-        <select class="select" style="width:auto" data-change="logDev" aria-label="Filtrera på enhet"><option value="">Alla enheter</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select>
-        <select class="select" style="width:auto" data-change="logSt" aria-label="Filtrera på utfall"><option value="">Alla utfall</option>${Object.entries(ST_LABEL).map(([k, v]) => html`<option value="${k}" ${UI.logSt === k ? 'selected' : ''}>${v[0]}</option>`)}</select>
-        <span class="muted small num">${rows.length} frågor</span></div>
-      ${rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>Tid</th><th>Enhet</th><th>Fråga</th><th>Typ</th><th>Utfall</th><th>Omdöme</th></tr></thead><tbody>
-        ${rows.slice(0, 300).map(r => { const s = ST_LABEL[r.st] || ST_LABEL.ok; return html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q wide">${r.q}${r.demo ? html` <span class="badge b-demo">Exempel</span>` : ''}</td><td>${KINDS[r.k] || 'Övrigt'}</td><td><span class="badge ${s[1]}">${s[0]}</span>${r.mt ? html` <span class="badge b-crit">MT</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">Flaggat</span>` : r.fb === 1 ? icon('thumb-up', 'ic-s') : r.fb === -1 ? icon('thumb-down', 'ic-s') : ''}</td></tr>`; })}
-      </tbody></table></div>` : html`<div class="empty"><p>Inga frågor matchar filtret.</p></div>`}`);
+        <select class="select" style="width:auto" data-change="logDev" aria-label="${T('log.byDevice')}"><option value="">${T('common.allDevices')}</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select>
+        <select class="select" style="width:auto" data-change="logSt" aria-label="${T('log.byOutcome')}"><option value="">${T('log.allOutcomes')}</option>${Object.keys(ST_CLS).map(k => html`<option value="${k}" ${UI.logSt === k ? 'selected' : ''}>${ST_LABEL[k]}</option>`)}</select>
+        <span class="muted small num">${T('rep.nQuestions', { n: rows.length })}</span></div>
+      ${rows.length ? html`<div class="table-wrap"><table class="table tcards"><thead><tr><th>${T('log.time')}</th><th>${T('common.device')}</th><th>${T('common.question')}</th><th>${T('common.type')}</th><th>${T('log.outcome')}</th><th>${T('log.rating')}</th></tr></thead><tbody>
+        ${rows.slice(0, 300).map(r => html`<tr><td class="nowrap">${fmtWhen(r.t)}</td><td>${name(r.d)}</td><td class="q wide">${r.q}${r.demo ? html` <span class="badge b-demo">${T('common.sample')}</span>` : ''}</td><td>${KINDS[r.k] || KINDS.other}</td><td><span class="badge ${ST_CLS[outcome(r)]}">${ST_LABEL[outcome(r)]}</span>${r.mt ? html` <span class="badge b-crit">${T('log.mt')}</span>` : ''}</td><td>${r.flag ? html`<span class="badge b-warn">${T('ui.flagged')}</span>` : r.fb === 1 ? icon('thumb-up', 'ic-s') : r.fb === -1 ? icon('thumb-down', 'ic-s') : ''}</td></tr>`)}
+      </tbody></table></div>` : html`<div class="empty"><p>${T('log.noMatch')}</p></div>`}`);
   },
   update() { /* loggen laddas om vid tabbyte och filter, inte vid varje ändring */ }
 };
@@ -395,8 +402,9 @@ function csvCell(value) {
 }
 ACT.logCsv = async () => {
   const rows = await logRows();
-  const csv = '﻿' + ['Tid;Enhet;Fråga;Typ;Utfall;MT-hänvisning;Omdöme;Exempeldata'].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || 'Övrigt', (ST_LABEL[r.st] || ST_LABEL.ok)[0], r.mt ? 'Ja' : '', r.fb === 1 ? 'Upp' : r.fb === -1 ? 'Ned' : '', r.demo ? 'Ja' : ''].map(csvCell).join(';'))).join('\r\n');
-  saveFile('cleamu-fragelogg.csv', csv, () => copyText(csv, 'Loggen är kopierad som CSV'));
+  const head = [T('log.time'), T('common.device'), T('common.question'), T('common.type'), T('log.outcome'), T('log.toMt'), T('log.rating'), T('common.sampleData')], yes = v => (v ? T('common.yes') : '');
+  const csv = '﻿' + [head.join(';')].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || KINDS.other, ST_LABEL[outcome(r)], yes(r.mt), r.fb === 1 ? T('log.up') : r.fb === -1 ? T('log.down') : '', yes(r.demo)].map(csvCell).join(';'))).join('\r\n');
+  saveFile(T('log.file'), csv, () => copyText(csv, T('log.copied')));
 };
 
 /* ----- Inställningar ----- */
@@ -404,54 +412,54 @@ V.installningar = {
   render(el) {
     if (adminGate(el)) return;
     const s = S.settings;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Inställningar</h1></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.installningar')}</h1></div>
       <form class="stack" data-form="settings" style="gap:16px;max-width:820px">
-        <div class="panel"><div class="panel-h"><h2 class="h3">Verksamhet och kontakt</h2></div><div class="formgrid">
-          <div class="field full"><label for="sOrg">Verksamhetens namn</label><input class="input" id="sOrg" name="orgName" value="${s.orgName}" maxlength="80"></div>
-          <div class="field"><label for="sMtN">MT-jour, namn</label><input class="input" id="sMtN" name="mtName" value="${s.mtName}" maxlength="60"></div>
-          <div class="field"><label for="sMtP">MT-jour, telefon</label><input class="input" id="sMtP" name="mtPhone" value="${s.mtPhone}" inputmode="tel" maxlength="30"><span class="hint">Används för enheter som saknar eget nummer.</span></div>
-          <div class="field full"><label for="sMtH">MT-jour, tider</label><input class="input" id="sMtH" name="mtHours" value="${s.mtHours}" maxlength="60" placeholder="Till exempel dygnet runt"></div></div></div>
-        <div class="panel"><div class="panel-h"><h2 class="h3">Manualer och svar</h2></div><div class="formgrid">
-          <div class="field"><label for="sStale">Varna när manualen är äldre än</label><select class="select" id="sStale" name="staleMonths">${[12, 24, 36, 48, 60].map(n => html`<option value="${n}" ${s.staleMonths === n ? 'selected' : ''}>${n} månader</option>`)}</select></div>
-          <div class="field"><label for="sTier">Urval av avsnitt (molnet)</label><select class="select" id="sTier" name="aiTier"><option value="quick" ${s.aiTier === 'quick' ? 'selected' : ''}>Snabbt (rekommenderas)</option><option value="default" ${s.aiTier === 'default' ? 'selected' : ''}>Noggrant, tar längre tid</option></select><span class="hint">Oavsett val visas bara manualens egen text.</span></div>
-          <div class="field"><label for="sMin">Sparad tid per besvarad fråga</label><select class="select" id="sMin" name="minutesPerAnswer">${[3, 4, 5, 6, 8, 10, 15].map(n => html`<option value="${n}" ${s.minutesPerAnswer === n ? 'selected' : ''}>${n} minuter</option>`)}</select><span class="hint">Antagande bakom översiktens tidsbesparing.</span></div>
-          <div class="field"><label for="sCert">Kompetensintyg gäller i</label><select class="select" id="sCert" name="certMonths">${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${Number(s.certMonths) === n ? 'selected' : ''}>${n} månader</option>`)}</select><span class="hint">Gäller nya intyg. Ett intyg slutar också gälla när en ny version av manualen laddas upp.</span></div>
-          <div class="field"><label for="sUrl">Appens adress för QR-koder</label><input class="input" id="sUrl" name="baseUrl" value="${s.baseUrl || ARTIFACT_URL}" placeholder="https://..." inputmode="url"><span class="hint">Länken du delar till appen. QR-koderna pekar hit.</span></div></div></div>
-        <div class="rowflex"><button class="btn btn-primary">Spara inställningarna</button></div>
+        <div class="panel"><div class="panel-h"><h2 class="h3">${T('settings.org')}</h2></div><div class="formgrid">
+          <div class="field full"><label for="sOrg">${T('settings.orgName')}</label><input class="input" id="sOrg" name="orgName" value="${s.orgName}" maxlength="80"></div>
+          <div class="field"><label for="sMtN">${T('settings.mtName')}</label><input class="input" id="sMtN" name="mtName" value="${s.mtName}" maxlength="60"></div>
+          <div class="field"><label for="sMtP">${T('settings.mtPhone')}</label><input class="input" id="sMtP" name="mtPhone" value="${s.mtPhone}" inputmode="tel" maxlength="30"><span class="hint">${T('settings.mtPhoneInfo')}</span></div>
+          <div class="field full"><label for="sMtH">${T('settings.mtHours')}</label><input class="input" id="sMtH" name="mtHours" value="${s.mtHours}" maxlength="60" placeholder="${T('settings.mtHoursPh')}"></div></div></div>
+        <div class="panel"><div class="panel-h"><h2 class="h3">${T('settings.answers')}</h2></div><div class="formgrid">
+          <div class="field"><label for="sStale">${T('settings.stale')}</label><select class="select" id="sStale" name="staleMonths">${[12, 24, 36, 48, 60].map(n => html`<option value="${n}" ${s.staleMonths === n ? 'selected' : ''}>${T('time.fullMonths', { n })}</option>`)}</select></div>
+          <div class="field"><label for="sTier">${T('settings.tier')}</label><select class="select" id="sTier" name="aiTier"><option value="quick" ${s.aiTier === 'quick' ? 'selected' : ''}>${T('settings.tierQuick')}</option><option value="default" ${s.aiTier === 'default' ? 'selected' : ''}>${T('settings.tierSlow')}</option></select><span class="hint">${T('settings.tierInfo')}</span></div>
+          <div class="field"><label for="sMin">${T('settings.minutes')}</label><select class="select" id="sMin" name="minutesPerAnswer">${[3, 4, 5, 6, 8, 10, 15].map(n => html`<option value="${n}" ${s.minutesPerAnswer === n ? 'selected' : ''}>${T('settings.nMinutes', { n })}</option>`)}</select><span class="hint">${T('settings.minutesInfo')}</span></div>
+          <div class="field"><label for="sCert">${T('settings.certMonths')}</label><select class="select" id="sCert" name="certMonths">${[6, 12, 18, 24, 36].map(n => html`<option value="${n}" ${Number(s.certMonths) === n ? 'selected' : ''}>${T('time.fullMonths', { n })}</option>`)}</select><span class="hint">${T('settings.certInfo')}</span></div>
+          <div class="field"><label for="sUrl">${T('settings.url')}</label><input class="input" id="sUrl" name="baseUrl" value="${s.baseUrl || ARTIFACT_URL}" placeholder="https://..." inputmode="url"><span class="hint">${T('settings.urlInfo')}</span></div></div></div>
+        <div class="rowflex"><button class="btn btn-primary">${T('settings.save')}</button></div>
       </form>
       ${ticketSettingsTpl()}
-      <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Exempeldata</h2><span class="badge b-demo">Fiktiv</span></div>
-        <label class="switch"><input type="checkbox" data-change="demoMode" ${s.demoMode ? 'checked' : ''}><span>Visa exempelenheter, exempelmanualer och exempelstatistik</span></label>
-        <p class="hint mt8">Stäng av när ni börjar med egna manualer. Exempeldatan ligger kvar och kan slås på igen.</p>
-        <div class="rowflex mt14"><button class="btn" data-act="resetDemo">Återställ exempeldatan</button><button class="btn btn-danger" data-act="wipeOwn">Radera allt som lagts till</button></div></div>
-      <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">Om den här visningen</h2></div>
-        <dl class="kv"><dt>Lagring</dt><dd>${STANDALONE && S.live ? 'Sparas i den här webbläsaren på den här datorn. Andra datorer har sin egen data.' : S.live ? (S.readOnly ? 'Skrivskyddad. Ändringar gäller tills sidan stängs.' : 'Sparas mellan besök') : 'Ingen databas nås. Ändringar gäller tills sidan stängs.'}</dd>
-          <dt>AI-svar</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? html`Lokal AI på den här datorn (${STANDALONE.localInfo().model || 'okänd modell'}). Inget skickas över internet.` : `Lokal AI är vald men svarar inte. Starta om ${BRAND}. Inget skickas över internet.`) : STANDALONE ? html`${STANDALONE.hasKey() ? `Via Anthropic API med nyckeln ${STANDALONE.keyHint()}` : 'Ingen API-nyckel inlagd'} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? 'Byt nyckel' : 'Lägg in nyckel'}</button>` : (aiReady() ? 'Tillgängliga via ditt Claude-konto' : 'Inte tillgängliga här')}</dd>
-          <dt>Röstinmatning</dt><dd>${S.caps.dictation ? 'Tillgänglig' : 'Inte tillgänglig i den här webbläsaren eller appen. Använd tangentbordets mikrofon.'}</dd>
-          <dt>Nedladdning</dt><dd>${S.caps.downloads ? 'Tillgänglig' : 'Inte tillgänglig här'}</dd>
-          <dt>Roller</dt><dd>Rollbytet i menyn finns bara i prototypen. I en skarp tjänst styrs rollen av inloggningen.</dd></dl></div>`);
+      <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">${T('common.sampleData')}</h2><span class="badge b-demo">${T('settings.fictional')}</span></div>
+        <label class="switch"><input type="checkbox" data-change="demoMode" ${s.demoMode ? 'checked' : ''}><span>${T('settings.demoOn')}</span></label>
+        <p class="hint mt8">${T('settings.demoInfo')}</p>
+        <div class="rowflex mt14"><button class="btn" data-act="resetDemo">${T('settings.resetDemo')}</button><button class="btn btn-danger" data-act="wipeOwn">${T('settings.wipe')}</button></div></div>
+      <div class="panel mt20" style="max-width:820px"><div class="panel-h"><h2 class="h3">${T('settings.about')}</h2></div>
+        <dl class="kv"><dt>${T('settings.storage')}</dt><dd>${STANDALONE && S.live ? T('settings.storeHere') : S.live ? (S.readOnly ? T('settings.storeReadOnly') : T('settings.storeKept')) : T('settings.storeNone')}</dd>
+          <dt>${T('settings.ai')}</dt><dd>${STANDALONE && STANDALONE.isLocal() ? (STANDALONE.localInfo().base ? T('settings.localOn', { model: STANDALONE.localInfo().model || T('settings.unknownModel') }) : T('settings.localOff')) : STANDALONE ? html`${STANDALONE.hasKey() ? T('settings.viaKey', { key: STANDALONE.keyHint() }) : T('settings.noKey')} <button type="button" class="btn btn-s" data-act="apiKey">${STANDALONE.hasKey() ? T('settings.changeKey') : T('nav.addKey')}</button>` : (aiReady() ? T('settings.aiClaude') : T('settings.aiNone'))}</dd>
+          <dt>${T('settings.voice')}</dt><dd>${S.caps.dictation ? T('settings.available') : T('settings.voiceNone')}</dd>
+          <dt>${T('settings.downloads')}</dt><dd>${S.caps.downloads ? T('settings.available') : T('settings.downloadsNone')}</dd>
+          <dt>${T('settings.roles')}</dt><dd>${T('settings.rolesInfo')}</dd></dl></div>`);
   },
   update() {}
 };
 FORM.settings = async f => {
   const fd = formData(f);
-  if (Object.values(fd).some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
-  if (fd.baseUrl && !/^https:\/\//i.test(fd.baseUrl)) { toast('Appens adress ska börja med https://', 'crit'); return; }
+  if (Object.values(fd).some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
+  if (fd.baseUrl && !/^https:\/\//i.test(fd.baseUrl)) { toast(T('settings.badUrl'), 'crit'); return; }
   try {
     await saveSettings({ orgName: fd.orgName, mtName: fd.mtName, mtPhone: fd.mtPhone, mtHours: fd.mtHours, staleMonths: Number(fd.staleMonths), aiTier: fd.aiTier, minutesPerAnswer: Number(fd.minutesPerAnswer), certMonths: Number(fd.certMonths) || 12, baseUrl: fd.baseUrl === ARTIFACT_URL ? '' : fd.baseUrl });
-    toast('Inställningarna är sparade.');
-  } catch (e) { toast('Inställningarna kunde inte sparas.', 'crit'); }
+    toast(T('settings.saved'));
+  } catch (e) { toast(T('settings.notSaved'), 'crit'); }
 };
-CHANGE.demoMode = async el => { await saveSettings({ demoMode: el.checked }); toast(el.checked ? 'Exempeldatan visas.' : 'Exempeldatan är dold.'); emit(); };
+CHANGE.demoMode = async el => { await saveSettings({ demoMode: el.checked }); toast(el.checked ? T('settings.demoShown') : T('settings.demoHidden')); emit(); };
 ACT.resetDemo = async () => {
-  if (!await confirmBox({ title: 'Återställ exempeldatan?', text: 'Ändringar i exemplen tas bort: godkända exempeltips, avslutade exempelärenden, redigerade exempelenheter, ändrade exempelkurser och uppladdade versioner av exempelmanualer. Det du själv har lagt till påverkas inte.', ok: 'Återställ' })) return;
+  if (!await confirmBox({ title: T('settings.resetTitle'), text: T('settings.resetText'), ok: T('settings.resetOk') })) return;
   await resetDemo(); CHATS.clear();
-  toast('Exempeldatan är återställd.');
+  toast(T('settings.resetDone'));
 };
 ACT.wipeOwn = async () => {
-  if (!await confirmBox({ title: 'Radera allt som lagts till?', text: 'Egna enheter, manualer, tips, flaggor, felanmälningar, kurser, kompetensintyg, tillagd personal, frågeloggen och händelseloggen raderas. Det går inte att ångra.', ok: 'Radera', danger: true })) return;
+  if (!await confirmBox({ title: T('settings.wipeTitle'), text: T('settings.wipeText'), ok: T('settings.wipeOk'), danger: true })) return;
   await wipeOwn(); CHATS.clear();
-  toast('Allt som lagts till är raderat.');
+  toast(T('settings.wipeDone'));
 };
 
 /* ----- Redigera enhet ----- */
@@ -460,49 +468,49 @@ ACT.editDevice = el => {
   if (!d) return;
   const m = manualFor(d), c = d.contacts || {}, mt = c.mt || {}, sp = c.support || {};
   modal(html`<form data-form="device" data-id="${d.id}">
-    <div class="modal-h"><h2 class="h2">Redigera ${d.name}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('edit.title', { name: d.name })}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b"><div class="formgrid">
-      <div class="field full"><label for="edName">Namn</label><input class="input" id="edName" name="name" value="${d.name}" required maxlength="80"></div>
-      <div class="field"><label for="edMan">Tillverkare</label><input class="input" id="edMan" name="manufacturer" value="${d.manufacturer || ''}" maxlength="60"></div>
-      <div class="field"><label for="edMod">Modell</label><input class="input" id="edMod" name="model" value="${d.model || ''}" maxlength="60"></div>
-      <div class="field"><label for="edCat">Typ</label><select class="select" id="edCat" name="category">${Object.entries(CATS).map(([k, v]) => html`<option value="${k}" ${d.category === k ? 'selected' : ''}>${v}</option>`)}</select></div>
-      <div class="field"><label for="edDept">Avdelning</label><input class="input" id="edDept" name="dept" value="${d.dept || ''}" list="deptList" required maxlength="60"><datalist id="deptList">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
-      <div class="field full"><label for="edInv">Inventarienummer</label><input class="input" id="edInv" name="inventoryNo" value="${d.inventoryNo || ''}" maxlength="40"></div>
-      ${m ? html`<div class="field"><label for="edVer">Manualens version</label><input class="input" id="edVer" name="version" value="${m.version || ''}" maxlength="40"></div>
-      <div class="field"><label for="edIss">Manualen utgiven</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>` : ''}
-      <div class="field"><label for="edMtN">MT-kontakt, namn</label><input class="input" id="edMtN" name="mtName" value="${mt.name || ''}" maxlength="60"></div>
-      <div class="field"><label for="edMtP">MT-kontakt, telefon</label><input class="input" id="edMtP" name="mtPhone" value="${mt.phone || ''}" inputmode="tel" maxlength="30"></div>
-      <div class="field"><label for="edSpN">Tillverkarens support, namn</label><input class="input" id="edSpN" name="spName" value="${sp.name || ''}" maxlength="60"></div>
-      <div class="field"><label for="edSpP">Tillverkarens support, telefon</label><input class="input" id="edSpP" name="spPhone" value="${sp.phone || ''}" inputmode="tel" maxlength="30"></div>
-      <div class="field"><label for="edSpE">Tillverkarens support, e-post</label><input class="input" id="edSpE" name="spEmail" value="${sp.email || ''}" inputmode="email" maxlength="80"></div>
-      <div class="field"><label for="edSpH">Tillverkarens support, tider</label><input class="input" id="edSpH" name="spHours" value="${sp.hours || ''}" maxlength="60"></div>
-    </div>${d.demo ? html`<p class="hint">Det här är en exempelenhet. Ändringarna kan återställas under Inställningar.</p>` : ''}</div>
-    <div class="modal-f">${d.demo ? '' : html`<button type="button" class="btn btn-danger" data-act="deleteDevice" data-id="${d.id}" style="margin-right:auto">Ta bort enheten</button>`}<button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara</button></div>
+      <div class="field full"><label for="edName">${T('common.name')}</label><input class="input" id="edName" name="name" value="${d.name}" required maxlength="80"></div>
+      <div class="field"><label for="edMan">${T('common.maker')}</label><input class="input" id="edMan" name="manufacturer" value="${d.manufacturer || ''}" maxlength="60"></div>
+      <div class="field"><label for="edMod">${T('common.model')}</label><input class="input" id="edMod" name="model" value="${d.model || ''}" maxlength="60"></div>
+      <div class="field"><label for="edCat">${T('common.type')}</label><select class="select" id="edCat" name="category">${Object.entries(CATS).map(([k, v]) => html`<option value="${k}" ${d.category === k ? 'selected' : ''}>${v}</option>`)}</select></div>
+      <div class="field"><label for="edDept">${T('common.dept')}</label><input class="input" id="edDept" name="dept" value="${d.dept || ''}" list="deptList" required maxlength="60"><datalist id="deptList">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
+      <div class="field full"><label for="edInv">${T('device.assetNo')}</label><input class="input" id="edInv" name="inventoryNo" value="${d.inventoryNo || ''}" maxlength="40"></div>
+      ${m ? html`<div class="field"><label for="edVer">${T('edit.version')}</label><input class="input" id="edVer" name="version" value="${m.version || ''}" maxlength="40"></div>
+      <div class="field"><label for="edIss">${T('edit.issued')}</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>` : ''}
+      <div class="field"><label for="edMtN">${T('edit.mtName')}</label><input class="input" id="edMtN" name="mtName" value="${mt.name || ''}" maxlength="60"></div>
+      <div class="field"><label for="edMtP">${T('edit.mtPhone')}</label><input class="input" id="edMtP" name="mtPhone" value="${mt.phone || ''}" inputmode="tel" maxlength="30"></div>
+      <div class="field"><label for="edSpN">${T('edit.spName')}</label><input class="input" id="edSpN" name="spName" value="${sp.name || ''}" maxlength="60"></div>
+      <div class="field"><label for="edSpP">${T('edit.spPhone')}</label><input class="input" id="edSpP" name="spPhone" value="${sp.phone || ''}" inputmode="tel" maxlength="30"></div>
+      <div class="field"><label for="edSpE">${T('edit.spMail')}</label><input class="input" id="edSpE" name="spEmail" value="${sp.email || ''}" inputmode="email" maxlength="80"></div>
+      <div class="field"><label for="edSpH">${T('edit.spHours')}</label><input class="input" id="edSpH" name="spHours" value="${sp.hours || ''}" maxlength="60"></div>
+    </div>${d.demo ? html`<p class="hint">${T('edit.demoInfo')}</p>` : ''}</div>
+    <div class="modal-f">${d.demo ? '' : html`<button type="button" class="btn btn-danger" data-act="deleteDevice" data-id="${d.id}" style="margin-right:auto">${T('edit.removeDevice')}</button>`}<button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div>
   </form>`, { wide: true });
 };
 FORM.device = async f => {
   const fd = formData(f), d = deviceById(f.dataset.id);
   if (!d) return;
-  if (Object.values(fd).some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  if (Object.values(fd).some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
   try {
     await saveDoc('devices', d.id, { name: fd.name, manufacturer: fd.manufacturer, model: fd.model, category: fd.category, dept: fd.dept, inventoryNo: fd.inventoryNo,
       contacts: { mt: { name: fd.mtName, phone: fd.mtPhone, hours: ((d.contacts || {}).mt || {}).hours || '' }, support: { name: fd.spName, phone: fd.spPhone, email: fd.spEmail, hours: fd.spHours } } });
     const m = manualFor(d);
     if (m && (fd.version !== undefined) && (fd.version !== (m.version || '') || fd.issued !== (m.issued || ''))) {
       await saveDoc('manuals', m.id, { version: fd.version, issued: fd.issued });
-      audit('manual', d.id, `Versionsuppgifter ändrade till ${fd.version || 'okänd version'}${fd.issued ? ', utgiven ' + fd.issued : ''}.`);
+      audit('manual', d.id, tx(fd.issued ? 'log.ev.verDate' : 'log.ev.ver', { version: fd.version || tx('card.noVersion'), date: fd.issued }));
     }
-  } catch (e) { toast('Ändringarna kunde inte sparas.', 'crit'); return; }
+  } catch (e) { toast(T('edit.notSaved'), 'crit'); return; }
   ACT.closeOverlay();
-  toast('Enheten är uppdaterad.');
+  toast(T('edit.saved'));
 };
 ACT.deleteDevice = async el => {
   const d = deviceById(el.dataset.id);
   if (!d) return;
-  if (!await confirmBox({ title: `Ta bort ${d.name}?`, text: 'Enheten, manualen, tipsen och felanmälningarna tas bort. Frågeloggen behålls. Det går inte att ångra.', ok: 'Ta bort', danger: true })) return;
+  if (!await confirmBox({ title: T('edit.removeTitle', { name: d.name }), text: T('edit.removeText'), ok: T('common.remove'), danger: true })) return;
   closeAllOverlays();
   await removeDevice(d.id);
-  audit('device', d.id, `Enheten ${d.name} borttagen.`);
-  toast('Enheten är borttagen.');
+  audit('device', d.id, tx('log.ev.deviceGone', { name: d.name }));
+  toast(T('edit.removed'));
   if (ROUTE.name === 'enhet') location.hash = '#enheter';
 };

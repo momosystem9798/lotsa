@@ -453,20 +453,24 @@ async function logPatch(ref, patch) {
   logsCache = null;
 }
 async function loadLogs() {
-  /* mem: demon har ett eget minne, och dess logg får inte blandas ihop med den riktiga. */
-  if (logsCache && logsCache.mem === MEM && Date.now() - logsCache.at < 15000) return logsCache.rows;
+  /* mem: demon har ett eget minne, och dess logg får inte blandas ihop med den riktiga. lang: en avvisad patientfråga
+     har en text i stället för frågan, och den visas på läsarens språk. */
+  if (logsCache && logsCache.mem === MEM && logsCache.lang === I18N.code && Date.now() - logsCache.at < 15000) return logsCache.rows;
   const mem = MEM, m = await store.list('logs');
   const rows = [];
-  for (const [day, doc] of m) for (const [id, e] of Object.entries((doc && doc.entries) || {})) rows.push({ id, day, ...e });
+  for (const [day, doc] of m) for (const [id, e] of Object.entries((doc && doc.entries) || {})) rows.push({ id, day, ...e, q: txText(e.q) });
   rows.sort((a, b) => b.t - a.t);
-  logsCache = { at: Date.now(), rows, mem };
+  logsCache = { at: Date.now(), rows, mem, lang: I18N.code };
   return rows;
 }
-/* by är vem som gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas
-   utan person: skicka då by som tom sträng. */
-async function audit(type, d, text, by = S.uid || '') {
-  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', text, by } } }); } catch (err) { console.warn('Händelselogg:', err); }
+/* msg är det som hände, som tx(…) eller en lista (01-util.js), så att raden kan visas på båda språken. by är vem som
+   gjorde det, för ansvarigas åtgärder. Det personalen gör (felanmälan, intyg, flaggat svar) loggas utan person: skicka
+   då by som tom sträng. */
+async function audit(type, d, msg, by = S.uid || '') {
+  try { await store.update(`audit/${dayKey().slice(0, 7)}`, { entries: { [uid()]: { t: Date.now(), type, d: d || '', msg: Array.isArray(msg) ? msg.filter(Boolean) : msg, by } } }); } catch (err) { console.warn('Händelselogg:', err); }
 }
+/* Exempeldatan och händelser från äldre versioner av appen har en färdig text i stället för msg. */
+const eventText = e => txText(e.msg || e.text || '');
 async function loadAudit() {
   const m = await store.list('audit');
   const rows = [];

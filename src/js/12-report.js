@@ -331,7 +331,7 @@ FORM.repAssume = async f => {
   const a = Math.round(Number(f.elements.mtMinutes.value)), b = Math.round(Number(f.elements.hourCost.value));
   if (!(a >= 1 && a <= 480) || !(b >= 1 && b <= 10000)) { toast(T('rep.badAssume'), 'crit'); return; }
   try { await saveSettings({ mtMinutes: a, hourCost: b }); } catch (e) { toast(T('rep.assumeNotSaved'), 'crit'); return; }
-  audit('settings', '', `Värderapportens antaganden: ${a} minuter per MT-ärende och ${b} kr per timme.`);
+  audit('settings', '', tx('log.ev.assume', { min: a, cost: b }));
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
   toast(T('rep.assumeSaved'));
   V.rapport.load();

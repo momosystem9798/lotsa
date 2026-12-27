@@ -118,6 +118,15 @@ function T(key, p = {}) {
   });
   return vals.some(v => isRaw(v) || Array.isArray(v)) ? raw(vals.map(part).join('')) : vals.map(v => (v === null || v === false ? '' : v)).join('');
 }
+/* En text som sparas, till exempel i händelseloggen, sparas som nyckel och värden och inte som en färdig mening. Då
+   visas den på det språk som läsaren har valt: txText(tx('log.ev.tipOk')). Ett värde kan själv vara en tx(…). Flera
+   meningar skrivs i en lista. Text som en person har skrivit, och text från äldre versioner av appen, är en vanlig
+   sträng och visas som den är. Nycklarna ligger kvar i det som är sparat, så de får aldrig byta namn eller tas bort.
+   De står i listan SAVED i test/sprak.mjs.
+   En text som bara ligger kvar i minnet medan personen gör annat, till exempel ett besked på ett kort, är en funktion:
+   () => T('…'). Då följer den också med när språket byts, och nyckeln är inte låst. */
+const tx = (key, p) => (p ? { key, p } : { key });
+const txText = v => (typeof v === 'function' ? v() : Array.isArray(v) ? v.map(txText).filter(Boolean).join(' ') : isObj(v) ? (v.key ? T(v.key, Object.fromEntries(Object.entries(v.p || {}).map(([k, x]) => [k, txText(x)]))) : '') : v);
 /* En tabell med texter som följer språket: textMap('ui.cats', ['ecg']).ecg är T('ui.cats.ecg'). */
 const textMap = (pre, keys) => Object.defineProperties({}, Object.fromEntries(keys.map(k => [k, { enumerable: true, get: () => T(`${pre}.${k}`) }])));
 /* Bokstavsordning på det språk som visas. */

@@ -153,17 +153,7 @@ const blankPages = pages => pages.filter(isBlank).map(p => p.n);
 const FILE_TYPES = '.pdf,.txt,application/pdf,text/plain';
 const fileErr = code => Object.assign(new Error(code), { code });
 /* Varje fel säger vad personen kan göra. */
-const FILE_FAIL = {
-  type: 'Filtypen stöds inte. Välj en PDF eller en textfil (.txt).',
-  pnr: 'Filnamnet ser ut att innehålla ett personnummer. Byt namn på filen och välj den igen.',
-  empty: 'Filen är tom. Hämta den igen från tillverkaren.',
-  password: 'Filen är lösenordsskyddad. Spara en kopia utan lösenord och välj den i stället.',
-  damaged: 'Filen är skadad eller är ingen PDF. Hämta den igen från tillverkaren.',
-  slow: 'Filen tog för lång tid att läsa. Den kan vara skadad. Hämta den igen från tillverkaren.',
-  gone: 'Filen gick inte att öppna. Den kan ha flyttats eller ändrats sedan du valde den. Välj den igen.',
-  lib: 'PDF-läsaren kunde inte laddas. Kontrollera nätverket och försök igen.',
-  read: 'Filen kunde inte läsas. Kontrollera att den går att öppna på datorn och försök igen.'
-};
+const FILE_FAIL = textMap('upload.fail', ['type', 'pnr', 'empty', 'password', 'damaged', 'slow', 'gone', 'lib', 'read']);
 function fileCode(e) {
   const name = (e && e.name) || '';
   if (e && FILE_FAIL[e.code]) return e.code;
@@ -174,7 +164,7 @@ const fileFail = e => (e && e.code === 'cancelled' ? '' : FILE_FAIL[fileCode(e)]
    den kan skickas till AI:n eller sparas. Svarar med sidorna det gällde, så att personen får veta det. */
 async function maskPages(pages) {
   const hit = [];
-  for (const p of pages) { const r = maskPNR(p.text); if (r.count) { p.text = r.text; hit.push(p.n); } await breathe(); }
+  for (const p of pages) { const r = maskPNR(p.text, T('upload.maskMark')); if (r.count) { p.text = r.text; hit.push(p.n); } await breathe(); }
   return hit;
 }
 /* Läser en PDF eller en textfil till sidor. doc är den öppna PDF:en, som OCR behöver. Den som anropar stänger den. */
@@ -198,21 +188,22 @@ function startRead(file, say, ctl = new AbortController()) {
   job.p = readManualFile(file, (i, n) => {
     if (i < n && Math.abs(Date.now() - at) < 100) return;
     at = Date.now();
-    job.last = [i / n, `Läser sida ${i} av ${n}`];
+    job.last = [i / n, T('upload.reading', { i: nf(i), n })];
     job.say(...job.last);
   }, ctl.signal);
   return job;
 }
-/* Vad som skiljer larmkoderna i den nya texten från dem i den nuvarande manualen. */
+/* Vad som skiljer larmkoderna i den nya texten från dem i den nuvarande manualen. Svaret sparas i versionshistoriken
+   och i händelseloggen, så det är en tx(…) och visas med txText. */
 async function codeDiff(oldM, pages) {
   const before = await pagesOf(oldM);
-  if (!before.length) return 'Larmkoderna kunde inte jämföras, eftersom den nuvarande manualens text inte gick att läsa in.';
+  if (!before.length) return tx('log.ev.codesUnread');
   const was = extractCodes(before), now = extractCodes(pages);
   const a = new Set([...was, ...Object.keys(oldM.alarms || {}).filter(k => !(oldM.alarms[k] || {}).range)].map(canonCode)), b = new Set(now.map(canonCode));
   const shown = new Map(now.concat(was).map(c => [canonCode(c), c])), only = (x, y) => [...x].filter(c => !y.has(c)).map(c => shown.get(c) || c).join(', ');
   const added = only(b, a), gone = only(a, b);
-  if (!a.size && !b.size) return 'Inga larmkoder kunde jämföras.';
-  return !added && !gone ? 'Larmkoderna är oförändrade.' : `Nya larmkoder: ${added || 'inga'}. Borttagna: ${gone || 'inga'}.`;
+  if (!a.size && !b.size) return tx('log.ev.codesNone');
+  return !added && !gone ? tx('log.ev.codesSame') : tx('log.ev.codesDiff', { added: added || tx('log.ev.noCodes'), gone: gone || tx('log.ev.noCodes') });
 }
 /* Fyller i tomma fält med det som AI:n läste ur manualen. Det personen har skrivit ändras aldrig. */
 function fillMeta(x, r, withDevice) {
@@ -225,30 +216,33 @@ function fillMeta(x, r, withDevice) {
   if (!x.issued && /^\d{4}-\d{2}-\d{2}$/.test(str(r.utgiven))) x.issued = str(r.utgiven);
 }
 
+/* Manualens språk. Manualens text visas alltid på det språket och översätts aldrig. */
+const langOptions = () => [['sv', T('upload.langs.sv')], ['en', T('upload.langs.en')], ['', T('upload.langs.other')]];
+
 /* Besked om manualens text. Samma i guiden som på sidan för flera manualer. btn gör knappen för OCR av en text. */
-const pagesList = ns => `${ns.length === 1 ? 'sidan' : 'sidorna'} ${ns.length > 12 ? ns.slice(0, 12).join(', ') + ' med flera' : ns.join(', ')}`;
-const maskedNote = ns => (ns.length ? html`<div class="notice crit">${icon('shield')}<div><strong>Personnummer togs bort ur texten</strong>Något som ser ut som ett personnummer fanns på ${pagesList(ns)} och har ersatts med [borttaget] innan texten används. En bruksanvisning ska inte innehålla patientuppgifter. Kontrollera filen.</div></div>` : '');
-const badNote = ns => (ns.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${ns.length === 1 ? '1 sida' : ns.length + ' sidor'} kunde inte läsas</strong>Något är fel på ${pagesList(ns)} i filen. Resten går att använda, men frågor om det som står där får inget svar. Hämta gärna filen igen från tillverkaren.</div></div>` : '');
-const scannedNote = (ns, btn) => (ns.length ? html`<div class="notice warn">${icon('info')}<div><strong>${ns.length} ${ns.length === 1 ? 'sida saknar' : 'sidor saknar'} sökbar text</strong>Sidorna ser ut att vara skannade bilder. ${localAi() ? 'OCR finns inte i den lokala versionen än. Välj en PDF med textlager.' : aiReady() ? 'OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ' + (STANDALONE ? 'din API-nyckel' : 'ditt Claude-konto') + '.' : 'Det krävs AI för OCR. ' + aiWhy()}
-            ${aiReady() && !localAi() ? html`<br>${btn(`Tolka ${Math.min(OCR_MAX, ns.length)} ${ns.length > OCR_MAX ? 'sidor nu' : (ns.length === 1 ? 'sida' : 'sidor')} med OCR`)}` : ''}</div></div>` : '');
+const pagesList = ns => T('upload.pageList', { n: ns.length, list: ns.length > 12 ? T('upload.pagesMore', { list: ns.slice(0, 12).join(', ') }) : ns.join(', ') });
+const maskedNote = ns => (ns.length ? html`<div class="notice crit">${icon('shield')}<div><strong>${T('upload.maskedTitle')}</strong>${T('upload.masked', { pages: pagesList(ns), mark: T('upload.maskMark') })}</div></div>` : '');
+const badNote = ns => (ns.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${T('upload.badTitle', { n: ns.length })}</strong>${T('upload.bad', { pages: pagesList(ns) })}</div></div>` : '');
+const ocrInfo = () => (localAi() ? T('upload.ocrLocal') : aiReady() ? T(STANDALONE ? 'upload.ocrByKey' : 'upload.ocrByClaude') : T('upload.ocrNeedsAi', { why: aiWhy() }));
+const scannedNote = (ns, btn) => (ns.length ? html`<div class="notice warn">${icon('info')}<div><strong>${T('upload.scannedTitle', { n: ns.length })}</strong>${T('upload.scanned', { n: ns.length })} ${ocrInfo()}
+            ${aiReady() && !localAi() ? html`<br>${btn(T(ns.length > OCR_MAX ? 'upload.ocrSome' : 'upload.ocrAll', { n: Math.min(OCR_MAX, ns.length) }))}` : ''}</div></div>` : '');
 
 /* ----- OCR: skannade sidor tolkas av AI:n, högst OCR_MAX åt gången ----- */
 const OCR_MAX = 30;
-const OCR_NO_IMAGES = 'Den här visningen kan inte skicka bilder till AI:n, så skannade sidor kan inte tolkas här. Öppna appen på en dator eller ladda upp en PDF med sökbar text.';
 /* Fel som gäller sidan och inte tjänsten. Då går tolkningen vidare till nästa sida. */
 const OCR_PAGE_CODES = ['refused', 'invalid_json', 'empty_completion', 'image_rejected', 'prompt_too_large'];
-/* Skriver in texten i pages. Sidorna som hinner tolkas är kvar även om något går fel. Svarar med ett fel att visa, eller
-   en tom text om allt gick bra eller om personen avbröt. */
+/* Skriver in texten i pages. Sidorna som hinner tolkas är kvar även om något går fel. Svarar med ett fel att visa med
+   txText, eller en tom text om allt gick bra eller om personen avbröt. */
 async function ocrInto(pages, doc, nums, onStep, signal) {
-  if (!aiReady()) return aiWhy();
+  if (!aiReady()) return aiWhy;
   const lim = await S.caps.sample.limits().catch(() => null), per = lim && lim.images ? Math.max(1, Math.min(2, lim.images.maxCount || 1)) : 0;
-  if (!per) return OCR_NO_IMAGES;
+  if (!per) return () => T('upload.noImages');
   const lost = [];
-  let done = 0, why = '';
+  let done = 0, why = '', kept = false;
   try {
     for (let i = 0; i < nums.length; i += per) {
       const some = nums.slice(i, i + per), shots = [];
-      onStep(done / nums.length, `Tolkar sida ${some.join(' och ')}. ${done} av ${nums.length} klara.`);
+      onStep(done / nums.length, T('upload.ocrStep', { n: some.length, pages: listText(some), done, total: nums.length }));
       for (const n of some) {
         try { shots.push([n, await within(renderPageBlob(doc, n), 60000, signal)]); }
         catch (e) { if (e && e.code === 'cancelled') throw e; console.warn('OCR, sida', n, e); lost.push(n); }
@@ -259,8 +253,9 @@ async function ocrInto(pages, doc, nums, onStep, signal) {
       } catch (e) { if (!OCR_PAGE_CODES.includes(e && e.code)) throw e; console.warn('OCR:', e); lost.push(...shots.map(x => x[0])); }
       done += some.length;
     }
-  } catch (e) { why = aiFail(e); if (why && done > lost.length) why += ' Sidorna som hann tolkas är kvar.'; console.warn('OCR:', e); }
-  return [lost.length ? `${lost.length === 1 ? 'Sidan' : 'Sidorna'} ${lost.join(', ')} gick inte att tolka.` : '', why].filter(Boolean).join(' ');
+  } catch (e) { why = aiFail(e); kept = !!why && done > lost.length; console.warn('OCR:', e); }
+  const say = [lost.length && (() => T('upload.ocrLost', { n: lost.length, list: lost.join(', ') })), why, kept && (() => T('upload.ocrKept'))].filter(Boolean);
+  return say.length ? say : '';
 }
 
 /* ----- Spara ----- */
@@ -289,15 +284,16 @@ async function saveManual({ dev, x, fileName, pages: all }) {
   /* Manualen är sparad. Den gamla texten används inte längre, så det gör inget om den inte går att ta bort nu. */
   await deleteParts(manualId, now).catch(e => console.warn('Gammal manualtext:', e));
   forgetText(manualId);
-  audit('manual', deviceId, oldM ? `Ny manualversion: ${x.version} ersätter ${oldM.version || 'tidigare version'}. ${note} Larmregister och snabbkort nollställda.${hadCourse ? ' Apparatkörkortet behöver göras om.' : ''}${lost ? ` ${lost} kompetensintyg gäller inte längre.` : ''}` : `Manual uppladdad: ${x.version}, ${all.length} sidor${ocr ? ', ' + ocr + ' tolkade med OCR' : ''}.`);
+  audit('manual', deviceId, oldM ? [tx('log.ev.verNew', { version: x.version, old: oldM.version || tx('ui.earlierVer') }), note, tx('log.ev.reset'), hadCourse && tx('log.ev.redoCourse'), lost && tx('log.ev.certsLost', { n: lost })]
+    : tx(ocr ? 'log.ev.uploadedOcr' : 'log.ev.uploaded', { version: x.version, n: all.length, ocr }));
   return { deviceId, lost, hadCourse };
 }
-const saveFail = e => 'Manualen kunde inte sparas. ' + (e && e.code === 'quota_exceeded' ? 'Lagringen är full.' : 'Försök igen.');
+const saveFail = e => T(e && e.code === 'quota_exceeded' ? 'upload.full' : 'upload.notSaved');
 
 /* ----- Guiden Lägg till enhet / Ny manualversion ----- */
 ACT.upload = el => openUpload(el.dataset.id || '');
 function openUpload(deviceId) {
-  if (!isAdmin()) { toast('Byt till ansvarig för att ladda upp manualer.'); return; }
+  if (!isAdmin()) { toast(T('upload.onlyAdmin')); return; }
   const dev = deviceId ? deviceById(deviceId) : null, oldM = dev ? manualFor(dev) : null;
   const st = { step: 1, dev, oldM, file: null, pages: null, pdf: null, scanned: [], masked: [], bad: [], busy: '', prog: 0, progText: '', err: '', ctl: null, link: null, moved: false, note: '', savedId: '', closed: false,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
@@ -305,50 +301,50 @@ function openUpload(deviceId) {
   const m = modal(html`<div class="up-root"></div>`, { wide: true, onClose: () => { st.closed = true; if (st.moved && st.link) return; if (st.ctl) st.ctl.abort(); shut(); } });
   const shut = () => { if (st.pdf) st.pdf.destroy(); st.pdf = null; };
   const root = $('.up-root', m.body);
-  const title = dev ? (oldM ? 'Ny manualversion' : 'Ladda upp manual') : 'Lägg till enhet';
-  const steps = n => html`<div class="wsteps"><span class="${n === 1 ? 'is-on' : ''}">${T('common.manual')}</span><span class="${n === 2 ? 'is-on' : ''}">Uppgifter</span><span class="${n === 3 ? 'is-on' : ''}">Klart</span></div>`;
+  const title = T(dev ? (oldM ? 'upload.newVersion' : 'device.uploadManual') : 'home.addDevice');
+  const steps = n => html`<div class="wsteps"><span class="${n === 1 ? 'is-on' : ''}">${T('common.manual')}</span><span class="${n === 2 ? 'is-on' : ''}">${T('upload.stepInfo')}</span><span class="${n === 3 ? 'is-on' : ''}">${T('upload.stepDone')}</span></div>`;
   const head = html`<div class="modal-h"><h2 class="h2">${title}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>`;
-  const devCard = () => (dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${oldM ? 'Nuvarande manual: ' + verLine(oldM) : 'Ingen manual uppladdad'}</div></div></div>` : '');
+  const devCard = () => (dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${oldM ? T('upload.now', { version: verLine(oldM) }) : T('manuals.none')}</div></div></div>` : '');
   const draw = () => {
     if (st.step === 1) {
-      const textN = st.pages ? st.pages.filter(p => !isBlank(p)).length : 0, chars = st.pages ? sum(st.pages.map(p => p.text.length)) : 0;
+      const textN = st.pages ? st.pages.filter(p => !isBlank(p)).length : 0, chars = st.pages ? sum(st.pages.map(p => p.text.length)) : 0, ocrN = st.pages ? st.pages.filter(p => p.ocr).length : 0;
       setHTML(root, html`${head}<div class="modal-b">${steps(1)}${devCard()}
-        ${!st.pages && !st.busy ? html`<label class="drop" id="upDrop"><input type="file" id="upFile" accept="${FILE_TYPES}" class="sr" ${dev ? '' : 'multiple'}>${icon('upload', 'ic-xl')}<strong>Välj tillverkarens bruksanvisning</strong><span class="hint">${localAi() ? 'Välj en PDF med sökbar text eller en textfil (.txt). Dra filen hit eller tryck för att välja.' : 'PDF eller textfil (.txt). Dra filen hit eller tryck för att välja. Skannade PDF-sidor kan tolkas med OCR när AI är tillgänglig.'}</span></label>
-          ${dev ? '' : html`<p class="small">Har du flera manualer? <a href="#uppladdning">Ladda upp dem på en gång</a></p>`}` : ''}
+        ${!st.pages && !st.busy ? html`<label class="drop" id="upDrop"><input type="file" id="upFile" accept="${FILE_TYPES}" class="sr" ${dev ? '' : 'multiple'}>${icon('upload', 'ic-xl')}<strong>${T('upload.pick')}</strong><span class="hint">${localAi() ? T('upload.dropLocal') : T('upload.drop')}</span></label>
+          ${dev ? '' : html`<p class="small">${T('upload.several')} <a href="#uppladdning">${T('upload.severalLink')}</a></p>`}` : ''}
         ${st.busy ? html`<div class="stack"><div class="typing">${dots()}<span id="upProgText">${st.progText}</span><span class="sp"></span>${st.ctl ? html`<button class="btn btn-s" data-u="stop">${T('common.cancel')}</button>` : ''}</div><div class="progress"><i id="upProgBar" style="width:${st.prog}%"></i></div>
-          <div class="rowflex"><button type="button" class="btn btn-s" data-u="later">Använd appen under tiden</button><span class="hint">Filen ${st.busy === 'ocr' ? 'tolkas' : 'läses'} klart i bakgrunden. Stäng inte sidan.</span></div></div>` : ''}
+          <div class="rowflex"><button type="button" class="btn btn-s" data-u="later">${T('upload.later')}</button><span class="hint">${T(st.busy === 'ocr' ? 'upload.bgOcr' : 'upload.bgRead')} ${T('upload.keepOpen')}</span></div></div>` : ''}
         ${st.err ? html`<div class="notice crit">${icon('warn')}<div>${st.err}</div></div>` : ''}
-        ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${st.pages.length} ${st.pages.length === 1 ? 'sida' : 'sidor'}, ${nf(chars)} tecken text, ${langName(st.meta.lang)}</div></div><button class="btn btn-s" data-u="reset">Byt fil</button></div>
+        ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${T('upload.fileInfo', { n: st.pages.length, chars: nf(chars), lang: langName(st.meta.lang) })}</div></div><button class="btn btn-s" data-u="reset">${T('upload.otherFile')}</button></div>
           ${maskedNote(st.masked)}${badNote(st.bad)}
           ${scannedNote(st.scanned, t => html`<button class="btn btn-s btn-primary" data-u="ocr">${t}</button>`)}
-          ${textN ? html`<div class="notice ok">${icon('check')}<div>${st.pages.length === 1 ? 'Sidan' : textN + ' av ' + st.pages.length + ' sidor'} har text som går att söka i${st.pages.some(p => p.ocr) ? ', varav ' + st.pages.filter(p => p.ocr).length + ' tolkade med OCR' : ''}.</div></div>` : html`<div class="notice crit">${icon('warn')}<div>Ingen sökbar text hittades. Kör OCR eller välj en annan fil.</div></div>`}` : ''}
-        </div><div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary" data-u="next" ${st.pages && !st.busy && textN ? '' : 'disabled'}>Fortsätt</button></div>`);
+          ${textN ? html`<div class="notice ok">${icon('check')}<div>${T(ocrN ? 'upload.textOcr' : 'upload.text', { n: st.pages.length, some: nf(textN), ocr: nf(ocrN) })}</div></div>` : html`<div class="notice crit">${icon('warn')}<div>${T('upload.noText')}</div></div>`}` : ''}
+        </div><div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary" data-u="next" ${st.pages && !st.busy && textN ? '' : 'disabled'}>${T('upload.next')}</button></div>`);
     } else if (st.step === 2) {
       const x = st.meta;
       setHTML(root, html`<form data-u="form">${head}<div class="modal-b">${steps(2)}${devCard()}
         ${st.err ? html`<div class="notice crit">${icon('warn')}<div>${st.err}</div></div>` : ''}
         ${st.busy ? html`<div class="typing">${dots()}<span>${st.progText}</span></div>` : ''}
-        ${aiReady() && !st.busy ? html`<div class="rowflex"><button type="button" class="btn btn-s" data-u="autofill">${icon('spark', 'ic-s')}Fyll i från manualen</button><span class="hint">AI läser början och slutet av manualen. Kontrollera uppgifterna.</span></div>` : ''}
+        ${aiReady() && !st.busy ? html`<div class="rowflex"><button type="button" class="btn btn-s" data-u="autofill">${icon('spark', 'ic-s')}${T('upload.fill')}</button><span class="hint">${T('upload.fillInfo')}</span></div>` : ''}
         <div class="formgrid">
-          ${dev ? '' : html`<div class="field full"><label for="upName">Enhetens namn</label><input class="input" id="upName" name="name" value="${x.name}" required maxlength="80" placeholder="Till exempel Infusionspump Flow 300"></div>
+          ${dev ? '' : html`<div class="field full"><label for="upName">${T('upload.devName')}</label><input class="input" id="upName" name="name" value="${x.name}" required maxlength="80" placeholder="${T('upload.devNamePh')}"></div>
           <div class="field"><label for="upMan">${T('common.maker')}</label><input class="input" id="upMan" name="manufacturer" value="${x.manufacturer}" maxlength="60"></div>
           <div class="field"><label for="upMod">${T('common.model')}</label><input class="input" id="upMod" name="model" value="${x.model}" maxlength="60"></div>
           <div class="field"><label for="upCat">${T('common.type')}</label><select class="select" id="upCat" name="category">${Object.entries(CATS).map(([k, v]) => html`<option value="${k}" ${x.category === k ? 'selected' : ''}>${v}</option>`)}</select></div>
           <div class="field"><label for="upDept">${T('common.dept')}</label><input class="input" id="upDept" name="dept" value="${x.dept}" list="upDepts" required maxlength="60"><datalist id="upDepts">${depts().map(v => html`<option value="${v}"></option>`)}</datalist></div>
-          <div class="field full"><label for="upInv">Inventarienummer</label><input class="input" id="upInv" name="inventoryNo" value="${x.inventoryNo}" maxlength="40"></div>`}
-          <div class="field"><label for="upVer">Manualens version</label><input class="input" id="upVer" name="version" value="${x.version}" required maxlength="40" placeholder="Till exempel Rev C"></div>
-          <div class="field"><label for="upIss">Utgivningsdatum</label><input class="input" id="upIss" name="issued" type="date" value="${x.issued}" required max="${dayKey()}"></div>
-          <div class="field"><label for="upLang">Manualens språk</label><select class="select" id="upLang" name="lang"><option value="sv" ${x.lang === 'sv' ? 'selected' : ''}>Svenska</option><option value="en" ${x.lang === 'en' ? 'selected' : ''}>Engelska</option><option value="" ${!x.lang ? 'selected' : ''}>Annat</option></select><span class="hint">Svaren kommer alltid på svenska.</span></div>
+          <div class="field full"><label for="upInv">${T('device.assetNo')}</label><input class="input" id="upInv" name="inventoryNo" value="${x.inventoryNo}" maxlength="40"></div>`}
+          <div class="field"><label for="upVer">${T('edit.version')}</label><input class="input" id="upVer" name="version" value="${x.version}" required maxlength="40" placeholder="${T('upload.versionPh')}"></div>
+          <div class="field"><label for="upIss">${T('upload.issued')}</label><input class="input" id="upIss" name="issued" type="date" value="${x.issued}" required max="${dayKey()}"></div>
+          <div class="field"><label for="upLang">${T('upload.lang')}</label><select class="select" id="upLang" name="lang">${langOptions().map(([v, t]) => html`<option value="${v}" ${x.lang === v ? 'selected' : ''}>${t}</option>`)}</select><span class="hint">${T('upload.langInfo')}</span></div>
         </div>
-        ${st.note ? html`<div class="notice">${icon('info')}<div><strong>Jämfört med ${oldM.version || 'förra versionen'}</strong>${st.note} Larmregistret och snabbkortet nollställs och byggs upp från den nya manualen.</div></div>` : ''}
-        </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" ${st.busy ? 'disabled' : ''}>Spara manualen</button></div></form>`);
+        ${st.note ? html`<div class="notice">${icon('info')}<div><strong>${T('upload.compared', { version: oldM.version || T('upload.lastVer') })}</strong>${txText(st.note)} ${T('upload.reset')}</div></div>` : ''}
+        </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" ${st.busy ? 'disabled' : ''}>${T('upload.save')}</button></div></form>`);
     } else {
       const d = deviceById(st.savedId);
       setHTML(root, html`${head}<div class="modal-b">${steps(3)}
-        <div class="notice ok">${icon('check')}<div><strong>Manualen är sparad</strong>${d ? d.name : 'Enheten'} kan nu besvara frågor ur ${st.meta.version}. Texten finns kvar nästa gång appen öppnas.</div></div>
-        ${st.hadCourse || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>Apparatkörkortet behöver göras om</strong>${st.lost ? `${st.lost} kompetensintyg för ${oldM.version || 'den förra versionen'} gäller inte längre. ` : ''}${st.hadCourse ? 'Kursen byggde på den gamla manualen och visas inte för personalen förrän du har skapat om den och godkänt den.' : 'Skapa en kurs ur den nya manualen.'}<br><a class="btn btn-s" href="#kursadmin-${st.savedId}">Till apparatkörkortet</a></div></div>` : ''}
-        <p>Nästa steg: skapa ett snabbkort och skriv ut QR-etiketten till enheten.</p></div>
-        <div class="modal-f"><button class="btn" data-act="closeOverlay">${T('common.close')}</button><button class="btn" data-u="open" data-tab="info">${icon('qr')}QR-etikett</button><button class="btn btn-primary" data-u="open" data-tab="kort">${icon('card')}Till snabbkortet</button></div>`);
+        <div class="notice ok">${icon('check')}<div><strong>${T('upload.savedTitle')}</strong>${T('upload.savedInfo', { device: d ? d.name : T('upload.theDevice'), version: st.meta.version })}</div></div>
+        ${st.hadCourse || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>${T('upload.redoTitle')}</strong>${st.lost ? T('upload.certsLost', { n: st.lost, version: oldM.version || T('upload.lastVer') }) + ' ' : ''}${T(st.hadCourse ? 'upload.redoCourse' : 'upload.newCourse')}<br><a class="btn btn-s" href="#kursadmin-${st.savedId}">${T('upload.toCourse')}</a></div></div>` : ''}
+        <p>${T('upload.nextStep')}</p></div>
+        <div class="modal-f"><button class="btn" data-act="closeOverlay">${T('common.close')}</button><button class="btn" data-u="open" data-tab="info">${icon('qr')}${T('upload.qrLabel')}</button><button class="btn btn-primary" data-u="open" data-tab="kort">${icon('card')}${T('upload.toCard')}</button></div>`);
     }
   };
   const step = (k, text) => {
@@ -360,7 +356,7 @@ function openUpload(deviceId) {
   const handleFile = async file => {
     if (findPNR(file.name).length) { toast(FILE_FAIL.pnr, 'crit'); return; }
     const link = startRead(file, step);
-    Object.assign(st, { file, link, ctl: link.ctl, err: '', busy: 'read', prog: 0, progText: 'Läser ' + file.name });
+    Object.assign(st, { file, link, ctl: link.ctl, err: '', busy: 'read', prog: 0, progText: T('upload.readingFile', { file: file.name }) });
     draw();
     try {
       const r = await link.p;
@@ -377,14 +373,14 @@ function openUpload(deviceId) {
   /* Flera filer på en gång hör hemma på sidan för flera manualer. Den som laddar upp en ny version väljer en fil. */
   const handleFiles = files => {
     if (files.length > 1 && !dev) { const list = [...files]; m.close(); batchOpen(list); }
-    else if (files.length > 1) toast('Välj en fil. En enhet har en manual.', 'crit');
+    else if (files.length > 1) toast(T('upload.oneFile'), 'crit');
     else if (files[0]) handleFile(files[0]);
   };
   const runOcr = async () => {
     const nums = st.scanned.slice(0, OCR_MAX);
-    Object.assign(st, { err: '', busy: 'ocr', prog: 0, progText: 'Förbereder sidorna', ctl: new AbortController() });
+    Object.assign(st, { err: '', busy: 'ocr', prog: 0, progText: T('upload.preparing'), ctl: new AbortController() });
     draw();
-    st.err = await ocrInto(st.pages, st.pdf, nums, step, st.ctl.signal);
+    st.err = txText(await ocrInto(st.pages, st.pdf, nums, step, st.ctl.signal));
     st.masked = [...new Set([...st.masked, ...await maskPages(st.pages)])];
     st.scanned = blankPages(st.pages);
     if (!st.meta.lang) st.meta.lang = detectLang(st.pages.map(p => p.text).join(' '));
@@ -397,14 +393,14 @@ function openUpload(deviceId) {
     st.moved = true;
     m.close();
     if (!ocr) batchTake(st);
-    toast(html`Filen ${ocr ? 'tolkas' : 'läses'} klart i bakgrunden. <a href="#uppladdning">Visa förloppet</a>`);
+    toast(html`${T(ocr ? 'upload.bgOcr' : 'upload.bgRead')} <a href="#uppladdning">${T('upload.showProgress')}</a>`);
   };
   const keep = () => { const f = $('form', root); if (f) Object.assign(st.meta, formData(f)); };
   const save = async () => {
     keep();
     const x = st.meta;
     if (Object.values(x).some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
-    st.err = ''; st.busy = 'save'; st.progText = 'Sparar manualen'; draw();
+    st.err = ''; st.busy = 'save'; st.progText = T('upload.saving'); draw();
     try {
       const r = await saveManual({ dev, x, fileName: st.file.name, pages: st.pages });
       Object.assign(st, { savedId: r.deviceId, lost: r.lost, hadCourse: r.hadCourse, step: 3 });
@@ -428,7 +424,7 @@ function openUpload(deviceId) {
     else if (a === 'back') { keep(); st.step = 1; st.err = ''; draw(); }
     else if (a === 'open') { m.close(); UI.devTab[st.savedId] = b.dataset.tab; if (ROUTE.name === 'enhet' && ROUTE.id === st.savedId) setDevTab(st.savedId, b.dataset.tab); else location.hash = '#enhet-' + st.savedId; }
     else if (a === 'autofill') {
-      keep(); st.busy = 'ai'; st.progText = 'Läser manualens första sidor'; st.err = ''; draw();
+      keep(); st.busy = 'ai'; st.progText = T('upload.aiReading'); st.err = ''; draw();
       try {
         fillMeta(st.meta, await autofillMeta(st.pages), !dev);
       } catch (err) { const t = aiFail(err); if (t) st.err = t; }
@@ -571,23 +567,23 @@ function pdfLogo(doc, x, y, s) {
 ACT.cardPdf = async el => {
   const d = deviceById(el.dataset.id), m = manualFor(d);
   if (!m || !m.card) return;
-  if (!m.card.verbatim) { toast('Kortet behöver skapas om ur manualen innan det kan skrivas ut.', 'crit'); return; }
-  if (m.card.status !== 'approved') { toast('Kortet kan skrivas ut när en ansvarig har godkänt det.'); return; }
-  if (cardStale(m.card, m)) { toast('Kortet bygger på en äldre manual. Skapa och godkänn kortet igen.', 'crit'); return; }
+  if (!m.card.verbatim) { toast(T('print.remake'), 'crit'); return; }
+  if (m.card.status !== 'approved') { toast(T('card.printWhen')); return; }
+  if (cardStale(m.card, m)) { toast(T('print.stale'), 'crit'); return; }
   const card = m.card, c = contactsOf(d), url = deviceUrl(d), P = pdfText;
   const allText = [...card.uppstart.steg, ...card.rengoring.steg, ...card.larm.map(a => a.betyder), ...(card.viktigt || [])];
-  if (allText.some(pdfLossy)) { toast('Kortet innehåller tecken som inte kan skrivas i PDF:en utan att ändra manualens text. Skriv ut kortet från webbläsaren i stället.', 'crit'); return; }
+  if (allText.some(pdfLossy)) { toast(T('print.chars'), 'crit'); return; }
   el.disabled = true;
   try {
     const q = url ? await qrMatrix(url) : null;
     const W = 148, H = 210, M = 10, CW = W - 2 * M, FOOT = 34, fy = H - FOOT, WHITE = [255, 255, 255];
     /* Raderna är manualens egna, ordagrant. in är indraget efter siffran eller strecket. */
-    const steg = b => b.steg.map((s, i) => [`${i + 1}.`, s]), ocr = b => (b.ocr ? ' (OCR)' : '');
+    const steg = b => b.steg.map((s, i) => [`${i + 1}.`, s]), ocr = b => (b.ocr ? ` (${T('common.ocr')})` : '');
     const parts = [
-      { title: 'Starta' + ocr(card.uppstart), rows: steg(card.uppstart), in: 7, gap: 1.2, after: 3 },
-      { title: 'Vanliga larm', rows: card.larm.map(a => ['', a.betyder + (a.sida ? `  (sida ${a.sida}${a.ocr ? ', OCR' : ''})` : '')]), in: 0, gap: 1.6, after: 2.4 },
-      { title: 'Rengöring' + ocr(card.rengoring), rows: steg(card.rengoring), in: 7, gap: 1.2, after: 3 },
-      { title: 'Viktigt', rows: (card.viktigt || []).map(s => ['-', s]), in: 5, gap: 1.2, after: 0 }
+      { title: T('card.start') + ocr(card.uppstart), rows: steg(card.uppstart), in: 7, gap: 1.2, after: 3 },
+      { title: T('card.alarms'), rows: card.larm.map(a => ['', a.betyder + (a.sida ? `  (${T('ui.pageIn', { page: a.sida })}${a.ocr ? ', ' + T('common.ocr') : ''})` : '')]), in: 0, gap: 1.6, after: 2.4 },
+      { title: T('ui.kinds.clean') + ocr(card.rengoring), rows: steg(card.rengoring), in: 7, gap: 1.2, after: 3 },
+      { title: T('card.important'), rows: (card.viktigt || []).map(s => ['-', s]), in: 5, gap: 1.2, after: 0 }
     ].filter(p => p.rows.length);
     /* En sida om kortet får plats, med mindre text vid behov. Långa kort fortsätter på fler sidor (many) med läsbar text. */
     const build = async (fs, many) => {
@@ -603,7 +599,7 @@ ACT.cardPdf = async el => {
         if (many && y > 33 && y + lh + 3.4 + Math.min(tall(rows[0][1]), page) > end) next();
         section(p.title);
         rows.forEach(([mark, lines]) => {
-          if (many && y + tall(lines) > end && tall(lines) <= page) { next(); section(p.title + ', forts.'); }
+          if (many && y + tall(lines) > end && tall(lines) <= page) { next(); section(T('print.more', { title: p.title })); }
           doc.setFontSize(fs); doc.setTextColor(13, 43, 51);
           if (mark) { doc.setFont('helvetica', mark === '-' ? 'normal' : 'bold'); doc.text(mark, M, y); }
           doc.setFont('helvetica', 'normal');
@@ -611,7 +607,7 @@ ACT.cardPdf = async el => {
           while (many && y + tall(lines) > end) {
             const fit = Math.max(1, Math.floor((end - y) / lh) + 1);
             doc.text(lines.slice(0, fit), M + p.in, y); lines = lines.slice(fit);
-            next(); section(p.title + ', forts.'); doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
+            next(); section(T('print.more', { title: p.title })); doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
           }
           doc.text(lines, M + p.in, y); y += lines.length * lh + p.gap;
         });
@@ -627,26 +623,26 @@ ACT.cardPdf = async el => {
     for (let i = 1; i <= pages; i++) {
       doc.setPage(i);
       doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, i === 1 ? 24 : 14, 'F');
-      const of = pages > 1 ? `SIDA ${i} AV ${pages}` : '';
+      const of = pages > 1 ? T('print.pageOf', { page: i, n: pages }) : '';
       if (i === 1) {
         pdfLogo(doc, M, 6.5, 11);
         pdfPut(doc, d.name, M + 15, 13, { size: 15, bold: true, color: WHITE, max: CW - 46 });
         pdfPut(doc, [makerLine(d), d.dept, d.inventoryNo].filter(Boolean).join('   '), M + 15, 18.5, { size: 8.5, color: WHITE, max: CW - 15 - (of ? 24 : 0) });
-        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('SNABBKORT', W - M, 13, { align: 'right' });
-        if (of) { doc.setFontSize(8); doc.text(of, W - M, 18.5, { align: 'right' }); }
+        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(P(T('print.cardHead')), W - M, 13, { align: 'right' });
+        if (of) { doc.setFontSize(8); doc.text(P(of), W - M, 18.5, { align: 'right' }); }
       } else {
         pdfPut(doc, d.name, M, 9, { size: 11, bold: true, color: WHITE, max: CW - 52 });
-        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('SNABBKORT, ' + of, W - M, 9, { align: 'right' });
+        doc.setTextColor(...WHITE); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text(P(`${T('print.cardHead')}, ${of}`), W - M, 9, { align: 'right' });
       }
       doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.2); doc.line(M, fy, W - M, fy);
       if (q) pdfQR(doc, q, W - M - 26, fy + 3, 26);
-      if (c.mt.phone) pdfPut(doc, `Vid fel: ${c.mt.name || T('common.mtOnCall')} ${c.mt.phone}`, M, fy + 7, { size: 9, bold: true, max: CW - 32 });
-      pdfPut(doc, `Raderna är tagna ordagrant ur ${m.title || 'bruksanvisningen'}, ${verLine(m)}. Granskat av ansvarig ${fmtDate(card.approvedAt || Date.now())}. Snabbkortet ersätter inte bruksanvisningen. Kontrollera alltid mot gällande manual.${q ? ' Skanna koden för hela manualen, larmkoder och frågor.' : ''}`, M, fy + 12.5, { size: 7.4, color: [62, 89, 98], max: CW - 32, lines: 5 });
-      doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(P(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
-      if (i < pages) { doc.setFont('helvetica', 'bold'); doc.text(`Fortsätter på sida ${i + 1}`, M + 45, H - 6); }
+      if (c.mt.phone) pdfPut(doc, T('card.onFault', { name: c.mt.name || T('common.mtOnCall'), phone: c.mt.phone }), M, fy + 7, { size: 9, bold: true, max: CW - 32 });
+      pdfPut(doc, T('print.foot', { title: m.title || T('card.theIfu'), version: verLine(m), date: fmtDate(card.approvedAt || Date.now()) }) + (q ? ' ' + T('print.scan') : ''), M, fy + 12.5, { size: 7.4, color: [62, 89, 98], max: CW - 32, lines: 5 });
+      doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(P(T('print.printed', { date: dayKey() })), M, H - 6);
+      if (i < pages) { doc.setFont('helvetica', 'bold'); doc.text(P(T('print.next', { page: i + 1 })), M + 45, H - 6); }
     }
-    await saveFile(`Snabbkort ${slug(d.name)}.pdf`, doc.output('blob'));
-  } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
+    await saveFile(T('print.cardFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
+  } catch (e) { console.warn('PDF:', e); toast(T('print.failed'), 'crit'); }
   el.disabled = false;
 };
 ACT.labelPdf = async el => {
@@ -665,15 +661,15 @@ ACT.labelPdf = async el => {
     doc.text(name, x, 34);
     let y = 34 + name.length * 6.4;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(62, 89, 98);
-    [makerLine(d), d.dept, d.inventoryNo ? 'Inventarienummer ' + d.inventoryNo : ''].filter(Boolean).forEach(s => { doc.text(P(s), x, y); y += 4.8; });
+    [makerLine(d), d.dept, d.inventoryNo ? T('print.assetNo', { no: d.inventoryNo }) : ''].filter(Boolean).forEach(s => { doc.text(P(s), x, y); y += 4.8; });
     y += 3;
     doc.setTextColor(13, 43, 51); doc.setFontSize(10.5);
-    const info = doc.splitTextToSize('Skanna med mobilens kamera för manual, larmkoder och snabbkort.', cw);
+    const info = doc.splitTextToSize(P(T('print.labelInfo')), cw);
     doc.text(info, x, y); y += info.length * 4.8 + 3;
     if (c.mt.phone) { doc.setFontSize(9.5); doc.setTextColor(62, 89, 98); doc.text(doc.splitTextToSize(P(c.mt.name || T('common.mtOnCall')), cw)[0], x, y); doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(P(c.mt.phone), x, y + 6); }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2); doc.setTextColor(90, 116, 124);
     doc.text(doc.splitTextToSize(P(url), W - 22), 11, 84);
-    await saveFile(`QR-etikett ${slug(d.name)}.pdf`, doc.output('blob'));
-  } catch (e) { console.warn('PDF:', e); toast('Etiketten kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
+    await saveFile(T('print.labelFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
+  } catch (e) { console.warn('PDF:', e); toast(T('print.labelFailed'), 'crit'); }
   el.disabled = false;
 };
