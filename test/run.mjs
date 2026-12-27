@@ -283,11 +283,11 @@ await test('rapportdata-enhet', async () => {
   expect(s30.resp > 0 && s30.yes > s30.no, 'exempeldatan har svar på Löste det problemet?');
   /* Staplarna: dagar, veckor och månader, och summan stämmer alltid. */
   const total = st => st.bk.reduce((a, b) => a + b.n, 0);
-  expect(s30.unit === 'dag' && s30.bk.length === 30 && total(s30) === s30.n, '30 dagar ger 30 dagsstaplar');
+  expect(s30.unit === 'day' && s30.bk.length === 30 && total(s30) === s30.n, '30 dagar ger 30 dagsstaplar');
   const s90 = K.reportStats(rows, from(90), now);
-  expect(s90.unit === 'vecka' && s90.bk.length === 13 && s90.bk[0].part && !s90.bk[12].part && total(s90) === s90.n, '90 dagar ger 13 veckor där bara den första är ofullständig');
+  expect(s90.unit === 'week' && s90.bk.length === 13 && s90.bk[0].part && !s90.bk[12].part && total(s90) === s90.n, '90 dagar ger 13 veckor där bara den första är ofullständig');
   const s365 = K.reportStats(rows, from(365), now);
-  expect(s365.unit === 'månad' && s365.bk.length >= 12 && s365.bk.length <= 13 && total(s365) === s365.n, '365 dagar ger en stapel per månad');
+  expect(s365.unit === 'month' && s365.bk.length >= 12 && s365.bk.length <= 13 && total(s365) === s365.n, '365 dagar ger en stapel per månad');
   expect(s90.n > s30.n && s365.n > s90.n, 'längre period ger fler frågor');
   /* Besparingen: ja gånger minuter gånger timkostnad. */
   K.S.settings.mtMinutes = 20; K.S.settings.hourCost = 450;

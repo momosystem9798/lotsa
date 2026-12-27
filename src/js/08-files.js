@@ -574,7 +574,7 @@ ACT.cardPdf = async el => {
   if (!m.card.verbatim) { toast('Kortet behöver skapas om ur manualen innan det kan skrivas ut.', 'crit'); return; }
   if (m.card.status !== 'approved') { toast('Kortet kan skrivas ut när en ansvarig har godkänt det.'); return; }
   if (cardStale(m.card, m)) { toast('Kortet bygger på en äldre manual. Skapa och godkänn kortet igen.', 'crit'); return; }
-  const card = m.card, c = contactsOf(d), url = deviceUrl(d), T = pdfText;
+  const card = m.card, c = contactsOf(d), url = deviceUrl(d), P = pdfText;
   const allText = [...card.uppstart.steg, ...card.rengoring.steg, ...card.larm.map(a => a.betyder), ...(card.viktigt || [])];
   if (allText.some(pdfLossy)) { toast('Kortet innehåller tecken som inte kan skrivas i PDF:en utan att ändra manualens text. Skriv ut kortet från webbläsaren i stället.', 'crit'); return; }
   el.disabled = true;
@@ -594,11 +594,11 @@ ACT.cardPdf = async el => {
       const doc = await newPdf('a5', 'portrait'), lh = fs * 0.44, end = fy - 2, TOP = 22;
       const tall = lines => (lines.length - 1) * lh, page = end - TOP - lh - 3.4; /* page: högsta stycket som får plats under en rubrik */
       let y = 33;
-      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(T(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; };
+      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(P(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; };
       const next = () => { doc.addPage(); y = TOP; };
       for (const p of parts) {
         doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
-        const rows = p.rows.map(([mark, s]) => [mark, doc.splitTextToSize(T(s), CW - p.in)]);
+        const rows = p.rows.map(([mark, s]) => [mark, doc.splitTextToSize(P(s), CW - p.in)]);
         /* Rubriken står aldrig ensam längst ner på en sida. */
         if (many && y > 33 && y + lh + 3.4 + Math.min(tall(rows[0][1]), page) > end) next();
         section(p.title);
@@ -642,7 +642,7 @@ ACT.cardPdf = async el => {
       if (q) pdfQR(doc, q, W - M - 26, fy + 3, 26);
       if (c.mt.phone) pdfPut(doc, `Vid fel: ${c.mt.name || 'MT-jour'} ${c.mt.phone}`, M, fy + 7, { size: 9, bold: true, max: CW - 32 });
       pdfPut(doc, `Raderna är tagna ordagrant ur ${m.title || 'bruksanvisningen'}, ${verLine(m)}. Granskat av ansvarig ${fmtDate(card.approvedAt || Date.now())}. Snabbkortet ersätter inte bruksanvisningen. Kontrollera alltid mot gällande manual.${q ? ' Skanna koden för hela manualen, larmkoder och frågor.' : ''}`, M, fy + 12.5, { size: 7.4, color: [62, 89, 98], max: CW - 32, lines: 5 });
-      doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(T(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
+      doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(P(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
       if (i < pages) { doc.setFont('helvetica', 'bold'); doc.text(`Fortsätter på sida ${i + 1}`, M + 45, H - 6); }
     }
     await saveFile(`Snabbkort ${slug(d.name)}.pdf`, doc.output('blob'));
@@ -650,7 +650,7 @@ ACT.cardPdf = async el => {
   el.disabled = false;
 };
 ACT.labelPdf = async el => {
-  const d = deviceById(el.dataset.id), url = d && deviceUrl(d), T = pdfText;
+  const d = deviceById(el.dataset.id), url = d && deviceUrl(d), P = pdfText;
   if (!url) return;
   el.disabled = true;
   try {
@@ -661,18 +661,18 @@ ACT.labelPdf = async el => {
     pdfLogo(doc, x, 14, 9);
     doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(BRAND, x + 12, 20.5);
     doc.setFontSize(15);
-    const name = doc.splitTextToSize(T(d.name), cw).slice(0, 2);
+    const name = doc.splitTextToSize(P(d.name), cw).slice(0, 2);
     doc.text(name, x, 34);
     let y = 34 + name.length * 6.4;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(62, 89, 98);
-    [makerLine(d), d.dept, d.inventoryNo ? 'Inventarienummer ' + d.inventoryNo : ''].filter(Boolean).forEach(s => { doc.text(T(s), x, y); y += 4.8; });
+    [makerLine(d), d.dept, d.inventoryNo ? 'Inventarienummer ' + d.inventoryNo : ''].filter(Boolean).forEach(s => { doc.text(P(s), x, y); y += 4.8; });
     y += 3;
     doc.setTextColor(13, 43, 51); doc.setFontSize(10.5);
     const info = doc.splitTextToSize('Skanna med mobilens kamera för manual, larmkoder och snabbkort.', cw);
     doc.text(info, x, y); y += info.length * 4.8 + 3;
-    if (c.mt.phone) { doc.setFontSize(9.5); doc.setTextColor(62, 89, 98); doc.text(doc.splitTextToSize(T(c.mt.name || 'MT-jour'), cw)[0], x, y); doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(T(c.mt.phone), x, y + 6); }
+    if (c.mt.phone) { doc.setFontSize(9.5); doc.setTextColor(62, 89, 98); doc.text(doc.splitTextToSize(P(c.mt.name || 'MT-jour'), cw)[0], x, y); doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(P(c.mt.phone), x, y + 6); }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2); doc.setTextColor(90, 116, 124);
-    doc.text(doc.splitTextToSize(T(url), W - 22), 11, 84);
+    doc.text(doc.splitTextToSize(P(url), W - 22), 11, 84);
     await saveFile(`QR-etikett ${slug(d.name)}.pdf`, doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast('Etiketten kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
   el.disabled = false;

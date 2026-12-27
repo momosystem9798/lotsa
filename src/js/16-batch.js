@@ -336,7 +336,6 @@ function batchNotice() {
 }
 /* Filfältet ligger utanför delarna som ritas om. Byts det ut medan filväljaren är öppen kommer filerna aldrig fram. */
 V.uppladdning = {
-  title: 'Ladda upp flera manualer',
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<a class="back" href="#manualer">${icon('left', 'ic-s')}Manualer</a><div class="page-head"><h1 class="h1">Ladda upp flera manualer</h1></div>

@@ -11,10 +11,10 @@ const solvedOk = m => m.role === 'a' && ((m.state === 'done' && m.res && m.res.s
 function solvedTpl({ mid = '', ctx = '', v = 0 }) {
   const key = mid || ctx;
   const btn = (val, body, cls = 'btn btn-s') => html`<button type="button" class="${cls}" data-act="solved" data-mid="${mid}" data-ctx="${ctx}" data-v="${val}">${body}</button>`;
-  if (v === 1) return html`<div class="solved is-yes" data-sk="${key}" tabindex="-1">${icon('check', 'ic-s')}<span class="grow">Tack. Bra att det löste sig.</span>${btn(0, 'Ångra', 'linkbtn')}</div>`;
-  if (v === -1) return html`<div class="solved is-no" data-sk="${key}" tabindex="-1"><span class="grow"><strong>Tack för svaret.</strong> Behöver MT titta på utrustningen? Gör en felanmälan, så följer enheten, koden och det du har provat med.</span>
-    <button type="button" class="btn btn-s btn-primary" data-act="solvedReport" data-mid="${mid}" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>${btn(0, 'Ångra', 'linkbtn')}</div>`;
-  return html`<div class="solved" data-sk="${key}" role="group" aria-labelledby="sq-${key}"><span class="solved-q" id="sq-${key}">Löste det problemet?</span>${btn(1, html`${icon('check', 'ic-s')}Ja`)}${btn(-1, html`${icon('x', 'ic-s')}Nej`)}</div>`;
+  if (v === 1) return html`<div class="solved is-yes" data-sk="${key}" tabindex="-1">${icon('check', 'ic-s')}<span class="grow">${T('solved.thanks')}</span>${btn(0, T('solved.undo'), 'linkbtn')}</div>`;
+  if (v === -1) return html`<div class="solved is-no" data-sk="${key}" tabindex="-1"><span class="grow"><strong>${T('solved.thanksNo')}</strong> ${T('solved.needMt')}</span>
+    <button type="button" class="btn btn-s btn-primary" data-act="solvedReport" data-mid="${mid}" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}${T('ui.report')}</button>${btn(0, T('solved.undo'), 'linkbtn')}</div>`;
+  return html`<div class="solved" data-sk="${key}" role="group" aria-labelledby="sq-${key}"><span class="solved-q" id="sq-${key}">${T('solved.q')}</span>${btn(1, html`${icon('check', 'ic-s')}${T('common.yes')}`)}${btn(-1, html`${icon('x', 'ic-s')}${T('common.no')}`)}</div>`;
 }
 ACT.solved = async el => {
   const v = Number(el.dataset.v), mid = el.dataset.mid, ctx = el.dataset.ctx;
@@ -42,7 +42,7 @@ ACT.solvedReport = el => {
   if (m) { openReport(ticketFromMsg(m, 'nej')); return; }
   if (!s) { openReport({ source: 'nej' }); return; }
   openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej',
-    did: s.code ? [lookedUp(s.code) + ' Löste inte problemet.'] : s.did || [],
+    did: s.code ? [lookedUp(s.code) + ' ' + T('tk.notSolved')] : s.did || [],
     what: s.code ? alarmWhat(s.code, s.label, { source: s.found ? 'nej' : 'saknas' }) : '' });
 };
 
@@ -109,8 +109,8 @@ async function reportRows() {
 
 /* ----- Period och staplar ----- */
 const REP = { days: 90, from: '', to: '', st: null, prev: null };
-const REP_PRESETS = [[30, '30 dagar'], [90, '90 dagar'], [180, '180 dagar'], [365, '365 dagar'], [0, 'Egen period']];
-const WEEKDAYS = ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'];
+/* Antal dagar bakåt. 0 är en egen period. */
+const REP_PRESETS = [30, 90, 180, 365, 0];
 const dayStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const addDays = (t, k) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime(); };
 const dm = t => { const d = new Date(t); return `${d.getDate()} ${monthName(d)}`; };
@@ -126,19 +126,19 @@ function repPeriod() {
 function repBuckets(from, to) {
   const end = addDays(dayStart(to - 1), 1), days = Math.round((end - from) / 864e5), out = [];
   if (days <= 31) {
-    for (let a = from; a < end; a = addDays(a, 1)) { const d = new Date(a); out.push({ a, b: addDays(a, 1), short: dm(a), long: `${WEEKDAYS[d.getDay()]} ${dm(a)}`, part: false }); }
-    return { unit: 'dag', list: out };
+    for (let a = from; a < end; a = addDays(a, 1)) { const d = new Date(a); out.push({ a, b: addDays(a, 1), short: dm(a), long: `${I18N.texts['time.weekdays'][d.getDay()]} ${dm(a)}`, part: false }); }
+    return { unit: 'day', list: out };
   }
   if (days <= 200) {
     for (let b = end; b > from; b = addDays(b, -7)) { const a = Math.max(from, addDays(b, -7)); out.unshift({ a, b, short: dm(a), long: `${dm(a)}–${dm(addDays(b, -1))}`, part: a !== addDays(b, -7) }); }
-    return { unit: 'vecka', list: out };
+    return { unit: 'week', list: out };
   }
   for (let a = from; a < end;) {
     const d = new Date(a), next = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), b = Math.min(next, end);
     out.push({ a, b, short: !out.length || !d.getMonth() ? `${monthName(d)} ${d.getFullYear()}` : monthName(d), long: `${I18N.texts['time.monthsLong'][d.getMonth()]} ${d.getFullYear()}`, part: d.getDate() !== 1 || b !== next });
     a = b;
   }
-  return { unit: 'månad', list: out };
+  return { unit: 'month', list: out };
 }
 
 /* ----- Beräkning ----- */
@@ -169,8 +169,12 @@ function reportStats(rows, from, to, withBuckets = true) {
   st.hours = st.yes * st.minutes / 60; st.saving = Math.round(st.hours * st.cost);
   return st;
 }
-const kr = v => nf(Math.round(v)) + ' kr';
-const hoursText = h => (h >= 10 ? nf(Math.round(h)) : nf(Math.round(h * 10) / 10)) + (Math.round(h * 10) / 10 === 1 ? ' timme' : ' timmar');
+const money = v => T('rep.money', { n: Math.round(v) });
+const pctText = n => T('rep.pct', { n });
+/* Ett tal med en decimal, från tio och uppåt utan. */
+const hoursText = h => T('rep.hours', { n: h >= 10 ? Math.round(h) : Math.round(h * 10) / 10 });
+const avgSaving = st => money(Math.round(st.saving / st.per.days * 30 / 100) * 100);
+const partText = b => (b.part ? `${b.long} (${T('rep.partial')})` : b.long);
 
 /* ----- Diagram: frågor per dag, vecka eller månad, staplade efter svaret på "Löste det problemet?" ----- */
 /* Axelns topp: ett jämnt tal strax över högsta stapeln, så att halva toppen också blir ett jämnt tal. */
@@ -180,11 +184,12 @@ function niceTop(v) {
   for (const m of [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10]) if (v <= m * p) return m * p;
   return 10 * p;
 }
-const TREND_PARTS = [['yes', 'Löst utan MT (ja)', '--viz-1', 'Ja'], ['no', 'Inte löst (nej)', '--viz-2', 'Nej'], ['none', 'Inget svar', '--viz-mute', 'Inget svar']];
+/* Delen, texten i teckenförklaringen, färgen och den korta texten vid stapeln. */
+const TREND_PARTS = [['yes', 'rep.partYes', '--viz-1', 'common.yes'], ['no', 'rep.partNo', '--viz-2', 'common.no'], ['none', 'rep.noAnswer', '--viz-mute', 'rep.noAnswer']];
 const partVals = b => ({ yes: b.yes, no: b.no, none: b.n - b.yes - b.no });
 function trendSvg(W, bk, unit) {
-  const H = 236, L = 38, T = 22, B = 28, n = bk.length, lab = W >= 520, R = lab ? 78 : 10;
-  const max = niceTop(Math.max(1, ...bk.map(b => b.n))), PH = H - T - B, y = v => T + PH * (1 - v / max);
+  const H = 236, L = 38, TOP = 22, B = 28, n = bk.length, lab = W >= 520, R = lab ? 78 : 10;
+  const max = niceTop(Math.max(1, ...bk.map(b => b.n))), PH = H - TOP - B, y = v => TOP + PH * (1 - v / max);
   const band = (W - L - R) / Math.max(1, n), bw = Math.max(3, Math.min(24, band * 0.68));
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L - R) / 66))));
   let g = '';
@@ -201,8 +206,8 @@ function trendSvg(W, bk, unit) {
       }
       base = top;
     });
-    const tip = `${b.n} frågor|${b.long}${b.part ? ' (ofullständig)' : ''}: ${v.yes} ja, ${v.no} nej, ${v.none} utan svar`;
-    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${T}" width="${band.toFixed(1)}" height="${PH}" tabindex="0" role="img" aria-label="${esc(tip.replace('|', ', '))}" data-tip="${esc(tip)}"/><g class="mark${b.part ? ' part' : ''}">${marks}</g>`;
+    const tip = `${T('rep.nQuestions', { n: b.n })}|${T('rep.tip', { when: partText(b), yes: v.yes, no: v.no, none: v.none })}`;
+    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${PH}" tabindex="0" role="img" aria-label="${esc(tip.replace('|', ', '))}" data-tip="${esc(tip)}"/><g class="mark${b.part ? ' part' : ''}">${marks}</g>`;
     if ((n - 1 - i) % every === 0) g += `<text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="${i === n - 1 && lab ? 'middle' : i === n - 1 ? 'end' : 'middle'}">${esc(b.short)}</text>`;
   });
   /* Direkta etiketter vid den sista stapeln, när delen är hög nog och inte krockar med grannen. */
@@ -211,13 +216,13 @@ function trendSvg(W, bk, unit) {
     let base = y(0), lastY = Infinity;
     for (const p of TREND_PARTS) {
       const h = PH * v[p[0]] / max, mid = base - h / 2;
-      if (v[p[0]] > 0 && h >= 13 && lastY - mid >= 13) { g += `<text x="${x.toFixed(1)}" y="${(mid + 4).toFixed(1)}">${p[3]}</text>`; lastY = mid; }
+      if (v[p[0]] > 0 && h >= 13 && lastY - mid >= 13) { g += `<text x="${x.toFixed(1)}" y="${(mid + 4).toFixed(1)}">${esc(T(p[3]))}</text>`; lastY = mid; }
       base -= h;
     }
     g += `<text class="val" x="${(L + band * (n - 0.5)).toFixed(1)}" y="${(y(b.n) - 7).toFixed(1)}" text-anchor="middle">${nf(b.n)}</text>`;
   }
   const tot = sum(bk.map(b => b.n)), yes = sum(bk.map(b => b.yes)), no = sum(bk.map(b => b.no));
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Frågor per ${unit}, ${n} staplar. Totalt ${tot} frågor, ${yes} lösta utan MT och ${no} inte lösta.">${g}</svg>`);
+  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(T('rep.chartLabel', { unit: T('rep.unit.' + unit), n, total: nf(tot), yes: nf(yes), no: nf(no) }))}">${g}</svg>`);
 }
 function drawRepChart() {
   const st = REP.st;
@@ -234,7 +239,7 @@ window.addEventListener('resize', debounce(() => { if (ROUTE.name === 'rapport')
 
 /* ----- Vyn ----- */
 function repTpl(st, prev) {
-  const name = id => (deviceById(id) || {}).name || 'Okänd enhet';
+  const name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
   const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const devs = [...st.byDev].sort((a, b) => b[1].n - a[1].n).slice(0, 6), maxDev = devs.length ? devs[0][1].n : 1;
   const codes = [...st.byCode.values()].sort((a, b) => b.n - a.n).slice(0, 6), maxCode = codes.length ? codes[0].n : 1;
@@ -247,53 +252,52 @@ function repTpl(st, prev) {
   return html`
     <section class="rep-hero">
       <div class="rep-save" data-k="saving">
-        <span class="kpi-label">Uppskattad besparing</span>
-        <span class="rep-big num">${kr(st.saving)}</span>
-        <span class="rep-formula">${nf(st.yes)} ${st.yes === 1 ? 'ärende' : 'ärenden'} lösta utan MT × ${nf(st.minutes)} min × ${nf(st.cost)} kr/h</span>
-        <span class="kpi-sub">${st.yes ? `Motsvarar ${hoursText(st.hours)} MT-tid under perioden${st.per.days > 45 ? `, i snitt ${kr(Math.round(st.saving / st.per.days * 30 / 100) * 100)} per 30 dagar` : ''}.` : 'Ingen har svarat ja på "Löste det problemet?" under perioden.'}</span>
+        <span class="kpi-label">${T('rep.saving')}</span>
+        <span class="rep-big num">${money(st.saving)}</span>
+        <span class="rep-formula">${T('rep.formula', { n: st.yes, min: nf(st.minutes), cost: nf(st.cost) })}</span>
+        <span class="kpi-sub">${!st.yes ? T('rep.noYes') : st.per.days > 45 ? T('rep.timeAvg', { hours: hoursText(st.hours), sum: avgSaving(st) }) : T('rep.time', { hours: hoursText(st.hours) })}</span>
       </div>
       <form class="rep-assume" data-form="repAssume">
-        <h2 class="h3">Antaganden</h2>
+        <h2 class="h3">${T('rep.assume')}</h2>
         <div class="rep-fields">
-          <div class="field"><label for="raMin">Minuter per MT-ärende</label><input class="input" type="number" inputmode="numeric" id="raMin" name="mtMinutes" min="1" max="480" step="1" value="${st.minutes}" required></div>
-          <div class="field"><label for="raCost">Timkostnad för MT, kr</label><input class="input" type="number" inputmode="numeric" id="raCost" name="hourCost" min="1" max="10000" step="1" value="${st.cost}" required></div>
-          <button class="btn">Spara</button>
+          <div class="field"><label for="raMin">${T('rep.minutes')}</label><input class="input" type="number" inputmode="numeric" id="raMin" name="mtMinutes" min="1" max="480" step="1" value="${st.minutes}" required></div>
+          <div class="field"><label for="raCost">${T('rep.cost')}</label><input class="input" type="number" inputmode="numeric" id="raCost" name="hourCost" min="1" max="10000" step="1" value="${st.cost}" required></div>
+          <button class="btn">${T('common.save')}</button>
         </div>
-        <p class="hint">Den tid MT antas lägga på ett ärende som personalen i stället löste själv med manualen: samtal, väg till avdelningen och felsökning.</p>
+        <p class="hint">${T('rep.minutesInfo')}</p>
       </form>
     </section>
     <div class="kpis rep-kpis">
-      <div class="kpi" data-k="n"><span class="kpi-label">Frågor</span><span class="kpi-value">${nf(st.n)}</span><span class="kpi-sub">${dN !== null ? `${sign(dN)} % mot föregående ${st.per.days} dagar` : `${nf(Math.round(st.n / Math.max(1, st.per.days) * 10) / 10)} per dag i snitt`}</span></div>
-      <div class="kpi" data-k="answered"><span class="kpi-label">Besvarade ur manualen</span><span class="kpi-value">${val(pAns)}<small>%</small></span><span class="kpi-sub">${nf(st.answered)} av ${nf(st.n)} frågor</span></div>
-      <div class="kpi" data-k="solved"><span class="kpi-label">Lösta utan MT</span><span class="kpi-value">${val(pSol)}<small>%</small></span><span class="kpi-sub ${dSol > 0 ? 'up' : ''}">${nf(st.yes)} ja av ${nf(st.resp)} svar${dSol !== null ? `, ${sign(dSol)} procentenheter mot perioden före` : ''}</span></div>
-      <div class="kpi" data-k="pos"><span class="kpi-label">Positiva omdömen</span><span class="kpi-value">${val(pPos)}<small>%</small></span><span class="kpi-sub">${nf(st.up)} tummar upp, ${nf(st.down)} ned</span></div>
-      <a class="kpi" data-k="tickets" href="#arenden"><span class="kpi-label">Felanmälningar till MT</span><span class="kpi-value">${st.tickets.length}</span><span class="kpi-sub">${tkSub(tkCounts(st.tickets))}</span></a>
+      <div class="kpi" data-k="n"><span class="kpi-label">${T('common.questions')}</span><span class="kpi-value">${nf(st.n)}</span><span class="kpi-sub">${dN !== null ? T('rep.vsBefore', { diff: sign(dN), n: st.per.days }) : T('rep.perDay', { n: Math.round(st.n / Math.max(1, st.per.days) * 10) / 10 })}</span></div>
+      <div class="kpi" data-k="answered"><span class="kpi-label">${T('rep.answered')}</span><span class="kpi-value">${val(pAns)}<small>%</small></span><span class="kpi-sub">${T('rep.ofQuestions', { some: nf(st.answered), n: st.n })}</span></div>
+      <div class="kpi" data-k="solved"><span class="kpi-label">${T('rep.solved')}</span><span class="kpi-value">${val(pSol)}<small>%</small></span><span class="kpi-sub ${dSol > 0 ? 'up' : ''}">${dSol !== null ? T('rep.yesDiff', { yes: nf(st.yes), n: st.resp, diff: sign(dSol) }) : T('rep.yesOf', { yes: nf(st.yes), n: st.resp })}</span></div>
+      <div class="kpi" data-k="pos"><span class="kpi-label">${T('rep.positive')}</span><span class="kpi-value">${val(pPos)}<small>%</small></span><span class="kpi-sub">${T('rep.thumbs', { up: nf(st.up), down: nf(st.down) })}</span></div>
+      <a class="kpi" data-k="tickets" href="#arenden"><span class="kpi-label">${T('rep.tickets')}</span><span class="kpi-value">${st.tickets.length}</span><span class="kpi-sub">${tkSub(tkCounts(st.tickets))}</span></a>
     </div>
     <div class="dash">
-      ${chartCard({ cls: 'w12', title: `Frågor och utfall per ${st.unit}`, sub: `Stapelns höjd är antalet frågor. Delarna visar svaret på "Löste det problemet?".${partial ? ' Blekare stapel är en ofullständig period.' : ''}`,
-        body: html`<div data-rchart="trend"></div><div class="legend">${TREND_PARTS.map(p => html`<span><i style="background:var(${p[2]})"></i>${p[1]}</span>`)}</div>`,
-        table: html`<table class="table rep-table"><thead><tr><th>${st.unit === 'dag' ? 'Dag' : st.unit === 'vecka' ? 'Vecka' : 'Månad'}</th><th class="r">Frågor</th><th class="r">Ja</th><th class="r">Nej</th><th class="r">Inget svar</th><th class="r">Lösta utan MT</th></tr></thead>
-          <tbody>${st.bk.map(b => html`<tr><td>${b.long}${b.part ? ' (ofullständig)' : ''}</td><td class="r num">${b.n}</td><td class="r num">${b.yes}</td><td class="r num">${b.no}</td><td class="r num">${b.n - b.yes - b.no}</td><td class="r num">${b.yes + b.no ? pc(b.yes, b.yes + b.no) + ' %' : '–'}</td></tr>`).reverse()}</tbody></table>` })}
-      ${chartCard({ title: 'Mest efterfrågade enheter', sub: 'Antal frågor per enhet under perioden',
-        body: devs.length ? html`<div class="meters" data-k="devs">${devs.map(([id, x]) => html`<div class="meter" tabindex="0" data-tip="${x.n} frågor|${name(id)}${x.yes + x.no ? `, ${pc(x.yes, x.yes + x.no)} % lösta utan MT` : ''}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga frågor under perioden.</p>` })}
-      ${chartCard({ title: 'Vanligaste larmkoderna', sub: 'Uppslag per larmkod och enhet',
-        body: codes.length ? html`<div class="meters" data-k="codes">${codes.map(x => html`<div class="meter" tabindex="0" data-tip="${x.n} uppslag|${x.c}, ${name(x.d)}"><span class="meter-name"><span class="code">${x.c}</span><small>${name(x.d)}</small></span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxCode * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga larmuppslag under perioden.</p>` })}
+      ${chartCard({ cls: 'w12', title: T('rep.chart', { unit: T('rep.unit.' + st.unit) }), sub: T('rep.chartSub') + (partial ? ' ' + T('rep.chartPart') : ''),
+        body: html`<div data-rchart="trend"></div><div class="legend">${TREND_PARTS.map(p => html`<span><i style="background:var(${p[2]})"></i>${T(p[1])}</span>`)}</div>`,
+        table: html`<table class="table rep-table"><thead><tr><th>${T('rep.col.' + st.unit)}</th><th class="r">${T('common.questions')}</th><th class="r">Ja</th><th class="r">${T('common.no')}</th><th class="r">${T('rep.noAnswer')}</th><th class="r">${T('rep.solved')}</th></tr></thead>
+          <tbody>${st.bk.map(b => html`<tr><td>${partText(b)}</td><td class="r num">${b.n}</td><td class="r num">${b.yes}</td><td class="r num">${b.no}</td><td class="r num">${b.n - b.yes - b.no}</td><td class="r num">${b.yes + b.no ? pctText(pc(b.yes, b.yes + b.no)) : '–'}</td></tr>`).reverse()}</tbody></table>` })}
+      ${chartCard({ title: T('rep.topDevices'), sub: T('rep.topDevicesSub'),
+        body: devs.length ? html`<div class="meters" data-k="devs">${devs.map(([id, x]) => html`<div class="meter" tabindex="0" data-tip="${T('rep.nQuestions', { n: x.n })}|${x.yes + x.no ? T('rep.devTip', { device: name(id), n: pc(x.yes, x.yes + x.no) }) : name(id)}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('rep.noQuestions')}</p>` })}
+      ${chartCard({ title: T('rep.topCodes'), sub: T('rep.topCodesSub'),
+        body: codes.length ? html`<div class="meters" data-k="codes">${codes.map(x => html`<div class="meter" tabindex="0" data-tip="${T('rep.nLookups', { n: x.n })}|${x.c}, ${name(x.d)}"><span class="meter-name"><span class="code">${x.c}</span><small>${name(x.d)}</small></span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxCode * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('rep.noCodes')}</p>` })}
     </div>
-    <p class="assume">${st.demo ? 'Siffrorna är exempeldata, ett år bakåt, blandade med frågorna som ställs i den här appen. ' : ''}Så räknas siffrorna: Frågor är alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen är svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor. Lösta utan MT är andelen ja av alla svar på "Löste det problemet?". Felanmälningar är ärenden till MT som skapades under perioden, med den status de har nu. Besparingen är en uppskattning: antal ja gånger minuter per MT-ärende gånger timkostnad. Den förutsätter att varje löst problem annars hade blivit ett ärende för MT.</p>`;
+    <p class="assume">${st.demo ? T('rep.howSample') + ' ' : ''}${T('rep.how')}</p>`;
 }
 V.rapport = {
-  title: 'Värderapport',
   async render(el) {
     if (adminGate(el)) return;
     if (!REP.from) { const now = Date.now(); REP.to = dayKey(new Date(now)); REP.from = dayKey(new Date(addDays(dayStart(now), -89))); }
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Värderapport</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}Ladda ner PDF</button></div>
-      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen. ${onlyHere('store.onlyHereReport')}</p>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('rep.title')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}${T('rep.download')}</button></div>
+      <p class="page-sub">${T('rep.sub')} ${onlyHere('store.onlyHereReport')}</p>
       <div class="rep-period">
-        <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
+        <div class="seg" role="group" aria-label="${T('rep.period')}">${REP_PRESETS.map(n => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${n ? T('rep.nDays', { n }) : T('rep.own')}</button>`)}</div>
         ${REP.days === 0 ? html`<form class="rep-range" data-form="repRange">
-          <div class="field"><label for="repFrom">Från</label><input class="input" type="date" id="repFrom" name="from" value="${REP.from}" max="${dayKey()}" required></div>
-          <div class="field"><label for="repTo">Till och med</label><input class="input" type="date" id="repTo" name="to" value="${REP.to}" max="${dayKey()}" required></div>
-          <button class="btn">Visa</button></form>` : ''}
+          <div class="field"><label for="repFrom">${T('rep.from')}</label><input class="input" type="date" id="repFrom" name="from" value="${REP.from}" max="${dayKey()}" required></div>
+          <div class="field"><label for="repTo">${T('rep.to')}</label><input class="input" type="date" id="repTo" name="to" value="${REP.to}" max="${dayKey()}" required></div>
+          <button class="btn">${T('common.show')}</button></form>` : ''}
         <span class="rep-span muted small" id="repSpan"></span>
       </div>
       <div id="repBody"><div class="skel" style="height:150px"></div><div class="skel mt14" style="height:120px"></div><div class="skel mt14" style="height:280px"></div></div>`);
@@ -316,20 +320,20 @@ ACT.repDays = el => { REP.days = Number(el.dataset.n); V.rapport.render($('#view
 FORM.repRange = f => {
   const a = f.elements.from.value, b = f.elements.to.value;
   if (!a || !b) return;
-  if (a > b) { toast('Startdagen måste vara före slutdagen.', 'crit'); return; }
-  if (b > dayKey()) { toast('Perioden kan inte sluta i framtiden.', 'crit'); return; }
-  if (new Date(b) - new Date(a) > 3 * 366 * 864e5) { toast('Välj en period på högst tre år.', 'crit'); return; }
+  if (a > b) { toast(T('rep.badOrder'), 'crit'); return; }
+  if (b > dayKey()) { toast(T('rep.badFuture'), 'crit'); return; }
+  if (new Date(b) - new Date(a) > 3 * 366 * 864e5) { toast(T('rep.badLong'), 'crit'); return; }
   REP.from = a; REP.to = b;
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
   V.rapport.load();
 };
 FORM.repAssume = async f => {
   const a = Math.round(Number(f.elements.mtMinutes.value)), b = Math.round(Number(f.elements.hourCost.value));
-  if (!(a >= 1 && a <= 480) || !(b >= 1 && b <= 10000)) { toast('Ange 1 till 480 minuter och en timkostnad på 1 till 10 000 kr.', 'crit'); return; }
-  try { await saveSettings({ mtMinutes: a, hourCost: b }); } catch (e) { toast('Antagandena kunde inte sparas.', 'crit'); return; }
+  if (!(a >= 1 && a <= 480) || !(b >= 1 && b <= 10000)) { toast(T('rep.badAssume'), 'crit'); return; }
+  try { await saveSettings({ mtMinutes: a, hourCost: b }); } catch (e) { toast(T('rep.assumeNotSaved'), 'crit'); return; }
   audit('settings', '', `Värderapportens antaganden: ${a} minuter per MT-ärende och ${b} kr per timme.`);
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
-  toast('Antagandena är sparade.');
+  toast(T('rep.assumeSaved'));
   V.rapport.load();
 };
 
@@ -344,7 +348,7 @@ function pdfHatch(doc, x, y, w, h, step = 1.2) {
   }
 }
 async function reportPdf(st, prev) {
-  const T = pdfText, org = S.settings.orgName || '', name = id => (deviceById(id) || {}).name || 'Okänd enhet';
+  const P = pdfText, org = S.settings.orgName || '', name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
   const doc = await newPdf('a4', 'portrait'), W = 210, H = 297, M = 16, CW = W - 2 * M;
   const INK = [13, 43, 51], INK2 = [62, 89, 98], LINE = [196, 208, 210];
   const COL = { yes: [0, 143, 161], no: [232, 112, 58], none: [197, 208, 210] };
@@ -353,48 +357,48 @@ async function reportPdf(st, prev) {
   doc.setFillColor(...INK); doc.rect(0, 0, W, 26, 'F');
   pdfLogo(doc, M, 6, 14);
   font(15, true, [255, 255, 255]); doc.text(BRAND, M + 19, 13.5);
-  font(9, false, [255, 255, 255]); if (org) doc.text(T(org), M + 19, 19);
-  font(10, true, [255, 255, 255]); doc.text(T('VÄRDERAPPORT'), W - M, 13.5, { align: 'right' });
-  font(8.5, false, [255, 255, 255]); doc.text(T(`Utskriven ${fmtDate(Date.now())}`), W - M, 19, { align: 'right' });
+  font(9, false, [255, 255, 255]); if (org) doc.text(P(org), M + 19, 19);
+  font(10, true, [255, 255, 255]); doc.text(P(T('rep.title').toUpperCase()), W - M, 13.5, { align: 'right' });
+  font(8.5, false, [255, 255, 255]); doc.text(P(T('rep.printed', { date: fmtDate(Date.now()) })), W - M, 19, { align: 'right' });
   let y = 38;
-  font(19, true); doc.text(T('Värderapport'), M, y);
-  font(10.5, false, INK2); doc.text(T(`${fmtDate(st.from)} – ${fmtDate(st.to - 1)}, ${[st.per.days + ' dagar', st.demo && 'Innehåller exempeldata', STANDALONE && 'Bara data från en dator'].filter(Boolean).join('. ')}.`), M, y + 6.5);
+  font(19, true); doc.text(P(T('rep.title')), M, y);
+  font(10.5, false, INK2); doc.text(P(`${fmtDate(st.from)} – ${fmtDate(st.to - 1)}, ${[T('rep.nDays', { n: st.per.days }), st.demo && T('rep.pdfSample'), STANDALONE && T('rep.pdfOne')].filter(Boolean).join('. ')}.`), M, y + 6.5);
   y += 12;
   /* Besparingen och hur den räknas */
   doc.setFillColor(226, 242, 244); doc.roundedRect(M, y, CW, 30, 2, 2, 'F');
-  font(9, false, INK2); doc.text('Uppskattad besparing', M + 6, y + 8);
-  font(24, true); doc.text(T(kr(st.saving)), M + 6, y + 19);
-  font(8.5, false, INK2); doc.text(T(st.yes ? `Motsvarar ${hoursText(st.hours)} MT-tid.` : 'Inga svar ja under perioden.'), M + 6, y + 25.5);
+  font(9, false, INK2); doc.text(P(T('rep.saving')), M + 6, y + 8);
+  font(24, true); doc.text(P(money(st.saving)), M + 6, y + 19);
+  font(8.5, false, INK2); doc.text(P(st.yes ? T('rep.pdfTime', { hours: hoursText(st.hours) }) : T('rep.pdfNoYes')), M + 6, y + 25.5);
   const fx = M + 96;
   font(9.5, false, INK2);
-  [[`${nf(st.yes)} ${st.yes === 1 ? 'ärende' : 'ärenden'} lösta utan MT`, ''], [`× ${nf(st.minutes)} minuter per MT-ärende`, 'antagande'], [`× ${nf(st.cost)} kr per timme`, 'antagande']].forEach(([s, tag], i) => {
-    font(9.5, false, INK); doc.text(T(s), fx, y + 8 + i * 5.6);
-    if (tag) { font(7.5, false, INK2); doc.text(tag, W - M - 6, y + 8 + i * 5.6, { align: 'right' }); }
+  [[T('rep.pdfSolved', { n: st.yes }), ''], [T('rep.pdfMinutes', { n: st.minutes }), T('rep.assumption')], [T('rep.pdfCost', { n: st.cost }), T('rep.assumption')]].forEach(([s, tag], i) => {
+    font(9.5, false, INK); doc.text(P(s), fx, y + 8 + i * 5.6);
+    if (tag) { font(7.5, false, INK2); doc.text(P(tag), W - M - 6, y + 8 + i * 5.6, { align: 'right' }); }
   });
-  font(9.5, true); doc.text(T(`= ${kr(st.saving)}`), fx, y + 25.5);
+  font(9.5, true); doc.text(P(`= ${money(st.saving)}`), fx, y + 25.5);
   y += 36;
   /* Nyckeltal */
   const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const dN = prev.n >= 10 ? Math.round((st.n - prev.n) / prev.n * 100) : null;
   const tiles = [
-    ['Frågor', nf(st.n), dN !== null ? `${dN > 0 ? '+' : ''}${dN} % mot perioden före` : `${nf(Math.round(st.n / Math.max(1, st.per.days) * 10) / 10)} per dag`],
-    ['Besvarade ur manualen', pAns === null ? '-' : pAns + ' %', `${nf(st.answered)} av ${nf(st.n)}`],
-    ['Lösta utan MT', pSol === null ? '-' : pSol + ' %', `${nf(st.yes)} ja av ${nf(st.resp)} svar`],
-    ['Positiva omdömen', pPos === null ? '-' : pPos + ' %', `${nf(st.up)} upp, ${nf(st.down)} ned`],
-    ['Felanmälningar till MT', String(st.tickets.length), tkSub(tkCounts(st.tickets))]
+    [T('common.questions'), nf(st.n), dN !== null ? T('rep.pdfVsBefore', { diff: (dN > 0 ? '+' : '') + dN }) : T('rep.pdfPerDay', { n: Math.round(st.n / Math.max(1, st.per.days) * 10) / 10 })],
+    [T('rep.answered'), pAns === null ? '-' : pctText(pAns), T('rep.pdfOf', { some: nf(st.answered), n: st.n })],
+    [T('rep.solved'), pSol === null ? '-' : pctText(pSol), T('rep.yesOf', { yes: nf(st.yes), n: st.resp })],
+    [T('rep.positive'), pPos === null ? '-' : pctText(pPos), T('rep.pdfThumbs', { up: nf(st.up), down: nf(st.down) })],
+    [T('rep.tickets'), String(st.tickets.length), tkSub(tkCounts(st.tickets))]
   ];
   const tw = (CW - 4 * 3) / 5;
   tiles.forEach(([l, v, s], i) => {
     const x = M + i * (tw + 3);
     doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.roundedRect(x, y, tw, 27, 1.5, 1.5, 'S');
-    font(7.5, false, INK2); doc.text(doc.splitTextToSize(T(l), tw - 6).slice(0, 2), x + 3, y + 5.2);
-    font(15, true); doc.text(T(v), x + 3, y + 16);
-    font(7, false, INK2); doc.text(doc.splitTextToSize(T(s), tw - 6).slice(0, 2), x + 3, y + 21);
+    font(7.5, false, INK2); doc.text(doc.splitTextToSize(P(l), tw - 6).slice(0, 2), x + 3, y + 5.2);
+    font(15, true); doc.text(P(v), x + 3, y + 16);
+    font(7, false, INK2); doc.text(doc.splitTextToSize(P(s), tw - 6).slice(0, 2), x + 3, y + 21);
   });
   y += 35;
   /* Diagram: staplade staplar med axel, etiketter och teckenförklaring */
-  font(11, true); doc.text(T(`Frågor och utfall per ${st.unit}`), M, y);
-  font(8, false, INK2); doc.text(T('Stapelns höjd är antalet frågor. Delarna visar svaret på "Löste det problemet?".' + (st.bk.some(b => b.part) ? ' Blek stapel: ofullständig period.' : '')), M, y + 4.6);
+  font(11, true); doc.text(P(T('rep.chart', { unit: T('rep.unit.' + st.unit) })), M, y);
+  font(8, false, INK2); doc.text(P(T('rep.chartSub') + (st.bk.some(b => b.part) ? ' ' + T('rep.pdfPart') : '')), M, y + 4.6);
   const gx = M + 10, gw = CW - 10 - 16, gy = y + 10, gh = 52, n = st.bk.length || 1;
   const max = niceTop(Math.max(1, ...st.bk.map(b => b.n))), Y = v => gy + gh * (1 - v / max);
   doc.setLineWidth(0.2);
@@ -413,7 +417,7 @@ async function reportPdf(st, prev) {
       if (yb - top > 0.15) { doc.setFillColor(...fade(COL[key], b.part)); doc.rect(x, top, bw, yb - top, 'F'); if (key === 'no') pdfHatch(doc, x, top, bw, yb - top); }
       base = top; k++;
     }
-    if ((n - 1 - i) % every === 0) { font(6.5, false, INK2); doc.text(T(b.short), gx + band * (i + 0.5), gy + gh + 4, { align: 'center' }); }
+    if ((n - 1 - i) % every === 0) { font(6.5, false, INK2); doc.text(P(b.short), gx + band * (i + 0.5), gy + gh + 4, { align: 'center' }); }
   });
   if (st.bk.length) {
     const b = st.bk[n - 1], v = partVals(b), lx = gx + band * (n - 0.5) + bw / 2 + 1.5;
@@ -421,7 +425,7 @@ async function reportPdf(st, prev) {
     font(7, false, INK2);
     for (const [key, , , short] of TREND_PARTS) {
       const h = gh * v[key] / max, mid = base - h / 2;
-      if (v[key] > 0 && h >= 3.2 && lastY - mid >= 3.2) { doc.text(T(short), lx, mid + 1.1); lastY = mid; }
+      if (v[key] > 0 && h >= 3.2 && lastY - mid >= 3.2) { doc.text(P(T(short)), lx, mid + 1.1); lastY = mid; }
       base -= h;
     }
   }
@@ -429,32 +433,32 @@ async function reportPdf(st, prev) {
   const ly = gy + gh + 9;
   for (const [key, label] of TREND_PARTS) {
     doc.setFillColor(...COL[key]); doc.rect(lx, ly - 2.6, 3.2, 3.2, 'F'); if (key === 'no') pdfHatch(doc, lx, ly - 2.6, 3.2, 3.2, 1);
-    font(8, false, INK); doc.text(T(label), lx + 4.6, ly); lx += 4.6 + doc.getTextWidth(T(label)) + 7;
+    font(8, false, INK); doc.text(P(T(label)), lx + 4.6, ly); lx += 4.6 + doc.getTextWidth(P(T(label))) + 7;
   }
   y = ly + 9;
   /* Två tabeller: enheter och larmkoder */
   const colW = (CW - 8) / 2;
   const table = (x, title, head, rows) => {
-    font(10, true); doc.text(T(title), x, y);
-    font(7.5, true, INK2); head.forEach(([h, dx, al]) => doc.text(T(h), x + dx, y + 6, al ? { align: al } : undefined));
+    font(10, true); doc.text(P(title), x, y);
+    font(7.5, true, INK2); head.forEach(([h, dx, al]) => doc.text(P(h), x + dx, y + 6, al ? { align: al } : undefined));
     doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(x, y + 7.5, x + colW, y + 7.5);
-    rows.forEach((r, i) => { font(8.5, false); r.forEach((c, j) => doc.text(doc.splitTextToSize(T(c), j ? 30 : colW - 34)[0], x + head[j][1], y + 12 + i * 5, head[j][2] ? { align: head[j][2] } : undefined)); });
-    if (!rows.length) { font(8.5, false, INK2); doc.text('Inga under perioden.', x, y + 12); }
+    rows.forEach((r, i) => { font(8.5, false); r.forEach((c, j) => doc.text(doc.splitTextToSize(P(c), j ? 30 : colW - 34)[0], x + head[j][1], y + 12 + i * 5, head[j][2] ? { align: head[j][2] } : undefined)); });
+    if (!rows.length) { font(8.5, false, INK2); doc.text(P(T('rep.pdfNone')), x, y + 12); }
   };
   const devs = [...st.byDev].sort((a, b) => b[1].n - a[1].n).slice(0, 6), codes = [...st.byCode.values()].sort((a, b) => b.n - a.n).slice(0, 6);
-  table(M, 'Mest efterfrågade enheter', [['Enhet', 0], ['Frågor', colW - 22, 'right'], ['Lösta', colW, 'right']], devs.map(([id, x]) => [name(id), nf(x.n), x.yes + x.no ? pc(x.yes, x.yes + x.no) + ' %' : '-']));
-  table(M + colW + 8, 'Vanligaste larmkoderna', [['Kod och enhet', 0], ['Uppslag', colW, 'right']], codes.map(x => [`${x.c}  ${name(x.d)}`, nf(x.n)]));
+  table(M, T('rep.topDevices'), [[T('common.device'), 0], [T('common.questions'), colW - 22, 'right'], [T('rep.pdfSolvedCol'), colW, 'right']], devs.map(([id, x]) => [name(id), nf(x.n), x.yes + x.no ? pctText(pc(x.yes, x.yes + x.no)) : '-']));
+  table(M + colW + 8, T('rep.topCodes'), [[T('rep.pdfCodeCol'), 0], [T('rep.pdfLookupCol'), colW, 'right']], codes.map(x => [`${x.c}  ${name(x.d)}`, nf(x.n)]));
   y += 12 + 6 * 5 + 6;
   /* Så räknas siffrorna */
-  font(9, true); doc.text('Så räknas siffrorna', M, y); y += 4.5;
+  font(9, true); doc.text(P(T('rep.pdfHow')), M, y); y += 4.5;
   font(7.5, false, INK2);
   for (const p of [
-    'Frågor: alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen: svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor.',
-    'Lösta utan MT: andelen ja av alla svar på frågan "Löste det problemet?", som ställs efter varje svar. Felanmälningar: ärenden till MT som skapades under perioden, med den status de har när rapporten tas fram.',
-    `Uppskattad besparing: antal ja gånger ${nf(st.minutes)} minuter per MT-ärende gånger ${nf(st.cost)} kr per timme. Antagandena anges av ansvarig. Besparingen är en uppskattning, inte en uppmätt kostnad, och förutsätter att varje löst problem annars hade blivit ett ärende för MT.`,
-    STANDALONE && 'Appen kördes fristående. Då delas ingen data, så siffrorna gäller bara det som har gjorts i en webbläsare, inte hela verksamheten.'
-  ].filter(Boolean)) { const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
+    T('rep.pdfHowAsked'),
+    T('rep.pdfHowSolved'),
+    T('rep.pdfHowSaving', { min: nf(st.minutes), cost: nf(st.cost) }),
+    STANDALONE && T('rep.pdfAlone')
+  ].filter(Boolean)) { const ls = doc.splitTextToSize(P(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
   font(7, false, INK2);
-  doc.text(T(`${BRAND} är ett tekniskt användarstöd. Rapporten bygger på den anonyma frågeloggen och innehåller inga patientuppgifter.`), M, H - 10);
-  await saveFile(`Värderapport ${dayKey(new Date(st.from))} till ${dayKey(new Date(st.to - 1))}.pdf`, doc.output('blob'));
+  doc.text(P(T('rep.pdfFoot')), M, H - 10);
+  await saveFile(T('rep.file', { from: dayKey(new Date(st.from)), to: dayKey(new Date(st.to - 1)) }) + '.pdf', doc.output('blob'));
 }

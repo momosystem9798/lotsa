@@ -2252,7 +2252,8 @@ LANGS.sv = {
     nYears: { one: '{n} år', other: '{n} år' },
     nMonths: { one: '{n} mån', other: '{n} mån' },
     months: ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'],
-    monthsLong: ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
+    monthsLong: ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'],
+    weekdays: ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör']
   },
   /* Menyn, ramen runt sidorna och API-nyckeln (10-app.js) */
   nav: {
@@ -3141,6 +3142,149 @@ LANGS.sv = {
     mailNeeded: 'Lägg in minst en e-postadress till MT först.',
     setNotSaved: 'Inställningen kunde inte sparas.',
     setSaved: 'Utskicket är sparat.'
+  },
+  rep: {
+    noAnswer: 'Inget svar',
+    partYes: 'Löst utan MT (ja)',
+    partNo: 'Inte löst (nej)',
+    partial: 'ofullständig',
+    unit: {
+      day: 'dag',
+      week: 'vecka',
+      month: 'månad'
+    },
+    col: {
+      day: 'Dag',
+      week: 'Vecka',
+      month: 'Månad'
+    },
+    money: '{n} kr',
+    pct: '{n} %',
+    hours: { one: '{n} timme', other: '{n} timmar' },
+    nDays: { one: '{n} dag', other: '{n} dagar' },
+    own: 'Egen period',
+    nQuestions: { one: '{n} fråga', other: '{n} frågor' },
+    nLookups: '{n} uppslag',
+    tip: '{when}: {yes} ja, {no} nej, {none} utan svar',
+    devTip: '{device}, {n} % lösta utan MT',
+    sub: 'Vad {brand} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen.',
+    noYes: 'Ingen har svarat ja på "Löste det problemet?" under perioden.',
+    time: 'Motsvarar {hours} MT-tid under perioden.',
+    timeAvg: 'Motsvarar {hours} MT-tid under perioden, i snitt {sum} per 30 dagar.',
+    formula: { one: '{n} ärende löst utan MT × {min} min × {cost} kr/h', other: '{n} ärenden lösta utan MT × {min} min × {cost} kr/h' },
+    vsBefore: { one: '{diff} % mot dagen före', other: '{diff} % mot föregående {n} dagar' },
+    perDay: '{n} per dag i snitt',
+    ofQuestions: { one: '{some} av {n} fråga', other: '{some} av {n} frågor' },
+    yesOf: '{yes} ja av {n} svar',
+    yesDiff: '{yes} ja av {n} svar, {diff} procentenheter mot perioden före',
+    thumbs: '{up} tummar upp, {down} ned',
+    chart: 'Frågor och utfall per {unit}',
+    chartSub: 'Stapelns höjd är antalet frågor. Delarna visar svaret på "Löste det problemet?".',
+    chartPart: 'Blekare stapel är en ofullständig period.',
+    chartLabel: { one: 'Frågor per {unit}, {n} stapel. Totalt {total} frågor, {yes} lösta utan MT och {no} inte lösta.', other: 'Frågor per {unit}, {n} staplar. Totalt {total} frågor, {yes} lösta utan MT och {no} inte lösta.' },
+    howSample: 'Siffrorna är exempeldata, ett år bakåt, blandade med frågorna som ställs i den här appen.',
+    how: 'Så räknas siffrorna: Frågor är alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen är svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor. Lösta utan MT är andelen ja av alla svar på "Löste det problemet?". Felanmälningar är ärenden till MT som skapades under perioden, med den status de har nu. Besparingen är en uppskattning: antal ja gånger minuter per MT-ärende gånger timkostnad. Den förutsätter att varje löst problem annars hade blivit ett ärende för MT.',
+    printed: 'Utskriven {date}',
+    pdfSample: 'Innehåller exempeldata',
+    pdfOne: 'Bara data från en dator',
+    pdfTime: 'Motsvarar {hours} MT-tid.',
+    pdfNoYes: 'Inga svar ja under perioden.',
+    pdfSolved: { one: '{n} ärende löst utan MT', other: '{n} ärenden lösta utan MT' },
+    pdfMinutes: { one: '× {n} minut per MT-ärende', other: '× {n} minuter per MT-ärende' },
+    pdfCost: '× {n} kr per timme',
+    assumption: 'antagande',
+    pdfVsBefore: '{diff} % mot perioden före',
+    pdfPerDay: '{n} per dag',
+    pdfOf: '{some} av {n}',
+    pdfThumbs: '{up} upp, {down} ned',
+    pdfPart: 'Blek stapel: ofullständig period.',
+    pdfNone: 'Inga under perioden.',
+    pdfSolvedCol: 'Lösta',
+    pdfCodeCol: 'Kod och enhet',
+    pdfLookupCol: 'Uppslag',
+    pdfHow: 'Så räknas siffrorna',
+    pdfHowAsked: 'Frågor: alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen: svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor.',
+    pdfHowSolved: 'Lösta utan MT: andelen ja av alla svar på frågan "Löste det problemet?", som ställs efter varje svar. Felanmälningar: ärenden till MT som skapades under perioden, med den status de har när rapporten tas fram.',
+    pdfHowSaving: 'Uppskattad besparing: antal ja gånger {min} minuter per MT-ärende gånger {cost} kr per timme. Antagandena anges av ansvarig. Besparingen är en uppskattning, inte en uppmätt kostnad, och förutsätter att varje löst problem annars hade blivit ett ärende för MT.',
+    pdfAlone: 'Appen kördes fristående. Då delas ingen data, så siffrorna gäller bara det som har gjorts i en webbläsare, inte hela verksamheten.',
+    pdfFoot: '{brand} är ett tekniskt användarstöd. Rapporten bygger på den anonyma frågeloggen och innehåller inga patientuppgifter.',
+    file: 'Värderapport {from} till {to}',
+    saving: 'Uppskattad besparing',
+    assume: 'Antaganden',
+    minutes: 'Minuter per MT-ärende',
+    cost: 'Timkostnad för MT, kr',
+    minutesInfo: 'Den tid MT antas lägga på ett ärende som personalen i stället löste själv med manualen: samtal, väg till avdelningen och felsökning.',
+    answered: 'Besvarade ur manualen',
+    solved: 'Lösta utan MT',
+    positive: 'Positiva omdömen',
+    tickets: 'Felanmälningar till MT',
+    topDevices: 'Mest efterfrågade enheter',
+    topDevicesSub: 'Antal frågor per enhet under perioden',
+    noQuestions: 'Inga frågor under perioden.',
+    topCodes: 'Vanligaste larmkoderna',
+    topCodesSub: 'Uppslag per larmkod och enhet',
+    noCodes: 'Inga larmuppslag under perioden.',
+    title: 'Värderapport',
+    download: 'Ladda ner PDF',
+    period: 'Period',
+    from: 'Från',
+    to: 'Till och med',
+    badOrder: 'Startdagen måste vara före slutdagen.',
+    badFuture: 'Perioden kan inte sluta i framtiden.',
+    badLong: 'Välj en period på högst tre år.',
+    badAssume: 'Ange 1 till 480 minuter och en timkostnad på 1 till 10 000 kr.',
+    assumeNotSaved: 'Antagandena kunde inte sparas.',
+    assumeSaved: 'Antagandena är sparade.'
+  },
+  solved: {
+    q: 'Löste det problemet?',
+    thanks: 'Tack. Bra att det löste sig.',
+    undo: 'Ångra',
+    thanksNo: 'Tack för svaret.',
+    needMt: 'Behöver MT titta på utrustningen? Gör en felanmälan, så följer enheten, koden och det du har provat med.'
+  },
+  certs: {
+    st: {
+      ok: 'Giltigt',
+      soon: 'Går ut inom 30 dagar',
+      expired: 'Utgånget',
+      invalid: 'Ogiltigt efter ny manual',
+      missing: 'Saknas',
+      none: 'Krävs inte'
+    },
+    short: {
+      ok: 'Giltigt',
+      soon: 'Går ut snart',
+      expired: 'Utgånget',
+      invalid: 'Ogiltigt, ny manual',
+      missing: 'Saknas'
+    },
+    sub: { one: 'Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, {n} månad om inget annat anges för kursen.', other: 'Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, {n} månader om inget annat anges för kursen.' },
+    noStaff: 'Ingen personal än.',
+    noStaffIn: 'Ingen personal på {dept} än.',
+    addStaff: 'Lägg till personer eller vänta tills någon har gjort en kurs.',
+    older: 'Äldre version',
+    until: 'till {date}',
+    removeName: 'Ta bort {name}',
+    onlyName: '{brand} sparar bara namn och avdelning, aldrig provresultat.',
+    todo: 'Apparatkörkort att göra',
+    toCourses: 'Till apparatkörkort',
+    changeMonths: 'Ändra giltighetstiden',
+    tabCerts: 'Intyg',
+    tabCourses: 'Kurser',
+    filter: 'Filtrera på avdelning',
+    all: 'Alla',
+    addPerson: 'Lägg till person',
+    csv: 'Hämta som CSV',
+    pdf: 'Hämta som PDF',
+    perStatus: 'Antal per status',
+    noCourses: 'Inga kurser är publicerade än',
+    noCoursesInfo: 'Skapa en kurs ur en manual under fliken Kurser och godkänn den. Sedan syns intygen här.',
+    caption: 'Kompetensintyg per person och utrustning',
+    newManual: 'Ny manual, kursen görs om',
+    missingInfo: 'Saknas betyder att kursen krävs för personens avdelning men att intyg saknas.',
+    dashInfo: 'Streck betyder att kursen inte krävs.',
+    hiddenInfo: 'Kurser som inte krävs visas inte.'
   }
 };
 
@@ -3211,7 +3355,8 @@ LANGS.en = {
     nYears: { one: '{n} year', other: '{n} years' },
     nMonths: { one: '{n} month', other: '{n} months' },
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   },
   nav: {
     ask: 'Ask',
@@ -4085,6 +4230,149 @@ LANGS.en = {
     mailNeeded: 'Add at least one email address to biomed first.',
     setNotSaved: 'The setting could not be saved.',
     setSaved: 'The setting has been saved.'
+  },
+  rep: {
+    noAnswer: 'No answer',
+    partYes: 'Solved without biomed (yes)',
+    partNo: 'Not solved (no)',
+    partial: 'incomplete',
+    unit: {
+      day: 'day',
+      week: 'week',
+      month: 'month'
+    },
+    col: {
+      day: 'Day',
+      week: 'Week',
+      month: 'Month'
+    },
+    money: 'SEK {n}',
+    pct: '{n}%',
+    hours: { one: '{n} hour', other: '{n} hours' },
+    nDays: { one: '{n} day', other: '{n} days' },
+    own: 'Custom period',
+    nQuestions: { one: '{n} question', other: '{n} questions' },
+    nLookups: { one: '{n} look-up', other: '{n} look-ups' },
+    tip: '{when}: {yes} yes, {no} no, {none} without an answer',
+    devTip: '{device}, {n}% solved without biomed',
+    sub: 'What {brand} has given during the period: questions answered from the manual, problems the staff solved without biomed, and what that means in time and money. The figures come from the anonymous question log.',
+    noYes: 'Nobody has answered yes to "Did that solve the problem?" during the period.',
+    time: 'Equals {hours} of biomed time during the period.',
+    timeAvg: 'Equals {hours} of biomed time during the period, on average {sum} per 30 days.',
+    formula: { one: '{n} issue solved without biomed × {min} min × SEK {cost}/h', other: '{n} issues solved without biomed × {min} min × SEK {cost}/h' },
+    vsBefore: { one: '{diff}% against the day before', other: '{diff}% against the previous {n} days' },
+    perDay: '{n} per day on average',
+    ofQuestions: { one: '{some} of {n} question', other: '{some} of {n} questions' },
+    yesOf: { one: '{yes} yes out of {n} answer', other: '{yes} yes out of {n} answers' },
+    yesDiff: { one: '{yes} yes out of {n} answer, {diff} percentage points against the period before', other: '{yes} yes out of {n} answers, {diff} percentage points against the period before' },
+    thumbs: '{up} thumbs up, {down} down',
+    chart: 'Questions and outcomes per {unit}',
+    chartSub: 'The height of a bar is the number of questions. The parts show the answer to "Did that solve the problem?".',
+    chartPart: 'A paler bar is an incomplete period.',
+    chartLabel: { one: 'Questions per {unit}, {n} bar. {total} questions in total, {yes} solved without biomed and {no} not solved.', other: 'Questions per {unit}, {n} bars. {total} questions in total, {yes} solved without biomed and {no} not solved.' },
+    howSample: 'The figures are sample data, one year back, mixed with the questions asked in this app.',
+    how: 'How the figures are calculated: Questions are all questions and alarm look-ups in the chat, on the alarm page and in night mode. Answered from the manual means answers with the text of the manual itself, not "It is not in the manual", searches made without AI or declined questions about patients. Solved without biomed is the share of yes among all answers to "Did that solve the problem?". Fault reports are the tickets to biomed created during the period, with the status they have now. The saving is an estimate: the number of yes times the minutes per biomed ticket times the hourly cost. It assumes that every solved problem would otherwise have become a ticket for biomed.',
+    printed: 'Printed {date}',
+    pdfSample: 'Contains sample data',
+    pdfOne: 'Data from one computer only',
+    pdfTime: 'Equals {hours} of biomed time.',
+    pdfNoYes: 'No yes answers during the period.',
+    pdfSolved: { one: '{n} issue solved without biomed', other: '{n} issues solved without biomed' },
+    pdfMinutes: { one: '× {n} minute per biomed ticket', other: '× {n} minutes per biomed ticket' },
+    pdfCost: '× SEK {n} per hour',
+    assumption: 'assumption',
+    pdfVsBefore: '{diff}% against the period before',
+    pdfPerDay: '{n} per day',
+    pdfOf: '{some} of {n}',
+    pdfThumbs: '{up} up, {down} down',
+    pdfPart: 'Pale bar: incomplete period.',
+    pdfNone: 'None during the period.',
+    pdfSolvedCol: 'Solved',
+    pdfCodeCol: 'Code and device',
+    pdfLookupCol: 'Look-ups',
+    pdfHow: 'How the figures are calculated',
+    pdfHowAsked: 'Questions: all questions and alarm look-ups in the chat, on the alarm page and in night mode. Answered from the manual: answers with the text of the manual itself, not "It is not in the manual", searches made without AI or declined questions about patients.',
+    pdfHowSolved: 'Solved without biomed: the share of yes among all answers to the question "Did that solve the problem?", which is asked after every answer. Fault reports: the tickets to biomed created during the period, with the status they have when the report is made.',
+    pdfHowSaving: 'Estimated saving: the number of yes times {min} minutes per biomed ticket times SEK {cost} per hour. The assumptions are set by a manager. The saving is an estimate, not a measured cost, and assumes that every solved problem would otherwise have become a ticket for biomed.',
+    pdfAlone: 'The app was running standalone. No data is shared then, so the figures only cover what was done in one browser, not the whole organisation.',
+    pdfFoot: '{brand} is a technical user support. The report is based on the anonymous question log and contains no patient information.',
+    file: 'Value report {from} to {to}',
+    saving: 'Estimated saving',
+    assume: 'Assumptions',
+    minutes: 'Minutes per biomed ticket',
+    cost: 'Hourly cost of biomed, SEK',
+    minutesInfo: 'The time biomed is assumed to spend on a ticket that the staff solved themselves with the manual instead: phone calls, the walk to the department and troubleshooting.',
+    answered: 'Answered from the manual',
+    solved: 'Solved without biomed',
+    positive: 'Positive ratings',
+    tickets: 'Fault reports to biomed',
+    topDevices: 'Devices with the most questions',
+    topDevicesSub: 'Number of questions per device during the period',
+    noQuestions: 'No questions during the period.',
+    topCodes: 'Most common alarm codes',
+    topCodesSub: 'Look-ups per alarm code and device',
+    noCodes: 'No alarm look-ups during the period.',
+    title: 'Value report',
+    download: 'Download PDF',
+    period: 'Period',
+    from: 'From',
+    to: 'To',
+    badOrder: 'The first day must be before the last day.',
+    badFuture: 'The period cannot end in the future.',
+    badLong: 'Choose a period of three years at most.',
+    badAssume: 'Enter 1 to 480 minutes and an hourly cost of SEK 1 to 10,000.',
+    assumeNotSaved: 'The assumptions could not be saved.',
+    assumeSaved: 'The assumptions have been saved.'
+  },
+  solved: {
+    q: 'Did that solve the problem?',
+    thanks: 'Thank you. Good that it is solved.',
+    undo: 'Undo',
+    thanksNo: 'Thank you for the answer.',
+    needMt: 'Does biomed need to look at the equipment? Make a fault report, and the device, the code and what you have tried are included.'
+  },
+  certs: {
+    st: {
+      ok: 'Valid',
+      soon: 'Expires within 30 days',
+      expired: 'Expired',
+      invalid: 'Not valid after new manual',
+      missing: 'Missing',
+      none: 'Not required'
+    },
+    short: {
+      ok: 'Valid',
+      soon: 'Expires soon',
+      expired: 'Expired',
+      invalid: 'Not valid, new manual',
+      missing: 'Missing'
+    },
+    sub: { one: 'Device training per person and equipment. A competence certificate stops being valid when a new version of the manual is uploaded or when the validity period is over, {n} month unless something else is set for the course.', other: 'Device training per person and equipment. A competence certificate stops being valid when a new version of the manual is uploaded or when the validity period is over, {n} months unless something else is set for the course.' },
+    noStaff: 'No staff yet.',
+    noStaffIn: 'No staff in {dept} yet.',
+    addStaff: 'Add people, or wait until someone has taken a course.',
+    older: 'Older version',
+    until: 'until {date}',
+    removeName: 'Remove {name}',
+    onlyName: '{brand} stores only name and department, never test results.',
+    todo: 'Device training to do',
+    toCourses: 'To device training',
+    changeMonths: 'Change the validity period',
+    tabCerts: 'Certificates',
+    tabCourses: 'Courses',
+    filter: 'Filter by department',
+    all: 'All',
+    addPerson: 'Add person',
+    csv: 'Download as CSV',
+    pdf: 'Download as PDF',
+    perStatus: 'Number per status',
+    noCourses: 'No courses have been published yet',
+    noCoursesInfo: 'Create a course from a manual on the Courses tab and approve it. The certificates are then shown here.',
+    caption: 'Competence certificates per person and equipment',
+    newManual: 'New manual, the course is being remade',
+    missingInfo: 'Missing means that the course is required for the department of the person, but that there is no certificate.',
+    dashInfo: 'A dash means that the course is not required.',
+    hiddenInfo: 'Courses that are not required are not shown.'
   }
 };
 
@@ -7615,13 +7903,13 @@ async function gatherStats(days) {
     if (q) { const key = (d || '') + '|' + q.toLowerCase(); const cur = st.qs.get(key) || { key: hashKey(key), q, d, k, n: 0, miss: 0 }; cur.n += n; if (stt === 'saknas') cur.miss += n; st.qs.set(key, cur); }
   };
   if (S.settings.demoMode && DEMO.stats) {
-    const ds = DEMO.stats, daily = demoDaily().slice(30 - Math.min(30, days)), T = sum(daily), all30 = sum(ds.questions.map(q => q.n));
+    const ds = DEMO.stats, daily = demoDaily().slice(30 - Math.min(30, days)), TOT = sum(daily), all30 = sum(ds.questions.map(q => q.n));
     const off = days - daily.length;
     daily.forEach((v, i) => { st.perDay[off + i] += v; });
-    const counts = apportion(ds.questions.map(q => q.n), T);
+    const counts = apportion(ds.questions.map(q => q.n), TOT);
     ds.questions.forEach((q, i) => { if (counts[i]) bump(q.d, q.k, counts[i], q.a ? 'ok' : 'saknas', q.q); });
-    apportion(ds.hours, T).forEach((v, h) => { st.byHour[h] += v; });
-    const f = T / all30;
+    apportion(ds.hours, TOT).forEach((v, h) => { st.byHour[h] += v; });
+    const f = TOT / all30;
     st.up += Math.round(ds.fbUp * f); st.down += Math.round(ds.fbDown * f); st.mt += Math.round(ds.mtEscalated * f);
     st.demo = true;
   }
@@ -7646,8 +7934,8 @@ const dayLabel = (d, i, n) => (i === n - 1 ? 'i dag' : `${d.getDate()} ${monthNa
 
 /* ----- Diagram. Ritas i containerns verkliga bredd så att texten alltid är läsbar. ----- */
 function lineSvg(W, values, dates) {
-  const H = 196, L = 34, R = 16, T = 14, B = 26, n = values.length, max = niceMax(Math.max(1, ...values));
-  const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1)), y = v => T + (H - T - B) * (1 - v / max);
+  const H = 196, L = 34, R = 16, TOP = 14, B = 26, n = values.length, max = niceMax(Math.max(1, ...values));
+  const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1)), y = v => TOP + (H - TOP - B) * (1 - v / max);
   const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L - R) / 74))));
   let g = '';
@@ -7657,20 +7945,20 @@ function lineSvg(W, values, dates) {
   return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="Frågor per dag. Högsta värde ${Math.max(...values)}, senaste ${values[last]}.">${g}
     <path d="M${pts.join('L')}L${x(last).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z" fill="var(--viz-1)" opacity=".1"/>
     <path d="M${pts.join('L')}" fill="none" stroke="var(--viz-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <line class="axis cross" y1="${T}" y2="${y(0)}" x1="0" x2="0" visibility="hidden"/>
+    <line class="axis cross" y1="${TOP}" y2="${y(0)}" x1="0" x2="0" visibility="hidden"/>
     <circle class="crossdot" r="5" fill="var(--viz-1)" stroke="var(--surface)" stroke-width="2" cx="${x(last).toFixed(1)}" cy="${y(values[last]).toFixed(1)}"/>
-    <text class="val endval" x="${(x(last) - 10).toFixed(1)}" y="${Math.max(T + 10, y(values[last]) - 10).toFixed(1)}" text-anchor="end">${nf(values[last])}</text>
-    <rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></svg>`);
+    <text class="val endval" x="${(x(last) - 10).toFixed(1)}" y="${Math.max(TOP + 10, y(values[last]) - 10).toFixed(1)}" text-anchor="end">${nf(values[last])}</text>
+    <rect class="hit" x="${L}" y="${TOP}" width="${W - L - R}" height="${H - TOP - B}"/></svg>`);
 }
 function hoursSvg(W, byHour) {
-  const H = 176, L = 30, R = 6, T = 12, B = 24, max = niceMax(Math.max(1, ...byHour)), band = (W - L - R) / 24, bw = Math.min(18, Math.max(4, band - 3));
-  const y = v => T + (H - T - B) * (1 - v / max), night = h => h >= 22 || h < 6;
+  const H = 176, L = 30, R = 6, TOP = 12, B = 24, max = niceMax(Math.max(1, ...byHour)), band = (W - L - R) / 24, bw = Math.min(18, Math.max(4, band - 3));
+  const y = v => TOP + (H - TOP - B) * (1 - v / max), night = h => h >= 22 || h < 6;
   let g = '';
   for (const t of [0, max / 2, max]) g += `<line class="${t === 0 ? 'axis' : 'grid'}" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${nf(t)}</text>`;
   byHour.forEach((v, h) => {
     const cx = L + band * (h + 0.5), x0 = cx - bw / 2, top = y(v), r = Math.min(4, bw / 2, (y(0) - top));
     const d = v > 0 ? `M${x0},${y(0)}V${top + r}Q${x0},${top} ${x0 + r},${top}H${x0 + bw - r}Q${x0 + bw},${top} ${x0 + bw},${top + r}V${y(0)}Z` : '';
-    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${T}" width="${band.toFixed(1)}" height="${H - T - B}" tabindex="0" data-tip="${v} frågor|Klockan ${pad(h)}–${pad((h + 1) % 24)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
+    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${H - TOP - B}" tabindex="0" data-tip="${v} frågor|Klockan ${pad(h)}–${pad((h + 1) % 24)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
     if (h % 6 === 0 || h === 23) g += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad(h)}</text>`;
   });
   return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Frågor per timme på dygnet">${g}</svg>`);
@@ -7710,12 +7998,12 @@ document.addEventListener('focusin', e => {
 document.addEventListener('focusout', () => vizTip.hide());
 function wireLine(svg, values, dates) {
   const n = values.length, cross = $('.cross', svg), dot = $('.crossdot', svg), hit = $('.hit', svg), endv = $('.endval', svg);
-  const L = Number(hit.getAttribute('x')), w = Number(hit.getAttribute('width')), T = Number(hit.getAttribute('y')), h = Number(hit.getAttribute('height'));
+  const L = Number(hit.getAttribute('x')), w = Number(hit.getAttribute('width')), TOP = Number(hit.getAttribute('y')), h = Number(hit.getAttribute('height'));
   const max = niceMax(Math.max(1, ...values));
   let cur = n - 1;
   const at = i => {
     cur = clamp(i, 0, n - 1);
-    const px = L + w * (n === 1 ? 0.5 : cur / (n - 1)), py = T + h * (1 - values[cur] / max);
+    const px = L + w * (n === 1 ? 0.5 : cur / (n - 1)), py = TOP + h * (1 - values[cur] / max);
     cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
     dot.setAttribute('cx', px); dot.setAttribute('cy', py);
     endv.setAttribute('visibility', 'hidden');
@@ -7723,7 +8011,7 @@ function wireLine(svg, values, dates) {
     const d = dates[cur];
     vizTip.show(r.left + px * k, r.top + py * k, `${values[cur]} frågor`, cur === n - 1 ? 'I dag' : `${['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'][d.getDay()]} ${d.getDate()} ${monthName(d)}`);
   };
-  const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); vizTip.hide(); const px = L + w, py = T + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
+  const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); vizTip.hide(); const px = L + w, py = TOP + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
   svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });
   svg.addEventListener('pointerleave', reset);
   svg.addEventListener('blur', reset);
@@ -7803,7 +8091,6 @@ function dashTpl(st) {
     <p class="assume">${st.demo ? 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen. ' : ''}Sparad tid är en uppskattning: antal besvarade frågor gånger ${S.settings.minutesPerAnswer} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar. Lösta ärenden och uppskattad besparing för MT finns i <a href="#rapport">Värderapporten</a>.</p>`;
 }
 V.oversikt = {
-  title: 'Översikt',
   async render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Översikt</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}
@@ -7843,7 +8130,6 @@ function askNote({ title, label, placeholder = '', ok = 'Spara', required = fals
   });
 }
 V.granska = {
-  title: 'Granska',
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Granska</h1></div>
@@ -7906,7 +8192,6 @@ ACT.gapTip = async el => {
 
 /* ----- Manualer och versioner ----- */
 V.manualer = {
-  title: 'Manualer',
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Manualer och versioner</h1><div class="pair"><button class="btn" data-act="batchNew">${icon('upload')}Ladda upp flera</button><button class="btn btn-primary" data-act="upload" data-tour="upload">${icon('plus')}Lägg till enhet</button></div></div>
@@ -7935,7 +8220,6 @@ async function logRows() {
   return rows.sort((a, b) => b.t - a.t);
 }
 V.logg = {
-  title: 'Logg',
   async render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Logg</h1><button class="btn btn-s" data-act="logCsv">${icon('download', 'ic-s')}Hämta som CSV</button></div>
@@ -7983,7 +8267,6 @@ ACT.logCsv = async () => {
 
 /* ----- Inställningar ----- */
 V.installningar = {
-  title: 'Inställningar',
   render(el) {
     if (adminGate(el)) return;
     const s = S.settings;
@@ -8666,7 +8949,7 @@ ACT.cardPdf = async el => {
   if (!m.card.verbatim) { toast('Kortet behöver skapas om ur manualen innan det kan skrivas ut.', 'crit'); return; }
   if (m.card.status !== 'approved') { toast('Kortet kan skrivas ut när en ansvarig har godkänt det.'); return; }
   if (cardStale(m.card, m)) { toast('Kortet bygger på en äldre manual. Skapa och godkänn kortet igen.', 'crit'); return; }
-  const card = m.card, c = contactsOf(d), url = deviceUrl(d), T = pdfText;
+  const card = m.card, c = contactsOf(d), url = deviceUrl(d), P = pdfText;
   const allText = [...card.uppstart.steg, ...card.rengoring.steg, ...card.larm.map(a => a.betyder), ...(card.viktigt || [])];
   if (allText.some(pdfLossy)) { toast('Kortet innehåller tecken som inte kan skrivas i PDF:en utan att ändra manualens text. Skriv ut kortet från webbläsaren i stället.', 'crit'); return; }
   el.disabled = true;
@@ -8686,11 +8969,11 @@ ACT.cardPdf = async el => {
       const doc = await newPdf('a5', 'portrait'), lh = fs * 0.44, end = fy - 2, TOP = 22;
       const tall = lines => (lines.length - 1) * lh, page = end - TOP - lh - 3.4; /* page: högsta stycket som får plats under en rubrik */
       let y = 33;
-      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(T(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; };
+      const section = title => { doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 1.6); doc.text(P(title), M, y); doc.setDrawColor(18, 112, 122); doc.setLineWidth(0.5); doc.line(M, y + 1.6, M + CW, y + 1.6); y += lh + 3.4; };
       const next = () => { doc.addPage(); y = TOP; };
       for (const p of parts) {
         doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
-        const rows = p.rows.map(([mark, s]) => [mark, doc.splitTextToSize(T(s), CW - p.in)]);
+        const rows = p.rows.map(([mark, s]) => [mark, doc.splitTextToSize(P(s), CW - p.in)]);
         /* Rubriken står aldrig ensam längst ner på en sida. */
         if (many && y > 33 && y + lh + 3.4 + Math.min(tall(rows[0][1]), page) > end) next();
         section(p.title);
@@ -8734,7 +9017,7 @@ ACT.cardPdf = async el => {
       if (q) pdfQR(doc, q, W - M - 26, fy + 3, 26);
       if (c.mt.phone) pdfPut(doc, `Vid fel: ${c.mt.name || 'MT-jour'} ${c.mt.phone}`, M, fy + 7, { size: 9, bold: true, max: CW - 32 });
       pdfPut(doc, `Raderna är tagna ordagrant ur ${m.title || 'bruksanvisningen'}, ${verLine(m)}. Granskat av ansvarig ${fmtDate(card.approvedAt || Date.now())}. Snabbkortet ersätter inte bruksanvisningen. Kontrollera alltid mot gällande manual.${q ? ' Skanna koden för hela manualen, larmkoder och frågor.' : ''}`, M, fy + 12.5, { size: 7.4, color: [62, 89, 98], max: CW - 32, lines: 5 });
-      doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(T(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
+      doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(P(`${BRAND}, utskrivet ${dayKey()}`), M, H - 6);
       if (i < pages) { doc.setFont('helvetica', 'bold'); doc.text(`Fortsätter på sida ${i + 1}`, M + 45, H - 6); }
     }
     await saveFile(`Snabbkort ${slug(d.name)}.pdf`, doc.output('blob'));
@@ -8742,7 +9025,7 @@ ACT.cardPdf = async el => {
   el.disabled = false;
 };
 ACT.labelPdf = async el => {
-  const d = deviceById(el.dataset.id), url = d && deviceUrl(d), T = pdfText;
+  const d = deviceById(el.dataset.id), url = d && deviceUrl(d), P = pdfText;
   if (!url) return;
   el.disabled = true;
   try {
@@ -8753,18 +9036,18 @@ ACT.labelPdf = async el => {
     pdfLogo(doc, x, 14, 9);
     doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(BRAND, x + 12, 20.5);
     doc.setFontSize(15);
-    const name = doc.splitTextToSize(T(d.name), cw).slice(0, 2);
+    const name = doc.splitTextToSize(P(d.name), cw).slice(0, 2);
     doc.text(name, x, 34);
     let y = 34 + name.length * 6.4;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(62, 89, 98);
-    [makerLine(d), d.dept, d.inventoryNo ? 'Inventarienummer ' + d.inventoryNo : ''].filter(Boolean).forEach(s => { doc.text(T(s), x, y); y += 4.8; });
+    [makerLine(d), d.dept, d.inventoryNo ? 'Inventarienummer ' + d.inventoryNo : ''].filter(Boolean).forEach(s => { doc.text(P(s), x, y); y += 4.8; });
     y += 3;
     doc.setTextColor(13, 43, 51); doc.setFontSize(10.5);
     const info = doc.splitTextToSize('Skanna med mobilens kamera för manual, larmkoder och snabbkort.', cw);
     doc.text(info, x, y); y += info.length * 4.8 + 3;
-    if (c.mt.phone) { doc.setFontSize(9.5); doc.setTextColor(62, 89, 98); doc.text(doc.splitTextToSize(T(c.mt.name || 'MT-jour'), cw)[0], x, y); doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(T(c.mt.phone), x, y + 6); }
+    if (c.mt.phone) { doc.setFontSize(9.5); doc.setTextColor(62, 89, 98); doc.text(doc.splitTextToSize(P(c.mt.name || 'MT-jour'), cw)[0], x, y); doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(P(c.mt.phone), x, y + 6); }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2); doc.setTextColor(90, 116, 124);
-    doc.text(doc.splitTextToSize(T(url), W - 22), 11, 84);
+    doc.text(doc.splitTextToSize(P(url), W - 22), 11, 84);
     await saveFile(`QR-etikett ${slug(d.name)}.pdf`, doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast('Etiketten kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
   el.disabled = false;
@@ -9245,13 +9528,11 @@ async function freshCourse(c) {
 }
 
 /* ----- Intygens status ----- */
+/* short är den korta texten i PDF:ens smala kolumner. */
+const certSt = (key, cls = '', ic = '') => ({ key, cls, ic, get label() { return T('certs.st.' + key); }, get short() { return key === 'none' ? '-' : T('certs.short.' + key); } });
 const CERT_ST = {
-  ok: { key: 'ok', label: 'Giltigt', short: 'Giltigt', cls: 'b-ok', ic: 'check' },
-  soon: { key: 'soon', label: 'Går ut inom 30 dagar', short: 'Går ut snart', cls: 'b-warn', ic: 'clock' },
-  expired: { key: 'expired', label: 'Utgånget', short: 'Utgånget', cls: 'b-crit', ic: 'clock' },
-  invalid: { key: 'invalid', label: 'Ogiltigt efter ny manual', short: 'Ogiltigt, ny manual', cls: 'b-crit', ic: 'warn' },
-  missing: { key: 'missing', label: 'Saknas', short: 'Saknas', cls: 'b-crit', ic: 'x' },
-  none: { key: 'none', label: 'Krävs inte', short: '-', cls: '', ic: '' }
+  ok: certSt('ok', 'b-ok', 'check'), soon: certSt('soon', 'b-warn', 'clock'), expired: certSt('expired', 'b-crit', 'clock'),
+  invalid: certSt('invalid', 'b-crit', 'warn'), missing: certSt('missing', 'b-crit', 'x'), none: certSt('none')
 };
 function certStatus(z, m, now = Date.now()) {
   if (!sameRev(z.rev, m)) return CERT_ST.invalid;
@@ -9503,9 +9784,8 @@ function hydrateCourseDemo() {
 
 /* ===== Personalen: kurser och mina intyg ===== */
 V.korkort = {
-  title: 'Apparatkörkort',
   render(el) {
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Apparatkörkort</h1></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('common.licence')}</h1></div>
       <p class="page-sub">Korta kurser om utrustningen, byggda på tillverkarens bruksanvisning och granskade av ansvarig. Klarar du provet med minst 80 % rätt får du ett kompetensintyg som PDF.</p>
       <section class="sect" id="kkMe"></section><section class="sect" id="kkList"></section>`);
     this.update();
@@ -9523,8 +9803,8 @@ function meTpl() {
   if (!me || !me.name) {
     return html`<div class="panel"><div class="panel-h"><h2 class="h3">Mina intyg</h2></div>
       <form class="formgrid" data-form="me">
-        <div class="field"><label for="meName">Namn</label><input class="input" id="meName" name="name" autocomplete="name" maxlength="80" required></div>
-        <div class="field"><label for="meDept">Avdelning</label><input class="input" id="meDept" name="dept" list="meDepts" maxlength="60" required><datalist id="meDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
+        <div class="field"><label for="meName">${T('common.name')}</label><input class="input" id="meName" name="name" autocomplete="name" maxlength="80" required></div>
+        <div class="field"><label for="meDept">${T('common.dept')}</label><input class="input" id="meDept" name="dept" list="meDepts" maxlength="60" required><datalist id="meDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
         <div class="field full"><div class="rowflex"><button class="btn btn-primary">Visa mina intyg</button><span class="hint">Bara namn och avdelning sparas. Skriv aldrig personnummer.</span></div></div>
       </form></div>`;
   }
@@ -9561,13 +9841,13 @@ ACT.meForget = () => { S.prefs.me = null; savePrefs(); emit(); };
 function myCourseNotice() {
   const due = myStatuses().filter(x => x.st.key !== 'ok');
   if (!due.length) return '';
-  return html`<section class="sect"><div class="notice warn">${icon('award')}<div><strong>Apparatkörkort att göra</strong>${due.map(x => `${x.d.name}: ${x.st.label.toLowerCase()}`).join('. ')}.<br><a class="btn btn-s" href="#korkort">Till apparatkörkort</a></div></div></section>`;
+  return html`<section class="sect"><div class="notice warn">${icon('award')}<div><strong>${T('certs.todo')}</strong>${due.map(x => `${x.d.name}: ${x.st.label.toLowerCase()}`).join('. ')}.<br><a class="btn btn-s" href="#korkort">${T('certs.toCourses')}</a></div></div></section>`;
 }
 /* Knappen på enhetens sida. */
 function courseBtn(d) {
-  if (isAdmin()) return manualFor(d) ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${icon('award', 'ic-s')}Apparatkörkort</a>` : '';
+  if (isAdmin()) return manualFor(d) ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${icon('award', 'ic-s')}${T('common.licence')}</a>` : '';
   const c = courseFor(d.id);
-  return courseLive(c) ? html`<a class="btn btn-s" href="#kurs-${d.id}">${icon('award', 'ic-s')}Apparatkörkort</a>` : '';
+  return courseLive(c) ? html`<a class="btn btn-s" href="#kurs-${d.id}">${icon('award', 'ic-s')}${T('common.licence')}</a>` : '';
 }
 
 /* ===== Kursen: moduler, prov och intyg =====
@@ -9576,7 +9856,6 @@ const PLAY = { id: '' };
 function playReset(id) { Object.assign(PLAY, { id, c: null, m: null, d: null, pages: [], step: 'intro', i: 0, order: [], picks: [], saved: null, preview: false, busy: false }); }
 playReset('');
 V.kurs = {
-  title: 'Apparatkörkort',
   render(el, route) {
     if (PLAY.id !== route.id) playReset(route.id);
     drawPlay(el);
@@ -9586,15 +9865,15 @@ V.kurs = {
 const kTop = () => { const s = $('#main'); if (s) s.scrollTop = 0; };
 function playHead(label) {
   const d = PLAY.d;
-  return html`<a class="back" href="#korkort">${icon('left', 'ic-s')}Apparatkörkort</a>
-    <div class="ktop"><div><p class="kicker">Apparatkörkort</p><h1 class="h2">${d.name}</h1></div><span class="badge b-brand">${label}</span></div>
+  return html`<a class="back" href="#korkort">${icon('left', 'ic-s')}${T('common.licence')}</a>
+    <div class="ktop"><div><p class="kicker">${T('common.licence')}</p><h1 class="h2">${d.name}</h1></div><span class="badge b-brand">${label}</span></div>
     ${PLAY.preview ? html`<div class="notice warn kpreview">${icon('info')}<div>Förhandsvisning av en kurs som inte är godkänd. Inget intyg sparas.</div></div>` : ''}`;
 }
 function drawPlay(el) {
   if (!el) return;
   const d = deviceById(PLAY.id), c = d && courseFor(d.id), m = d && manualFor(d);
   if (PLAY.step === 'intro') {
-    const back = html`<a class="back" href="#korkort">${icon('left', 'ic-s')}Apparatkörkort</a>`;
+    const back = html`<a class="back" href="#korkort">${icon('left', 'ic-s')}${T('common.licence')}</a>`;
     if (!d || !c || !m) { setHTML(el, html`${back}<div class="empty"><h3 class="h3">Kursen finns inte</h3><p>Det finns ingen kurs för den här enheten än.</p><a class="btn btn-primary" href="#korkort">Till apparatkörkort</a></div>`); return; }
     const stale = courseStale(c, m), live = courseLive(c);
     if (stale || (!live && !isAdmin())) {
@@ -9603,7 +9882,7 @@ function drawPlay(el) {
       return;
     }
     setHTML(el, html`${back}
-      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">Apparatkörkort</p><h1 class="h1">${d.name}</h1><p class="dev-sub">${m.title || 'Bruksanvisning'}, ${verLine(m)}</p></div></div>
+      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1">${d.name}</h1><p class="dev-sub">${m.title || 'Bruksanvisning'}, ${verLine(m)}</p></div></div>
       ${!live ? html`<div class="notice warn mt14">${icon('info')}<div><strong>Förhandsvisning av utkast</strong>Kursen är inte godkänd än. Inget intyg sparas.</div></div>` : ''}
       <div class="panel mt14 stack">
         <ol class="kplan">${c.modules.map(x => html`<li>${x.title} <span class="muted small">sida ${x.page}</span></li>`)}<li>Prov med ${c.questions.length} frågor</li></ol>
@@ -9656,8 +9935,8 @@ function drawPlay(el) {
         ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>Frågor du svarade fel på (${wrong.length})</summary>${wrong.map(x => html`<div class="kw"><strong>${x.q.q}</strong><span>Rätt svar: ${x.q.options[x.q.correct]}</span><blockquote class="mquote">${x.q.quote}</blockquote><span class="small muted">Manual sida ${x.q.page}</span></div>`)}</details>` : ''}
         ${ok && !PLAY.preview ? html`<form class="panel formgrid" data-form="kCert">
           <div class="field full"><h2 class="h3">Spara ditt kompetensintyg</h2><p class="hint">Bara namn och avdelning sparas, tillsammans med enheten, manualversionen och datumet. Ditt resultat sparas inte.</p></div>
-          <div class="field"><label for="kcName">Namn</label><input class="input" id="kcName" name="name" value="${me.name || ''}" autocomplete="name" maxlength="80" required></div>
-          <div class="field"><label for="kcDept">Avdelning</label><input class="input" id="kcDept" name="dept" value="${me.dept || ''}" list="kcDepts" maxlength="60" required><datalist id="kcDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
+          <div class="field"><label for="kcName">${T('common.name')}</label><input class="input" id="kcName" name="name" value="${me.name || ''}" autocomplete="name" maxlength="80" required></div>
+          <div class="field"><label for="kcDept">${T('common.dept')}</label><input class="input" id="kcDept" name="dept" value="${me.dept || ''}" list="kcDepts" maxlength="60" required><datalist id="kcDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
           <div class="field full"><button class="btn btn-primary" ${PLAY.busy ? 'disabled' : ''}>${icon('award')}Spara intyget</button></div></form>` : ''}
         ${ok && PLAY.preview ? html`<p class="hint">Förhandsvisning: inget intyg sparas.</p>` : ''}
         <div class="knav">${ok ? html`<a class="btn" href="#korkort">Till apparatkörkort</a>` : html`<button class="btn" data-act="kRead">Läs avsnitten igen</button><button class="btn btn-primary" data-act="kRetry">Gör om provet</button>`}</div>
@@ -9735,7 +10014,7 @@ ACT.certPdf = async el => {
   el.disabled = false;
 };
 async function certPdf(z, d) {
-  const T = pdfText, org = S.settings.orgName || '', INK = [13, 43, 51], INK2 = [62, 89, 98];
+  const P = pdfText, org = S.settings.orgName || '', INK = [13, 43, 51], INK2 = [62, 89, 98];
   const doc = await newPdf('a4', 'portrait'), W = 210, H = 297, M = 22, CW = W - 2 * M;
   /* Texten som kommer från appens data skrivs med pdfPut, som klarar alla bokstäver. */
   const put = (s, size, bold, color, lh, lines = 1) => { y += pdfPut(doc, s, M, y, { size, bold, color, max: CW, lines }) * lh; };
@@ -9745,20 +10024,20 @@ async function certPdf(z, d) {
   if (org) pdfPut(doc, org, M + 19, 25.5, { size: 9.5, color: [255, 255, 255], max: 90 });
   doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('KOMPETENSINTYG', W - M, 19.5, { align: 'right' });
   let y = 60;
-  doc.setTextColor(18, 112, 122); doc.setFontSize(11); doc.text(T('APPARATKÖRKORT'), M, y);
+  doc.setTextColor(18, 112, 122); doc.setFontSize(11); doc.text(P('APPARATKÖRKORT'), M, y);
   y += 11; put(d.name, 23, true, INK, 9, 2);
   if (makerLine(d)) put(makerLine(d), 11, false, INK2, 14); else y += 8;
   doc.setFont('helvetica', 'normal'); doc.setTextColor(...INK2); doc.setFontSize(11.5); doc.text('Intyget visar att', M, y); y += 11;
   put(z.name, 21, true, INK, 8.5, 2);
   put(z.dept, 12.5, false, INK, 11);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11.5); doc.setTextColor(...INK2);
-  const lead = doc.splitTextToSize(T(`har läst kursens avsnitt ur tillverkarens bruksanvisning och klarat kunskapsprovet med minst 80 procent rätt svar.`), CW);
+  const lead = doc.splitTextToSize(P(`har läst kursens avsnitt ur tillverkarens bruksanvisning och klarat kunskapsprovet med minst 80 procent rätt svar.`), CW);
   doc.text(lead, M, y); y += lead.length * 5.6 + 8;
   const facts = [['Bruksanvisning', z.manualTitle || 'Tillverkarens bruksanvisning'], ['Manualversion', z.version || 'Okänd'], ['Godkänt', fmtDate(z.at)], ['Giltigt till', `${fmtDate(z.validUntil)} (${z.months || 12} månader)`]];
   doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, facts.length * 9 + 6, 2, 2, 'S');
   let fy = y + 9.5;
   for (const [k, v] of facts) {
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...INK2); doc.text(T(k), M + 6, fy);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...INK2); doc.text(P(k), M + 6, fy);
     pdfPut(doc, v, M + 48, fy, { size: 10, bold: true, color: INK, max: CW - 52 });
     fy += 9;
   }
@@ -9766,9 +10045,9 @@ async function certPdf(z, d) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(62, 89, 98);
   for (const p of [`Intyget gäller manualversionen ovan. När en ny version av bruksanvisningen laddas upp slutar intyget att gälla, och kursen behöver göras om.`,
     `Apparatkörkortet i ${BRAND} är ett tekniskt användarstöd: en genomgång av handhavandet enligt tillverkarens bruksanvisning. Det ersätter inte tillverkarens utbildning eller verksamhetens rutiner.`]) {
-    const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 4.6 + 4;
+    const ls = doc.splitTextToSize(P(p), CW); doc.text(ls, M, y); y += ls.length * 4.6 + 4;
   }
-  doc.setFontSize(8); doc.text(T(`${BRAND}, utfärdat ${dayKey(new Date(z.at))}. Intygsnummer ${z.id}.`), M, H - 14);
+  doc.setFontSize(8); doc.text(P(`${BRAND}, utfärdat ${dayKey(new Date(z.at))}. Intygsnummer ${z.id}.`), M, H - 14);
   await saveFile(`Kompetensintyg ${slug(d.name)} ${slug(z.name)}.pdf`, doc.output('blob'));
 }
 
@@ -9782,11 +10061,10 @@ function matrixRows(dept) {
   return { cols, rows };
 }
 V.kompetens = {
-  title: 'Kompetens',
   render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Kompetens</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}</div>
-      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a> ${onlyHere('store.onlyHereCourses')}</p>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.kompetens')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}</div>
+      <p class="page-sub">${T('certs.sub', { n: Number(S.settings.certMonths) || 12 })} <a href="#installningar">${T('certs.changeMonths')}</a> ${onlyHere('store.onlyHereCourses')}</p>
       <div class="tabs" role="tablist" id="kompTabs"></div><div id="kompBody"></div>`);
     this.update();
   },
@@ -9794,7 +10072,7 @@ V.kompetens = {
     const body = $('#kompBody');
     if (!body) return;
     const todo = courseTodo();
-    setHTML($('#kompTabs'), [['intyg', 'Intyg', 0], ['kurser', 'Kurser', todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
+    setHTML($('#kompTabs'), [['intyg', T('certs.tabCerts'), 0], ['kurser', T('certs.tabCourses'), todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
     setHTML(body, UI.kompTab === 'kurser' ? coursesAdminTpl() : matrixTpl());
   }
 };
@@ -9806,25 +10084,25 @@ function matrixTpl() {
   rows.forEach(r => r.cells.forEach(s => { counts[s.key] = (counts[s.key] || 0) + 1; }));
   const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${n}</span></button>`;
   return html`<div class="ktools">
-      <div class="chips" role="group" aria-label="Filtrera på avdelning">${chip('', 'Alla', ps.length)}${ds.map(x => chip(x, x, ps.filter(p => p.dept === x).length))}</div>
-      <div class="rowflex"><button class="btn btn-s" data-act="kompAdd">${icon('plus', 'ic-s')}Lägg till person</button><button class="btn btn-s" data-act="kompCsv">${icon('download', 'ic-s')}Hämta som CSV</button><button class="btn btn-s" data-act="kompPdf">${icon('download', 'ic-s')}Hämta som PDF</button></div></div>
-    <div class="kstats" role="list" aria-label="Antal per status">${['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => html`<span class="badge ${CERT_ST[k].cls}" role="listitem">${icon(CERT_ST[k].ic)}${CERT_ST[k].label}: <b class="num">${counts[k] || 0}</b></span>`)}</div>
-    ${!cols.length ? html`<div class="empty"><h3 class="h3">Inga kurser är publicerade än</h3><p>Skapa en kurs ur en manual under fliken Kurser och godkänn den. Sedan syns intygen här.</p></div>`
-      : !rows.length ? html`<div class="empty"><p>Ingen personal ${UI.kompDept ? 'på ' + UI.kompDept : ''} än. Lägg till personer eller vänta tills någon har gjort en kurs.</p></div>`
-      : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">Kompetensintyg per person och utrustning</caption>
-        <thead><tr><th scope="col">Namn</th><th scope="col">Avdelning</th>${cols.map(x => html`<th scope="col">${x.d.name}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? 'Ny manual, kursen görs om' : x.c.version}</span></th>`)}<th scope="col"><span class="sr">Ta bort</span></th></tr></thead>
-        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${cols[i].d.name}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">Krävs inte</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || 'Äldre version') + ', ' + fmtDate(s.z.at) : 'till ' + fmtDate(s.z.validUntil)}</span>` : ''}`}</td>`)}
-          <td><button class="btn btn-s btn-icon btn-quiet" data-act="kompRemove" data-key="${r.p.key}" aria-label="Ta bort ${r.p.name}">${icon('x', 'ic-s')}</button></td></tr>`)}</tbody></table></div>`}
-    <p class="hint mt8">Saknas betyder att kursen krävs för personens avdelning men att intyg saknas. <span class="m-no">Streck betyder att kursen inte krävs.</span><span class="m-only">Kurser som inte krävs visas inte.</span> ${BRAND} sparar bara namn och avdelning, aldrig provresultat.</p>`;
+      <div class="chips" role="group" aria-label="${T('certs.filter')}">${chip('', T('certs.all'), ps.length)}${ds.map(x => chip(x, x, ps.filter(p => p.dept === x).length))}</div>
+      <div class="rowflex"><button class="btn btn-s" data-act="kompAdd">${icon('plus', 'ic-s')}${T('certs.addPerson')}</button><button class="btn btn-s" data-act="kompCsv">${icon('download', 'ic-s')}${T('certs.csv')}</button><button class="btn btn-s" data-act="kompPdf">${icon('download', 'ic-s')}${T('certs.pdf')}</button></div></div>
+    <div class="kstats" role="list" aria-label="${T('certs.perStatus')}">${['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => html`<span class="badge ${CERT_ST[k].cls}" role="listitem">${icon(CERT_ST[k].ic)}${CERT_ST[k].label}: <b class="num">${counts[k] || 0}</b></span>`)}</div>
+    ${!cols.length ? html`<div class="empty"><h3 class="h3">${T('certs.noCourses')}</h3><p>${T('certs.noCoursesInfo')}</p></div>`
+      : !rows.length ? html`<div class="empty"><p>${UI.kompDept ? T('certs.noStaffIn', { dept: UI.kompDept }) : T('certs.noStaff')} ${T('certs.addStaff')}</p></div>`
+      : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">${T('certs.caption')}</caption>
+        <thead><tr><th scope="col">${T('common.name')}</th><th scope="col">${T('common.dept')}</th>${cols.map(x => html`<th scope="col">${x.d.name}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? T('certs.newManual') : x.c.version}</span></th>`)}<th scope="col"><span class="sr">${T('common.remove')}</span></th></tr></thead>
+        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${cols[i].d.name}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">${T('certs.st.none')}</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || T('certs.older')) + ', ' + fmtDate(s.z.at) : T('certs.until', { date: fmtDate(s.z.validUntil) })}</span>` : ''}`}</td>`)}
+          <td><button class="btn btn-s btn-icon btn-quiet" data-act="kompRemove" data-key="${r.p.key}" aria-label="${T('certs.removeName', { name: r.p.name })}">${icon('x', 'ic-s')}</button></td></tr>`)}</tbody></table></div>`}
+    <p class="hint mt8">${T('certs.missingInfo')} <span class="m-no">${T('certs.dashInfo')}</span><span class="m-only">${T('certs.hiddenInfo')}</span> ${T('certs.onlyName')}</p>`;
 }
 ACT.kompAdd = () => {
   const m = modal(html`<form data-form="kompAdd">
-    <div class="modal-h"><h2 class="h2">Lägg till person</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('certs.addPerson')}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b"><div class="formgrid">
-      <div class="field"><label for="kaName">Namn</label><input class="input" id="kaName" name="name" maxlength="80" required autofocus></div>
-      <div class="field"><label for="kaDept">Avdelning</label><input class="input" id="kaDept" name="dept" list="kaDepts" maxlength="60" required value="${UI.kompDept}"><datalist id="kaDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div></div>
+      <div class="field"><label for="kaName">${T('common.name')}</label><input class="input" id="kaName" name="name" maxlength="80" required autofocus></div>
+      <div class="field"><label for="kaDept">${T('common.dept')}</label><input class="input" id="kaDept" name="dept" list="kaDepts" maxlength="60" required value="${UI.kompDept}"><datalist id="kaDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div></div>
       <p class="hint mt8">Bara namn och avdelning sparas. Personen visas som Saknas för de kurser som krävs för avdelningen.</p></div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Lägg till</button></div></form>`);
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">Lägg till</button></div></form>`);
   return m;
 };
 FORM.kompAdd = once(async f => {
@@ -9840,7 +10118,7 @@ FORM.kompAdd = once(async f => {
 ACT.kompRemove = async el => {
   const p = people().find(x => x.key === el.dataset.key);
   if (!p) return;
-  if (!await confirmBox({ title: `Ta bort ${p.name}?`, text: 'Personen och personens kompetensintyg tas bort ur appen. Det går inte att ångra.', ok: 'Ta bort', danger: true })) return;
+  if (!await confirmBox({ title: `Ta bort ${p.name}?`, text: 'Personen och personens kompetensintyg tas bort ur appen. Det går inte att ångra.', ok: T('common.remove'), danger: true })) return;
   const gone = async (coll, x) => (x.demo ? saveDoc(coll, x.id, { deleted: true }) : store.del(`${coll}/${x.id}`));
   for (const x of all('staff').filter(s => personKey(s.name, s.dept) === p.key)) await gone('staff', x);
   for (const x of all('certs').filter(z => personKey(z.name, z.dept) === p.key)) await gone('certs', x);
@@ -9858,7 +10136,7 @@ ACT.kompCsv = () => {
   saveFile('cleamu-kompetensintyg.csv', csv, () => copyText(csv, 'Tabellen är kopierad som CSV'));
 };
 ACT.kompPdf = async el => {
-  const { cols, rows } = matrixRows(UI.kompDept), T = pdfText;
+  const { cols, rows } = matrixRows(UI.kompDept), P = pdfText;
   if (!rows.length || !cols.length) { toast('Det finns inget att skriva ut.'); return; }
   el.disabled = true;
   try {
@@ -9871,12 +10149,12 @@ ACT.kompPdf = async el => {
       pageNo++;
       doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 21, 'F');
       pdfLogo(doc, M, 5, 11);
-      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(T('Kompetensintyg, apparatkörkort'), M + 15, 11.8);
-      pdfPut(doc, [S.settings.orgName, UI.kompDept || 'Alla avdelningar', 'Utskrivet ' + dayKey(), STANDALONE && 'Bara intyg från en dator'].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(P('Kompetensintyg, apparatkörkort'), M + 15, 11.8);
+      pdfPut(doc, [S.settings.orgName, UI.kompDept || T('common.allDepts'), 'Utskrivet ' + dayKey(), STANDALONE && 'Bara intyg från en dator'].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text('Sida ' + pageNo, W - M, 11.8, { align: 'right' });
       y = 31;
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2);
-      doc.text('Namn', M, y); doc.text('Avdelning', M + nameW, y);
+      doc.text(T('common.name'), M, y); doc.text(T('common.dept'), M + nameW, y);
       cols.forEach((x, i) => pdfPut(doc, x.d.name, M + nameW + deptW + i * colW, y - 3.4, { size: 8.2, bold: true, color: [62, 89, 98], max: colW - 2, lines: 2 }));
       y += 2.6; doc.setDrawColor(150, 168, 170); doc.setLineWidth(0.35); doc.line(M, y, W - M, y); y += 5.4;
     };
@@ -9890,7 +10168,7 @@ ACT.kompPdf = async el => {
         /* Status i text, aldrig bara färg. Ogiltiga och saknade markeras dessutom med en grå ruta. */
         if (s.key !== 'ok' && s.key !== 'none') { doc.setFillColor(236, 240, 240); doc.rect(x - 1.2, y - 4, colW - 1.6, 7.6, 'F'); }
         doc.setTextColor(13, 43, 51); doc.setFont('helvetica', s.key === 'ok' || s.key === 'none' ? 'normal' : 'bold'); doc.setFontSize(8.4);
-        doc.text(T(s.short), x, y);
+        doc.text(P(s.short), x, y);
         if (s.z) pdfPut(doc, s.key === 'invalid' ? s.z.version || '' : 'till ' + dayKey(new Date(s.z.validUntil)), x, y + 3, { size: 6.8, color: [62, 89, 98], max: colW - 2 });
       });
       y += rowH;
@@ -9899,8 +10177,8 @@ ACT.kompPdf = async el => {
     if (y > H - 26) { doc.addPage('a4', 'landscape'); head(); }
     doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
     const sumLine = ['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => `${CERT_ST[k].label}: ${counts[k] || 0}`).join('   ');
-    doc.text(T(sumLine), M, H - 17);
-    doc.text(doc.splitTextToSize(T(`"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. ${BRAND} sparar bara namn och avdelning.${STANDALONE ? ' Appen kördes fristående, så intyg från andra datorer är inte med.' : ''}`), W - 2 * M), M, H - 12);
+    doc.text(P(sumLine), M, H - 17);
+    doc.text(doc.splitTextToSize(P(`"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. ${BRAND} sparar bara namn och avdelning.${STANDALONE ? ' Appen kördes fristående, så intyg från andra datorer är inte med.' : ''}`), W - 2 * M), M, H - 12);
     await saveFile('cleamu-kompetensintyg.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
   el.disabled = false;
@@ -9919,7 +10197,7 @@ function coursesAdminTpl() {
     return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#kursadmin-${d.id}">${d.name}</a>
       <span class="row-sub">${c ? `${c.modules.length} moduler och ${c.questions.length} frågor, skapad ${fmtDate(c.madeAt)} ur ${c.version || 'manualen'}.${(c.depts || []).length ? ' Krävs för ' + c.depts.join(', ') + '.' : ''}` : `Ingen kurs än. Manual ${verLine(m)}.`}</span></div>
       <div class="row-meta"><span class="badge ${st.cls}">${st.ic ? icon(st.ic) : ''}${st.label}</span>${demoBadge(c)}
-        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? 'Visa' : 'Granska'}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa kurs</button>` : ''}</div></div>`;
+        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : 'Granska'}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa kurs</button>` : ''}</div></div>`;
   })}</div>
   <p class="hint mt8">AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.${aiReady() ? '' : html` ${aiWhyBtn()}`}</p>`;
 }
@@ -9930,7 +10208,6 @@ const ED = { id: '', c: null, dirty: false, busy: false, pages: [], sig: '' };
 const edSig = (c, m) => canon([c && courseDoc(c), manRev(m), m && [m.title, verLine(m)], S.settings.certMonths, allDepts(), aiReady()]);
 const GEN = { id: '', busy: false, text: '', prog: 0, ctl: null };
 V.kursadmin = {
-  title: 'Apparatkörkort',
   async render(el, route) {
     if (adminGate(el)) return;
     const d = deviceById(route.id), m = d && manualFor(d);
@@ -9963,7 +10240,7 @@ function drawEditor(el, d, m) {
   /* Utan manualens text går varken modulerna eller frågorna att kontrollera, och alla skulle se ut att vara fel. */
   if (!stale && !ED.pages.length) {
     ED.sig = '';
-    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${noText()}<br><button type="button" class="btn btn-s" data-act="kaReload">Försök igen</button></div></div>`);
+    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${noText()}<br><button type="button" class="btn btn-s" data-act="kaReload">${T('common.retry')}</button></div></div>`);
     return;
   }
   ED.sig = edSig(c, m);
@@ -9998,16 +10275,16 @@ function moduleEditTpl(m, x, i, c) {
   return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3">${i + 1}. ${x.title}</h3><span class="small muted">Sida ${x.page}${x.section ? ', ' + x.section : ''}</span></div>
     <div class="mtext small">${markedText(x.text, moduleMarks(m, ED.pages, x))}</div>
     <div class="rowflex mt8"><button type="button" class="btn btn-s" data-act="openPage" data-m="${m.id}" data-r="${c.rev}" data-p="${x.page}" data-s="${x.start}" data-e="${x.end}">${icon('book', 'ic-s')}Visa i manualen</button><span class="sp"></span>
-      <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>Flytta upp</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>Flytta ned</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">Ta bort</button></div></div>`;
+      <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>Flytta upp</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>Flytta ned</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">${T('common.remove')}</button></div></div>`;
 }
 function questionEditTpl(q, i) {
   const chk = checkQuestion(ED.pages, q), opts = q.options || [];
   return html`<fieldset class="panel kqedit"><legend class="sr">Fråga ${i + 1}</legend>
-    <div class="panel-h"><h3 class="h3">Fråga ${i + 1}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}Stämmer med manualen</span>` : html`<span class="badge b-warn">${icon('warn')}Behöver åtgärdas</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">Ta bort</button></div>
-    <div class="field"><label for="kq${i}">Fråga</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300">${q.q}</textarea></div>
+    <div class="panel-h"><h3 class="h3">Fråga ${i + 1}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}Stämmer med manualen</span>` : html`<span class="badge b-warn">${icon('warn')}Behöver åtgärdas</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">${T('common.remove')}</button></div>
+    <div class="field"><label for="kq${i}">${T('common.question')}</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300">${q.q}</textarea></div>
     <div class="kopts" role="radiogroup" aria-label="Svarsalternativ för fråga ${i + 1}. Markera rätt svar.">${[0, 1, 2, 3].map(k => html`<div class="kopt"><label class="kopt-r"><input type="radio" name="r${i}" value="${k}" ${q.correct === k ? 'checked' : ''}><span class="sr">Alternativ ${k + 1} är rätt svar</span></label><input class="input" name="o${i}_${k}" value="${opts[k] || ''}" maxlength="200" aria-label="Alternativ ${k + 1}"></div>`)}</div>
     <p class="hint">Markera rätt svar med den runda knappen.</p>
-    <div class="formgrid mt8"><div class="field"><label for="kp${i}">Sida</label><input class="input" id="kp${i}" name="p${i}" type="number" min="1" value="${q.page || ''}"></div>
+    <div class="formgrid mt8"><div class="field"><label for="kp${i}">${T('common.page')}</label><input class="input" id="kp${i}" name="p${i}" type="number" min="1" value="${q.page || ''}"></div>
       <div class="field full"><label for="kc${i}">Citat ur manualen som visar rätt svar</label><textarea class="textarea" id="kc${i}" name="c${i}" rows="2">${q.quote}</textarea><span class="hint">Visas för personalen som förklaring. Hela meningen ur manualen visas.</span></div></div>
     ${chk.why.length ? html`<ul class="kissues">${chk.why.map(w => html`<li>${w}</li>`)}</ul>` : ''}
   </fieldset>`;
@@ -10099,7 +10376,7 @@ ACT.courseApprove = async el => {
 function drawGen() {
   const el = $('#kaGen');
   if (!el) return;
-  setHTML(el, html`<div class="panel stack"><div class="typing">${dots()}<span>${GEN.text}</span><span class="sp"></span><button class="btn btn-s" data-act="genStop">Avbryt</button></div>
+  setHTML(el, html`<div class="panel stack"><div class="typing">${dots()}<span>${GEN.text}</span><span class="sp"></span><button class="btn btn-s" data-act="genStop">${T('common.cancel')}</button></div>
     <div class="progress"><i style="width:${GEN.prog}%"></i></div>
     <p class="hint">AI väljer ut manualens viktigaste stycken, ett tema i taget, och formulerar sedan kunskapsfrågor. Varje fråga kontrolleras mot manualen. Det tar en stund.</p></div>`);
 }
@@ -10147,10 +10424,10 @@ const solvedOk = m => m.role === 'a' && ((m.state === 'done' && m.res && m.res.s
 function solvedTpl({ mid = '', ctx = '', v = 0 }) {
   const key = mid || ctx;
   const btn = (val, body, cls = 'btn btn-s') => html`<button type="button" class="${cls}" data-act="solved" data-mid="${mid}" data-ctx="${ctx}" data-v="${val}">${body}</button>`;
-  if (v === 1) return html`<div class="solved is-yes" data-sk="${key}" tabindex="-1">${icon('check', 'ic-s')}<span class="grow">Tack. Bra att det löste sig.</span>${btn(0, 'Ångra', 'linkbtn')}</div>`;
-  if (v === -1) return html`<div class="solved is-no" data-sk="${key}" tabindex="-1"><span class="grow"><strong>Tack för svaret.</strong> Behöver MT titta på utrustningen? Gör en felanmälan, så följer enheten, koden och det du har provat med.</span>
-    <button type="button" class="btn btn-s btn-primary" data-act="solvedReport" data-mid="${mid}" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}Anmäl till MT</button>${btn(0, 'Ångra', 'linkbtn')}</div>`;
-  return html`<div class="solved" data-sk="${key}" role="group" aria-labelledby="sq-${key}"><span class="solved-q" id="sq-${key}">Löste det problemet?</span>${btn(1, html`${icon('check', 'ic-s')}Ja`)}${btn(-1, html`${icon('x', 'ic-s')}Nej`)}</div>`;
+  if (v === 1) return html`<div class="solved is-yes" data-sk="${key}" tabindex="-1">${icon('check', 'ic-s')}<span class="grow">${T('solved.thanks')}</span>${btn(0, T('solved.undo'), 'linkbtn')}</div>`;
+  if (v === -1) return html`<div class="solved is-no" data-sk="${key}" tabindex="-1"><span class="grow"><strong>${T('solved.thanksNo')}</strong> ${T('solved.needMt')}</span>
+    <button type="button" class="btn btn-s btn-primary" data-act="solvedReport" data-mid="${mid}" data-ctx="${ctx}">${icon('clipboard', 'ic-s')}${T('ui.report')}</button>${btn(0, T('solved.undo'), 'linkbtn')}</div>`;
+  return html`<div class="solved" data-sk="${key}" role="group" aria-labelledby="sq-${key}"><span class="solved-q" id="sq-${key}">${T('solved.q')}</span>${btn(1, html`${icon('check', 'ic-s')}${T('common.yes')}`)}${btn(-1, html`${icon('x', 'ic-s')}${T('common.no')}`)}</div>`;
 }
 ACT.solved = async el => {
   const v = Number(el.dataset.v), mid = el.dataset.mid, ctx = el.dataset.ctx;
@@ -10178,7 +10455,7 @@ ACT.solvedReport = el => {
   if (m) { openReport(ticketFromMsg(m, 'nej')); return; }
   if (!s) { openReport({ source: 'nej' }); return; }
   openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej',
-    did: s.code ? [lookedUp(s.code) + ' Löste inte problemet.'] : s.did || [],
+    did: s.code ? [lookedUp(s.code) + ' ' + T('tk.notSolved')] : s.did || [],
     what: s.code ? alarmWhat(s.code, s.label, { source: s.found ? 'nej' : 'saknas' }) : '' });
 };
 
@@ -10245,8 +10522,8 @@ async function reportRows() {
 
 /* ----- Period och staplar ----- */
 const REP = { days: 90, from: '', to: '', st: null, prev: null };
-const REP_PRESETS = [[30, '30 dagar'], [90, '90 dagar'], [180, '180 dagar'], [365, '365 dagar'], [0, 'Egen period']];
-const WEEKDAYS = ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'];
+/* Antal dagar bakåt. 0 är en egen period. */
+const REP_PRESETS = [30, 90, 180, 365, 0];
 const dayStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const addDays = (t, k) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime(); };
 const dm = t => { const d = new Date(t); return `${d.getDate()} ${monthName(d)}`; };
@@ -10262,19 +10539,19 @@ function repPeriod() {
 function repBuckets(from, to) {
   const end = addDays(dayStart(to - 1), 1), days = Math.round((end - from) / 864e5), out = [];
   if (days <= 31) {
-    for (let a = from; a < end; a = addDays(a, 1)) { const d = new Date(a); out.push({ a, b: addDays(a, 1), short: dm(a), long: `${WEEKDAYS[d.getDay()]} ${dm(a)}`, part: false }); }
-    return { unit: 'dag', list: out };
+    for (let a = from; a < end; a = addDays(a, 1)) { const d = new Date(a); out.push({ a, b: addDays(a, 1), short: dm(a), long: `${I18N.texts['time.weekdays'][d.getDay()]} ${dm(a)}`, part: false }); }
+    return { unit: 'day', list: out };
   }
   if (days <= 200) {
     for (let b = end; b > from; b = addDays(b, -7)) { const a = Math.max(from, addDays(b, -7)); out.unshift({ a, b, short: dm(a), long: `${dm(a)}–${dm(addDays(b, -1))}`, part: a !== addDays(b, -7) }); }
-    return { unit: 'vecka', list: out };
+    return { unit: 'week', list: out };
   }
   for (let a = from; a < end;) {
     const d = new Date(a), next = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), b = Math.min(next, end);
     out.push({ a, b, short: !out.length || !d.getMonth() ? `${monthName(d)} ${d.getFullYear()}` : monthName(d), long: `${I18N.texts['time.monthsLong'][d.getMonth()]} ${d.getFullYear()}`, part: d.getDate() !== 1 || b !== next });
     a = b;
   }
-  return { unit: 'månad', list: out };
+  return { unit: 'month', list: out };
 }
 
 /* ----- Beräkning ----- */
@@ -10305,8 +10582,12 @@ function reportStats(rows, from, to, withBuckets = true) {
   st.hours = st.yes * st.minutes / 60; st.saving = Math.round(st.hours * st.cost);
   return st;
 }
-const kr = v => nf(Math.round(v)) + ' kr';
-const hoursText = h => (h >= 10 ? nf(Math.round(h)) : nf(Math.round(h * 10) / 10)) + (Math.round(h * 10) / 10 === 1 ? ' timme' : ' timmar');
+const money = v => T('rep.money', { n: Math.round(v) });
+const pctText = n => T('rep.pct', { n });
+/* Ett tal med en decimal, från tio och uppåt utan. */
+const hoursText = h => T('rep.hours', { n: h >= 10 ? Math.round(h) : Math.round(h * 10) / 10 });
+const avgSaving = st => money(Math.round(st.saving / st.per.days * 30 / 100) * 100);
+const partText = b => (b.part ? `${b.long} (${T('rep.partial')})` : b.long);
 
 /* ----- Diagram: frågor per dag, vecka eller månad, staplade efter svaret på "Löste det problemet?" ----- */
 /* Axelns topp: ett jämnt tal strax över högsta stapeln, så att halva toppen också blir ett jämnt tal. */
@@ -10316,11 +10597,12 @@ function niceTop(v) {
   for (const m of [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10]) if (v <= m * p) return m * p;
   return 10 * p;
 }
-const TREND_PARTS = [['yes', 'Löst utan MT (ja)', '--viz-1', 'Ja'], ['no', 'Inte löst (nej)', '--viz-2', 'Nej'], ['none', 'Inget svar', '--viz-mute', 'Inget svar']];
+/* Delen, texten i teckenförklaringen, färgen och den korta texten vid stapeln. */
+const TREND_PARTS = [['yes', 'rep.partYes', '--viz-1', 'common.yes'], ['no', 'rep.partNo', '--viz-2', 'common.no'], ['none', 'rep.noAnswer', '--viz-mute', 'rep.noAnswer']];
 const partVals = b => ({ yes: b.yes, no: b.no, none: b.n - b.yes - b.no });
 function trendSvg(W, bk, unit) {
-  const H = 236, L = 38, T = 22, B = 28, n = bk.length, lab = W >= 520, R = lab ? 78 : 10;
-  const max = niceTop(Math.max(1, ...bk.map(b => b.n))), PH = H - T - B, y = v => T + PH * (1 - v / max);
+  const H = 236, L = 38, TOP = 22, B = 28, n = bk.length, lab = W >= 520, R = lab ? 78 : 10;
+  const max = niceTop(Math.max(1, ...bk.map(b => b.n))), PH = H - TOP - B, y = v => TOP + PH * (1 - v / max);
   const band = (W - L - R) / Math.max(1, n), bw = Math.max(3, Math.min(24, band * 0.68));
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L - R) / 66))));
   let g = '';
@@ -10337,8 +10619,8 @@ function trendSvg(W, bk, unit) {
       }
       base = top;
     });
-    const tip = `${b.n} frågor|${b.long}${b.part ? ' (ofullständig)' : ''}: ${v.yes} ja, ${v.no} nej, ${v.none} utan svar`;
-    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${T}" width="${band.toFixed(1)}" height="${PH}" tabindex="0" role="img" aria-label="${esc(tip.replace('|', ', '))}" data-tip="${esc(tip)}"/><g class="mark${b.part ? ' part' : ''}">${marks}</g>`;
+    const tip = `${T('rep.nQuestions', { n: b.n })}|${T('rep.tip', { when: partText(b), yes: v.yes, no: v.no, none: v.none })}`;
+    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${PH}" tabindex="0" role="img" aria-label="${esc(tip.replace('|', ', '))}" data-tip="${esc(tip)}"/><g class="mark${b.part ? ' part' : ''}">${marks}</g>`;
     if ((n - 1 - i) % every === 0) g += `<text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="${i === n - 1 && lab ? 'middle' : i === n - 1 ? 'end' : 'middle'}">${esc(b.short)}</text>`;
   });
   /* Direkta etiketter vid den sista stapeln, när delen är hög nog och inte krockar med grannen. */
@@ -10347,13 +10629,13 @@ function trendSvg(W, bk, unit) {
     let base = y(0), lastY = Infinity;
     for (const p of TREND_PARTS) {
       const h = PH * v[p[0]] / max, mid = base - h / 2;
-      if (v[p[0]] > 0 && h >= 13 && lastY - mid >= 13) { g += `<text x="${x.toFixed(1)}" y="${(mid + 4).toFixed(1)}">${p[3]}</text>`; lastY = mid; }
+      if (v[p[0]] > 0 && h >= 13 && lastY - mid >= 13) { g += `<text x="${x.toFixed(1)}" y="${(mid + 4).toFixed(1)}">${esc(T(p[3]))}</text>`; lastY = mid; }
       base -= h;
     }
     g += `<text class="val" x="${(L + band * (n - 0.5)).toFixed(1)}" y="${(y(b.n) - 7).toFixed(1)}" text-anchor="middle">${nf(b.n)}</text>`;
   }
   const tot = sum(bk.map(b => b.n)), yes = sum(bk.map(b => b.yes)), no = sum(bk.map(b => b.no));
-  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Frågor per ${unit}, ${n} staplar. Totalt ${tot} frågor, ${yes} lösta utan MT och ${no} inte lösta.">${g}</svg>`);
+  return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(T('rep.chartLabel', { unit: T('rep.unit.' + unit), n, total: nf(tot), yes: nf(yes), no: nf(no) }))}">${g}</svg>`);
 }
 function drawRepChart() {
   const st = REP.st;
@@ -10370,7 +10652,7 @@ window.addEventListener('resize', debounce(() => { if (ROUTE.name === 'rapport')
 
 /* ----- Vyn ----- */
 function repTpl(st, prev) {
-  const name = id => (deviceById(id) || {}).name || 'Okänd enhet';
+  const name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
   const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const devs = [...st.byDev].sort((a, b) => b[1].n - a[1].n).slice(0, 6), maxDev = devs.length ? devs[0][1].n : 1;
   const codes = [...st.byCode.values()].sort((a, b) => b.n - a.n).slice(0, 6), maxCode = codes.length ? codes[0].n : 1;
@@ -10383,53 +10665,52 @@ function repTpl(st, prev) {
   return html`
     <section class="rep-hero">
       <div class="rep-save" data-k="saving">
-        <span class="kpi-label">Uppskattad besparing</span>
-        <span class="rep-big num">${kr(st.saving)}</span>
-        <span class="rep-formula">${nf(st.yes)} ${st.yes === 1 ? 'ärende' : 'ärenden'} lösta utan MT × ${nf(st.minutes)} min × ${nf(st.cost)} kr/h</span>
-        <span class="kpi-sub">${st.yes ? `Motsvarar ${hoursText(st.hours)} MT-tid under perioden${st.per.days > 45 ? `, i snitt ${kr(Math.round(st.saving / st.per.days * 30 / 100) * 100)} per 30 dagar` : ''}.` : 'Ingen har svarat ja på "Löste det problemet?" under perioden.'}</span>
+        <span class="kpi-label">${T('rep.saving')}</span>
+        <span class="rep-big num">${money(st.saving)}</span>
+        <span class="rep-formula">${T('rep.formula', { n: st.yes, min: nf(st.minutes), cost: nf(st.cost) })}</span>
+        <span class="kpi-sub">${!st.yes ? T('rep.noYes') : st.per.days > 45 ? T('rep.timeAvg', { hours: hoursText(st.hours), sum: avgSaving(st) }) : T('rep.time', { hours: hoursText(st.hours) })}</span>
       </div>
       <form class="rep-assume" data-form="repAssume">
-        <h2 class="h3">Antaganden</h2>
+        <h2 class="h3">${T('rep.assume')}</h2>
         <div class="rep-fields">
-          <div class="field"><label for="raMin">Minuter per MT-ärende</label><input class="input" type="number" inputmode="numeric" id="raMin" name="mtMinutes" min="1" max="480" step="1" value="${st.minutes}" required></div>
-          <div class="field"><label for="raCost">Timkostnad för MT, kr</label><input class="input" type="number" inputmode="numeric" id="raCost" name="hourCost" min="1" max="10000" step="1" value="${st.cost}" required></div>
-          <button class="btn">Spara</button>
+          <div class="field"><label for="raMin">${T('rep.minutes')}</label><input class="input" type="number" inputmode="numeric" id="raMin" name="mtMinutes" min="1" max="480" step="1" value="${st.minutes}" required></div>
+          <div class="field"><label for="raCost">${T('rep.cost')}</label><input class="input" type="number" inputmode="numeric" id="raCost" name="hourCost" min="1" max="10000" step="1" value="${st.cost}" required></div>
+          <button class="btn">${T('common.save')}</button>
         </div>
-        <p class="hint">Den tid MT antas lägga på ett ärende som personalen i stället löste själv med manualen: samtal, väg till avdelningen och felsökning.</p>
+        <p class="hint">${T('rep.minutesInfo')}</p>
       </form>
     </section>
     <div class="kpis rep-kpis">
-      <div class="kpi" data-k="n"><span class="kpi-label">Frågor</span><span class="kpi-value">${nf(st.n)}</span><span class="kpi-sub">${dN !== null ? `${sign(dN)} % mot föregående ${st.per.days} dagar` : `${nf(Math.round(st.n / Math.max(1, st.per.days) * 10) / 10)} per dag i snitt`}</span></div>
-      <div class="kpi" data-k="answered"><span class="kpi-label">Besvarade ur manualen</span><span class="kpi-value">${val(pAns)}<small>%</small></span><span class="kpi-sub">${nf(st.answered)} av ${nf(st.n)} frågor</span></div>
-      <div class="kpi" data-k="solved"><span class="kpi-label">Lösta utan MT</span><span class="kpi-value">${val(pSol)}<small>%</small></span><span class="kpi-sub ${dSol > 0 ? 'up' : ''}">${nf(st.yes)} ja av ${nf(st.resp)} svar${dSol !== null ? `, ${sign(dSol)} procentenheter mot perioden före` : ''}</span></div>
-      <div class="kpi" data-k="pos"><span class="kpi-label">Positiva omdömen</span><span class="kpi-value">${val(pPos)}<small>%</small></span><span class="kpi-sub">${nf(st.up)} tummar upp, ${nf(st.down)} ned</span></div>
-      <a class="kpi" data-k="tickets" href="#arenden"><span class="kpi-label">Felanmälningar till MT</span><span class="kpi-value">${st.tickets.length}</span><span class="kpi-sub">${tkSub(tkCounts(st.tickets))}</span></a>
+      <div class="kpi" data-k="n"><span class="kpi-label">${T('common.questions')}</span><span class="kpi-value">${nf(st.n)}</span><span class="kpi-sub">${dN !== null ? T('rep.vsBefore', { diff: sign(dN), n: st.per.days }) : T('rep.perDay', { n: Math.round(st.n / Math.max(1, st.per.days) * 10) / 10 })}</span></div>
+      <div class="kpi" data-k="answered"><span class="kpi-label">${T('rep.answered')}</span><span class="kpi-value">${val(pAns)}<small>%</small></span><span class="kpi-sub">${T('rep.ofQuestions', { some: nf(st.answered), n: st.n })}</span></div>
+      <div class="kpi" data-k="solved"><span class="kpi-label">${T('rep.solved')}</span><span class="kpi-value">${val(pSol)}<small>%</small></span><span class="kpi-sub ${dSol > 0 ? 'up' : ''}">${dSol !== null ? T('rep.yesDiff', { yes: nf(st.yes), n: st.resp, diff: sign(dSol) }) : T('rep.yesOf', { yes: nf(st.yes), n: st.resp })}</span></div>
+      <div class="kpi" data-k="pos"><span class="kpi-label">${T('rep.positive')}</span><span class="kpi-value">${val(pPos)}<small>%</small></span><span class="kpi-sub">${T('rep.thumbs', { up: nf(st.up), down: nf(st.down) })}</span></div>
+      <a class="kpi" data-k="tickets" href="#arenden"><span class="kpi-label">${T('rep.tickets')}</span><span class="kpi-value">${st.tickets.length}</span><span class="kpi-sub">${tkSub(tkCounts(st.tickets))}</span></a>
     </div>
     <div class="dash">
-      ${chartCard({ cls: 'w12', title: `Frågor och utfall per ${st.unit}`, sub: `Stapelns höjd är antalet frågor. Delarna visar svaret på "Löste det problemet?".${partial ? ' Blekare stapel är en ofullständig period.' : ''}`,
-        body: html`<div data-rchart="trend"></div><div class="legend">${TREND_PARTS.map(p => html`<span><i style="background:var(${p[2]})"></i>${p[1]}</span>`)}</div>`,
-        table: html`<table class="table rep-table"><thead><tr><th>${st.unit === 'dag' ? 'Dag' : st.unit === 'vecka' ? 'Vecka' : 'Månad'}</th><th class="r">Frågor</th><th class="r">Ja</th><th class="r">Nej</th><th class="r">Inget svar</th><th class="r">Lösta utan MT</th></tr></thead>
-          <tbody>${st.bk.map(b => html`<tr><td>${b.long}${b.part ? ' (ofullständig)' : ''}</td><td class="r num">${b.n}</td><td class="r num">${b.yes}</td><td class="r num">${b.no}</td><td class="r num">${b.n - b.yes - b.no}</td><td class="r num">${b.yes + b.no ? pc(b.yes, b.yes + b.no) + ' %' : '–'}</td></tr>`).reverse()}</tbody></table>` })}
-      ${chartCard({ title: 'Mest efterfrågade enheter', sub: 'Antal frågor per enhet under perioden',
-        body: devs.length ? html`<div class="meters" data-k="devs">${devs.map(([id, x]) => html`<div class="meter" tabindex="0" data-tip="${x.n} frågor|${name(id)}${x.yes + x.no ? `, ${pc(x.yes, x.yes + x.no)} % lösta utan MT` : ''}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga frågor under perioden.</p>` })}
-      ${chartCard({ title: 'Vanligaste larmkoderna', sub: 'Uppslag per larmkod och enhet',
-        body: codes.length ? html`<div class="meters" data-k="codes">${codes.map(x => html`<div class="meter" tabindex="0" data-tip="${x.n} uppslag|${x.c}, ${name(x.d)}"><span class="meter-name"><span class="code">${x.c}</span><small>${name(x.d)}</small></span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxCode * 100)}%"></div></div>`)}</div>` : html`<p class="muted">Inga larmuppslag under perioden.</p>` })}
+      ${chartCard({ cls: 'w12', title: T('rep.chart', { unit: T('rep.unit.' + st.unit) }), sub: T('rep.chartSub') + (partial ? ' ' + T('rep.chartPart') : ''),
+        body: html`<div data-rchart="trend"></div><div class="legend">${TREND_PARTS.map(p => html`<span><i style="background:var(${p[2]})"></i>${T(p[1])}</span>`)}</div>`,
+        table: html`<table class="table rep-table"><thead><tr><th>${T('rep.col.' + st.unit)}</th><th class="r">${T('common.questions')}</th><th class="r">Ja</th><th class="r">${T('common.no')}</th><th class="r">${T('rep.noAnswer')}</th><th class="r">${T('rep.solved')}</th></tr></thead>
+          <tbody>${st.bk.map(b => html`<tr><td>${partText(b)}</td><td class="r num">${b.n}</td><td class="r num">${b.yes}</td><td class="r num">${b.no}</td><td class="r num">${b.n - b.yes - b.no}</td><td class="r num">${b.yes + b.no ? pctText(pc(b.yes, b.yes + b.no)) : '–'}</td></tr>`).reverse()}</tbody></table>` })}
+      ${chartCard({ title: T('rep.topDevices'), sub: T('rep.topDevicesSub'),
+        body: devs.length ? html`<div class="meters" data-k="devs">${devs.map(([id, x]) => html`<div class="meter" tabindex="0" data-tip="${T('rep.nQuestions', { n: x.n })}|${x.yes + x.no ? T('rep.devTip', { device: name(id), n: pc(x.yes, x.yes + x.no) }) : name(id)}"><span class="meter-name">${name(id)}</span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxDev * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('rep.noQuestions')}</p>` })}
+      ${chartCard({ title: T('rep.topCodes'), sub: T('rep.topCodesSub'),
+        body: codes.length ? html`<div class="meters" data-k="codes">${codes.map(x => html`<div class="meter" tabindex="0" data-tip="${T('rep.nLookups', { n: x.n })}|${x.c}, ${name(x.d)}"><span class="meter-name"><span class="code">${x.c}</span><small>${name(x.d)}</small></span><span class="meter-val">${nf(x.n)}</span><div class="meter-bar" style="width:${Math.max(1, x.n / maxCode * 100)}%"></div></div>`)}</div>` : html`<p class="muted">${T('rep.noCodes')}</p>` })}
     </div>
-    <p class="assume">${st.demo ? 'Siffrorna är exempeldata, ett år bakåt, blandade med frågorna som ställs i den här appen. ' : ''}Så räknas siffrorna: Frågor är alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen är svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor. Lösta utan MT är andelen ja av alla svar på "Löste det problemet?". Felanmälningar är ärenden till MT som skapades under perioden, med den status de har nu. Besparingen är en uppskattning: antal ja gånger minuter per MT-ärende gånger timkostnad. Den förutsätter att varje löst problem annars hade blivit ett ärende för MT.</p>`;
+    <p class="assume">${st.demo ? T('rep.howSample') + ' ' : ''}${T('rep.how')}</p>`;
 }
 V.rapport = {
-  title: 'Värderapport',
   async render(el) {
     if (adminGate(el)) return;
     if (!REP.from) { const now = Date.now(); REP.to = dayKey(new Date(now)); REP.from = dayKey(new Date(addDays(dayStart(now), -89))); }
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Värderapport</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}Ladda ner PDF</button></div>
-      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen. ${onlyHere('store.onlyHereReport')}</p>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('rep.title')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}${T('rep.download')}</button></div>
+      <p class="page-sub">${T('rep.sub')} ${onlyHere('store.onlyHereReport')}</p>
       <div class="rep-period">
-        <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
+        <div class="seg" role="group" aria-label="${T('rep.period')}">${REP_PRESETS.map(n => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${n ? T('rep.nDays', { n }) : T('rep.own')}</button>`)}</div>
         ${REP.days === 0 ? html`<form class="rep-range" data-form="repRange">
-          <div class="field"><label for="repFrom">Från</label><input class="input" type="date" id="repFrom" name="from" value="${REP.from}" max="${dayKey()}" required></div>
-          <div class="field"><label for="repTo">Till och med</label><input class="input" type="date" id="repTo" name="to" value="${REP.to}" max="${dayKey()}" required></div>
-          <button class="btn">Visa</button></form>` : ''}
+          <div class="field"><label for="repFrom">${T('rep.from')}</label><input class="input" type="date" id="repFrom" name="from" value="${REP.from}" max="${dayKey()}" required></div>
+          <div class="field"><label for="repTo">${T('rep.to')}</label><input class="input" type="date" id="repTo" name="to" value="${REP.to}" max="${dayKey()}" required></div>
+          <button class="btn">${T('common.show')}</button></form>` : ''}
         <span class="rep-span muted small" id="repSpan"></span>
       </div>
       <div id="repBody"><div class="skel" style="height:150px"></div><div class="skel mt14" style="height:120px"></div><div class="skel mt14" style="height:280px"></div></div>`);
@@ -10452,20 +10733,20 @@ ACT.repDays = el => { REP.days = Number(el.dataset.n); V.rapport.render($('#view
 FORM.repRange = f => {
   const a = f.elements.from.value, b = f.elements.to.value;
   if (!a || !b) return;
-  if (a > b) { toast('Startdagen måste vara före slutdagen.', 'crit'); return; }
-  if (b > dayKey()) { toast('Perioden kan inte sluta i framtiden.', 'crit'); return; }
-  if (new Date(b) - new Date(a) > 3 * 366 * 864e5) { toast('Välj en period på högst tre år.', 'crit'); return; }
+  if (a > b) { toast(T('rep.badOrder'), 'crit'); return; }
+  if (b > dayKey()) { toast(T('rep.badFuture'), 'crit'); return; }
+  if (new Date(b) - new Date(a) > 3 * 366 * 864e5) { toast(T('rep.badLong'), 'crit'); return; }
   REP.from = a; REP.to = b;
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
   V.rapport.load();
 };
 FORM.repAssume = async f => {
   const a = Math.round(Number(f.elements.mtMinutes.value)), b = Math.round(Number(f.elements.hourCost.value));
-  if (!(a >= 1 && a <= 480) || !(b >= 1 && b <= 10000)) { toast('Ange 1 till 480 minuter och en timkostnad på 1 till 10 000 kr.', 'crit'); return; }
-  try { await saveSettings({ mtMinutes: a, hourCost: b }); } catch (e) { toast('Antagandena kunde inte sparas.', 'crit'); return; }
+  if (!(a >= 1 && a <= 480) || !(b >= 1 && b <= 10000)) { toast(T('rep.badAssume'), 'crit'); return; }
+  try { await saveSettings({ mtMinutes: a, hourCost: b }); } catch (e) { toast(T('rep.assumeNotSaved'), 'crit'); return; }
   audit('settings', '', `Värderapportens antaganden: ${a} minuter per MT-ärende och ${b} kr per timme.`);
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
-  toast('Antagandena är sparade.');
+  toast(T('rep.assumeSaved'));
   V.rapport.load();
 };
 
@@ -10480,7 +10761,7 @@ function pdfHatch(doc, x, y, w, h, step = 1.2) {
   }
 }
 async function reportPdf(st, prev) {
-  const T = pdfText, org = S.settings.orgName || '', name = id => (deviceById(id) || {}).name || 'Okänd enhet';
+  const P = pdfText, org = S.settings.orgName || '', name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
   const doc = await newPdf('a4', 'portrait'), W = 210, H = 297, M = 16, CW = W - 2 * M;
   const INK = [13, 43, 51], INK2 = [62, 89, 98], LINE = [196, 208, 210];
   const COL = { yes: [0, 143, 161], no: [232, 112, 58], none: [197, 208, 210] };
@@ -10489,48 +10770,48 @@ async function reportPdf(st, prev) {
   doc.setFillColor(...INK); doc.rect(0, 0, W, 26, 'F');
   pdfLogo(doc, M, 6, 14);
   font(15, true, [255, 255, 255]); doc.text(BRAND, M + 19, 13.5);
-  font(9, false, [255, 255, 255]); if (org) doc.text(T(org), M + 19, 19);
-  font(10, true, [255, 255, 255]); doc.text(T('VÄRDERAPPORT'), W - M, 13.5, { align: 'right' });
-  font(8.5, false, [255, 255, 255]); doc.text(T(`Utskriven ${fmtDate(Date.now())}`), W - M, 19, { align: 'right' });
+  font(9, false, [255, 255, 255]); if (org) doc.text(P(org), M + 19, 19);
+  font(10, true, [255, 255, 255]); doc.text(P(T('rep.title').toUpperCase()), W - M, 13.5, { align: 'right' });
+  font(8.5, false, [255, 255, 255]); doc.text(P(T('rep.printed', { date: fmtDate(Date.now()) })), W - M, 19, { align: 'right' });
   let y = 38;
-  font(19, true); doc.text(T('Värderapport'), M, y);
-  font(10.5, false, INK2); doc.text(T(`${fmtDate(st.from)} – ${fmtDate(st.to - 1)}, ${[st.per.days + ' dagar', st.demo && 'Innehåller exempeldata', STANDALONE && 'Bara data från en dator'].filter(Boolean).join('. ')}.`), M, y + 6.5);
+  font(19, true); doc.text(P(T('rep.title')), M, y);
+  font(10.5, false, INK2); doc.text(P(`${fmtDate(st.from)} – ${fmtDate(st.to - 1)}, ${[T('rep.nDays', { n: st.per.days }), st.demo && T('rep.pdfSample'), STANDALONE && T('rep.pdfOne')].filter(Boolean).join('. ')}.`), M, y + 6.5);
   y += 12;
   /* Besparingen och hur den räknas */
   doc.setFillColor(226, 242, 244); doc.roundedRect(M, y, CW, 30, 2, 2, 'F');
-  font(9, false, INK2); doc.text('Uppskattad besparing', M + 6, y + 8);
-  font(24, true); doc.text(T(kr(st.saving)), M + 6, y + 19);
-  font(8.5, false, INK2); doc.text(T(st.yes ? `Motsvarar ${hoursText(st.hours)} MT-tid.` : 'Inga svar ja under perioden.'), M + 6, y + 25.5);
+  font(9, false, INK2); doc.text(P(T('rep.saving')), M + 6, y + 8);
+  font(24, true); doc.text(P(money(st.saving)), M + 6, y + 19);
+  font(8.5, false, INK2); doc.text(P(st.yes ? T('rep.pdfTime', { hours: hoursText(st.hours) }) : T('rep.pdfNoYes')), M + 6, y + 25.5);
   const fx = M + 96;
   font(9.5, false, INK2);
-  [[`${nf(st.yes)} ${st.yes === 1 ? 'ärende' : 'ärenden'} lösta utan MT`, ''], [`× ${nf(st.minutes)} minuter per MT-ärende`, 'antagande'], [`× ${nf(st.cost)} kr per timme`, 'antagande']].forEach(([s, tag], i) => {
-    font(9.5, false, INK); doc.text(T(s), fx, y + 8 + i * 5.6);
-    if (tag) { font(7.5, false, INK2); doc.text(tag, W - M - 6, y + 8 + i * 5.6, { align: 'right' }); }
+  [[T('rep.pdfSolved', { n: st.yes }), ''], [T('rep.pdfMinutes', { n: st.minutes }), T('rep.assumption')], [T('rep.pdfCost', { n: st.cost }), T('rep.assumption')]].forEach(([s, tag], i) => {
+    font(9.5, false, INK); doc.text(P(s), fx, y + 8 + i * 5.6);
+    if (tag) { font(7.5, false, INK2); doc.text(P(tag), W - M - 6, y + 8 + i * 5.6, { align: 'right' }); }
   });
-  font(9.5, true); doc.text(T(`= ${kr(st.saving)}`), fx, y + 25.5);
+  font(9.5, true); doc.text(P(`= ${money(st.saving)}`), fx, y + 25.5);
   y += 36;
   /* Nyckeltal */
   const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const dN = prev.n >= 10 ? Math.round((st.n - prev.n) / prev.n * 100) : null;
   const tiles = [
-    ['Frågor', nf(st.n), dN !== null ? `${dN > 0 ? '+' : ''}${dN} % mot perioden före` : `${nf(Math.round(st.n / Math.max(1, st.per.days) * 10) / 10)} per dag`],
-    ['Besvarade ur manualen', pAns === null ? '-' : pAns + ' %', `${nf(st.answered)} av ${nf(st.n)}`],
-    ['Lösta utan MT', pSol === null ? '-' : pSol + ' %', `${nf(st.yes)} ja av ${nf(st.resp)} svar`],
-    ['Positiva omdömen', pPos === null ? '-' : pPos + ' %', `${nf(st.up)} upp, ${nf(st.down)} ned`],
-    ['Felanmälningar till MT', String(st.tickets.length), tkSub(tkCounts(st.tickets))]
+    [T('common.questions'), nf(st.n), dN !== null ? T('rep.pdfVsBefore', { diff: (dN > 0 ? '+' : '') + dN }) : T('rep.pdfPerDay', { n: Math.round(st.n / Math.max(1, st.per.days) * 10) / 10 })],
+    [T('rep.answered'), pAns === null ? '-' : pctText(pAns), T('rep.pdfOf', { some: nf(st.answered), n: st.n })],
+    [T('rep.solved'), pSol === null ? '-' : pctText(pSol), T('rep.yesOf', { yes: nf(st.yes), n: st.resp })],
+    [T('rep.positive'), pPos === null ? '-' : pctText(pPos), T('rep.pdfThumbs', { up: nf(st.up), down: nf(st.down) })],
+    [T('rep.tickets'), String(st.tickets.length), tkSub(tkCounts(st.tickets))]
   ];
   const tw = (CW - 4 * 3) / 5;
   tiles.forEach(([l, v, s], i) => {
     const x = M + i * (tw + 3);
     doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.roundedRect(x, y, tw, 27, 1.5, 1.5, 'S');
-    font(7.5, false, INK2); doc.text(doc.splitTextToSize(T(l), tw - 6).slice(0, 2), x + 3, y + 5.2);
-    font(15, true); doc.text(T(v), x + 3, y + 16);
-    font(7, false, INK2); doc.text(doc.splitTextToSize(T(s), tw - 6).slice(0, 2), x + 3, y + 21);
+    font(7.5, false, INK2); doc.text(doc.splitTextToSize(P(l), tw - 6).slice(0, 2), x + 3, y + 5.2);
+    font(15, true); doc.text(P(v), x + 3, y + 16);
+    font(7, false, INK2); doc.text(doc.splitTextToSize(P(s), tw - 6).slice(0, 2), x + 3, y + 21);
   });
   y += 35;
   /* Diagram: staplade staplar med axel, etiketter och teckenförklaring */
-  font(11, true); doc.text(T(`Frågor och utfall per ${st.unit}`), M, y);
-  font(8, false, INK2); doc.text(T('Stapelns höjd är antalet frågor. Delarna visar svaret på "Löste det problemet?".' + (st.bk.some(b => b.part) ? ' Blek stapel: ofullständig period.' : '')), M, y + 4.6);
+  font(11, true); doc.text(P(T('rep.chart', { unit: T('rep.unit.' + st.unit) })), M, y);
+  font(8, false, INK2); doc.text(P(T('rep.chartSub') + (st.bk.some(b => b.part) ? ' ' + T('rep.pdfPart') : '')), M, y + 4.6);
   const gx = M + 10, gw = CW - 10 - 16, gy = y + 10, gh = 52, n = st.bk.length || 1;
   const max = niceTop(Math.max(1, ...st.bk.map(b => b.n))), Y = v => gy + gh * (1 - v / max);
   doc.setLineWidth(0.2);
@@ -10549,7 +10830,7 @@ async function reportPdf(st, prev) {
       if (yb - top > 0.15) { doc.setFillColor(...fade(COL[key], b.part)); doc.rect(x, top, bw, yb - top, 'F'); if (key === 'no') pdfHatch(doc, x, top, bw, yb - top); }
       base = top; k++;
     }
-    if ((n - 1 - i) % every === 0) { font(6.5, false, INK2); doc.text(T(b.short), gx + band * (i + 0.5), gy + gh + 4, { align: 'center' }); }
+    if ((n - 1 - i) % every === 0) { font(6.5, false, INK2); doc.text(P(b.short), gx + band * (i + 0.5), gy + gh + 4, { align: 'center' }); }
   });
   if (st.bk.length) {
     const b = st.bk[n - 1], v = partVals(b), lx = gx + band * (n - 0.5) + bw / 2 + 1.5;
@@ -10557,7 +10838,7 @@ async function reportPdf(st, prev) {
     font(7, false, INK2);
     for (const [key, , , short] of TREND_PARTS) {
       const h = gh * v[key] / max, mid = base - h / 2;
-      if (v[key] > 0 && h >= 3.2 && lastY - mid >= 3.2) { doc.text(T(short), lx, mid + 1.1); lastY = mid; }
+      if (v[key] > 0 && h >= 3.2 && lastY - mid >= 3.2) { doc.text(P(T(short)), lx, mid + 1.1); lastY = mid; }
       base -= h;
     }
   }
@@ -10565,34 +10846,34 @@ async function reportPdf(st, prev) {
   const ly = gy + gh + 9;
   for (const [key, label] of TREND_PARTS) {
     doc.setFillColor(...COL[key]); doc.rect(lx, ly - 2.6, 3.2, 3.2, 'F'); if (key === 'no') pdfHatch(doc, lx, ly - 2.6, 3.2, 3.2, 1);
-    font(8, false, INK); doc.text(T(label), lx + 4.6, ly); lx += 4.6 + doc.getTextWidth(T(label)) + 7;
+    font(8, false, INK); doc.text(P(T(label)), lx + 4.6, ly); lx += 4.6 + doc.getTextWidth(P(T(label))) + 7;
   }
   y = ly + 9;
   /* Två tabeller: enheter och larmkoder */
   const colW = (CW - 8) / 2;
   const table = (x, title, head, rows) => {
-    font(10, true); doc.text(T(title), x, y);
-    font(7.5, true, INK2); head.forEach(([h, dx, al]) => doc.text(T(h), x + dx, y + 6, al ? { align: al } : undefined));
+    font(10, true); doc.text(P(title), x, y);
+    font(7.5, true, INK2); head.forEach(([h, dx, al]) => doc.text(P(h), x + dx, y + 6, al ? { align: al } : undefined));
     doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(x, y + 7.5, x + colW, y + 7.5);
-    rows.forEach((r, i) => { font(8.5, false); r.forEach((c, j) => doc.text(doc.splitTextToSize(T(c), j ? 30 : colW - 34)[0], x + head[j][1], y + 12 + i * 5, head[j][2] ? { align: head[j][2] } : undefined)); });
-    if (!rows.length) { font(8.5, false, INK2); doc.text('Inga under perioden.', x, y + 12); }
+    rows.forEach((r, i) => { font(8.5, false); r.forEach((c, j) => doc.text(doc.splitTextToSize(P(c), j ? 30 : colW - 34)[0], x + head[j][1], y + 12 + i * 5, head[j][2] ? { align: head[j][2] } : undefined)); });
+    if (!rows.length) { font(8.5, false, INK2); doc.text(P(T('rep.pdfNone')), x, y + 12); }
   };
   const devs = [...st.byDev].sort((a, b) => b[1].n - a[1].n).slice(0, 6), codes = [...st.byCode.values()].sort((a, b) => b.n - a.n).slice(0, 6);
-  table(M, 'Mest efterfrågade enheter', [['Enhet', 0], ['Frågor', colW - 22, 'right'], ['Lösta', colW, 'right']], devs.map(([id, x]) => [name(id), nf(x.n), x.yes + x.no ? pc(x.yes, x.yes + x.no) + ' %' : '-']));
-  table(M + colW + 8, 'Vanligaste larmkoderna', [['Kod och enhet', 0], ['Uppslag', colW, 'right']], codes.map(x => [`${x.c}  ${name(x.d)}`, nf(x.n)]));
+  table(M, T('rep.topDevices'), [[T('common.device'), 0], [T('common.questions'), colW - 22, 'right'], [T('rep.pdfSolvedCol'), colW, 'right']], devs.map(([id, x]) => [name(id), nf(x.n), x.yes + x.no ? pctText(pc(x.yes, x.yes + x.no)) : '-']));
+  table(M + colW + 8, T('rep.topCodes'), [[T('rep.pdfCodeCol'), 0], [T('rep.pdfLookupCol'), colW, 'right']], codes.map(x => [`${x.c}  ${name(x.d)}`, nf(x.n)]));
   y += 12 + 6 * 5 + 6;
   /* Så räknas siffrorna */
-  font(9, true); doc.text('Så räknas siffrorna', M, y); y += 4.5;
+  font(9, true); doc.text(P(T('rep.pdfHow')), M, y); y += 4.5;
   font(7.5, false, INK2);
   for (const p of [
-    'Frågor: alla frågor och larmuppslag i chatten, larmläget och nattläget. Besvarade ur manualen: svar med manualens egen text, inte "Det står inte i manualen", reservsökning eller avvisade patientfrågor.',
-    'Lösta utan MT: andelen ja av alla svar på frågan "Löste det problemet?", som ställs efter varje svar. Felanmälningar: ärenden till MT som skapades under perioden, med den status de har när rapporten tas fram.',
-    `Uppskattad besparing: antal ja gånger ${nf(st.minutes)} minuter per MT-ärende gånger ${nf(st.cost)} kr per timme. Antagandena anges av ansvarig. Besparingen är en uppskattning, inte en uppmätt kostnad, och förutsätter att varje löst problem annars hade blivit ett ärende för MT.`,
-    STANDALONE && 'Appen kördes fristående. Då delas ingen data, så siffrorna gäller bara det som har gjorts i en webbläsare, inte hela verksamheten.'
-  ].filter(Boolean)) { const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
+    T('rep.pdfHowAsked'),
+    T('rep.pdfHowSolved'),
+    T('rep.pdfHowSaving', { min: nf(st.minutes), cost: nf(st.cost) }),
+    STANDALONE && T('rep.pdfAlone')
+  ].filter(Boolean)) { const ls = doc.splitTextToSize(P(p), CW); doc.text(ls, M, y); y += ls.length * 3.3 + 1.6; }
   font(7, false, INK2);
-  doc.text(T(`${BRAND} är ett tekniskt användarstöd. Rapporten bygger på den anonyma frågeloggen och innehåller inga patientuppgifter.`), M, H - 10);
-  await saveFile(`Värderapport ${dayKey(new Date(st.from))} till ${dayKey(new Date(st.to - 1))}.pdf`, doc.output('blob'));
+  doc.text(P(T('rep.pdfFoot')), M, H - 10);
+  await saveFile(T('rep.file', { from: dayKey(new Date(st.from)), to: dayKey(new Date(st.to - 1)) }) + '.pdf', doc.output('blob'));
 }
 
 /* ===== Cleamu: fotografera apparaten, typskylten eller displayen =====
@@ -11861,7 +12142,6 @@ function batchNotice() {
 }
 /* Filfältet ligger utanför delarna som ritas om. Byts det ut medan filväljaren är öppen kommer filerna aldrig fram. */
 V.uppladdning = {
-  title: 'Ladda upp flera manualer',
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<a class="back" href="#manualer">${icon('left', 'ic-s')}Manualer</a><div class="page-head"><h1 class="h1">Ladda upp flera manualer</h1></div>

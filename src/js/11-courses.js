@@ -57,13 +57,11 @@ async function freshCourse(c) {
 }
 
 /* ----- Intygens status ----- */
+/* short är den korta texten i PDF:ens smala kolumner. */
+const certSt = (key, cls = '', ic = '') => ({ key, cls, ic, get label() { return T('certs.st.' + key); }, get short() { return key === 'none' ? '-' : T('certs.short.' + key); } });
 const CERT_ST = {
-  ok: { key: 'ok', label: 'Giltigt', short: 'Giltigt', cls: 'b-ok', ic: 'check' },
-  soon: { key: 'soon', label: 'Går ut inom 30 dagar', short: 'Går ut snart', cls: 'b-warn', ic: 'clock' },
-  expired: { key: 'expired', label: 'Utgånget', short: 'Utgånget', cls: 'b-crit', ic: 'clock' },
-  invalid: { key: 'invalid', label: 'Ogiltigt efter ny manual', short: 'Ogiltigt, ny manual', cls: 'b-crit', ic: 'warn' },
-  missing: { key: 'missing', label: 'Saknas', short: 'Saknas', cls: 'b-crit', ic: 'x' },
-  none: { key: 'none', label: 'Krävs inte', short: '-', cls: '', ic: '' }
+  ok: certSt('ok', 'b-ok', 'check'), soon: certSt('soon', 'b-warn', 'clock'), expired: certSt('expired', 'b-crit', 'clock'),
+  invalid: certSt('invalid', 'b-crit', 'warn'), missing: certSt('missing', 'b-crit', 'x'), none: certSt('none')
 };
 function certStatus(z, m, now = Date.now()) {
   if (!sameRev(z.rev, m)) return CERT_ST.invalid;
@@ -315,9 +313,8 @@ function hydrateCourseDemo() {
 
 /* ===== Personalen: kurser och mina intyg ===== */
 V.korkort = {
-  title: 'Apparatkörkort',
   render(el) {
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Apparatkörkort</h1></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('common.licence')}</h1></div>
       <p class="page-sub">Korta kurser om utrustningen, byggda på tillverkarens bruksanvisning och granskade av ansvarig. Klarar du provet med minst 80 % rätt får du ett kompetensintyg som PDF.</p>
       <section class="sect" id="kkMe"></section><section class="sect" id="kkList"></section>`);
     this.update();
@@ -335,8 +332,8 @@ function meTpl() {
   if (!me || !me.name) {
     return html`<div class="panel"><div class="panel-h"><h2 class="h3">Mina intyg</h2></div>
       <form class="formgrid" data-form="me">
-        <div class="field"><label for="meName">Namn</label><input class="input" id="meName" name="name" autocomplete="name" maxlength="80" required></div>
-        <div class="field"><label for="meDept">Avdelning</label><input class="input" id="meDept" name="dept" list="meDepts" maxlength="60" required><datalist id="meDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
+        <div class="field"><label for="meName">${T('common.name')}</label><input class="input" id="meName" name="name" autocomplete="name" maxlength="80" required></div>
+        <div class="field"><label for="meDept">${T('common.dept')}</label><input class="input" id="meDept" name="dept" list="meDepts" maxlength="60" required><datalist id="meDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
         <div class="field full"><div class="rowflex"><button class="btn btn-primary">Visa mina intyg</button><span class="hint">Bara namn och avdelning sparas. Skriv aldrig personnummer.</span></div></div>
       </form></div>`;
   }
@@ -373,13 +370,13 @@ ACT.meForget = () => { S.prefs.me = null; savePrefs(); emit(); };
 function myCourseNotice() {
   const due = myStatuses().filter(x => x.st.key !== 'ok');
   if (!due.length) return '';
-  return html`<section class="sect"><div class="notice warn">${icon('award')}<div><strong>Apparatkörkort att göra</strong>${due.map(x => `${x.d.name}: ${x.st.label.toLowerCase()}`).join('. ')}.<br><a class="btn btn-s" href="#korkort">Till apparatkörkort</a></div></div></section>`;
+  return html`<section class="sect"><div class="notice warn">${icon('award')}<div><strong>${T('certs.todo')}</strong>${due.map(x => `${x.d.name}: ${x.st.label.toLowerCase()}`).join('. ')}.<br><a class="btn btn-s" href="#korkort">${T('certs.toCourses')}</a></div></div></section>`;
 }
 /* Knappen på enhetens sida. */
 function courseBtn(d) {
-  if (isAdmin()) return manualFor(d) ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${icon('award', 'ic-s')}Apparatkörkort</a>` : '';
+  if (isAdmin()) return manualFor(d) ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${icon('award', 'ic-s')}${T('common.licence')}</a>` : '';
   const c = courseFor(d.id);
-  return courseLive(c) ? html`<a class="btn btn-s" href="#kurs-${d.id}">${icon('award', 'ic-s')}Apparatkörkort</a>` : '';
+  return courseLive(c) ? html`<a class="btn btn-s" href="#kurs-${d.id}">${icon('award', 'ic-s')}${T('common.licence')}</a>` : '';
 }
 
 /* ===== Kursen: moduler, prov och intyg =====
@@ -388,7 +385,6 @@ const PLAY = { id: '' };
 function playReset(id) { Object.assign(PLAY, { id, c: null, m: null, d: null, pages: [], step: 'intro', i: 0, order: [], picks: [], saved: null, preview: false, busy: false }); }
 playReset('');
 V.kurs = {
-  title: 'Apparatkörkort',
   render(el, route) {
     if (PLAY.id !== route.id) playReset(route.id);
     drawPlay(el);
@@ -398,15 +394,15 @@ V.kurs = {
 const kTop = () => { const s = $('#main'); if (s) s.scrollTop = 0; };
 function playHead(label) {
   const d = PLAY.d;
-  return html`<a class="back" href="#korkort">${icon('left', 'ic-s')}Apparatkörkort</a>
-    <div class="ktop"><div><p class="kicker">Apparatkörkort</p><h1 class="h2">${d.name}</h1></div><span class="badge b-brand">${label}</span></div>
+  return html`<a class="back" href="#korkort">${icon('left', 'ic-s')}${T('common.licence')}</a>
+    <div class="ktop"><div><p class="kicker">${T('common.licence')}</p><h1 class="h2">${d.name}</h1></div><span class="badge b-brand">${label}</span></div>
     ${PLAY.preview ? html`<div class="notice warn kpreview">${icon('info')}<div>Förhandsvisning av en kurs som inte är godkänd. Inget intyg sparas.</div></div>` : ''}`;
 }
 function drawPlay(el) {
   if (!el) return;
   const d = deviceById(PLAY.id), c = d && courseFor(d.id), m = d && manualFor(d);
   if (PLAY.step === 'intro') {
-    const back = html`<a class="back" href="#korkort">${icon('left', 'ic-s')}Apparatkörkort</a>`;
+    const back = html`<a class="back" href="#korkort">${icon('left', 'ic-s')}${T('common.licence')}</a>`;
     if (!d || !c || !m) { setHTML(el, html`${back}<div class="empty"><h3 class="h3">Kursen finns inte</h3><p>Det finns ingen kurs för den här enheten än.</p><a class="btn btn-primary" href="#korkort">Till apparatkörkort</a></div>`); return; }
     const stale = courseStale(c, m), live = courseLive(c);
     if (stale || (!live && !isAdmin())) {
@@ -415,7 +411,7 @@ function drawPlay(el) {
       return;
     }
     setHTML(el, html`${back}
-      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">Apparatkörkort</p><h1 class="h1">${d.name}</h1><p class="dev-sub">${m.title || 'Bruksanvisning'}, ${verLine(m)}</p></div></div>
+      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1">${d.name}</h1><p class="dev-sub">${m.title || 'Bruksanvisning'}, ${verLine(m)}</p></div></div>
       ${!live ? html`<div class="notice warn mt14">${icon('info')}<div><strong>Förhandsvisning av utkast</strong>Kursen är inte godkänd än. Inget intyg sparas.</div></div>` : ''}
       <div class="panel mt14 stack">
         <ol class="kplan">${c.modules.map(x => html`<li>${x.title} <span class="muted small">sida ${x.page}</span></li>`)}<li>Prov med ${c.questions.length} frågor</li></ol>
@@ -468,8 +464,8 @@ function drawPlay(el) {
         ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>Frågor du svarade fel på (${wrong.length})</summary>${wrong.map(x => html`<div class="kw"><strong>${x.q.q}</strong><span>Rätt svar: ${x.q.options[x.q.correct]}</span><blockquote class="mquote">${x.q.quote}</blockquote><span class="small muted">Manual sida ${x.q.page}</span></div>`)}</details>` : ''}
         ${ok && !PLAY.preview ? html`<form class="panel formgrid" data-form="kCert">
           <div class="field full"><h2 class="h3">Spara ditt kompetensintyg</h2><p class="hint">Bara namn och avdelning sparas, tillsammans med enheten, manualversionen och datumet. Ditt resultat sparas inte.</p></div>
-          <div class="field"><label for="kcName">Namn</label><input class="input" id="kcName" name="name" value="${me.name || ''}" autocomplete="name" maxlength="80" required></div>
-          <div class="field"><label for="kcDept">Avdelning</label><input class="input" id="kcDept" name="dept" value="${me.dept || ''}" list="kcDepts" maxlength="60" required><datalist id="kcDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
+          <div class="field"><label for="kcName">${T('common.name')}</label><input class="input" id="kcName" name="name" value="${me.name || ''}" autocomplete="name" maxlength="80" required></div>
+          <div class="field"><label for="kcDept">${T('common.dept')}</label><input class="input" id="kcDept" name="dept" value="${me.dept || ''}" list="kcDepts" maxlength="60" required><datalist id="kcDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
           <div class="field full"><button class="btn btn-primary" ${PLAY.busy ? 'disabled' : ''}>${icon('award')}Spara intyget</button></div></form>` : ''}
         ${ok && PLAY.preview ? html`<p class="hint">Förhandsvisning: inget intyg sparas.</p>` : ''}
         <div class="knav">${ok ? html`<a class="btn" href="#korkort">Till apparatkörkort</a>` : html`<button class="btn" data-act="kRead">Läs avsnitten igen</button><button class="btn btn-primary" data-act="kRetry">Gör om provet</button>`}</div>
@@ -547,7 +543,7 @@ ACT.certPdf = async el => {
   el.disabled = false;
 };
 async function certPdf(z, d) {
-  const T = pdfText, org = S.settings.orgName || '', INK = [13, 43, 51], INK2 = [62, 89, 98];
+  const P = pdfText, org = S.settings.orgName || '', INK = [13, 43, 51], INK2 = [62, 89, 98];
   const doc = await newPdf('a4', 'portrait'), W = 210, H = 297, M = 22, CW = W - 2 * M;
   /* Texten som kommer från appens data skrivs med pdfPut, som klarar alla bokstäver. */
   const put = (s, size, bold, color, lh, lines = 1) => { y += pdfPut(doc, s, M, y, { size, bold, color, max: CW, lines }) * lh; };
@@ -557,20 +553,20 @@ async function certPdf(z, d) {
   if (org) pdfPut(doc, org, M + 19, 25.5, { size: 9.5, color: [255, 255, 255], max: 90 });
   doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('KOMPETENSINTYG', W - M, 19.5, { align: 'right' });
   let y = 60;
-  doc.setTextColor(18, 112, 122); doc.setFontSize(11); doc.text(T('APPARATKÖRKORT'), M, y);
+  doc.setTextColor(18, 112, 122); doc.setFontSize(11); doc.text(P('APPARATKÖRKORT'), M, y);
   y += 11; put(d.name, 23, true, INK, 9, 2);
   if (makerLine(d)) put(makerLine(d), 11, false, INK2, 14); else y += 8;
   doc.setFont('helvetica', 'normal'); doc.setTextColor(...INK2); doc.setFontSize(11.5); doc.text('Intyget visar att', M, y); y += 11;
   put(z.name, 21, true, INK, 8.5, 2);
   put(z.dept, 12.5, false, INK, 11);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11.5); doc.setTextColor(...INK2);
-  const lead = doc.splitTextToSize(T(`har läst kursens avsnitt ur tillverkarens bruksanvisning och klarat kunskapsprovet med minst 80 procent rätt svar.`), CW);
+  const lead = doc.splitTextToSize(P(`har läst kursens avsnitt ur tillverkarens bruksanvisning och klarat kunskapsprovet med minst 80 procent rätt svar.`), CW);
   doc.text(lead, M, y); y += lead.length * 5.6 + 8;
   const facts = [['Bruksanvisning', z.manualTitle || 'Tillverkarens bruksanvisning'], ['Manualversion', z.version || 'Okänd'], ['Godkänt', fmtDate(z.at)], ['Giltigt till', `${fmtDate(z.validUntil)} (${z.months || 12} månader)`]];
   doc.setDrawColor(180, 195, 196); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, facts.length * 9 + 6, 2, 2, 'S');
   let fy = y + 9.5;
   for (const [k, v] of facts) {
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...INK2); doc.text(T(k), M + 6, fy);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...INK2); doc.text(P(k), M + 6, fy);
     pdfPut(doc, v, M + 48, fy, { size: 10, bold: true, color: INK, max: CW - 52 });
     fy += 9;
   }
@@ -578,9 +574,9 @@ async function certPdf(z, d) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(62, 89, 98);
   for (const p of [`Intyget gäller manualversionen ovan. När en ny version av bruksanvisningen laddas upp slutar intyget att gälla, och kursen behöver göras om.`,
     `Apparatkörkortet i ${BRAND} är ett tekniskt användarstöd: en genomgång av handhavandet enligt tillverkarens bruksanvisning. Det ersätter inte tillverkarens utbildning eller verksamhetens rutiner.`]) {
-    const ls = doc.splitTextToSize(T(p), CW); doc.text(ls, M, y); y += ls.length * 4.6 + 4;
+    const ls = doc.splitTextToSize(P(p), CW); doc.text(ls, M, y); y += ls.length * 4.6 + 4;
   }
-  doc.setFontSize(8); doc.text(T(`${BRAND}, utfärdat ${dayKey(new Date(z.at))}. Intygsnummer ${z.id}.`), M, H - 14);
+  doc.setFontSize(8); doc.text(P(`${BRAND}, utfärdat ${dayKey(new Date(z.at))}. Intygsnummer ${z.id}.`), M, H - 14);
   await saveFile(`Kompetensintyg ${slug(d.name)} ${slug(z.name)}.pdf`, doc.output('blob'));
 }
 
@@ -594,11 +590,10 @@ function matrixRows(dept) {
   return { cols, rows };
 }
 V.kompetens = {
-  title: 'Kompetens',
   render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Kompetens</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}</div>
-      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a> ${onlyHere('store.onlyHereCourses')}</p>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.kompetens')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}</div>
+      <p class="page-sub">${T('certs.sub', { n: Number(S.settings.certMonths) || 12 })} <a href="#installningar">${T('certs.changeMonths')}</a> ${onlyHere('store.onlyHereCourses')}</p>
       <div class="tabs" role="tablist" id="kompTabs"></div><div id="kompBody"></div>`);
     this.update();
   },
@@ -606,7 +601,7 @@ V.kompetens = {
     const body = $('#kompBody');
     if (!body) return;
     const todo = courseTodo();
-    setHTML($('#kompTabs'), [['intyg', 'Intyg', 0], ['kurser', 'Kurser', todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
+    setHTML($('#kompTabs'), [['intyg', T('certs.tabCerts'), 0], ['kurser', T('certs.tabCourses'), todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
     setHTML(body, UI.kompTab === 'kurser' ? coursesAdminTpl() : matrixTpl());
   }
 };
@@ -618,25 +613,25 @@ function matrixTpl() {
   rows.forEach(r => r.cells.forEach(s => { counts[s.key] = (counts[s.key] || 0) + 1; }));
   const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${n}</span></button>`;
   return html`<div class="ktools">
-      <div class="chips" role="group" aria-label="Filtrera på avdelning">${chip('', 'Alla', ps.length)}${ds.map(x => chip(x, x, ps.filter(p => p.dept === x).length))}</div>
-      <div class="rowflex"><button class="btn btn-s" data-act="kompAdd">${icon('plus', 'ic-s')}Lägg till person</button><button class="btn btn-s" data-act="kompCsv">${icon('download', 'ic-s')}Hämta som CSV</button><button class="btn btn-s" data-act="kompPdf">${icon('download', 'ic-s')}Hämta som PDF</button></div></div>
-    <div class="kstats" role="list" aria-label="Antal per status">${['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => html`<span class="badge ${CERT_ST[k].cls}" role="listitem">${icon(CERT_ST[k].ic)}${CERT_ST[k].label}: <b class="num">${counts[k] || 0}</b></span>`)}</div>
-    ${!cols.length ? html`<div class="empty"><h3 class="h3">Inga kurser är publicerade än</h3><p>Skapa en kurs ur en manual under fliken Kurser och godkänn den. Sedan syns intygen här.</p></div>`
-      : !rows.length ? html`<div class="empty"><p>Ingen personal ${UI.kompDept ? 'på ' + UI.kompDept : ''} än. Lägg till personer eller vänta tills någon har gjort en kurs.</p></div>`
-      : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">Kompetensintyg per person och utrustning</caption>
-        <thead><tr><th scope="col">Namn</th><th scope="col">Avdelning</th>${cols.map(x => html`<th scope="col">${x.d.name}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? 'Ny manual, kursen görs om' : x.c.version}</span></th>`)}<th scope="col"><span class="sr">Ta bort</span></th></tr></thead>
-        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${cols[i].d.name}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">Krävs inte</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || 'Äldre version') + ', ' + fmtDate(s.z.at) : 'till ' + fmtDate(s.z.validUntil)}</span>` : ''}`}</td>`)}
-          <td><button class="btn btn-s btn-icon btn-quiet" data-act="kompRemove" data-key="${r.p.key}" aria-label="Ta bort ${r.p.name}">${icon('x', 'ic-s')}</button></td></tr>`)}</tbody></table></div>`}
-    <p class="hint mt8">Saknas betyder att kursen krävs för personens avdelning men att intyg saknas. <span class="m-no">Streck betyder att kursen inte krävs.</span><span class="m-only">Kurser som inte krävs visas inte.</span> ${BRAND} sparar bara namn och avdelning, aldrig provresultat.</p>`;
+      <div class="chips" role="group" aria-label="${T('certs.filter')}">${chip('', T('certs.all'), ps.length)}${ds.map(x => chip(x, x, ps.filter(p => p.dept === x).length))}</div>
+      <div class="rowflex"><button class="btn btn-s" data-act="kompAdd">${icon('plus', 'ic-s')}${T('certs.addPerson')}</button><button class="btn btn-s" data-act="kompCsv">${icon('download', 'ic-s')}${T('certs.csv')}</button><button class="btn btn-s" data-act="kompPdf">${icon('download', 'ic-s')}${T('certs.pdf')}</button></div></div>
+    <div class="kstats" role="list" aria-label="${T('certs.perStatus')}">${['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => html`<span class="badge ${CERT_ST[k].cls}" role="listitem">${icon(CERT_ST[k].ic)}${CERT_ST[k].label}: <b class="num">${counts[k] || 0}</b></span>`)}</div>
+    ${!cols.length ? html`<div class="empty"><h3 class="h3">${T('certs.noCourses')}</h3><p>${T('certs.noCoursesInfo')}</p></div>`
+      : !rows.length ? html`<div class="empty"><p>${UI.kompDept ? T('certs.noStaffIn', { dept: UI.kompDept }) : T('certs.noStaff')} ${T('certs.addStaff')}</p></div>`
+      : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">${T('certs.caption')}</caption>
+        <thead><tr><th scope="col">${T('common.name')}</th><th scope="col">${T('common.dept')}</th>${cols.map(x => html`<th scope="col">${x.d.name}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? T('certs.newManual') : x.c.version}</span></th>`)}<th scope="col"><span class="sr">${T('common.remove')}</span></th></tr></thead>
+        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${cols[i].d.name}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">${T('certs.st.none')}</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || T('certs.older')) + ', ' + fmtDate(s.z.at) : T('certs.until', { date: fmtDate(s.z.validUntil) })}</span>` : ''}`}</td>`)}
+          <td><button class="btn btn-s btn-icon btn-quiet" data-act="kompRemove" data-key="${r.p.key}" aria-label="${T('certs.removeName', { name: r.p.name })}">${icon('x', 'ic-s')}</button></td></tr>`)}</tbody></table></div>`}
+    <p class="hint mt8">${T('certs.missingInfo')} <span class="m-no">${T('certs.dashInfo')}</span><span class="m-only">${T('certs.hiddenInfo')}</span> ${T('certs.onlyName')}</p>`;
 }
 ACT.kompAdd = () => {
   const m = modal(html`<form data-form="kompAdd">
-    <div class="modal-h"><h2 class="h2">Lägg till person</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('certs.addPerson')}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b"><div class="formgrid">
-      <div class="field"><label for="kaName">Namn</label><input class="input" id="kaName" name="name" maxlength="80" required autofocus></div>
-      <div class="field"><label for="kaDept">Avdelning</label><input class="input" id="kaDept" name="dept" list="kaDepts" maxlength="60" required value="${UI.kompDept}"><datalist id="kaDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div></div>
+      <div class="field"><label for="kaName">${T('common.name')}</label><input class="input" id="kaName" name="name" maxlength="80" required autofocus></div>
+      <div class="field"><label for="kaDept">${T('common.dept')}</label><input class="input" id="kaDept" name="dept" list="kaDepts" maxlength="60" required value="${UI.kompDept}"><datalist id="kaDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div></div>
       <p class="hint mt8">Bara namn och avdelning sparas. Personen visas som Saknas för de kurser som krävs för avdelningen.</p></div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Lägg till</button></div></form>`);
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">Lägg till</button></div></form>`);
   return m;
 };
 FORM.kompAdd = once(async f => {
@@ -652,7 +647,7 @@ FORM.kompAdd = once(async f => {
 ACT.kompRemove = async el => {
   const p = people().find(x => x.key === el.dataset.key);
   if (!p) return;
-  if (!await confirmBox({ title: `Ta bort ${p.name}?`, text: 'Personen och personens kompetensintyg tas bort ur appen. Det går inte att ångra.', ok: 'Ta bort', danger: true })) return;
+  if (!await confirmBox({ title: `Ta bort ${p.name}?`, text: 'Personen och personens kompetensintyg tas bort ur appen. Det går inte att ångra.', ok: T('common.remove'), danger: true })) return;
   const gone = async (coll, x) => (x.demo ? saveDoc(coll, x.id, { deleted: true }) : store.del(`${coll}/${x.id}`));
   for (const x of all('staff').filter(s => personKey(s.name, s.dept) === p.key)) await gone('staff', x);
   for (const x of all('certs').filter(z => personKey(z.name, z.dept) === p.key)) await gone('certs', x);
@@ -670,7 +665,7 @@ ACT.kompCsv = () => {
   saveFile('cleamu-kompetensintyg.csv', csv, () => copyText(csv, 'Tabellen är kopierad som CSV'));
 };
 ACT.kompPdf = async el => {
-  const { cols, rows } = matrixRows(UI.kompDept), T = pdfText;
+  const { cols, rows } = matrixRows(UI.kompDept), P = pdfText;
   if (!rows.length || !cols.length) { toast('Det finns inget att skriva ut.'); return; }
   el.disabled = true;
   try {
@@ -683,12 +678,12 @@ ACT.kompPdf = async el => {
       pageNo++;
       doc.setFillColor(13, 43, 51); doc.rect(0, 0, W, 21, 'F');
       pdfLogo(doc, M, 5, 11);
-      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(T('Kompetensintyg, apparatkörkort'), M + 15, 11.8);
-      pdfPut(doc, [S.settings.orgName, UI.kompDept || 'Alla avdelningar', 'Utskrivet ' + dayKey(), STANDALONE && 'Bara intyg från en dator'].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(P('Kompetensintyg, apparatkörkort'), M + 15, 11.8);
+      pdfPut(doc, [S.settings.orgName, UI.kompDept || T('common.allDepts'), 'Utskrivet ' + dayKey(), STANDALONE && 'Bara intyg från en dator'].filter(Boolean).join('   '), M + 15, 16.6, { size: 8.5, color: [255, 255, 255], max: W - 2 * M - 45 });
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text('Sida ' + pageNo, W - M, 11.8, { align: 'right' });
       y = 31;
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2);
-      doc.text('Namn', M, y); doc.text('Avdelning', M + nameW, y);
+      doc.text(T('common.name'), M, y); doc.text(T('common.dept'), M + nameW, y);
       cols.forEach((x, i) => pdfPut(doc, x.d.name, M + nameW + deptW + i * colW, y - 3.4, { size: 8.2, bold: true, color: [62, 89, 98], max: colW - 2, lines: 2 }));
       y += 2.6; doc.setDrawColor(150, 168, 170); doc.setLineWidth(0.35); doc.line(M, y, W - M, y); y += 5.4;
     };
@@ -702,7 +697,7 @@ ACT.kompPdf = async el => {
         /* Status i text, aldrig bara färg. Ogiltiga och saknade markeras dessutom med en grå ruta. */
         if (s.key !== 'ok' && s.key !== 'none') { doc.setFillColor(236, 240, 240); doc.rect(x - 1.2, y - 4, colW - 1.6, 7.6, 'F'); }
         doc.setTextColor(13, 43, 51); doc.setFont('helvetica', s.key === 'ok' || s.key === 'none' ? 'normal' : 'bold'); doc.setFontSize(8.4);
-        doc.text(T(s.short), x, y);
+        doc.text(P(s.short), x, y);
         if (s.z) pdfPut(doc, s.key === 'invalid' ? s.z.version || '' : 'till ' + dayKey(new Date(s.z.validUntil)), x, y + 3, { size: 6.8, color: [62, 89, 98], max: colW - 2 });
       });
       y += rowH;
@@ -711,8 +706,8 @@ ACT.kompPdf = async el => {
     if (y > H - 26) { doc.addPage('a4', 'landscape'); head(); }
     doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
     const sumLine = ['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => `${CERT_ST[k].label}: ${counts[k] || 0}`).join('   ');
-    doc.text(T(sumLine), M, H - 17);
-    doc.text(doc.splitTextToSize(T(`"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. ${BRAND} sparar bara namn och avdelning.${STANDALONE ? ' Appen kördes fristående, så intyg från andra datorer är inte med.' : ''}`), W - 2 * M), M, H - 12);
+    doc.text(P(sumLine), M, H - 17);
+    doc.text(doc.splitTextToSize(P(`"Saknas" betyder att kursen krävs för avdelningen men att intyg saknas. "-" betyder att kursen inte krävs. Ett intyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut. ${BRAND} sparar bara namn och avdelning.${STANDALONE ? ' Appen kördes fristående, så intyg från andra datorer är inte med.' : ''}`), W - 2 * M), M, H - 12);
     await saveFile('cleamu-kompetensintyg.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast('PDF-filen kunde inte skapas. Kontrollera nätverket och försök igen.', 'crit'); }
   el.disabled = false;
@@ -731,7 +726,7 @@ function coursesAdminTpl() {
     return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#kursadmin-${d.id}">${d.name}</a>
       <span class="row-sub">${c ? `${c.modules.length} moduler och ${c.questions.length} frågor, skapad ${fmtDate(c.madeAt)} ur ${c.version || 'manualen'}.${(c.depts || []).length ? ' Krävs för ' + c.depts.join(', ') + '.' : ''}` : `Ingen kurs än. Manual ${verLine(m)}.`}</span></div>
       <div class="row-meta"><span class="badge ${st.cls}">${st.ic ? icon(st.ic) : ''}${st.label}</span>${demoBadge(c)}
-        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? 'Visa' : 'Granska'}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa kurs</button>` : ''}</div></div>`;
+        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : 'Granska'}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}Skapa kurs</button>` : ''}</div></div>`;
   })}</div>
   <p class="hint mt8">AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.${aiReady() ? '' : html` ${aiWhyBtn()}`}</p>`;
 }
@@ -742,7 +737,6 @@ const ED = { id: '', c: null, dirty: false, busy: false, pages: [], sig: '' };
 const edSig = (c, m) => canon([c && courseDoc(c), manRev(m), m && [m.title, verLine(m)], S.settings.certMonths, allDepts(), aiReady()]);
 const GEN = { id: '', busy: false, text: '', prog: 0, ctl: null };
 V.kursadmin = {
-  title: 'Apparatkörkort',
   async render(el, route) {
     if (adminGate(el)) return;
     const d = deviceById(route.id), m = d && manualFor(d);
@@ -775,7 +769,7 @@ function drawEditor(el, d, m) {
   /* Utan manualens text går varken modulerna eller frågorna att kontrollera, och alla skulle se ut att vara fel. */
   if (!stale && !ED.pages.length) {
     ED.sig = '';
-    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${noText()}<br><button type="button" class="btn btn-s" data-act="kaReload">Försök igen</button></div></div>`);
+    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${noText()}<br><button type="button" class="btn btn-s" data-act="kaReload">${T('common.retry')}</button></div></div>`);
     return;
   }
   ED.sig = edSig(c, m);
@@ -810,16 +804,16 @@ function moduleEditTpl(m, x, i, c) {
   return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3">${i + 1}. ${x.title}</h3><span class="small muted">Sida ${x.page}${x.section ? ', ' + x.section : ''}</span></div>
     <div class="mtext small">${markedText(x.text, moduleMarks(m, ED.pages, x))}</div>
     <div class="rowflex mt8"><button type="button" class="btn btn-s" data-act="openPage" data-m="${m.id}" data-r="${c.rev}" data-p="${x.page}" data-s="${x.start}" data-e="${x.end}">${icon('book', 'ic-s')}Visa i manualen</button><span class="sp"></span>
-      <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>Flytta upp</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>Flytta ned</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">Ta bort</button></div></div>`;
+      <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>Flytta upp</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>Flytta ned</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">${T('common.remove')}</button></div></div>`;
 }
 function questionEditTpl(q, i) {
   const chk = checkQuestion(ED.pages, q), opts = q.options || [];
   return html`<fieldset class="panel kqedit"><legend class="sr">Fråga ${i + 1}</legend>
-    <div class="panel-h"><h3 class="h3">Fråga ${i + 1}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}Stämmer med manualen</span>` : html`<span class="badge b-warn">${icon('warn')}Behöver åtgärdas</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">Ta bort</button></div>
-    <div class="field"><label for="kq${i}">Fråga</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300">${q.q}</textarea></div>
+    <div class="panel-h"><h3 class="h3">Fråga ${i + 1}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}Stämmer med manualen</span>` : html`<span class="badge b-warn">${icon('warn')}Behöver åtgärdas</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">${T('common.remove')}</button></div>
+    <div class="field"><label for="kq${i}">${T('common.question')}</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300">${q.q}</textarea></div>
     <div class="kopts" role="radiogroup" aria-label="Svarsalternativ för fråga ${i + 1}. Markera rätt svar.">${[0, 1, 2, 3].map(k => html`<div class="kopt"><label class="kopt-r"><input type="radio" name="r${i}" value="${k}" ${q.correct === k ? 'checked' : ''}><span class="sr">Alternativ ${k + 1} är rätt svar</span></label><input class="input" name="o${i}_${k}" value="${opts[k] || ''}" maxlength="200" aria-label="Alternativ ${k + 1}"></div>`)}</div>
     <p class="hint">Markera rätt svar med den runda knappen.</p>
-    <div class="formgrid mt8"><div class="field"><label for="kp${i}">Sida</label><input class="input" id="kp${i}" name="p${i}" type="number" min="1" value="${q.page || ''}"></div>
+    <div class="formgrid mt8"><div class="field"><label for="kp${i}">${T('common.page')}</label><input class="input" id="kp${i}" name="p${i}" type="number" min="1" value="${q.page || ''}"></div>
       <div class="field full"><label for="kc${i}">Citat ur manualen som visar rätt svar</label><textarea class="textarea" id="kc${i}" name="c${i}" rows="2">${q.quote}</textarea><span class="hint">Visas för personalen som förklaring. Hela meningen ur manualen visas.</span></div></div>
     ${chk.why.length ? html`<ul class="kissues">${chk.why.map(w => html`<li>${w}</li>`)}</ul>` : ''}
   </fieldset>`;
@@ -911,7 +905,7 @@ ACT.courseApprove = async el => {
 function drawGen() {
   const el = $('#kaGen');
   if (!el) return;
-  setHTML(el, html`<div class="panel stack"><div class="typing">${dots()}<span>${GEN.text}</span><span class="sp"></span><button class="btn btn-s" data-act="genStop">Avbryt</button></div>
+  setHTML(el, html`<div class="panel stack"><div class="typing">${dots()}<span>${GEN.text}</span><span class="sp"></span><button class="btn btn-s" data-act="genStop">${T('common.cancel')}</button></div>
     <div class="progress"><i style="width:${GEN.prog}%"></i></div>
     <p class="hint">AI väljer ut manualens viktigaste stycken, ett tema i taget, och formulerar sedan kunskapsfrågor. Varje fråga kontrolleras mot manualen. Det tar en stund.</p></div>`);
 }
