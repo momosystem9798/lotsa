@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
-import { pdfFile, textFile, broken, locked, batchFiles } from './filer.mjs';
+import { pdfFile, textFile, broken, locked, batchFiles, bigManual, UNIK } from './filer.mjs';
 
 /* Sökvägar räknas från testmappen. Playwright och Chrome kan pekas ut med PLAYWRIGHT och CHROME. */
 const TEST = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(TEST);
@@ -404,6 +404,78 @@ await test('flera-manualer-enhet', async () => {
   expect(K.batchNeeds(two).join(' ') === 'Kontrollera utgivningsdatumet.', 'ett datum i framtiden stoppas');
   two.meta.issued = '2026-05-20'; two.meta.version = 'Rev 19121212-1212';
   expect(K.batchNeeds(two).join(' ').includes('personnummer'), 'personnummer i uppgifterna stoppas');
+});
+
+/* Stora manualer. Sökindexet ska ge samma sidor i samma ordning som BM25 räknat rakt av, sida för sida, och inget arbete
+   får gå igenom en hel manual i ett svep. Klockan här går 10 ms varje gång den läses, så varje ställe där webbläsaren får
+   ordet (breathe) syns som ett anrop till setTimeout. */
+await test('stora-manualer-enhet', async () => {
+  const vm = await import('node:vm');
+  let pauses = 0, now = Date.parse('2026-12-01T12:00:00');
+  const box = { V: {}, UI: {}, STANDALONE: null, console: { ...console, warn() {} }, setTimeout: fn => { pauses++; return setImmediate(fn); }, clearTimeout, setInterval, clearInterval, requestAnimationFrame: () => 0, addEventListener() {}, Blob, tick: () => (now += 10),
+    document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, documentElement: { classList: { toggle() {}, add() {}, remove() {} } } },
+    location: { hash: '', protocol: 'file:', href: 'file:///index.html' }, localStorage: { getItem: () => null, setItem() {} }, navigator: {} };
+  box.window = box;
+  vm.createContext(box);
+  vm.runInContext('Date.now = tick;' + readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch']) vm.runInContext(readFileSync(join(ROOT, 'src/js', file + '.js'), 'utf8'), box);
+  const K = vm.runInContext(`({ hydrateDemo, terms, pageIndex, rankPages, chunksSoon, chunksOf, chunkIndex, pagesOf, forgetText, unreadNames, writeParts, maskPages, manualFor, deviceById, searchPassages, alarmEvidence, buildLocalContext, codeDiff, MEM,
+    add(id, name, pages) {
+      MEM.set('devices/' + id, { name, model: name, dept: 'IVA' });
+      MEM.set('manuals/m-' + id, { deviceId: id, title: name, version: 'Rev C', issued: '2026-03-02', lang: 'sv', uploadedAt: 1000, pageCount: pages.length, textPages: pages.length, alarms: {} });
+      this.parts(id, pages);
+    },
+    parts(id, pages) { for (let i = 0; i * 50 < pages.length; i++) MEM.set('manuals/m-' + id + '/parts/1000-' + i, { rev: 1000, i, pages: pages.slice(i * 50, i * 50 + 50) }); dataRev++; } })`, box);
+  K.hydrateDemo();
+  const N = 300, text = (n, name) => bigManual(n, name).map((l, i) => ({ n: i + 1, text: l.join('\n').replace(/\n{3,}/g, '\n\n').trim() }));
+  K.add('stor', 'Testpump B5', text(N, 'Testpump B5'));
+  K.add('liten', 'Sensor S7', text(20, 'Sensor S7'));
+  const dev = K.deviceById('stor'), m = K.manualFor(dev), pages = await K.pagesOf(m), small = await K.pagesOf(K.manualFor(K.deviceById('liten')));
+  expect(pages.length === N && small.length === 20, 'manualerna läses in i sin helhet');
+  const during = async job => { const from = pauses; await job(); return pauses - from; };
+
+  /* Orden delas upp på samma sätt för texten och för frågan. */
+  const same = (a, b, what) => expect(JSON.stringify(a) === JSON.stringify(b), `${what}: ${JSON.stringify(a)}`);
+  same([...K.terms('Kontrollera batterierna och E-23, nät-kabeln på 12 V.')], ['kontroller', 'batteri', 'e23', '23', 'nätkabeln', 'nät', 'kabel', '12'], 'orden');
+  /* Samma sidor, ordning och poäng som BM25 utan index. */
+  const k1 = 1.4, b = 0.75, docs = pages.map(p => ({ n: p.n, ts: [...K.terms(p.text)] })), avg = docs.reduce((a, d) => a + d.ts.length, 0) / N;
+  const plain = q => {
+    const want = [...new Set(K.terms(q))].map(t => ({ t, df: docs.filter(d => d.ts.includes(t)).length }));
+    return docs.map(d => ({ n: d.n, score: want.reduce((sc, { t, df }) => { const f = d.ts.filter(x => x === t).length; return f ? sc + Math.log(1 + (N - df + 0.5) / (df + 0.5)) * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.ts.length / avg)) : sc; }, 0) })).filter(x => x.score > 0).sort((x, y) => y.score - x.score);
+  };
+  const built = await during(() => K.pageIndex(m, pages));
+  expect(built >= N, `indexet byggs med en paus per sida: ${built}`);
+  const idx = await K.pageIndex(m, pages);
+  for (const q of [UNIK, 'Hur byter jag batteri?', 'partikelfilter', 'E-102', 'Hur rengör jag slangen efter användning?', 'ventil ventil ventil', '12,5 sekunder', 'medicinteknik', 'och att den', 'xyzzy']) {
+    const got = K.rankPages(idx, K.terms(q)).map(x => [x.n, x.score]), want = plain(q).map(x => [x.n, x.score]);
+    expect(JSON.stringify(got) === JSON.stringify(want), `samma sidor för "${q}": ${JSON.stringify(got.slice(0, 3))}, inte ${JSON.stringify(want.slice(0, 3))}`);
+  }
+  expect((await K.searchPassages(UNIK, 'stor'))[0].n === N / 2, 'meningen hittas på sin sida');
+
+  /* Två sökningar samtidigt bygger ett index. Inget arbete håller webbläsaren upptagen en hel manual igenom. */
+  K.forgetText('m-stor');
+  expect(await K.pagesOf(K.manualFor(K.deviceById('liten'))) === small, 'andra manualers text ligger kvar i minnet');
+  const again = await K.pagesOf(m), two = await Promise.all([K.pageIndex(m, again), K.pageIndex(m, again)]);
+  expect(two[0] === two[1] && two[0] !== idx, 'indexet byggs om, men bara en gång');
+  const first = async job => { K.forgetText('m-stor'); return during(job); }, copy = () => pages.map(p => ({ ...p }));
+  for (const [what, need, job] of [
+    ['sökningen', N, () => K.searchPassages('batteri', 'stor')], ['larmkoden', N, () => K.alarmEvidence('Q-999', 'stor')], ['frågan', 2 * N, () => K.buildLocalContext('Hur byter jag batteri?', [dev], '')],
+    ['stycken', N, async () => K.chunksSoon(m, await K.pagesOf(m))], ['sparandet', N, () => K.writeParts('m-prov', pages, 2000)], ['personnummer', N, () => K.maskPages(copy())]]) {
+    const n = await first(job);
+    expect(n >= need, `${what} lämnar plats för annat minst ${need} gånger: ${n}`);
+  }
+  expect(JSON.stringify(await K.chunksSoon(m, pages)) === JSON.stringify((K.forgetText(), K.chunksOf(m, pages))), 'styckena är desamma med och utan pauser');
+
+  /* En text som inte går att läsa, helt eller delvis, är aldrig samma sak som att svaret saknas i manualen. */
+  K.forgetText();
+  K.MEM.delete('manuals/m-stor/parts/1000-3');
+  expect((await K.pagesOf(m)).length === 0, 'en del av texten räcker inte');
+  const err = await K.searchPassages('batteri', 'stor').then(() => '', e => e.code), err2 = await K.alarmEvidence('Q-999', 'stor').then(() => '', e => e.code);
+  expect(err === 'no_text' && err2 === 'no_text', `sökningen och larmkoden ger felet no_text: ${err}, ${err2}`);
+  expect((await K.searchPassages('batteri', null)).length > 0 && K.unreadNames().join() === 'Testpump B5', 'de andra manualerna söks, och den som saknas namnges: ' + K.unreadNames());
+  expect((await K.codeDiff(m, small)).startsWith('Larmkoderna kunde inte jämföras'), 'larmkoderna jämförs inte mot en tom text');
+  K.parts('stor', pages);
+  expect((await K.searchPassages(UNIK, 'stor'))[0].n === N / 2 && !K.unreadNames().length, 'nästa försök läser texten');
 });
 
 /* Felanmälan: status från äldre versioner, ärendenummer, e-postlänken, kön och det förifyllda "redan provat". */

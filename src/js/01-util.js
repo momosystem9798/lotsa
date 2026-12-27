@@ -162,14 +162,17 @@ function loadScript(src) {
 }
 
 /* ----- Aviseringar och överlägg ----- */
-/* msg är text eller en mall med en länk. En länk ska hinna läsas och tryckas på, så den visas längre. */
+/* msg är text eller en mall med en länk. En länk ska hinna läsas och tryckas på, så den visas längre. I en telefon ligger
+   aviseringen över sidans överkant. Därför visas bara den senaste med länk, och den försvinner när man har följt länken. */
 function toast(msg, kind = '') {
-  const el = document.createElement('div');
-  el.className = 'toast ' + kind;
+  const el = document.createElement('div'), link = isRaw(msg);
+  if (link) $$('#toasts .has-link').forEach(x => x.remove());
+  el.className = `toast ${kind} ${link ? 'has-link' : ''}`;
   el.setAttribute('role', kind === 'crit' ? 'alert' : 'status');
   setHTML(el, html`${icon(kind === 'crit' ? 'warn' : 'check')}<span>${msg}</span>`);
+  if (link) el.addEventListener('click', e => { if (e.target.closest('a')) setTimeout(() => el.remove(), 0); });
   $('#toasts').append(el);
-  setTimeout(() => el.remove(), isRaw(msg) ? 9000 : kind === 'crit' ? 6500 : 3800);
+  setTimeout(() => el.remove(), link ? 9000 : kind === 'crit' ? 6500 : 3800);
 }
 const overlays = [];
 function overlayTabStops(node) {
