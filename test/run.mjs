@@ -2164,8 +2164,8 @@ await test('rapport-siffror', async () => {
   expect(await page.locator('[data-rchart] .hit').count() === 30, 'en stapel för varje dag');
   /* Tabellvyn har en rad för varje dag och summerar till samma antal. */
   await page.click('.chart:has([data-rchart]) [data-act="vizTable"]');
-  const rows = await page.$$eval('.chart:has([data-rchart]) .chart-table tbody tr', trs => trs.map(tr => Number(tr.children[1].textContent)));
-  expect(rows.length === 30 && rows.reduce((a, n) => a + n, 0) === 8, 'tabellen har alla dagar och summerar till 8: ' + rows.join(' '));
+  const perDay = await page.$$eval('.chart:has([data-rchart]) .chart-table tbody tr', trs => trs.map(tr => Number(tr.children[1].textContent)));
+  expect(perDay.length === 30 && perDay.reduce((a, n) => a + n, 0) === 8, 'tabellen har alla dagar och summerar till 8: ' + perDay.join(' '));
   /* 90 dagar tar med frågan för 40 dagar sedan. */
   await page.click('[data-act="repDays"][data-n="90"]');
   await page.waitForSelector('[data-rchart] svg');
