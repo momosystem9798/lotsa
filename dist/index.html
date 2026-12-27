@@ -2204,8 +2204,11 @@ const STANDALONE = (() => {
   const merge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b)) o[k] = isObj(b[k]) && isObj(a[k]) ? merge(a[k], b[k]) : clone(b[k]); return o; };
   const err = (code, message, extra) => Object.assign({ code, message: message || code }, extra || {});
 
-  /* ----- Lagring i IndexedDB: allt läses in vid start och skrivs igenom vid ändring ----- */
+  /* ----- Lagring i IndexedDB: allt läses in vid start och skrivs igenom vid ändring -----
+     Undantaget är manualernas text, som är nästan all data. Den läses ur databasen först när någon behöver den, annars
+     blir starten långsammare för varje manual. I docs står FAR i stället för texten. */
   const docs = new Map();
+  const FAR = {}, isText = path => /^manuals\/[^/]+\/parts\//.test(path);
   const listeners = new Set();
   let idb = null;
   const collOf = p => p.split('/').slice(0, -1).join('/');
@@ -2223,14 +2226,32 @@ const STANDALONE = (() => {
   }
   function idbAll(dbh) {
     return new Promise(resolve => {
+      const out = [];
       try {
-        const st = dbh.transaction('docs').objectStore('docs'), out = [];
-        const cur = st.openCursor();
-        cur.onsuccess = () => { const c = cur.result; if (c) { out.push([c.key, c.value]); c.continue(); } else resolve(out); };
-        cur.onerror = () => resolve(out);
-      } catch (e) { resolve([]); }
+        const tx = dbh.transaction('docs'), st = tx.objectStore('docs'), keys = st.getAllKeys();
+        keys.onsuccess = () => keys.result.forEach(k => {
+          if (isText(k)) { out.push([k, FAR]); return; }
+          const r = st.get(k);
+          r.onsuccess = () => out.push([k, r.result]);
+          r.onerror = e => e.preventDefault(); /* ett trasigt dokument stoppar inte de andra */
+        });
+        tx.oncomplete = tx.onabort = () => resolve(out);
+      } catch (e) { resolve(out); }
     });
   }
+  /* Hämtar text ur databasen. Det som en annan flik har tagit bort sedan starten finns inte med i svaret. */
+  function idbRead(paths) {
+    return new Promise((resolve, reject) => {
+      const out = new Map();
+      try {
+        const tx = idb.transaction('docs'), st = tx.objectStore('docs');
+        paths.forEach(p => { const r = st.get(p); r.onsuccess = () => { if (r.result !== undefined) out.set(p, r.result); }; });
+        tx.oncomplete = () => resolve(out);
+        tx.onabort = () => reject(idbErr(tx.error));
+      } catch (e) { reject(idbErr(e)); }
+    });
+  }
+  const idbErr = e => err(e && e.name === 'QuotaExceededError' ? 'quota_exceeded' : 'unavailable', e && e.message);
   function idbWrite(path, value) {
     if (!idb) return Promise.resolve();
     return new Promise((resolve, reject) => {
@@ -2238,16 +2259,21 @@ const STANDALONE = (() => {
         const tx = idb.transaction('docs', 'readwrite'), st = tx.objectStore('docs');
         if (value === undefined) st.delete(path); else st.put(value, path);
         tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(err('unavailable', tx.error && tx.error.message));
-        tx.onabort = () => reject(err('unavailable', tx.error && tx.error.message));
-      } catch (e) { reject(err('unavailable', e.message)); }
+        tx.onabort = () => reject(idbErr(tx.error));
+      } catch (e) { reject(idbErr(e)); }
     });
   }
-  const snapOf = coll => ({
-    docs: [...docs].filter(([p]) => collOf(p) === coll).sort((a, b) => (a[0] < b[0] ? -1 : 1))
-      .map(([p, d]) => ({ id: idOf(p), exists: true, data: () => clone(d) })),
+  const inColl = coll => [...docs].filter(([p]) => collOf(p) === coll).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const snapOf = (coll, rows = inColl(coll).map(([p, d]) => [p, () => clone(d)])) => ({
+    docs: rows.map(([p, data]) => ({ id: idOf(p), exists: true, data })),
     metadata: { fromCache: false, hasPendingWrites: false }
   });
+  /* Text som hämtas ur databasen är redan en egen kopia. */
+  async function readColl(coll) {
+    const rows = inColl(coll), far = await idbRead(rows.filter(r => r[1] === FAR).map(r => r[0]));
+    return snapOf(coll, rows.filter(([p, d]) => d !== FAR || far.has(p)).map(([p, d]) => [p, () => (d === FAR ? far.get(p) : clone(d))]));
+  }
+  const readDoc = async path => { const d = docs.get(path); return d === FAR ? (await idbRead([path])).get(path) : clone(d); };
   const notify = coll => listeners.forEach(l => { if (l.coll === coll) setTimeout(() => l.cb(snapOf(coll)), 0); });
   const docPath = path => { if (path.split('/').length % 2) throw new TypeError('Ogiltig sökväg: ' + path); return path; };
   async function put(path, value) {
@@ -2255,6 +2281,7 @@ const STANDALONE = (() => {
     if (value === undefined) docs.delete(path); else docs.set(path, value);
     try { await idbWrite(path, value); }
     catch (e) { if (before === undefined) docs.delete(path); else docs.set(path, before); throw e; }
+    if (value !== undefined && isText(path)) docs.set(path, FAR);
     notify(collOf(path));
   }
   const db = {
@@ -2262,16 +2289,20 @@ const STANDALONE = (() => {
       docPath(path);
       return {
         id: idOf(path), path,
-        async get() { const d = docs.get(path); return { id: idOf(path), exists: d !== undefined, data: () => clone(d) }; },
+        async get() { const d = await readDoc(path); return { id: idOf(path), exists: d !== undefined, data: () => d }; },
         async set(data) { await put(path, clone(data)); },
-        async update(data) { if (!docs.has(path)) throw err('invalid_argument', 'Dokumentet finns inte'); await put(path, merge(docs.get(path), data)); },
+        async update(data) {
+          const d = docs.get(path);
+          if (d === undefined) throw err('invalid_argument', 'Dokumentet finns inte');
+          await put(path, merge(d === FAR ? await readDoc(path) : d, data));
+        },
         async delete() { await put(path, undefined); }
       };
     },
     collection(coll) {
       return {
         path: coll,
-        async get() { return snapOf(coll); },
+        async get() { return isText(coll + '/x') ? readColl(coll) : snapOf(coll); },
         onSnapshot(cb) { const l = { coll, cb }; listeners.add(l); setTimeout(() => cb(snapOf(coll)), 0); return () => listeners.delete(l); },
         doc: id => db.doc(coll + '/' + id)
       };
