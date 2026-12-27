@@ -26,6 +26,35 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-27 – Tillgänglighet enligt WCAG 2.1 AA
+**Gren:** `auto/2026-12-27-tillganglighet` (från `main`) · **Av:** Claude, nattlig byggkörning
+**Vad:** punkten "Tillgänglighetsgranskning (WCAG 2.1 AA)" i `BACKLOG.md`. Alla sidor, dialoger och lägen är genomgångna på båda språken, i telefon och dator, i ljust läge, mörkt läge och nattläge. Mätningen hittade 223 olika fel i telefonbredd och 170 på dator före ändringen. Nu är det noll.
+- **Kontrast:** grå och grön text, kanterna runt fält och reglage, förloppsmätare och favoriternas stjärna är tydligare. Text har minst 4,5:1 mot bakgrunden, ikoner och fältkanter minst 3:1. Färgerna står överst i `src/styles.css`, och `--field` är ny.
+- **Fokus försvinner inte längre.** När en sida ritades om tappade webbläsaren bort var man var, och nästa tryck på Tab började om överst. Nu minns `setHTML`, `repaint` och `swapHTML` (`src/js/01-util.js`) vad som hade fokus och ger tillbaka det. När en dialog stängs går fokus till knappen som öppnade den, och sidan bakom en öppen dialog går inte att nå.
+- **Tangentbord:** knappen "Hoppa till innehållet" går förbi menyn. Piltangenterna, Home och End går mellan flikar, och dag för dag i linjediagrammet. Ramen runt det som har fokus syns alltid och täcks inte av det som ligger fast på skärmen. En ny sida börjar vid sin rubrik, och webbläsarens flik visar sidans namn.
+- **Skärmläsare:** svaret läses upp när det är klart, och sökningar säger hur många träffar de gav. Ett fel i ett formulär står vid fältet, som får fokus (`badField`), i stället för bara i en avisering. Dialoger, flikar, förloppsmätare och likadana knappar i en lista har namn. Manualens text är märkt med manualens språk (`inLang` i `src/js/05-ui.js`), så att en engelsk manual läses med engelskt uttal i den svenska appen. Flaggade svar och ärenden sparar därför manualens språk.
+- **Diagram:** alla siffror finns som text eller i den tabell som knappen Tabell visar. Andelen per frågetyp står i förklaringen i stället för inne i stapeln, och Värderapporten skriver "N % lösta utan MT" under varje enhet i stället för i en ruta som bara syntes med mus.
+- **Förstorad text, hög kontrast och rörelse:** appen går att använda vid 400 % zoom, med större avstånd i texten och i Windows läge för hög kontrast. Inget rör sig när systemet är inställt på mindre rörelse.
+- **Rättat på vägen:** aviseringar ligger kvar så länge att de hinner läsas, och diagrammet "Var behövs kompetens" säger att det saknas frågor i stället för att vara tomt.
+- **Tester:** `accessible()` i `test/a11y.mjs` mäter varje rad i `test/mobil.mjs` med axe-core och egna kontroller, i telefon (`mobil-*`) och dator (`dator-*`). Nya är också `tangentbord-*`, `skarmlasare-*`, `manualens-sprak`, `mindre-rorelse`, `hog-kontrast`, `mobil-forstorad-*` och `mobil-textavstand-*`. axe-core installeras från npm: kör `npm install` i `test/` igen.
+
+`README.md` har ett nytt avsnitt, "Tillgänglighet", med regler för den som ändrar i koden. `CLAUDE.md` har en ny konvention som hänvisar dit.
+**Varför:** ägarens beslut. Tillgänglighet är en av prioriteringarna i `VISION.md`. Den som använder tangentbord, skärmläsare eller förstorad text ska klara samma saker som alla andra.
+**Testat:** `node build.mjs` och hela testsviten, där alla 119 tester gick igenom (101 på `main`).
+- Alla rader i `test/mobil.mjs` är mätta utan fel: 124 i 360 px, på svenska i ljust läge och på engelska i mörkt läge, och 121 i 1280 px i ljust och mörkt läge.
+- 31 fel är inlagda ett i taget i en kopia för att pröva testerna. Alla hittades, två av dem först sedan `hog-kontrast` hade skärpts.
+- Frågan från posten om mobilgenomgången är prövad: tabellerna som visas som rader i telefonen behåller sina rubriker och rader för skärmläsaren (läst i webbläsarens tillgänglighetsträd).
+- Skärmbilder är granskade i telefon och dator, även förstorade och i hög kontrast.
+- *Inte testat:* med en riktig skärmläsare (NVDA, JAWS, VoiceOver, TalkBack), i Windows riktiga läge för hög kontrast, på en riktig telefon eller i Safari och Firefox.
+**Kvar att göra / att veta:**
+- Automatiska tester hittar inte allt. Låt någon som använder skärmläsare till vardags prova appen före en pilot.
+- PDF-filerna (snabbkort, etiketter, intyg, kompetensmatris och Värderapport) är inte taggade för skärmläsare. jsPDF har inget stöd för det, så vitt jag vet.
+- Tips, kommentarer och manualernas titlar läses på appens språk, även om de är skrivna på ett annat. Flaggade svar och ärenden från äldre versioner saknar uppgift om språk och läses också så.
+- I 320 px bredd, som motsvarar 400 % zoom, är några exempeltexter i fält avklippta, och breda tabeller rullas i sin egen ruta. Dialogernas knappar följer då med innehållet i stället för att ligga fast längst ner, så att det finns plats att läsa.
+- Den byggda filen är 984 kB, mot 955 kB på `main`.
+
+---
+
 ## 2026-12-27 – Engelska, del 2: resten av appen
 **Gren:** `auto/2026-12-27-engelska-resten` (från `main`), [pull request 15](https://github.com/momosystem9798/lotsa/pull/15) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Engelska, del 2: resten av appen" i `BACKLOG.md`.

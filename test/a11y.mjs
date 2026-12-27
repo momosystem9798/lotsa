@@ -1,6 +1,7 @@
 /* Tillgänglighet: det i WCAG 2.1 A och AA som går att mäta i en bild av appen. Testerna mobil-* och dator-* i run.mjs kör
    accessible(page) efter varje scen i mobil.mjs. Svaret är en lista med fel. Är den tom håller scenen måttet.
-   Det som kräver att någon trycker, tabbar eller lyssnar ligger i testerna tangentbord-* och skarmlasare. */
+   Det som kräver att någon trycker, tabbar eller lyssnar ligger i testerna tangentbord-*, skarmlasare-*, mindre-rorelse och
+   hog-kontrast i run.mjs. listen(page) längst ner hör till dem. */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
