@@ -216,10 +216,10 @@ function extractCodes(pages) {
   return [...set];
 }
 /* Prioriteten står på svenska i larmregistret, även för en manual på engelska. */
-const PRIO = { 'hög': ['p-hog', 'text.prioHigh'], 'medelhög': ['p-medel', 'text.prioMedium'], 'medel': ['p-medel', 'text.prioMedium'], 'låg': ['p-lag', 'text.prioLow'] };
+const PRIO = { 'hög': ['p-hog', 'text.prioHigh', 'text.high'], 'medelhög': ['p-medel', 'text.prioMedium', 'text.medium'], 'medel': ['p-medel', 'text.prioMedium', 'text.medium'], 'låg': ['p-lag', 'text.prioLow', 'text.low'] };
 function prioOf(p) {
   const x = PRIO[String(p || '').toLowerCase()];
-  return x ? { cls: x[0], label: T(x[1]) } : null;
+  return x ? { cls: x[0], label: T(x[1]), short: T(x[2]) } : null;
 }
 
 /* ----- Spärr för personnummer ----- */
