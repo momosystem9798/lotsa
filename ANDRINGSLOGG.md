@@ -26,7 +26,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 ---
 
 ## 2026-12-27 – Engelska, del 1: språkval och demon
-**Gren:** `auto/2026-12-27-engelska-demo` (från `auto/2026-12-27-prestanda`, pull request 12) · **Av:** Claude, nattlig byggkörning
+**Gren:** `auto/2026-12-27-engelska-demo` (från `auto/2026-12-27-prestanda`, pull request 12), [pull request 13](https://github.com/momosystem9798/lotsa/pull/13) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Engelska, del 1: språkval och demon" i `BACKLOG.md`.
 - **Språkval:** svenska eller engelska väljs längst ner i menyn, med knappen SV/EN överst i telefonen eller under Mer (`myLang` och `useLang` i `src/js/10-app.js`). Valet sparas per person. Första gången gäller webbläsarens språk, och svenska om det inte finns i appen.
 - **`#demo-en`** startar demon på engelska och `#demo-sv` på svenska. Hela demon går att köra på engelska utan ett svenskt ord.
