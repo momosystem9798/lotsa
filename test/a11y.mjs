@@ -26,6 +26,10 @@ function look() {
   const seen = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && [...el.getClientRects()].some(r => r.width > 1 && r.height > 1) && !el.closest('.sr');
   const off = el => !!el.closest(':disabled,[aria-disabled="true"]') || !!((el.closest('label') || {}).control || {}).disabled;
 
+  /* Något har alltid fokus, och är en dialog öppen ligger det i den. */
+  if (was === document.body) bad.push('ingenting har fokus');
+  else if (!top.contains(was)) bad.push(`${what(was)} har fokus utanför dialogen`);
+
   /* Färger som röd, grön, blå (0–255) och täckning (0–1). */
   const rgb = s => { const n = (s.match(/[\d.]+(?:e-\d+)?/g) || [0, 0, 0, 0]).map(Number), k = s.startsWith('color(') ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1]; };
   const over = (a, b) => { const t = a[3] + b[3] * (1 - a[3]); return t ? [0, 1, 2].map(i => (a[i] * a[3] + b[i] * b[3] * (1 - a[3])) / t).concat(t) : [0, 0, 0, 0]; };

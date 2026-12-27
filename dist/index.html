@@ -7130,6 +7130,8 @@ function loadScript(src) {
    Koden som ritar om kan flytta fokus själv. Då rör setHTML det inte. */
 const HEADS = 'h1,h2,h3', ITEMS = '.rows > *,.stack > *,.tiles > *,.chat-log > *,tbody > tr,ul > li,ol > li';
 const shown = el => el.getClientRects().length > 0;
+/* Syns någon del av elementet just nu, utan att man rullar? */
+const inSight = el => { const r = el.getBoundingClientRect(), m = (el.closest('#main,[role="dialog"]') || document.body).getBoundingClientRect(); return r.bottom > m.top && r.top < m.bottom; };
 /* Väljaren som hittar samma sak igen. data-ctx är nytt varje gång och räknas därför inte. */
 function focusKey(el) {
   if (el.id) return '#' + CSS.escape(el.id);
@@ -7143,7 +7145,7 @@ function focusTrace(el) {
   const row = item && area.contains(item.parentElement) ? item.parentElement : null;
   let caret = null;
   if (/^(?:INPUT|TEXTAREA)$/.test(el.tagName)) try { caret = el.selectionStart === null ? null : [el.selectionStart, el.selectionEnd]; } catch (e) { /* fältet har ingen markör */ }
-  return { area, key, n: same.length, at: same.indexOf(el), heads: headsOver(el, area).map(headName), caret, parked: el === parked,
+  return { area, key, n: same.length, at: same.indexOf(el), heads: headsOver(el, area).map(headName), caret, parked: el === parked, seen: inSight(el),
     row: row && { cls: row.tagName.toLowerCase() + [...row.classList].map(c => '.' + CSS.escape(c)).join(''), at: [...row.children].indexOf(item), under: headName(headsOver(row, area)[0]) } };
 }
 /* Samma knapp eller fält som förut. Finns flera likadana ska de vara lika många som förut, eller bara en under samma rubrik. */
@@ -7167,8 +7169,9 @@ function park(el) {
 function focusNear(t) {
   const area = t && t.area.isConnected && t.area !== document.body ? t.area : $('#view');
   const list = t && t.row && $$(t.row.cls, area).find(l => l.children.length && headName(headsOver(l, area)[0]) === t.row.under);
-  const heads = $$(HEADS, area).filter(shown);
-  park((list && list.children[Math.min(t.row.at, list.children.length - 1)]) || (t && t.heads.map(x => heads.find(h => headName(h) === x)).find(Boolean)) || heads[0] || $('#main'));
+  const heads = $$(HEADS, area).filter(shown), row = list && list.children[Math.min(t.row.at, list.children.length - 1)];
+  park(row || (t && t.heads.map(x => heads.find(h => headName(h) === x)).find(Boolean)) || heads[0] || $('#main'));
+  if (row && t.seen && !inSight(row)) row.scrollIntoView({ block: 'nearest' }); /* listan blev kortare och flyttade sig */
 }
 /* Ingen knapp och inget fält har fokus: sidan är nyss ritad, eller så är det som hade fokus borta. */
 const focusFree = () => { const a = document.activeElement; return !a || a === document.body || a === parked; };
