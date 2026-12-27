@@ -95,7 +95,9 @@ const LANES = { read: ['read'], ai: ['ocr', 'fill'] };
 const JOBS = {
   read: { wait: 'Väntar på att läsas', text: 'Läser filen', badge: 'Läser',
     async run(it) {
-      const say = (k, text) => batchStep(it, k, text), link = Object.assign(it.link || startRead(it.file, say, it.ctl), { say });
+      const say = (k, text) => batchStep(it, k, text), link = it.link || startRead(it.file, say, it.ctl);
+      link.say = say;
+      if (link.last) say(...link.last); /* från guiden: förloppet fortsätter där det var */
       it.link = null; /* Försök igen läser filen från början */
       const r = await link.p;
       if (r.doc) r.doc.destroy();

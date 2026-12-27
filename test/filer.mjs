@@ -42,6 +42,24 @@ export const batchFiles = async () => [
     ['4 Alarms', 'T-112 SPO2 SENSOR OFF', 'Cause: The sensor is not attached to the monitor.', 'Action: Check the sensor and the cable, and attach it.']])
 ];
 
+/* Körs i webbläsaren. Sidorna efter sidan at i nästa PDF väntar tills window.__openGate() anropas. Då vet testet att filen
+   fortfarande läses, hur snabb datorn än är. window.__pdfPage är den sista sidan som har begärts. */
+export function holdPdf(at) {
+  let open, lib;
+  const gate = new Promise(r => { open = r; });
+  const wrap = v => v && Object.create(v, { getDocument: { value: src => {
+    const task = v.getDocument(src);
+    task.promise.then(doc => {
+      const get = doc.getPage.bind(doc);
+      doc.getPage = async n => { window.__pdfPage = n; if (n > at) await gate; return get(n); };
+    }, () => { /* appen visar felet */ });
+    return task;
+  } } });
+  lib = wrap(window.pdfjsLib);
+  window.__openGate = open;
+  Object.defineProperty(window, 'pdfjsLib', { configurable: true, get: () => lib, set: v => { lib = wrap(v); } });
+}
+
 /* En påhittad manual med så många sidor man vill, till mätningen (matning.mjs) och testerna av stora manualer. Varje sida
    har omkring 2 200 tecken: rubriker, stycken, numrerade steg och varningar, och ett kapitel med larmkoder i slutet.
    Samma antal sidor ger alltid samma text. Meningen i UNIK står på en egen rad på en enda sida, i mitten av manualen. */

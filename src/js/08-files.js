@@ -185,12 +185,18 @@ async function readManualFile(file, onProgress, signal) {
   return { doc, pages, bad, masked, scanned: doc ? blankPages(pages) : [], lang: detectLang(pages.map(p => p.text).join(' ')), ...guessVersion(pages) };
 }
 /* Startar läsningen och svarar med ett jobb: ctl avbryter den och p är resultatet. say(andel, text) visar förloppet och
-   kan bytas under tiden. Därför kan guiden lämna över läsningen till sidan för flera manualer utan att börja om.
-   Förloppet visas högst tio gånger i sekunden. Att rita det för varje sida tar mer kraft än att läsa sidan. */
+   kan bytas under tiden, och last är det senaste som visades. Därför kan guiden lämna över läsningen till sidan för flera
+   manualer utan att börja om. Förloppet visas högst tio gånger i sekunden. Att rita det för varje sida tar mer kraft än
+   att läsa sidan. */
 function startRead(file, say, ctl = new AbortController()) {
-  const job = { ctl, say };
+  const job = { ctl, say, last: null };
   let at = 0;
-  job.p = readManualFile(file, (i, n) => { if (i < n && Math.abs(Date.now() - at) < 100) return; at = Date.now(); job.say(i / n, `Läser sida ${i} av ${n}`); }, ctl.signal);
+  job.p = readManualFile(file, (i, n) => {
+    if (i < n && Math.abs(Date.now() - at) < 100) return;
+    at = Date.now();
+    job.last = [i / n, `Läser sida ${i} av ${n}`];
+    job.say(...job.last);
+  }, ctl.signal);
   return job;
 }
 /* Vad som skiljer larmkoderna i den nya texten från dem i den nuvarande manualen. */
