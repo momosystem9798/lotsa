@@ -8,8 +8,8 @@ import { batchFiles, holdPdf } from './filer.mjs';
 const PDF = join(dirname(fileURLToPath(import.meta.url)), 'testpump.pdf');
 
 /* En telefon med pekskärm. 360 px är den smalaste bredden som är vanlig. Utan rörelser är allt på plats direkt. */
-export const phone = (browser, { width = 360, height = 740, colorScheme = 'light' } = {}) =>
-  browser.newContext({ locale: 'sv-SE', viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce', colorScheme });
+export const phone = (browser, { width = 360, height = 740, colorScheme = 'light', locale = 'sv-SE' } = {}) =>
+  browser.newContext({ locale, viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce', colorScheme });
 
 const rest = (p, ms = 80) => p.waitForTimeout(ms);
 const see = (p, sel) => p.waitForSelector(sel, { timeout: 8000 });
@@ -33,10 +33,11 @@ const ask = async (p, q) => {
 };
 /* Sidan för flera manualer, när ingen fil läses eller tolkas. */
 const batchCalm = async p => { await p.waitForFunction(() => document.querySelector('.bcard') && !document.querySelector('.bcard .typing'), null, { timeout: 30000 }); await rest(p, 150); };
-/* Manualen ser ut att vara uppladdad, men texten finns inte i databasen. */
+/* Manualen ser ut att vara uppladdad, men texten finns inte i databasen. På andra språk än svenska har exempelmanualen
+   språket sist i sitt id. */
 const loseText = (p, id) => p.evaluate(async mid => {
-  const db = await window.claude.use('db'), { pages, ...m } = window.LOTSA_DEMO.manuals.find(x => x.id === mid);
-  await db.doc('manuals/' + mid).set({ ...m, bundled: false, textPages: pages.length });
+  const db = await window.claude.use('db'), { pages, ...m } = window.LOTSA_DEMO.manuals.find(x => x.id === mid), lang = document.documentElement.lang;
+  await db.doc('manuals/' + mid + (lang === 'sv' ? '' : '-' + lang)).set({ ...m, bundled: false, textPages: pages.length });
 }, id);
 const lookUp = async (p, code) => {
   await visit(p, '#larm');
@@ -50,11 +51,13 @@ const photo = async (p, id = '') => {
   await tap(p, '#view [data-act="photo"]');
   if (id) await tap(p, `[data-act="photoDemo"][data-id="${id}"]`);
 };
-/* Svarar på frågan som visas i kursen om Flow 300, rätt eller fel. */
+/* Svarar på frågan som visas i kursen om Flow 300, rätt eller fel. På de andra språken ligger bara frågans texter, i
+   samma ordning. Rätt svar står i den svenska exempeldatan. */
 const answer = async (p, right) => {
   await p.evaluate(ok => {
-    const text = document.querySelector('.kq').textContent.trim(), q = window.LOTSA_DEMO.courses.find(c => c.id === 'c-flow300').questions.find(x => x.q === text);
-    const want = q.options[ok ? q.correct : (q.correct + 1) % 4];
+    const text = document.querySelector('.kq').textContent.trim(), base = window.LOTSA_DEMO.courses.find(c => c.id === 'c-flow300').questions;
+    const set = [base, ...Object.values(window.LOTSA_DEMO_TEXTS).map(t => t.courses['c-flow300'].questions)].find(l => l.some(x => x.q === text)), i = set.findIndex(x => x.q === text);
+    const want = set[i].options[ok ? base[i].correct : (base[i].correct + 1) % 4];
     [...document.querySelectorAll('.opt')].find(b => b.querySelector('.opt-t').textContent.trim() === want).click();
   }, right);
   await see(p, '.kfb');
@@ -177,7 +180,7 @@ export const ADMIN = [
   ['flera-avdelning', async p => { await tap(p, '#manBatch a'); await mock(p, { slow: 0 }); await batchCalm(p); await p.locator('.bcard [name="dept"]').first().fill('Avdelning 24'); await tap(p, '[data-act="batchNext"]'); }],
   ['flera-uppgifter', async p => { await tap(p, '.bcard summary'); await tap(p, '.bcard:has([name="name"]) summary'); }],
   ['flera-fraga', p => tap(p, '[data-act="batchSave"]')],
-  ['flera-sparfel', async p => { await mock(p, { failWrite: '^manuals/m-flow300$' }); await tap(p, '[data-x="yes"]'); await p.waitForFunction(() => !document.querySelector('.modal') && document.querySelectorAll('.bcard a.btn').length > 2, null, { timeout: 9000 }); await mock(p, { failWrite: '' }); await rest(p, 150); }],
+  ['flera-sparfel', async p => { await mock(p, { failWrite: '^manuals/m-flow300(-en)?$' }); await tap(p, '[data-x="yes"]'); await p.waitForFunction(() => !document.querySelector('.modal') && document.querySelectorAll('.bcard a.btn').length > 2, null, { timeout: 9000 }); await mock(p, { failWrite: '' }); await rest(p, 150); }],
   ['flera-klar', async p => { while (await p.locator('.bcard .b-warn').count()) await tap(p, '.bcard:has(.b-warn) [data-act="batchDrop"]').then(async () => { if (await p.locator('.modal [data-x="yes"]').count()) await tap(p, '.modal [data-x="yes"]'); }); await tap(p, '[data-act="batchSave"]'); await tap(p, '[data-x="yes"]'); await see(p, '#bTools .notice.ok'); await rest(p, 150); }],
   ['fraga-oklar', async p => { await loseText(p, 'm-flow300'); await ask(p, 'Hur länge räcker batteriet?'); await see(p, '.msg-a .notice.warn'); }],
   ['kurs-utan-text', async p => { await loseText(p, 'm-vac20'); await visit(p, '#kursadmin-vac20'); await see(p, '[data-act="kaReload"]'); }],

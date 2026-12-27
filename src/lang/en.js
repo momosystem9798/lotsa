@@ -838,7 +838,7 @@ LANGS.en = {
     needsTech: 'According to the alarm register, the equipment must be checked by a technician.',
     ifUrgentCall: 'If the fault is urgent: call {name} on {tel}.',
     ifUrgent: 'If the fault is urgent: call {name} according to the routine of the department.',
-    urgentFault: 'Urgent fault: call {name} now',
+    urgentFault: 'Urgent fault. Call now: {name}',
     mailSubject: 'Fault report {ref}: {device}, {dept}, {urgency}',
     noDept: 'department not given',
     cut: 'The text has been shortened.',
@@ -852,7 +852,7 @@ LANGS.en = {
     sumEnd: 'Created in {brand}. Tickets must not contain patient information.',
     sendMail: 'Send it to biomed by email, or call.',
     sendCopy: 'Copy the summary and send it to biomed, or call.',
-    urgentNow: 'Urgent: call {name} now',
+    urgentNow: 'Urgent. Call now: {name}',
     inQueue: 'Ticket {ref} is now in the biomed ticket queue and on the page of the device.',
     lost: 'This view cannot save, so the ticket disappears when the page is closed.',
     ownOnly: 'Biomed cannot see it from another computer.',
@@ -1035,7 +1035,9 @@ LANGS.en = {
     badLong: 'Choose a period of three years at most.',
     badAssume: 'Enter 1 to 480 minutes and an hourly cost of SEK 1 to 10,000.',
     assumeNotSaved: 'The assumptions could not be saved.',
-    assumeSaved: 'The assumptions have been saved.'
+    assumeSaved: 'The assumptions have been saved.',
+    total: 'Total',
+    share: 'Solved'
   },
   solved: {
     q: 'Did that solve the problem?',
@@ -1086,5 +1088,20 @@ LANGS.en = {
     missingInfo: 'Missing means that the course is required for the department of the person, but that there is no certificate.',
     dashInfo: 'A dash means that the course is not required.',
     hiddenInfo: 'Courses that are not required are not shown.'
+  },
+  files: {
+    qrFor: 'QR code for {device}',
+    noUrl: 'Address missing',
+    qrFail: 'The QR code could not be drawn. Check the network connection.',
+    qrReading: 'Reading the QR code',
+    qrNone: 'No QR code was found in the photo. Photograph the label straight from the front and try again.',
+    qrGone: 'The QR code points to a device that is not in this app.',
+    qrOther: 'The QR code does not belong to this app.',
+    notRead: 'The photo could not be read. Try again.',
+    noDownload: 'Downloads are not available in this view. Open the app in a web browser on a computer.',
+    saved: 'The file has been saved.',
+    waiting: 'A download is already waiting. Try again in a moment.',
+    wrongType: 'Files of this type cannot be downloaded in this view.',
+    failed: 'The download could not be completed here.'
   }
 };

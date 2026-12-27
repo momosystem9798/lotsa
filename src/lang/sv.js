@@ -561,7 +561,7 @@ LANGS.sv = {
     showAllShort: 'Visa alla',
     askAll: 'Fråga manualerna: ”{q}”'
   },
-  /* Utrustning och enhetens sida (06-staff.js) */
+  /* Enhetens sida (06-staff.js) */
   device: {
     manualVer: 'Manual {version}',
     reportSince: 'Öppen felanmälan sedan {when}',
@@ -597,6 +597,7 @@ LANGS.sv = {
     assetNo: 'Inventarienummer',
     linkCopied: 'Länken är kopierad'
   },
+  /* Snabbkortet på enhetens sida (06-staff.js) */
   card: {
     page: 'Manual sida {page}',
     start: 'Starta',
@@ -671,6 +672,7 @@ LANGS.sv = {
     phi: 'Larmuppslaget visar bara manualens text. Vid alla larm: kontrollera patienten först och följ avdelningens rutiner.',
     tryOne: 'Prova till exempel'
   },
+  /* Lokala tips (06-staff.js) */
   tips: {
     hidden: { one: '{n} tips från en kollega väntar på godkännande.', other: '{n} tips från kollegor väntar på godkännande.' },
     label: 'Lokalt tips, ej från tillverkaren',
@@ -694,6 +696,7 @@ LANGS.sv = {
     approvedNow: 'Tipset är godkänt och visas nu för personalen.',
     rejectedNow: 'Tipset är avslaget.'
   },
+  /* Manualen på enhetens sida (06-staff.js) */
   man: {
     ago: '{age} sedan',
     earlier: 'Tidigare version',
@@ -732,6 +735,7 @@ LANGS.sv = {
     showInManual: 'Visa i manualen',
     details: 'Fråga efter fler detaljer'
   },
+  /* Listan med utrustning (06-staff.js) */
   devices: {
     searchPh: 'Namn, modell, inventarienummer',
     searchLabel: 'Sök utrustning',
@@ -830,6 +834,7 @@ LANGS.sv = {
     maybe: 'Kanske någon av de här?',
     pnrToast: 'Fälten ser ut att innehålla ett personnummer. Ta bort det.'
   },
+  /* Felanmälan och ärendekö (14-tickets.js) */
   tk: {
     searchLabel: 'Sök bland ärenden',
     urgency: {
@@ -962,6 +967,7 @@ LANGS.sv = {
     setNotSaved: 'Inställningen kunde inte sparas.',
     setSaved: 'Utskicket är sparat.'
   },
+  /* Värderapporten (12-report.js) */
   rep: {
     noAnswer: 'Inget svar',
     partYes: 'Löst utan MT (ja)',
@@ -1052,8 +1058,11 @@ LANGS.sv = {
     badLong: 'Välj en period på högst tre år.',
     badAssume: 'Ange 1 till 480 minuter och en timkostnad på 1 till 10 000 kr.',
     assumeNotSaved: 'Antagandena kunde inte sparas.',
-    assumeSaved: 'Antagandena är sparade.'
+    assumeSaved: 'Antagandena är sparade.',
+    total: 'Frågor',
+    share: 'Lösta utan MT'
   },
+  /* Löste det problemet? (12-report.js) */
   solved: {
     q: 'Löste det problemet?',
     thanks: 'Tack. Bra att det löste sig.',
@@ -1061,6 +1070,7 @@ LANGS.sv = {
     thanksNo: 'Tack för svaret.',
     needMt: 'Behöver MT titta på utrustningen? Gör en felanmälan, så följer enheten, koden och det du har provat med.'
   },
+  /* Kompetens: matrisen och intygen (11-courses.js) */
   certs: {
     st: {
       ok: 'Giltigt',
@@ -1103,5 +1113,21 @@ LANGS.sv = {
     missingInfo: 'Saknas betyder att kursen krävs för personens avdelning men att intyg saknas.',
     dashInfo: 'Streck betyder att kursen inte krävs.',
     hiddenInfo: 'Kurser som inte krävs visas inte.'
+  },
+  /* QR-koder och filer att spara (08-files.js) */
+  files: {
+    qrFor: 'QR-kod till {device}',
+    noUrl: 'Adress saknas',
+    qrFail: 'QR-koden kunde inte ritas. Kontrollera nätverket.',
+    qrReading: 'Läser QR-koden',
+    qrNone: 'Ingen QR-kod hittades i bilden. Fota etiketten rakt framifrån och försök igen.',
+    qrGone: 'QR-koden pekar på en enhet som inte finns här.',
+    qrOther: 'QR-koden hör inte till den här appen.',
+    notRead: 'Bilden kunde inte läsas. Försök igen.',
+    noDownload: 'Nedladdning är inte tillgänglig i den här visningen. Öppna appen i en webbläsare på datorn.',
+    saved: 'Filen är sparad.',
+    waiting: 'En nedladdning väntar redan. Försök igen om en stund.',
+    wrongType: 'Filformatet kan inte laddas ner i den här visningen.',
+    failed: 'Nedladdningen gick inte att genomföra här.'
   }
 };
