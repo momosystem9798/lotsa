@@ -49,7 +49,6 @@ const courseMonths = c => Number(c && c.months) || Number(S.settings.certMonths)
 const courseMinutes = c => Math.max(5, Math.round(c.modules.length * 1.5 + c.questions.length * 0.6));
 /* Antalen i löpande text: "5 moduler" och "8 frågor". */
 const sizeOf = c => ({ modules: T('log.ev.nModules', { n: c.modules.length }), questions: T('rep.nQuestions', { n: c.questions.length }) });
-const placeOf = x => T('ui.pageIn', { page: x.page }) + (x.section ? ', ' + x.section : '');
 const courseTodo = () => courses().filter(c => c.status !== 'approved' || courseStale(c, manualFor(deviceById(c.deviceId)))).length;
 /* Alla fält skrivs varje gång: exempelkurserna slås ihop fält för fält med det som sparats. */
 const COURSE_DEF = { deviceId: '', manualId: '', version: '', rev: 0, status: 'draft', madeAt: 0, approvedAt: 0, approvedBy: '', editedAt: 0, depts: [], months: 0, modules: [], questions: [], verbatim: true, createdAt: 0 };
@@ -243,6 +242,8 @@ const COURSE_SCHEMA = {
 /* Prompterna är på svenska. Frågorna skrivs på det språk som appen visas på, och språket heter något på svenska.
    Markören KURSUNDERLAG används av testernas simulerade AI. */
 const askLang = () => new Intl.DisplayNames('sv', { type: 'language' }).of(I18N.code);
+/* Frågorna är skrivna på det språk som appen visades på när kursen gjordes. */
+const courseLang = c => inLang({ lang: detectLang(c.questions.flatMap(q => [q.q, ...(q.options || [])]).join(' ')) });
 function coursePrompt(d, m, mods) {
   return `Du skriver kunskapsfrågor till ett apparatkörkort: en kort kurs i hur vårdpersonal använder ${d.name} enligt tillverkarens bruksanvisning. Underlaget nedan är utdrag ur bruksanvisningen.
 
@@ -439,14 +440,14 @@ function drawPlay(el) {
       </div>`);
     return;
   }
-  const C = PLAY.c, lang = inLang(PLAY.m);
+  const C = PLAY.c, lang = inLang(PLAY.m), qLang = courseLang(C), opt = (q, k) => html`<span ${qLang}>${q.options[k]}</span>`;
   if (PLAY.step === 'mod') {
     const mod = C.modules[PLAY.i], n = C.modules.length, warns = moduleWarnings(PLAY.m, PLAY.pages, mod);
     setHTML(el, html`${playHead(T('course.moduleOf', { i: PLAY.i + 1, n }))}
       <div class="steps-dots" aria-hidden="true">${C.modules.map((_, i) => raw(`<i class="${i <= PLAY.i ? 'done' : ''}"></i>`))}</div>
       <section class="kmod">
         <h2 class="h2" tabindex="-1" id="kHead" aria-describedby="kPos">${themeTitle(mod.tema)}</h2>
-        <p class="small muted">${T('course.from', { place: placeOf(mod) })}</p>
+        <p class="small muted">${T('course.from', { place: placeOf(PLAY.m, mod) })}</p>
         ${mod.ocr ? html`<p class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</p>` : ''}
         <div class="mtext" ${lang}>${markedText(mod.text, moduleMarks(PLAY.m, PLAY.pages, mod))}</div>
         ${warns.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${warns.map(w => html`<span class="kwarn"><span ${lang}>${w.text}</span> <span class="muted small">(${T('ui.pageIn', { page: w.page })})</span></span>`)}</div></div>` : ''}
@@ -461,12 +462,12 @@ function drawPlay(el) {
     setHTML(el, html`${playHead(T('course.questionOf', { i: i + 1, n }))}
       <div class="steps-dots" aria-hidden="true">${C.questions.map((_, k) => raw(`<i class="${k <= i ? 'done' : ''}"></i>`))}</div>
       <section class="kquiz">
-        <h2 class="kq" id="kHead" tabindex="-1" aria-describedby="kPos">${q.q}</h2>
+        <h2 class="kq" id="kHead" tabindex="-1" aria-describedby="kPos" ${qLang}>${q.q}</h2>
         <div class="opts" role="group" aria-labelledby="kHead">${ord.map((k, j) => {
           const isRight = done && k === q.correct, mine = done && k === pick;
-          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}${T('course.right')}</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}${T('course.yours')}</span>` : ''}</button>`;
+          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t" ${qLang}>${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}${T('course.right')}</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}${T('course.yours')}</span>` : ''}</button>`;
         })}</div>
-        <div>${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb" id="kFb">${icon(right ? 'check' : 'x')}<div><strong>${right ? T('course.correct') : T('course.wrong')}</strong>${right ? '' : html`<span>${T('course.rightIs', { letter: L[ord.indexOf(q.correct)], text: q.options[q.correct] })}</span>`}
+        <div>${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb" id="kFb">${icon(right ? 'check' : 'x')}<div><strong>${right ? T('course.correct') : T('course.wrong')}</strong>${right ? '' : html`<span>${T('course.rightIs', { letter: L[ord.indexOf(q.correct)], text: opt(q, q.correct) })}</span>`}
           <span class="small">${T('course.inManual', { page: q.page })}</span><blockquote class="mquote" ${lang}>${q.quote}</blockquote><button class="linkbtn" data-act="kQuote" data-i="${i}">${icon('book', 'ic-s')}${T('night.showInManual')}</button></div></div>` : ''}</div>
       </section>
       <div class="knav">${done ? html`<button class="btn btn-primary" data-act="kNextQ" aria-describedby="kFb">${i === n - 1 ? T('course.seeResult') : T('course.nextQ')}${icon('right', 'ic-s')}</button>` : html`<span class="hint">${T('course.pick')}</span>`}</div>`);
@@ -479,7 +480,7 @@ function drawPlay(el) {
       <section class="kres stack">
         <p class="kscore" id="kHead" tabindex="-1">${T('course.score', { score: html`<b class="num">${T('course.nOf', { right, total: n })}</b>`, pct: html`<span class="muted">(${T('common.pct', { n: Math.round(right / n * 100) })})</span>` })}</p>
         ${ok ? html`<div class="notice ok">${icon('check')}<div><strong>${T('course.passed')}</strong>${T('course.limit', { need: passMark(n), total: n })}</div></div>` : html`<div class="notice warn">${icon('x')}<div><strong>${T('course.notPassed')}</strong>${T('course.notPassedInfo', { need: passMark(n), total: n })}</div></div>`}
-        ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>${T('course.wrongOnes', { n: wrong.length })}</summary>${wrong.map(x => html`<div class="kw"><strong>${x.q.q}</strong><span>${T('course.rightWas', { text: x.q.options[x.q.correct] })}</span><blockquote class="mquote" ${lang}>${x.q.quote}</blockquote><span class="small muted">${T('card.page', { page: x.q.page })}</span></div>`)}</details>` : ''}
+        ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>${T('course.wrongOnes', { n: wrong.length })}</summary>${wrong.map(x => html`<div class="kw"><strong ${qLang}>${x.q.q}</strong><span>${T('course.rightWas', { text: opt(x.q, x.q.correct) })}</span><blockquote class="mquote" ${lang}>${x.q.quote}</blockquote><span class="small muted">${T('card.page', { page: x.q.page })}</span></div>`)}</details>` : ''}
         ${ok && !PLAY.preview ? html`<form class="panel formgrid" data-form="kCert">
           <div class="field full"><h2 class="h3">${T('course.saveTitle')}</h2><p class="hint">${T('course.saveInfo')}</p></div>
           <div class="field"><label for="kcName">${T('common.name')}</label><input class="input" id="kcName" name="name" value="${me.name || ''}" autocomplete="name" maxlength="80" required></div>
@@ -808,7 +809,7 @@ function drawEditor(el, d, m) {
       <section class="sect"><div class="sect-head"><h2 class="h2">${T('course.modules', { n: c.modules.length })}</h2></div>
         <div class="stack">${c.modules.map((x, i) => moduleEditTpl(m, x, i, c))}</div></section>
       <section class="sect"><div class="sect-head"><h2 class="h2">${T('course.questions', { n: c.questions.length })}</h2></div>
-        <div class="stack">${c.questions.map((q, i) => questionEditTpl(q, i))}</div>
+        <div class="stack">${c.questions.map((q, i) => questionEditTpl(q, i, inLang(m), courseLang(c)))}</div>
         <button type="button" class="btn mt14" data-act="kaQ" data-op="add" ${c.questions.length >= COURSE.maxQ ? 'disabled' : ''}>${icon('plus')}${T('course.addQ')}</button></section>
       <div class="kactions">
         <button class="btn">${T('course.save')}</button>
@@ -821,20 +822,20 @@ function drawEditor(el, d, m) {
 }
 function moduleEditTpl(m, x, i, c) {
   const n = c.modules.length, name = srFor(themeTitle(x.tema));
-  return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3" id="kmT${i}">${i + 1}. ${themeTitle(x.tema)}</h3><span class="small muted">${T('common.pageN', { page: x.page })}${x.section ? ', ' + x.section : ''}</span></div>
+  return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3" id="kmT${i}">${i + 1}. ${themeTitle(x.tema)}</h3><span class="small muted">${placeOf(m, x, 'common.pageN')}</span></div>
     <div class="mtext small" tabindex="0" role="group" aria-labelledby="kmT${i}" ${inLang(m)}>${markedText(x.text, moduleMarks(m, ED.pages, x))}</div>
     <div class="rowflex mt8"><button type="button" class="btn btn-s" data-act="openPage" data-m="${m.id}" data-r="${c.rev}" data-p="${x.page}" data-s="${x.start}" data-e="${x.end}">${icon('book', 'ic-s')}${T('night.showInManual')}${name}</button><span class="sp"></span>
       <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>${T('course.up')}${name}</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>${T('course.down')}${name}</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">${T('common.remove')}${name}</button></div></div>`;
 }
-function questionEditTpl(q, i) {
+function questionEditTpl(q, i, mLang, qLang) {
   const chk = checkQuestion(ED.pages, q), opts = q.options || [];
   return html`<fieldset class="panel kqedit" ${chk.why.length ? raw(`aria-describedby="kqw${i}"`) : ''}><legend class="sr">${T('course.question', { i: i + 1 })}</legend>
     <div class="panel-h"><h3 class="h3">${T('course.question', { i: i + 1 })}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}${T('course.matches')}</span>` : html`<span class="badge b-warn">${icon('warn')}${T('course.fix')}</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">${T('common.remove')}${srFor(T('course.question', { i: i + 1 }))}</button></div>
-    <div class="field"><label for="kq${i}">${T('common.question')}</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300">${q.q}</textarea></div>
-    <div class="kopts" role="radiogroup" aria-label="${T('course.answers', { i: i + 1 })}">${[0, 1, 2, 3].map(k => html`<div class="kopt"><label class="kopt-r"><input type="radio" name="r${i}" value="${k}" ${q.correct === k ? 'checked' : ''}><span class="sr">${T('course.answerRight', { i: k + 1 })}</span></label><input class="input" name="o${i}_${k}" value="${opts[k] || ''}" maxlength="200" aria-label="${T('course.answer', { i: k + 1 })}"></div>`)}</div>
+    <div class="field"><label for="kq${i}">${T('common.question')}</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300" ${qLang}>${q.q}</textarea></div>
+    <div class="kopts" role="radiogroup" aria-label="${T('course.answers', { i: i + 1 })}">${[0, 1, 2, 3].map(k => html`<div class="kopt"><label class="kopt-r"><input type="radio" name="r${i}" value="${k}" ${q.correct === k ? 'checked' : ''}><span class="sr">${T('course.answerRight', { i: k + 1 })}</span></label><input class="input" name="o${i}_${k}" value="${opts[k] || ''}" maxlength="200" aria-label="${T('course.answer', { i: k + 1 })}" ${qLang}></div>`)}</div>
     <p class="hint">${T('course.markRight')}</p>
     <div class="formgrid mt8"><div class="field"><label for="kp${i}">${T('common.page')}</label><input class="input" id="kp${i}" name="p${i}" type="number" min="1" value="${q.page || ''}"></div>
-      <div class="field full"><label for="kc${i}">${T('course.quote')}</label><textarea class="textarea" id="kc${i}" name="c${i}" rows="2">${q.quote}</textarea><span class="hint">${T('course.quoteInfo')}</span></div></div>
+      <div class="field full"><label for="kc${i}">${T('course.quote')}</label><textarea class="textarea" id="kc${i}" name="c${i}" rows="2" ${mLang}>${q.quote}</textarea><span class="hint">${T('course.quoteInfo')}</span></div></div>
     ${chk.why.length ? html`<ul class="kissues" id="kqw${i}">${chk.why.map(w => html`<li>${w}</li>`)}</ul>` : ''}
   </fieldset>`;
 }

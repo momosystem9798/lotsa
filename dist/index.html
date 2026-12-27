@@ -259,15 +259,15 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .b-brand{background:var(--brand-soft);color:var(--brand-strong)}
 .b-demo{background:none;border:1px dashed var(--line-2);color:var(--ink-3)}
 .notice{display:flex;gap:12px;padding:12px 14px;border-radius:var(--r-m);background:var(--info-soft);color:var(--ink);border-left:4px solid var(--brand)}
-.notice .ic{margin-top:2px;color:var(--brand-strong)}
+.notice>.ic{margin-top:2px;color:var(--brand-strong)} /* rutans egen ikon: en knapp i rutan har sin egen färg på ikonen */
 .notice.warn{background:var(--warn-soft);border-color:var(--warn)}
-.notice.warn .ic{color:var(--warn)}
+.notice.warn>.ic{color:var(--warn)}
 .notice.crit{background:var(--crit-soft);border-color:var(--crit)}
-.notice.crit .ic{color:var(--crit)}
+.notice.crit>.ic{color:var(--crit)}
 .notice.ok{background:var(--good-soft);border-color:var(--good)}
-.notice.ok .ic{color:var(--good)}
+.notice.ok>.ic{color:var(--good)}
 .notice strong{display:block}
-.notice .linkbtn .ic{margin:0 5px 0 0;vertical-align:-3px;color:inherit}
+.notice .linkbtn .ic{margin:0 5px 0 0;vertical-align:-3px}
 .notice .btn{margin-top:8px}
 .notice .muted,.notice .hint,.mtcard .muted{color:var(--ink-2)}
 .empty{padding:28px 20px;border:1px dashed var(--line-2);border-radius:var(--r-l);text-align:left;color:var(--ink-2);display:grid;gap:10px;justify-items:start}
@@ -9172,8 +9172,11 @@ const makerLine = d => [d.manufacturer, d.model].filter(Boolean).join(' ');
 const dots = () => raw('<span class="dots"><i></i><i></i><i></i></span>');
 /* Vid sökning i alla manualer: gick någon inte att läsa in kan svaret stå just där, och det ska personen få veta. */
 const unreadTpl = (names = []) => (names.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${T('ui.notAll')}</strong>${T('ui.unread', { n: names.length, names: listText(names.length > 5 ? [...names.slice(0, 4), T('ui.nMore', { n: names.length - 4 })] : names) })}</div></div>` : '');
-/* Manualens text läses upp på manualens språk, även när appen visas på ett annat. */
+/* Manualens text läses upp på manualens språk, även när appen visas på ett annat. Samma sak gäller annat som sparas med
+   sitt språk i fältet lang: ett ärende och ett flaggat svar. */
 const inLang = m => (m && m.lang && m.lang !== I18N.code ? raw(`lang="${esc(m.lang)}"`) : '');
+/* Sidan och avsnittet i manualen: "sida 8, 6 Rengöring". */
+const placeOf = (m, x, page = 'ui.pageIn') => html`${T(page, { page: x.page })}${x.section ? html`, <span ${inLang(m)}>${x.section}</span>` : ''}`;
 const phiNote = (txt = T('ui.phi')) => html`<p class="phi">${icon('shield')}<span>${txt}</span></p>`;
 
 /* ----- Källvisare: manualsidan som papper med citatet överstruket ----- */
@@ -9197,7 +9200,7 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
     setHTML(body, html`
       ${moved ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.replaced')}</strong>${T('ui.replacedInfo')}</div></div>` : ''}
       ${stt.key === 'stale' ? html`<div class="notice warn">${icon('clock')}<div>${T('ui.old', { n: S.settings.staleMonths })}</div></div>` : ''}
-      <div class="paper-head"><strong id="srcPage">${T('common.pageN', { page: p.n })}</strong>${p.n === page && section ? html`<span class="muted">${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}${T('ui.quoteHere')}</span>` : ''}${p.ocr ? html`<span class="badge">${T('ui.readByOcr')}</span>` : ''}</div>
+      <div class="paper-head"><strong id="srcPage">${T('common.pageN', { page: p.n })}</strong>${p.n === page && section ? html`<span class="muted" ${inLang(m)}>${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}${T('ui.quoteHere')}</span>` : ''}${p.ocr ? html`<span class="badge">${T('ui.readByOcr')}</span>` : ''}</div>
       <div class="paper" tabindex="0" role="region" aria-labelledby="srcPage" ${inLang(m)}>${here ? markRange(p.text, range) : p.text}</div>`);
     /* Bläddringen ligger fast längst ner, så att den syns även när sidan är lång. I mobilen är knapparna bara pilar. */
     setHTML(foot, html`<button class="btn btn-s" data-pg="-1" aria-label="${T('ui.prevPage')}" ${i <= 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}<span class="lbl">${T('ui.prev')}</span></button>
@@ -9479,7 +9482,7 @@ function excerptTpl(r) {
     const man = manualById(u.manualId), used = (r.used || []).find(x => x.manualId === u.manualId);
     const lang = inLang(man), doc = [man && man.title ? man.title : T('ui.ifu'), used && used.version ? used.version : ''].filter(Boolean).join(', ');
     return html`<button class="excerpt" data-act="openPage" data-m="${u.manualId}" data-r="${revOf(r, u.manualId)}" data-p="${u.page}" data-s="${k ? k.range.start : ''}" data-e="${k ? k.range.end : ''}">
-      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? ' · ' + u.section : ''}</span></span>
+      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? html` · <span ${lang}>${u.section}</span>` : ''}</span></span>
       ${u.ocr ? html`<span class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</span>` : ''}
       <span class="excerpt-text" ${lang}>${parts}</span></button>`;
   })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}"><span ${inLang(manualById(v.manualId))}>${v.text}</span> <span class="muted small">(${T('ui.pageIn', { page: v.page })})</span>${v.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</button>`)}</div></div>` : ''}
@@ -9639,7 +9642,8 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
   if (!deviceId) m.lost = unreadNames();
   /* Rensad konversation: det gamla svaret ritas inte upp i den nya. */
   if (CHATS.get(key) !== c) return true;
-  if (document.getElementById('m-' + m.id)) updateMsg(m, true); else renderLog(key);
+  /* Svaret läses upp. Kom det direkt ska "Söker i manualen" inte sägas efteråt. */
+  if (document.getElementById('m-' + m.id)) { announce(''); updateMsg(m, true); } else renderLog(key);
   revealAnswer(m);
   return true;
 }
@@ -9724,9 +9728,9 @@ FORM.flag = once(async f => {
   const deviceId = m.deviceId || (k && k.deviceId) || (r.used[0] && r.used[0].deviceId) || '';
   try {
     /* Sidorna sparas som uppgifter och Cleamus egna rader med tx: de visas på läsarens språk (flagAnswer i 07-admin.js). */
-    const refs = (r.utdrag || []).map(u => ({ device: u.device, page: u.page, section: u.section || '' }));
+    const refs = (r.utdrag || []).map(u => ({ device: u.device, page: u.page, section: u.section || '' })), langs = [...new Set((r.utdrag || []).map(u => (manualById(u.manualId) || {}).lang || ''))];
     const a = refs.length ? trunc(r.svar || '', 1500) : tx(r.status === 'avvisad' ? 'ai.noClinical' : r.noManual ? 'ui.noManual' : 'ai.noExcerpt');
-    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : loggedQ(m), refs, a, reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
+    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : loggedQ(m), refs, a, lang: langs.length === 1 ? langs[0] : '', reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
   } catch (e) { toast(T('ui.flagNotSaved'), 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });
@@ -10542,8 +10546,8 @@ function dashTpl(st) {
         table: html`<table class="table"><thead><tr><th>${T('dash.hour')}</th><th class="r">${T('common.questions')}</th></tr></thead><tbody>${st.byHour.map((v, h) => html`<tr><td>${pad(h)}–${pad((h + 1) % 24)}</td><td class="r num">${v}</td></tr>`)}</tbody></table>` })}
       </div>
       ${chartCard({ id: 'heat', cls: 'w7', title: T('dash.needs'), sub: T('dash.needsSub'),
-        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><td></td>${kinds.map(k => html`<th scope="col">${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th scope="row">${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}">${v || raw('<span class="sr">0</span>')}</td>`; })}</tr>`)}</tbody></table></div>
-          <div class="scale mt8" aria-hidden="true"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` })}
+        body: byDev.length ? html`<div class="heat-wrap"><table class="heat"><thead><tr><td></td>${kinds.map(k => html`<th scope="col">${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th scope="row">${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}">${v || raw('<span class="sr">0</span>')}</td>`; })}</tr>`)}</tbody></table></div>
+          <div class="scale mt8" aria-hidden="true"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` : html`<p class="muted">${T('dash.none')}</p>` })}
       <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('dash.toCheck')}</h2><a href="#manualer">${T('dash.showManuals')}</a></div>
         ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
       <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
@@ -10592,8 +10596,9 @@ function askNote({ title, label, placeholder = '', ok = T('common.save'), requir
     f.addEventListener('click', e => { if (e.target.closest('[data-x="no"]')) { done = true; m.close(); resolve(null); } });
   });
 }
-/* Svaret som personalen såg. Äldre flaggningar har sidorna inbakade i texten och saknar refs. */
-const flagAnswer = f => ((f.refs || []).length ? T('ui.excerpt') + ': ' + f.refs.map(u => T('ui.devPage', { device: u.device, page: u.page }) + (u.section ? ', ' + u.section : '')).join('; ') + '\n' : '') + trunc(plainAnswer(txText(f.a)), 420);
+/* Svaret som personalen såg, med manualens text på manualens språk. Äldre flaggningar har sidorna inbakade i texten och
+   saknar refs och lang. */
+const flagAnswer = f => html`${(f.refs || []).length ? html`${T('ui.excerpt')}: ${f.refs.map((u, i) => html`${i ? '; ' : ''}${T('ui.devPage', { device: u.device, page: u.page })}${u.section ? html`, <span ${inLang(f)}>${u.section}</span>` : ''}`)} ` : ''}<span ${inLang(f)}>${trunc(plainAnswer(txText(f.a)), 420)}</span>`;
 V.granska = {
   render(el) {
     if (adminGate(el)) return;
@@ -11202,8 +11207,8 @@ function openUpload(deviceId) {
     if (b) { b.setAttribute('aria-valuenow', String(st.prog)); b.firstElementChild.style.width = st.prog + '%'; }
     if (t) t.textContent = text;
   };
-  /* När något är klart: ritar om och läser upp rutorna som säger hur det gick. */
-  const drawDone = () => { draw(); announce($$('.notice', root).map(x => x.innerText.trim().replace(/\s*\n\s*/g, '. ')).join(' ')); };
+  /* När något är klart: ritar om och läser upp rutorna som säger hur det gick. Varje rad läses som en mening. */
+  const drawDone = () => { draw(); announce($$('.notice', root).flatMap(x => x.innerText.trim().split(/\s*\n\s*/)).map(s => (/[.:!?]$/.test(s) ? s : s + '.')).join(' ')); };
   const handleFile = async file => {
     if (findPNR(file.name).length) { toast(FILE_FAIL.pnr, 'crit'); return; }
     const link = startRead(file, step);
@@ -12043,7 +12048,6 @@ const courseMonths = c => Number(c && c.months) || Number(S.settings.certMonths)
 const courseMinutes = c => Math.max(5, Math.round(c.modules.length * 1.5 + c.questions.length * 0.6));
 /* Antalen i löpande text: "5 moduler" och "8 frågor". */
 const sizeOf = c => ({ modules: T('log.ev.nModules', { n: c.modules.length }), questions: T('rep.nQuestions', { n: c.questions.length }) });
-const placeOf = x => T('ui.pageIn', { page: x.page }) + (x.section ? ', ' + x.section : '');
 const courseTodo = () => courses().filter(c => c.status !== 'approved' || courseStale(c, manualFor(deviceById(c.deviceId)))).length;
 /* Alla fält skrivs varje gång: exempelkurserna slås ihop fält för fält med det som sparats. */
 const COURSE_DEF = { deviceId: '', manualId: '', version: '', rev: 0, status: 'draft', madeAt: 0, approvedAt: 0, approvedBy: '', editedAt: 0, depts: [], months: 0, modules: [], questions: [], verbatim: true, createdAt: 0 };
@@ -12237,6 +12241,8 @@ const COURSE_SCHEMA = {
 /* Prompterna är på svenska. Frågorna skrivs på det språk som appen visas på, och språket heter något på svenska.
    Markören KURSUNDERLAG används av testernas simulerade AI. */
 const askLang = () => new Intl.DisplayNames('sv', { type: 'language' }).of(I18N.code);
+/* Frågorna är skrivna på det språk som appen visades på när kursen gjordes. */
+const courseLang = c => inLang({ lang: detectLang(c.questions.flatMap(q => [q.q, ...(q.options || [])]).join(' ')) });
 function coursePrompt(d, m, mods) {
   return `Du skriver kunskapsfrågor till ett apparatkörkort: en kort kurs i hur vårdpersonal använder ${d.name} enligt tillverkarens bruksanvisning. Underlaget nedan är utdrag ur bruksanvisningen.
 
@@ -12433,14 +12439,14 @@ function drawPlay(el) {
       </div>`);
     return;
   }
-  const C = PLAY.c, lang = inLang(PLAY.m);
+  const C = PLAY.c, lang = inLang(PLAY.m), qLang = courseLang(C), opt = (q, k) => html`<span ${qLang}>${q.options[k]}</span>`;
   if (PLAY.step === 'mod') {
     const mod = C.modules[PLAY.i], n = C.modules.length, warns = moduleWarnings(PLAY.m, PLAY.pages, mod);
     setHTML(el, html`${playHead(T('course.moduleOf', { i: PLAY.i + 1, n }))}
       <div class="steps-dots" aria-hidden="true">${C.modules.map((_, i) => raw(`<i class="${i <= PLAY.i ? 'done' : ''}"></i>`))}</div>
       <section class="kmod">
         <h2 class="h2" tabindex="-1" id="kHead" aria-describedby="kPos">${themeTitle(mod.tema)}</h2>
-        <p class="small muted">${T('course.from', { place: placeOf(mod) })}</p>
+        <p class="small muted">${T('course.from', { place: placeOf(PLAY.m, mod) })}</p>
         ${mod.ocr ? html`<p class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</p>` : ''}
         <div class="mtext" ${lang}>${markedText(mod.text, moduleMarks(PLAY.m, PLAY.pages, mod))}</div>
         ${warns.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${warns.map(w => html`<span class="kwarn"><span ${lang}>${w.text}</span> <span class="muted small">(${T('ui.pageIn', { page: w.page })})</span></span>`)}</div></div>` : ''}
@@ -12455,12 +12461,12 @@ function drawPlay(el) {
     setHTML(el, html`${playHead(T('course.questionOf', { i: i + 1, n }))}
       <div class="steps-dots" aria-hidden="true">${C.questions.map((_, k) => raw(`<i class="${k <= i ? 'done' : ''}"></i>`))}</div>
       <section class="kquiz">
-        <h2 class="kq" id="kHead" tabindex="-1" aria-describedby="kPos">${q.q}</h2>
+        <h2 class="kq" id="kHead" tabindex="-1" aria-describedby="kPos" ${qLang}>${q.q}</h2>
         <div class="opts" role="group" aria-labelledby="kHead">${ord.map((k, j) => {
           const isRight = done && k === q.correct, mine = done && k === pick;
-          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t">${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}${T('course.right')}</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}${T('course.yours')}</span>` : ''}</button>`;
+          return html`<button class="opt ${isRight ? 'is-right' : mine ? 'is-wrong' : done ? 'is-dim' : ''}" data-act="kPick" data-k="${k}" ${done ? 'disabled' : ''} aria-pressed="${String(mine)}"><span class="opt-l">${L[j]}</span><span class="opt-t" ${qLang}>${q.options[k]}</span>${isRight ? html`<span class="opt-tag">${icon('check', 'ic-s')}${T('course.right')}</span>` : mine ? html`<span class="opt-tag">${icon('x', 'ic-s')}${T('course.yours')}</span>` : ''}</button>`;
         })}</div>
-        <div>${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb" id="kFb">${icon(right ? 'check' : 'x')}<div><strong>${right ? T('course.correct') : T('course.wrong')}</strong>${right ? '' : html`<span>${T('course.rightIs', { letter: L[ord.indexOf(q.correct)], text: q.options[q.correct] })}</span>`}
+        <div>${done ? html`<div class="notice ${right ? 'ok' : 'crit'} kfb" id="kFb">${icon(right ? 'check' : 'x')}<div><strong>${right ? T('course.correct') : T('course.wrong')}</strong>${right ? '' : html`<span>${T('course.rightIs', { letter: L[ord.indexOf(q.correct)], text: opt(q, q.correct) })}</span>`}
           <span class="small">${T('course.inManual', { page: q.page })}</span><blockquote class="mquote" ${lang}>${q.quote}</blockquote><button class="linkbtn" data-act="kQuote" data-i="${i}">${icon('book', 'ic-s')}${T('night.showInManual')}</button></div></div>` : ''}</div>
       </section>
       <div class="knav">${done ? html`<button class="btn btn-primary" data-act="kNextQ" aria-describedby="kFb">${i === n - 1 ? T('course.seeResult') : T('course.nextQ')}${icon('right', 'ic-s')}</button>` : html`<span class="hint">${T('course.pick')}</span>`}</div>`);
@@ -12473,7 +12479,7 @@ function drawPlay(el) {
       <section class="kres stack">
         <p class="kscore" id="kHead" tabindex="-1">${T('course.score', { score: html`<b class="num">${T('course.nOf', { right, total: n })}</b>`, pct: html`<span class="muted">(${T('common.pct', { n: Math.round(right / n * 100) })})</span>` })}</p>
         ${ok ? html`<div class="notice ok">${icon('check')}<div><strong>${T('course.passed')}</strong>${T('course.limit', { need: passMark(n), total: n })}</div></div>` : html`<div class="notice warn">${icon('x')}<div><strong>${T('course.notPassed')}</strong>${T('course.notPassedInfo', { need: passMark(n), total: n })}</div></div>`}
-        ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>${T('course.wrongOnes', { n: wrong.length })}</summary>${wrong.map(x => html`<div class="kw"><strong>${x.q.q}</strong><span>${T('course.rightWas', { text: x.q.options[x.q.correct] })}</span><blockquote class="mquote" ${lang}>${x.q.quote}</blockquote><span class="small muted">${T('card.page', { page: x.q.page })}</span></div>`)}</details>` : ''}
+        ${wrong.length ? html`<details class="kwrong" ${ok ? '' : 'open'}><summary>${T('course.wrongOnes', { n: wrong.length })}</summary>${wrong.map(x => html`<div class="kw"><strong ${qLang}>${x.q.q}</strong><span>${T('course.rightWas', { text: opt(x.q, x.q.correct) })}</span><blockquote class="mquote" ${lang}>${x.q.quote}</blockquote><span class="small muted">${T('card.page', { page: x.q.page })}</span></div>`)}</details>` : ''}
         ${ok && !PLAY.preview ? html`<form class="panel formgrid" data-form="kCert">
           <div class="field full"><h2 class="h3">${T('course.saveTitle')}</h2><p class="hint">${T('course.saveInfo')}</p></div>
           <div class="field"><label for="kcName">${T('common.name')}</label><input class="input" id="kcName" name="name" value="${me.name || ''}" autocomplete="name" maxlength="80" required></div>
@@ -12802,7 +12808,7 @@ function drawEditor(el, d, m) {
       <section class="sect"><div class="sect-head"><h2 class="h2">${T('course.modules', { n: c.modules.length })}</h2></div>
         <div class="stack">${c.modules.map((x, i) => moduleEditTpl(m, x, i, c))}</div></section>
       <section class="sect"><div class="sect-head"><h2 class="h2">${T('course.questions', { n: c.questions.length })}</h2></div>
-        <div class="stack">${c.questions.map((q, i) => questionEditTpl(q, i))}</div>
+        <div class="stack">${c.questions.map((q, i) => questionEditTpl(q, i, inLang(m), courseLang(c)))}</div>
         <button type="button" class="btn mt14" data-act="kaQ" data-op="add" ${c.questions.length >= COURSE.maxQ ? 'disabled' : ''}>${icon('plus')}${T('course.addQ')}</button></section>
       <div class="kactions">
         <button class="btn">${T('course.save')}</button>
@@ -12815,20 +12821,20 @@ function drawEditor(el, d, m) {
 }
 function moduleEditTpl(m, x, i, c) {
   const n = c.modules.length, name = srFor(themeTitle(x.tema));
-  return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3" id="kmT${i}">${i + 1}. ${themeTitle(x.tema)}</h3><span class="small muted">${T('common.pageN', { page: x.page })}${x.section ? ', ' + x.section : ''}</span></div>
+  return html`<div class="panel kmodedit"><div class="panel-h"><h3 class="h3" id="kmT${i}">${i + 1}. ${themeTitle(x.tema)}</h3><span class="small muted">${placeOf(m, x, 'common.pageN')}</span></div>
     <div class="mtext small" tabindex="0" role="group" aria-labelledby="kmT${i}" ${inLang(m)}>${markedText(x.text, moduleMarks(m, ED.pages, x))}</div>
     <div class="rowflex mt8"><button type="button" class="btn btn-s" data-act="openPage" data-m="${m.id}" data-r="${c.rev}" data-p="${x.page}" data-s="${x.start}" data-e="${x.end}">${icon('book', 'ic-s')}${T('night.showInManual')}${name}</button><span class="sp"></span>
       <button type="button" class="btn btn-s" data-act="kaMod" data-op="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>${T('course.up')}${name}</button><button type="button" class="btn btn-s" data-act="kaMod" data-op="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''}>${T('course.down')}${name}</button><button type="button" class="btn btn-s btn-quiet" data-act="kaMod" data-op="del" data-i="${i}">${T('common.remove')}${name}</button></div></div>`;
 }
-function questionEditTpl(q, i) {
+function questionEditTpl(q, i, mLang, qLang) {
   const chk = checkQuestion(ED.pages, q), opts = q.options || [];
   return html`<fieldset class="panel kqedit" ${chk.why.length ? raw(`aria-describedby="kqw${i}"`) : ''}><legend class="sr">${T('course.question', { i: i + 1 })}</legend>
     <div class="panel-h"><h3 class="h3">${T('course.question', { i: i + 1 })}</h3>${chk.ok ? html`<span class="badge b-ok">${icon('check')}${T('course.matches')}</span>` : html`<span class="badge b-warn">${icon('warn')}${T('course.fix')}</span>`}<button type="button" class="btn btn-s btn-quiet" data-act="kaQ" data-op="del" data-i="${i}">${T('common.remove')}${srFor(T('course.question', { i: i + 1 }))}</button></div>
-    <div class="field"><label for="kq${i}">${T('common.question')}</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300">${q.q}</textarea></div>
-    <div class="kopts" role="radiogroup" aria-label="${T('course.answers', { i: i + 1 })}">${[0, 1, 2, 3].map(k => html`<div class="kopt"><label class="kopt-r"><input type="radio" name="r${i}" value="${k}" ${q.correct === k ? 'checked' : ''}><span class="sr">${T('course.answerRight', { i: k + 1 })}</span></label><input class="input" name="o${i}_${k}" value="${opts[k] || ''}" maxlength="200" aria-label="${T('course.answer', { i: k + 1 })}"></div>`)}</div>
+    <div class="field"><label for="kq${i}">${T('common.question')}</label><textarea class="textarea" id="kq${i}" name="q${i}" rows="2" maxlength="300" ${qLang}>${q.q}</textarea></div>
+    <div class="kopts" role="radiogroup" aria-label="${T('course.answers', { i: i + 1 })}">${[0, 1, 2, 3].map(k => html`<div class="kopt"><label class="kopt-r"><input type="radio" name="r${i}" value="${k}" ${q.correct === k ? 'checked' : ''}><span class="sr">${T('course.answerRight', { i: k + 1 })}</span></label><input class="input" name="o${i}_${k}" value="${opts[k] || ''}" maxlength="200" aria-label="${T('course.answer', { i: k + 1 })}" ${qLang}></div>`)}</div>
     <p class="hint">${T('course.markRight')}</p>
     <div class="formgrid mt8"><div class="field"><label for="kp${i}">${T('common.page')}</label><input class="input" id="kp${i}" name="p${i}" type="number" min="1" value="${q.page || ''}"></div>
-      <div class="field full"><label for="kc${i}">${T('course.quote')}</label><textarea class="textarea" id="kc${i}" name="c${i}" rows="2">${q.quote}</textarea><span class="hint">${T('course.quoteInfo')}</span></div></div>
+      <div class="field full"><label for="kc${i}">${T('course.quote')}</label><textarea class="textarea" id="kc${i}" name="c${i}" rows="2" ${mLang}>${q.quote}</textarea><span class="hint">${T('course.quoteInfo')}</span></div></div>
     ${chk.why.length ? html`<ul class="kissues" id="kqw${i}">${chk.why.map(w => html`<li>${w}</li>`)}</ul>` : ''}
   </fieldset>`;
 }
@@ -13802,6 +13808,7 @@ function openAlarmWith(code, dev) {
    felanmälningar syns i kön. Fälten:
      deviceId, serial (serie- eller inventarienummer, fritext), dept (avdelning), code (larm- eller felkod),
      what (kort beskrivning), tried (det som redan har provats), outOfService (tagen ur drift),
+     lang (språket i beskrivningen) och triedLang (språket på varje rad i tried: manualens åtgärder står på manualens),
      urgency (later, today eller acute), status (new, doing eller done, se 02-store.js),
      source (nej, saknas, larm eller knapp), comments ({ id: { t, text } } och statusbyten { t, status }),
      createdAt och updatedAt.
@@ -13899,7 +13906,7 @@ function openReport({ deviceId = '', code = '', what = '', did = [], steps = [],
         <div class="field full"><label for="rpWhat">${T('tk.short')}</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="${T('tk.shortPh')}">${what}</textarea></div>
         ${did.length || rest.length ? html`<div class="field full" role="group" aria-labelledby="rpTriedL"><span class="label" id="rpTriedL">${T('tk.whatTried')}</span>
           ${did.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}" checked><span>${t}</span></label>`)}
-          ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
+          ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check" ${inLang(manualFor(dev))}><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
         <div class="field full"><label for="rpMore">${T('tk.otherTried')}</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
         <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">${T('tk.howUrgent')}</legend>
           <div class="tk-urg-opts">${Object.entries(URGENCY).map(([k, l]) => html`<label class="tk-opt u-${k}"><input type="radio" name="urgency" value="${k}" ${k === 'today' ? 'checked' : ''}><span>${l}</span></label>`)}</div>
@@ -13933,11 +13940,11 @@ FORM.report = once(async f => {
   const pnr = pnrField(f);
   if (!what || !dev) return;
   if (pnr) { badField(pnr, T('tk.pnr')); return; }
-  const tried = fd.getAll('tried').map(String);
-  if (more) tried.push(more);
+  const lines = $$('[name="tried"]:checked', f), tried = lines.map(x => x.value), triedLang = lines.map(x => x.closest('[lang]').lang);
+  if (more) { tried.push(more); triedLang.push(I18N.code); }
   const urgency = URGENCY[fd.get('urgency')] ? String(fd.get('urgency')) : 'today', now = Date.now();
   const t = { deviceId: dev.id, serial: String(fd.get('serial') || '').trim(), dept: knownDept(String(fd.get('dept') || ''), [...allDepts(), ...reports().map(ticketDept)]) || dev.dept || '',
-    code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), urgency,
+    code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, lang: I18N.code, triedLang, outOfService: !!fd.get('oos'), urgency,
     source: TICKET_SOURCE[f.dataset.source] ? f.dataset.source : 'knapp', status: 'new', createdAt: now, updatedAt: now };
   try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast(T('tk.notSaved'), 'crit'); return; }
   audit('report', dev.id, [tx('log.ev.report', { ref: ticketRef(t), urgency: tx('tk.urgency.' + urgency) }), t.code && tx('device.reportCode', { code: t.code }), t.outOfService && tx('device.reportOut')], '');
@@ -14138,8 +14145,8 @@ function ticketTpl(r) {
       ${d && makerLine(d) ? html`<dt>${T('tk.makerModel')}</dt><dd>${makerLine(d)}</dd>` : ''}
       <dt>${T('tk.prio')}</dt><dd>${URGENCY[urgencyOf(r)]}</dd>
       <dt>${T('tk.basis')}</dt><dd>${TICKET_SOURCE[r.source] || T('tk.report')}</dd>
-      <dt>${T('tk.description')}</dt><dd class="tk-desc">${r.what}</dd>
-      ${r.tried && r.tried.length ? html`<dt>${T('tk.tried')}</dt><dd><ul class="tk-tried">${r.tried.map(t => html`<li>${t}</li>`)}</ul></dd>` : ''}
+      <dt>${T('tk.description')}</dt><dd class="tk-desc" ${inLang(r)}>${r.what}</dd>
+      ${r.tried && r.tried.length ? html`<dt>${T('tk.tried')}</dt><dd><ul class="tk-tried">${r.tried.map((t, i) => html`<li ${inLang({ lang: (r.triedLang || [])[i] })}>${t}</li>`)}</ul></dd>` : ''}
     </dl>
     <section class="tk-notes" aria-labelledby="tkNotesH"><h3 class="h3" id="tkNotesH">${T('tk.log')}</h3>
       <ol class="tk-log">${ticketLog(r).map(e => html`<li class="${e.status || e.sys ? 'sys' : ''}"><span class="tk-when">${fmtWhen(e.t)}</span><span>${e.status ? T('tk.statusNow', { status: TICKET_STATUS[e.status] }) : e.text}</span></li>`)}</ol>

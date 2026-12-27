@@ -246,15 +246,15 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .b-brand{background:var(--brand-soft);color:var(--brand-strong)}
 .b-demo{background:none;border:1px dashed var(--line-2);color:var(--ink-3)}
 .notice{display:flex;gap:12px;padding:12px 14px;border-radius:var(--r-m);background:var(--info-soft);color:var(--ink);border-left:4px solid var(--brand)}
-.notice .ic{margin-top:2px;color:var(--brand-strong)}
+.notice>.ic{margin-top:2px;color:var(--brand-strong)} /* rutans egen ikon: en knapp i rutan har sin egen färg på ikonen */
 .notice.warn{background:var(--warn-soft);border-color:var(--warn)}
-.notice.warn .ic{color:var(--warn)}
+.notice.warn>.ic{color:var(--warn)}
 .notice.crit{background:var(--crit-soft);border-color:var(--crit)}
-.notice.crit .ic{color:var(--crit)}
+.notice.crit>.ic{color:var(--crit)}
 .notice.ok{background:var(--good-soft);border-color:var(--good)}
-.notice.ok .ic{color:var(--good)}
+.notice.ok>.ic{color:var(--good)}
 .notice strong{display:block}
-.notice .linkbtn .ic{margin:0 5px 0 0;vertical-align:-3px;color:inherit}
+.notice .linkbtn .ic{margin:0 5px 0 0;vertical-align:-3px}
 .notice .btn{margin-top:8px}
 .notice .muted,.notice .hint,.mtcard .muted{color:var(--ink-2)}
 .empty{padding:28px 20px;border:1px dashed var(--line-2);border-radius:var(--r-l);text-align:left;color:var(--ink-2);display:grid;gap:10px;justify-items:start}

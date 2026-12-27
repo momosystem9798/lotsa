@@ -11,8 +11,11 @@ const makerLine = d => [d.manufacturer, d.model].filter(Boolean).join(' ');
 const dots = () => raw('<span class="dots"><i></i><i></i><i></i></span>');
 /* Vid sökning i alla manualer: gick någon inte att läsa in kan svaret stå just där, och det ska personen få veta. */
 const unreadTpl = (names = []) => (names.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${T('ui.notAll')}</strong>${T('ui.unread', { n: names.length, names: listText(names.length > 5 ? [...names.slice(0, 4), T('ui.nMore', { n: names.length - 4 })] : names) })}</div></div>` : '');
-/* Manualens text läses upp på manualens språk, även när appen visas på ett annat. */
+/* Manualens text läses upp på manualens språk, även när appen visas på ett annat. Samma sak gäller annat som sparas med
+   sitt språk i fältet lang: ett ärende och ett flaggat svar. */
 const inLang = m => (m && m.lang && m.lang !== I18N.code ? raw(`lang="${esc(m.lang)}"`) : '');
+/* Sidan och avsnittet i manualen: "sida 8, 6 Rengöring". */
+const placeOf = (m, x, page = 'ui.pageIn') => html`${T(page, { page: x.page })}${x.section ? html`, <span ${inLang(m)}>${x.section}</span>` : ''}`;
 const phiNote = (txt = T('ui.phi')) => html`<p class="phi">${icon('shield')}<span>${txt}</span></p>`;
 
 /* ----- Källvisare: manualsidan som papper med citatet överstruket ----- */
@@ -36,7 +39,7 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
     setHTML(body, html`
       ${moved ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.replaced')}</strong>${T('ui.replacedInfo')}</div></div>` : ''}
       ${stt.key === 'stale' ? html`<div class="notice warn">${icon('clock')}<div>${T('ui.old', { n: S.settings.staleMonths })}</div></div>` : ''}
-      <div class="paper-head"><strong id="srcPage">${T('common.pageN', { page: p.n })}</strong>${p.n === page && section ? html`<span class="muted">${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}${T('ui.quoteHere')}</span>` : ''}${p.ocr ? html`<span class="badge">${T('ui.readByOcr')}</span>` : ''}</div>
+      <div class="paper-head"><strong id="srcPage">${T('common.pageN', { page: p.n })}</strong>${p.n === page && section ? html`<span class="muted" ${inLang(m)}>${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}${T('ui.quoteHere')}</span>` : ''}${p.ocr ? html`<span class="badge">${T('ui.readByOcr')}</span>` : ''}</div>
       <div class="paper" tabindex="0" role="region" aria-labelledby="srcPage" ${inLang(m)}>${here ? markRange(p.text, range) : p.text}</div>`);
     /* Bläddringen ligger fast längst ner, så att den syns även när sidan är lång. I mobilen är knapparna bara pilar. */
     setHTML(foot, html`<button class="btn btn-s" data-pg="-1" aria-label="${T('ui.prevPage')}" ${i <= 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}<span class="lbl">${T('ui.prev')}</span></button>
@@ -318,7 +321,7 @@ function excerptTpl(r) {
     const man = manualById(u.manualId), used = (r.used || []).find(x => x.manualId === u.manualId);
     const lang = inLang(man), doc = [man && man.title ? man.title : T('ui.ifu'), used && used.version ? used.version : ''].filter(Boolean).join(', ');
     return html`<button class="excerpt" data-act="openPage" data-m="${u.manualId}" data-r="${revOf(r, u.manualId)}" data-p="${u.page}" data-s="${k ? k.range.start : ''}" data-e="${k ? k.range.end : ''}">
-      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? ' · ' + u.section : ''}</span></span>
+      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? html` · <span ${lang}>${u.section}</span>` : ''}</span></span>
       ${u.ocr ? html`<span class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</span>` : ''}
       <span class="excerpt-text" ${lang}>${parts}</span></button>`;
   })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}"><span ${inLang(manualById(v.manualId))}>${v.text}</span> <span class="muted small">(${T('ui.pageIn', { page: v.page })})</span>${v.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</button>`)}</div></div>` : ''}
@@ -478,7 +481,8 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
   if (!deviceId) m.lost = unreadNames();
   /* Rensad konversation: det gamla svaret ritas inte upp i den nya. */
   if (CHATS.get(key) !== c) return true;
-  if (document.getElementById('m-' + m.id)) updateMsg(m, true); else renderLog(key);
+  /* Svaret läses upp. Kom det direkt ska "Söker i manualen" inte sägas efteråt. */
+  if (document.getElementById('m-' + m.id)) { announce(''); updateMsg(m, true); } else renderLog(key);
   revealAnswer(m);
   return true;
 }
@@ -563,9 +567,9 @@ FORM.flag = once(async f => {
   const deviceId = m.deviceId || (k && k.deviceId) || (r.used[0] && r.used[0].deviceId) || '';
   try {
     /* Sidorna sparas som uppgifter och Cleamus egna rader med tx: de visas på läsarens språk (flagAnswer i 07-admin.js). */
-    const refs = (r.utdrag || []).map(u => ({ device: u.device, page: u.page, section: u.section || '' }));
+    const refs = (r.utdrag || []).map(u => ({ device: u.device, page: u.page, section: u.section || '' })), langs = [...new Set((r.utdrag || []).map(u => (manualById(u.manualId) || {}).lang || ''))];
     const a = refs.length ? trunc(r.svar || '', 1500) : tx(r.status === 'avvisad' ? 'ai.noClinical' : r.noManual ? 'ui.noManual' : 'ai.noExcerpt');
-    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : loggedQ(m), refs, a, reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
+    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : loggedQ(m), refs, a, lang: langs.length === 1 ? langs[0] : '', reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
   } catch (e) { toast(T('ui.flagNotSaved'), 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });

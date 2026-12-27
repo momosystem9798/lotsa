@@ -5,6 +5,7 @@
    felanmälningar syns i kön. Fälten:
      deviceId, serial (serie- eller inventarienummer, fritext), dept (avdelning), code (larm- eller felkod),
      what (kort beskrivning), tried (det som redan har provats), outOfService (tagen ur drift),
+     lang (språket i beskrivningen) och triedLang (språket på varje rad i tried: manualens åtgärder står på manualens),
      urgency (later, today eller acute), status (new, doing eller done, se 02-store.js),
      source (nej, saknas, larm eller knapp), comments ({ id: { t, text } } och statusbyten { t, status }),
      createdAt och updatedAt.
@@ -102,7 +103,7 @@ function openReport({ deviceId = '', code = '', what = '', did = [], steps = [],
         <div class="field full"><label for="rpWhat">${T('tk.short')}</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="${T('tk.shortPh')}">${what}</textarea></div>
         ${did.length || rest.length ? html`<div class="field full" role="group" aria-labelledby="rpTriedL"><span class="label" id="rpTriedL">${T('tk.whatTried')}</span>
           ${did.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}" checked><span>${t}</span></label>`)}
-          ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
+          ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check" ${inLang(manualFor(dev))}><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
         <div class="field full"><label for="rpMore">${T('tk.otherTried')}</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
         <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">${T('tk.howUrgent')}</legend>
           <div class="tk-urg-opts">${Object.entries(URGENCY).map(([k, l]) => html`<label class="tk-opt u-${k}"><input type="radio" name="urgency" value="${k}" ${k === 'today' ? 'checked' : ''}><span>${l}</span></label>`)}</div>
@@ -136,11 +137,11 @@ FORM.report = once(async f => {
   const pnr = pnrField(f);
   if (!what || !dev) return;
   if (pnr) { badField(pnr, T('tk.pnr')); return; }
-  const tried = fd.getAll('tried').map(String);
-  if (more) tried.push(more);
+  const lines = $$('[name="tried"]:checked', f), tried = lines.map(x => x.value), triedLang = lines.map(x => x.closest('[lang]').lang);
+  if (more) { tried.push(more); triedLang.push(I18N.code); }
   const urgency = URGENCY[fd.get('urgency')] ? String(fd.get('urgency')) : 'today', now = Date.now();
   const t = { deviceId: dev.id, serial: String(fd.get('serial') || '').trim(), dept: knownDept(String(fd.get('dept') || ''), [...allDepts(), ...reports().map(ticketDept)]) || dev.dept || '',
-    code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), urgency,
+    code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, lang: I18N.code, triedLang, outOfService: !!fd.get('oos'), urgency,
     source: TICKET_SOURCE[f.dataset.source] ? f.dataset.source : 'knapp', status: 'new', createdAt: now, updatedAt: now };
   try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast(T('tk.notSaved'), 'crit'); return; }
   audit('report', dev.id, [tx('log.ev.report', { ref: ticketRef(t), urgency: tx('tk.urgency.' + urgency) }), t.code && tx('device.reportCode', { code: t.code }), t.outOfService && tx('device.reportOut')], '');
@@ -341,8 +342,8 @@ function ticketTpl(r) {
       ${d && makerLine(d) ? html`<dt>${T('tk.makerModel')}</dt><dd>${makerLine(d)}</dd>` : ''}
       <dt>${T('tk.prio')}</dt><dd>${URGENCY[urgencyOf(r)]}</dd>
       <dt>${T('tk.basis')}</dt><dd>${TICKET_SOURCE[r.source] || T('tk.report')}</dd>
-      <dt>${T('tk.description')}</dt><dd class="tk-desc">${r.what}</dd>
-      ${r.tried && r.tried.length ? html`<dt>${T('tk.tried')}</dt><dd><ul class="tk-tried">${r.tried.map(t => html`<li>${t}</li>`)}</ul></dd>` : ''}
+      <dt>${T('tk.description')}</dt><dd class="tk-desc" ${inLang(r)}>${r.what}</dd>
+      ${r.tried && r.tried.length ? html`<dt>${T('tk.tried')}</dt><dd><ul class="tk-tried">${r.tried.map((t, i) => html`<li ${inLang({ lang: (r.triedLang || [])[i] })}>${t}</li>`)}</ul></dd>` : ''}
     </dl>
     <section class="tk-notes" aria-labelledby="tkNotesH"><h3 class="h3" id="tkNotesH">${T('tk.log')}</h3>
       <ol class="tk-log">${ticketLog(r).map(e => html`<li class="${e.status || e.sys ? 'sys' : ''}"><span class="tk-when">${fmtWhen(e.t)}</span><span>${e.status ? T('tk.statusNow', { status: TICKET_STATUS[e.status] }) : e.text}</span></li>`)}</ol>

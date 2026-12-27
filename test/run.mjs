@@ -2711,7 +2711,7 @@ await test('dubbelklick', async () => {
   /* Det personalen gör loggas utan person, och ärendet säger inte vem som anmälde. */
   const own = [...await auditOf(page, 'report'), ...await auditOf(page, 'flag')], [t] = await savedTickets(page);
   expect(own.length === 2 && own.every(e => e.by === ''), 'händelseloggen är utan person: ' + JSON.stringify(own));
-  expect(Object.keys(t).sort().join() === 'code,createdAt,deviceId,dept,id,outOfService,serial,source,status,tried,updatedAt,urgency,what'.split(',').sort().join(), 'ärendet har inget fält för personen: ' + Object.keys(t).sort());
+  expect(Object.keys(t).sort().join() === 'code,createdAt,deviceId,dept,id,lang,outOfService,serial,source,status,tried,triedLang,updatedAt,urgency,what'.split(',').sort().join(), 'ärendet har inget fält för personen: ' + Object.keys(t).sort());
   await asAdmin(page);
   await go(page, '#kompetens');
   await page.click('[data-act="kompAdd"]');
@@ -4541,6 +4541,164 @@ for (const [name, role] of [['tangentbord-knappar-personal', 'staff'], ['tangent
     await ctx.close();
   });
 }
+
+/* Det som ändras på sidan utan att fokus flyttas dit ska sägas, och bara en gång. hear jämför det som sägs efter ett steg med
+   det som väntas: hela texten, eller ett mönster när den är lång. Efter ett tomt hear ska det vara tyst: då säger knappen
+   eller dialogen själv vad som hände. */
+const ears = async page => {
+  const said = await listen(page), wrong = [];
+  const hear = async (what, ...want) => {
+    const got = await said(want.length);
+    if (got.length !== want.length || want.some((w, i) => (w instanceof RegExp ? !w.test(got[i]) : w !== got[i]))) wrong.push(`${what}: ${JSON.stringify(got).slice(0, 300)}`);
+  };
+  return { said, hear, wrong, type: async (sel, text) => { await page.locator(sel).focus(); await page.keyboard.type(text, { delay: 40 }); } };
+};
+/* Fältet som har fokus: om det är märkt som fel, och texten som hör till det. */
+const fieldErr = page => page.evaluate(() => { const a = document.activeElement; return [a.id, a.getAttribute('aria-invalid') || '', (a.getAttribute('aria-describedby') || '').split(' ').filter(Boolean).map(i => document.getElementById(i).textContent.trim()).join(' ')].join('|'); });
+
+await test('skarmlasare-personal', async () => {
+  const { ctx, page } = await open(browser, { mock: { slow: 500 } }), { said, hear, wrong, type } = await ears(page);
+  await type('#omni', 'flow');
+  await hear('förslag i sökrutan', '2 förslag under sökrutan');
+  await page.fill('#omni', '19121212-1212'); await page.keyboard.press('Enter');
+  await hear('personnummer när fältet redan har fokus', 'Texten ser ut att innehålla ett personnummer. Ta bort det.');
+
+  await go(page, '#enheter'); await said();
+  await type('#devSearch', 'sug'); await hear('sök enhet', '1 enhet visas');
+  await page.fill('#devSearch', 'zzz'); await hear('sökning utan träff', 'Ingen utrustning matchar sökningen');
+  await page.click('[data-act="clearFilters"]'); await hear('rensa', '6 enheter visas');
+  await page.click('.chip:has-text("IVA")'); await hear('filter', '2 enheter visas');
+  await page.click('#devList [data-act="fav"] >> nth=0'); await hear('favorit');
+
+  await go(page, '#enhet-flow300'); await said();
+  await page.click('.shortcut >> nth=0'); await hear('fråga till AI:n', 'Söker i manualen', /^Infusionspump Flow 300 .*Rev D Sida \d/);
+  await page.click('[data-act="fb"][data-v="1"]'); await hear('tummen upp');
+  await page.fill('.composer textarea', 'Patient 19121212-1212 har larm'); await page.keyboard.press('Enter');
+  await hear('personnummer i chatten', 'Frågan skickades inte. Texten ser ut att innehålla ett personnummer. Ta bort alla patientuppgifter och ställ frågan igen.');
+  await page.fill('.composer textarea', 'Vilken dos ska jag ge?'); await page.keyboard.press('Enter');
+  await hear('fråga om en patient', /^Ingen klinisk bedömning\. Cleamu gör inga kliniska bedömningar\./);
+  await page.fill('.composer textarea', 'E-23'); await page.keyboard.press('Enter'); await hear('larmkod i chatten', /^E-23 OCKLUSION NEDSTRÖMS/);
+  await page.click('[data-tab="larm"]'); await said();
+  await page.click('#devPanel .codechip'); await hear('larmkod på fliken', 'Slår upp E-07', /^E-07 LUFT I SLANG/);
+  await page.click('[data-tab="manual"]'); await said();
+  await type('[data-input="manualSearch"]', 'batteri'); await hear('sök i manualen', '3 sidor med träff');
+  await page.click('[data-tab="kort"]'); await said();
+  await page.click('[data-act="cardSteps"]'); await hear('steg för steg öppnas');
+  expect((await fieldErr(page)).startsWith('||') && await page.evaluate(() => document.getElementById(document.querySelector('.steps').getAttribute('aria-describedby')).textContent.includes('Steg 1 av 7')), 'dialogens beskrivning är det första steget');
+  await page.click('.steps [data-s="n"]'); await hear('nästa steg', /^Steg 2 av 7 Tryck på PÅ\/AV/);
+  await page.keyboard.press('Escape'); await said();
+  await page.click('[data-act="cardSrc"] >> nth=0'); await page.waitForSelector('.drawer .paper'); await said();
+  await page.click('.drawer [data-pg="1"]'); await hear('nästa sida i manualen', 'Sida 5');
+  await page.keyboard.press('Escape');
+
+  await go(page, '#natt'); await said();
+  await page.click('.nbtn[data-k="start"]'); await hear('nattläget, starta', /^Anslut nätkabeln/);
+  await page.click('.nbtn[data-k="alarm"]'); await hear('nattläget, larm: fältet får fokus');
+  await page.fill('#nCode', 'E-23'); await page.keyboard.press('Enter'); await hear('nattläget, larmkod', 'Slår upp E-23', /^E-23 OCKLUSION/);
+  await page.fill('#nQ', 'Hur låser jag knapparna?'); await page.keyboard.press('Enter'); await hear('nattläget, fråga', 'Söker i manualen', /^Infusionspump Flow 300/);
+
+  await go(page, '#larm'); await said();
+  await page.fill('#alCode', 'E-23'); await page.keyboard.press('Enter'); await hear('larmkod', 'Slår upp E-23', /^E-23 OCKLUSION/);
+  await page.click('[data-act="alarmReport"]'); await hear('felanmälan öppnas');
+  await page.click('.tk-opt.u-acute'); await hear('akut fel', /^Akut fel: ring MT-jour, .*08-465 004 10/);
+  /* Ett fel i ett fält läses upp av fältet självt. Det får fokus och är märkt tills texten ändras. */
+  await page.fill('#rpWhat', 'Patient 19121212-1212'); await page.click('.modal .btn-primary'); await hear('fel i ett fält');
+  expect(await fieldErr(page) === 'rpWhat|true|Texten ser ut att innehålla ett personnummer. Ta bort det och försök igen.', 'fältet är märkt: ' + await fieldErr(page));
+  await page.keyboard.press('End'); await page.keyboard.type('x');
+  expect(await fieldErr(page) === 'rpWhat||' && !await page.locator('.field-err').count(), 'märkningen försvinner när texten ändras: ' + await fieldErr(page));
+  await page.fill('#rpWhat', 'Displayen är svart'); await page.click('.modal .btn-primary'); await page.waitForSelector('.modal .h2:has-text("Felanmälan sparad")');
+  expect(await page.evaluate(() => document.querySelector('.modal').contains(document.activeElement)), 'fokus ligger i dialogen som säger att anmälan är sparad');
+  expect(!wrong.length, wrong.join('\n'));
+  await ctx.close();
+});
+
+await test('skarmlasare-ansvarig', async () => {
+  const { ctx, page } = await open(browser), { said, hear, wrong, type } = await ears(page);
+  await asAdmin(page);
+  await go(page, '#granska'); await said();
+  await page.click('#revBody [data-act="tipDecide"][data-v="approved"]'); await hear('tips godkänt', 'Tipset är godkänt och visas nu för personalen.');
+  await page.click('#revTabs [data-tab="flags"]'); await said();
+  await page.click('#revBody [data-act="flagResolve"]'); await page.fill('#noteTxt', 'Kontrollerat.'); await page.click('.modal .btn-primary'); await hear('flagga åtgärdad', 'Flaggan är åtgärdad.');
+  await page.click('#revTabs [data-tab="gaps"]'); await said();
+  await page.click('#revBody [data-act="gapDone"]'); await hear('kunskapslucka', 'Frågan är avfärdad.');
+
+  await go(page, '#arenden'); await said();
+  await type('#tkSearch', 'sug'); await hear('sök ärende', '1 ärende visas');
+  await page.click('[data-act="ticketOpen"]'); await said();
+  await page.click('[data-act="ticketSet"][data-v="doing"]'); await hear('ärendets status', 'Ärendet har status Pågår.');
+  await page.keyboard.press('Escape');
+
+  await go(page, '#kompetens'); await page.click('[data-act="kompAdd"]'); await said();
+  await page.fill('#kaName', 'Testa Testsson'); await page.fill('#kaDept', 'IVA 19121212-1212'); await page.click('.modal .btn-primary'); await hear('personnummer i avdelningen');
+  expect(/^kaDept\|true\|.*personnummer/.test(await fieldErr(page)), 'fältet som är fel är märkt: ' + await fieldErr(page));
+  await page.fill('#kaDept', 'IVA'); await page.click('.modal .btn-primary'); await hear('person tillagd', 'Testa Testsson är tillagd.');
+
+  await go(page, '#logg'); await said();
+  await page.selectOption('#view [data-change="logDev"]', 'arc200'); await hear('loggen, en enhet', /^\d+ fråg(?:a|or)$/);
+  await go(page, '#rapport'); await said();
+  await page.click('[data-act="repDays"][data-n="30"]'); await hear('rapportens period', /^\d+ \S+ \d{4} – \d+ \S+ \d{4}$/);
+  await go(page, '#installningar'); await said();
+  await page.click('form[data-form="settings"] .btn-primary'); await hear('inställningar', 'Inställningarna är sparade.');
+
+  /* Guiden läser upp vad som hände med filen, en mening för varje rad. */
+  await go(page, '#manualer'); await page.click('#view .page-head [data-act="upload"]'); await said();
+  await page.setInputFiles('#upFile', join(TEST, 'testpump.pdf'));
+  await hear('filen är läst', 'Läser testpump.pdf', '1 sida saknar sökbar text. Sidan ser ut att vara en skannad bild. OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ditt Claude-konto. Tolka 1 sida med OCR. 3 av 4 sidor har text som går att söka i.');
+  await page.click('[data-u="next"]'); await hear('nästa steg');
+  expect(await holder(page) === 'H2 Lägg till enhet. Steg 2 av 3', 'rubriken med steget har fokus: ' + await holder(page));
+  for (const [id, v] of [['Name', 'Testpump X1'], ['Dept', 'IVA'], ['Ver', 'Rev A'], ['Iss', '2025-01-01']]) await page.fill('#up' + id, v);
+  await page.click('.up-root form .btn-primary'); await hear('sparad', /^Manualen är sparad\. Testpump X1 kan nu besvara frågor ur Rev A\./);
+  await page.keyboard.press('Escape');
+  await go(page, '#uppladdning'); await page.setInputFiles('#bFile', await batchFiles());
+  await page.waitForFunction(() => document.querySelector('.bcard') && !document.querySelector('.bcard .typing'), null, { timeout: 30000 });
+  const last = (await said(1)).at(-1);
+  expect(/^4 klara att spara, 1 saknar uppgifter, 1 kunde inte läsas\./.test(last), 'flera filer, det sista som sägs: ' + last);
+  expect(!wrong.length, wrong.join('\n'));
+  await ctx.close();
+});
+
+/* Manualens text är märkt med manualens språk när appen visas på ett annat. Scenerna i mobil.mjs handlar mest om den svenska
+   manualen, så här är det den engelska: svaret, larmet, stegen, källan, kursen och felanmälan. accessible hittar raderna. */
+await test('manualens-sprak', async () => {
+  const { ctx, page } = await open(browser, { ctx: await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' }) }), bad = [];
+  const look = async (what, sel) => {
+    if (!await page.locator(sel).count()) bad.push(`${what}: ${sel} finns inte`);
+    await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+    bad.push(...(await accessible(page)).map(x => `${what}: ${x}`));
+  };
+  await asAdmin(page); /* ser också utkastet till kurs */
+  await go(page, '#enhet-arc200');
+  await askChat(page, 'Hur rengör jag apparaten?'); await look('svaret', '.excerpt-text[lang="en"]');
+  await look('avsnittet', '.ex-page [lang="en"]');
+  await page.click('.msg-a .excerpt'); await page.waitForSelector('.drawer .paper'); await look('källan', '.drawer .paper[lang="en"]');
+  await page.keyboard.press('Escape');
+  await page.click('.msg-a [data-act="flag"]'); await page.click('.modal .btn-primary'); await page.waitForFunction(() => !document.querySelector('.modal'));
+  await page.click('#devTabs [data-tab="kort"]'); await look('snabbkortet', '#devPanel li [lang="en"], #devPanel li[lang="en"], #devPanel ol[lang="en"]');
+  await go(page, '#larm'); await page.fill('#alCode', 'Err 11'); await page.keyboard.press('Enter'); await page.waitForSelector('#alOut .alarm-card'); await look('larmet', '.alarm-label[lang="en"]');
+  await page.click('#alOut [data-act="alarmReport"]'); await page.waitForSelector('#rpWhat'); await look('manualens åtgärder i felanmälan', '.check[lang="en"]');
+  await page.locator('.check[lang="en"] input').first().check(); await page.fill('#rpMore', 'Bytt eluttag'); await page.click('.modal .btn-primary'); await page.waitForSelector('.modal .h2:has-text("Felanmälan sparad")');
+  await page.keyboard.press('Escape');
+  await go(page, '#arenden'); await page.click('#tkList [data-act="ticketOpen"]:has-text("Diatermi Arc 200")'); await page.waitForSelector('.tk-tried'); await look('ärendet', '.tk-tried li[lang="en"]');
+  expect(await page.locator('.tk-tried li:not([lang])').count() >= 1 && await page.locator('.tk-tried li:not([lang]):has-text("Bytt eluttag")').count() === 1, 'personens egna rader är inte märkta');
+  await page.keyboard.press('Escape');
+  await go(page, '#granska'); await page.click('[data-act="revTab"][data-tab="flags"]'); await look('det flaggade svaret', '#revBody .kv dd > [lang="en"]');
+  await go(page, '#kurs-arc200'); await page.click('[data-act="kStart"]'); await page.waitForSelector('.mtext'); await look('modulen', '.mtext[lang="en"]');
+  while (await page.locator('[data-act="kNext"]').count()) await page.click('[data-act="kNext"]');
+  await page.click('.opt >> nth=0'); await page.waitForSelector('.kfb'); await look('citatet i provet', '.mquote[lang="en"]');
+  expect(!bad.length, bad.join('\n'));
+  await ctx.close();
+
+  /* Åt andra hållet: en svensk manual i den engelska appen. Språket hittas i texten när manualen läses in. */
+  const b = await open(browser, { hash: '#manualer', locale: 'en-GB' }), p = b.page;
+  await asAdmin(p); await go(p, '#manualer'); await p.click('.page-head [data-act="upload"]');
+  await p.setInputFiles('#upFile', join(TEST, 'testpump.pdf')); await p.waitForSelector('.up-root .filecard');
+  await p.click('[data-u="next"]'); await p.fill('#upName', 'Testpump X1'); await p.fill('#upVer', 'Rev A'); await p.fill('#upDept', 'Ward 24');
+  expect(await p.inputValue('#upLang') === 'sv', 'språket: ' + await p.inputValue('#upLang'));
+  await p.click('.up-root form .btn-primary'); await p.click('[data-u="open"][data-tab="kort"]'); await p.click('#devTabs [data-tab="fraga"]');
+  await askChat(p, 'Hur rengör jag pumpen?');
+  expect(await p.locator('.excerpt-text').count() >= 1 && !await p.locator('.excerpt-text:not([lang="sv"])').count(), 'utdragen är inte märkta med svenska');
+  await b.ctx.close();
+});
 
 await test('om-ljust', async () => {
   const { ctx, page } = await open(browser, { hash: '#om' });

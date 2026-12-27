@@ -237,8 +237,8 @@ function dashTpl(st) {
         table: html`<table class="table"><thead><tr><th>${T('dash.hour')}</th><th class="r">${T('common.questions')}</th></tr></thead><tbody>${st.byHour.map((v, h) => html`<tr><td>${pad(h)}–${pad((h + 1) % 24)}</td><td class="r num">${v}</td></tr>`)}</tbody></table>` })}
       </div>
       ${chartCard({ id: 'heat', cls: 'w7', title: T('dash.needs'), sub: T('dash.needsSub'),
-        body: html`<div class="heat-wrap"><table class="heat"><thead><tr><td></td>${kinds.map(k => html`<th scope="col">${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th scope="row">${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}">${v || raw('<span class="sr">0</span>')}</td>`; })}</tr>`)}</tbody></table></div>
-          <div class="scale mt8" aria-hidden="true"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` })}
+        body: byDev.length ? html`<div class="heat-wrap"><table class="heat"><thead><tr><td></td>${kinds.map(k => html`<th scope="col">${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th scope="row">${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}">${v || raw('<span class="sr">0</span>')}</td>`; })}</tr>`)}</tbody></table></div>
+          <div class="scale mt8" aria-hidden="true"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` : html`<p class="muted">${T('dash.none')}</p>` })}
       <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('dash.toCheck')}</h2><a href="#manualer">${T('dash.showManuals')}</a></div>
         ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
       <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
@@ -287,8 +287,9 @@ function askNote({ title, label, placeholder = '', ok = T('common.save'), requir
     f.addEventListener('click', e => { if (e.target.closest('[data-x="no"]')) { done = true; m.close(); resolve(null); } });
   });
 }
-/* Svaret som personalen såg. Äldre flaggningar har sidorna inbakade i texten och saknar refs. */
-const flagAnswer = f => ((f.refs || []).length ? T('ui.excerpt') + ': ' + f.refs.map(u => T('ui.devPage', { device: u.device, page: u.page }) + (u.section ? ', ' + u.section : '')).join('; ') + '\n' : '') + trunc(plainAnswer(txText(f.a)), 420);
+/* Svaret som personalen såg, med manualens text på manualens språk. Äldre flaggningar har sidorna inbakade i texten och
+   saknar refs och lang. */
+const flagAnswer = f => html`${(f.refs || []).length ? html`${T('ui.excerpt')}: ${f.refs.map((u, i) => html`${i ? '; ' : ''}${T('ui.devPage', { device: u.device, page: u.page })}${u.section ? html`, <span ${inLang(f)}>${u.section}</span>` : ''}`)} ` : ''}<span ${inLang(f)}>${trunc(plainAnswer(txText(f.a)), 420)}</span>`;
 V.granska = {
   render(el) {
     if (adminGate(el)) return;

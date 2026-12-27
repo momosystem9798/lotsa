@@ -354,8 +354,8 @@ function openUpload(deviceId) {
     if (b) { b.setAttribute('aria-valuenow', String(st.prog)); b.firstElementChild.style.width = st.prog + '%'; }
     if (t) t.textContent = text;
   };
-  /* När något är klart: ritar om och läser upp rutorna som säger hur det gick. */
-  const drawDone = () => { draw(); announce($$('.notice', root).map(x => x.innerText.trim().replace(/\s*\n\s*/g, '. ')).join(' ')); };
+  /* När något är klart: ritar om och läser upp rutorna som säger hur det gick. Varje rad läses som en mening. */
+  const drawDone = () => { draw(); announce($$('.notice', root).flatMap(x => x.innerText.trim().split(/\s*\n\s*/)).map(s => (/[.:!?]$/.test(s) ? s : s + '.')).join(' ')); };
   const handleFile = async file => {
     if (findPNR(file.name).length) { toast(FILE_FAIL.pnr, 'crit'); return; }
     const link = startRead(file, step);
