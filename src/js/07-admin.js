@@ -331,18 +331,20 @@ V.manualer = {
   title: 'Manualer',
   render(el) {
     if (adminGate(el)) return;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Manualer och versioner</h1><button class="btn btn-primary" data-act="upload" data-tour="upload">${icon('plus')}Lägg till enhet</button></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">Manualer och versioner</h1><div class="pair"><button class="btn" data-act="batchNew">${icon('upload')}Ladda upp flera</button><button class="btn btn-primary" data-act="upload" data-tour="upload">${icon('plus')}Lägg till enhet</button></div></div>
       <p class="page-sub">Varje svar visar vilken version det bygger på. ${BRAND} varnar när en manual är äldre än ${S.settings.staleMonths} månader. <a href="#installningar">Ändra gränsen</a></p>
-      <div id="manList"></div>`);
+      <div id="manBatch"></div><div id="manList"></div>`);
     this.update();
   },
   update() {
     const el = $('#manList');
     if (!el) return;
+    const wait = batchUnsaved().length; /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
+    setHTML($('#manBatch'), wait ? html`<div class="notice" style="margin-bottom:14px">${icon('info')}<div><strong>${wait === 1 ? '1 manual' : wait + ' manualer'} är inte ${wait === 1 ? 'sparad' : 'sparade'} än</strong>Filerna finns kvar tills du stänger sidan.<br><a class="btn btn-s" href="#uppladdning">Fortsätt uppladdningen</a></div></div>` : '');
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     setHTML(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
       <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? html`${verLine(m)}${s.months !== null ? ', ' + ageLabel(s.months) + ' gammal' : ''}. ${m.pageCount || (m.pages ? m.pages.length : 0)} sidor på ${LANG[m.lang || '']}${m.ocrPages ? ', varav ' + m.ocrPages + ' tolkade med OCR' : ''}.` : 'Ingen manual uppladdad.'}</span></div>
-      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? 'Ny version' : 'Ladda upp'}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="Redigera ${d.name}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF.</p></div>`);
+      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? 'Ny version' : 'Ladda upp'}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="Redigera ${d.name}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF. Har du flera manualer kan du ladda upp dem på en gång.</p></div>`);
   }
 };
 

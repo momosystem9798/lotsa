@@ -10,6 +10,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-11-21, till alla:** AI-anropen i fristående läge är bara testade mot ett simulerat API. Den som först testar med en riktig nyckel på GitHub Pages: skriv här om det fungerade.
 - **2026-11-21, till alla:** I fristående läge delas ingen data mellan datorer. Om kollegor ska se samma manualer och tips behövs en gemensam backend. Det är inte beslutat hur.
 - **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
+- **2026-12-27, till ägaren, från byggkörningen:** ska samma manual kunna gälla flera enheter? I dag hör en manual till en enhet. Har avdelningen fem likadana pumpar som var sin enhet i biblioteket måste manualen laddas upp fem gånger. Punkten i backloggen säger "koppla varje manual till en apparat", så det är byggt så.
 
 ## Mall för en ny post
 
@@ -21,6 +22,27 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 **Testat:** vilka tester som körts och resultatet. Säg ärligt vad som inte är testat.
 **Kvar att göra / att veta:** öppna punkter, risker, beslut som behövs.
 ```
+
+---
+
+## 2026-12-27 – Flera manualer på en gång
+**Gren:** `auto/2026-12-27-flera-manualer` (från `main`) · **Av:** Claude, nattlig byggkörning
+**Vad:** punkten "Uppladdning av flera manualer på en gång" i `BACKLOG.md`.
+- **Ny sida, `#uppladdning`** (ny fil `src/js/16-batch.js`), som öppnas med **Ladda upp flera** på Manualer. Varje fil är ett eget kort med eget förlopp och egna fel, så en skadad, tom eller lösenordsskyddad fil stoppar inte de andra. Filerna läses i en kö och AI:n arbetar i en annan. Därför går det att rätta de första korten medan resten läses.
+- **Koppling till enhet:** appen föreslår enheten ur filnamnet och manualens två första sidor (`matchDevice`), eller en ny enhet när ingen stämmer. Kan flera stämma väljs ingen. Innan något sparas visas en lista över vilken enhet varje manual hör till och vilken version den ersätter.
+- **Guiden Lägg till enhet** använder nu samma steg för att läsa, tolka och spara (`readManualFile`, `ocrInto` och `saveManual` i `src/js/08-files.js`). Väljs flera filer i guiden öppnas de på den nya sidan.
+- **Äldre fel i uppladdningen**, rättade även i guiden: en enda oläslig sida stoppade hela filen, och en skadad fil kunde få läsningen att hänga sig. Alla fel hade samma text. Gick sparandet fel blev en tom enhet kvar, och nästa försök skapade en till. En sida som inte gick att tolka med OCR stoppade de sidor som var kvar. "Reviewed" och apparatens programversion kunde tas för manualens version, och datum som "12 mars 2024" hittades inte.
+- **Demon** startar inte medan filer läses in. Manualer som väntar på att sparas läggs undan under demon och kommer tillbaka efteråt.
+- **Tester:** `flera-manualer-enhet`, `uppladdning-flera`, `uppladdning-flera-fel` och `uppladdning-flera-sidor`, och nio nya lägen i `test/mobil.mjs`. Filerna till testerna byggs i minnet i `test/filer.mjs`. Med `failWrite` i `test/mock.js` kan ett test låta vissa skrivningar misslyckas.
+
+`README.md` har ett nytt avsnitt, "Ladda upp manualer".
+**Varför:** det är den översta punkten i backloggen. En MT-avdelning har många manualer, och en guide per fil tar lång tid.
+**Testat:** `node build.mjs` och hela testsviten, där alla 81 tester gick igenom (77 av 77 på `main` före ändringen). `uppladdning-flera` laddar upp sex filer i en omgång, varav en trasig och en skannad, och kontrollerar att de fem andra hamnar på rätt enhet med rätt text. Sidan är granskad som bilder i 360, 768, 1280 och 1600 px bredd, i ljust och mörkt läge. *Inte testat:* riktiga manualer från tillverkare, OCR med en riktig AI, andra webbläsare än Chromium, en riktig telefon eller skärmläsare.
+**Kvar att göra / att veta:**
+- Förslaget på enhet bygger på modell och tillverkare. Prova gärna med era egna filnamn och säg till om något blir fel.
+- Filerna finns bara i minnet tills de är sparade. Stängs fliken är de borta, men webbläsaren frågar först.
+- OCR tar högst 30 sidor åt gången per fil, som i guiden.
+- Se frågan till ägaren ovan om en manual för flera enheter.
 
 ---
 

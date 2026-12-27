@@ -203,12 +203,13 @@ function drawer(tpl, { onClose } = {}) {
   o.body = w.querySelector('.drawer');
   return o;
 }
+/* text är en mening eller en mall, till exempel en lista med det som ska sparas. */
 function confirmBox({ title, text, ok = 'OK', danger = false }) {
   return new Promise(resolve => {
     let done = false;
     const m = modal(html`
       <div class="modal-h"><h2 class="h2">${title}</h2></div>
-      <div class="modal-b"><p>${text}</p></div>
+      <div class="modal-b">${isRaw(text) ? text : html`<p>${text}</p>`}</div>
       <div class="modal-f"><button class="btn" data-x="no">Avbryt</button><button class="btn ${danger ? 'btn-crit' : 'btn-primary'}" data-x="yes" autofocus>${ok}</button></div>`,
       { onClose: () => { if (!done) resolve(false); } });
     m.body.addEventListener('click', e => {

@@ -87,11 +87,13 @@ ACT.demo = async () => {
   const saved = await storeIdle();
   SHOW.waiting = false;
   if (TOUR.on) return;
+  if (batchBusy()) { toast('Manualer läses in. Starta demon när det är klart.'); return; }
   if (showBusy()) { toast('AI:n arbetar fortfarande. Starta demon när den är klar.'); return; }
   if (!saved) { toast('Appen sparar fortfarande. Försök igen om en stund.'); return; }
   closeAllOverlays();
-  SHOW.keep = { mem: MEM, prefs: S.prefs, chats: [...CHATS], ui: { ...UI }, rep: { ...REP }, hash: location.hash || '#hem' };
+  SHOW.keep = { mem: MEM, prefs: S.prefs, chats: [...CHATS], ui: { ...UI }, rep: { ...REP }, batch: BATCH.items, hash: location.hash || '#hem' };
   S.sandbox = true;
+  BATCH.items = []; /* manualer som väntar på att sparas (16-batch.js) får inte sparas i sandlådan */
   S.prefs = { ...clone(DEFAULT_PREFS), introHidden: true };
   showReset();
   tourStart({ steps: SHOW_STEPS, label: 'Demo', badge: 'Demo med påhittade uppgifter', again: true, onEnd: showStop });
@@ -108,7 +110,7 @@ function showStop() {
   const k = SHOW.keep;
   SHOW.keep = null;
   S.sandbox = false;
-  MEM = k.mem; S.prefs = k.prefs;
+  MEM = k.mem; S.prefs = k.prefs; BATCH.items = k.batch;
   CHATS.clear();
   k.chats.forEach(([key, c]) => CHATS.set(key, c));
   Object.keys(UI).forEach(key => { delete UI[key]; });
