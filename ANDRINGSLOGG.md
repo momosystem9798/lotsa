@@ -25,6 +25,27 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-27 – Engelska, del 1: språkval och demon
+**Gren:** `auto/2026-12-27-engelska-demo` (från `auto/2026-12-27-prestanda`, pull request 12), [pull request 13](https://github.com/momosystem9798/lotsa/pull/13) · **Av:** Claude, nattlig byggkörning
+**Vad:** punkten "Engelska, del 1: språkval och demon" i `BACKLOG.md`.
+- **Språkval:** svenska eller engelska väljs längst ner i menyn, med knappen SV/EN överst i telefonen eller under Mer (`myLang` och `useLang` i `src/js/10-app.js`). Valet sparas per person. Första gången gäller webbläsarens språk, och svenska om det inte finns i appen.
+- **`#demo-en`** startar demon på engelska och `#demo-sv` på svenska. Hela demon går att köra på engelska utan ett svenskt ord.
+- **Språkfiler:** 972 texter ligger nu i `src/lang/sv.js` och `src/lang/en.js` med samma nycklar, och hämtas med `T('avsnitt.nyckel')` (`src/js/01-util.js`). Fler vyer än punkten bad om är klara: hela personalens del utom apparatkörkorten, och Ärenden, Värderapporten och kompetensmatrisen för de ansvariga.
+- **Engelsk exempeldata:** `src/demo-en.js`, med egna påhittade manualer på engelska för Flow 300, Vac 20 och Aer 5. De har samma innehåll på samma sidor som de svenska. En egen manual, ett kompetensintyg eller ett tips gäller på alla språk (`demoSets` och `useDemo` i `src/js/02-store.js`).
+- **Rättat på vägen:** "1 kurser att granska" och liknande böjs nu rätt på svenska.
+- **Tester:** `sprak-enhet`, `exempel-sprak-enhet`, `sprak-val`, `demo-sprak`, `demo-engelska` och `mobil-engelska`. Hjälpen till dem ligger i `test/sprak.mjs`. Kör `npm install` i `test/` igen, eftersom `acorn` har tillkommit.
+
+`README.md` har ett nytt avsnitt, "Språk", med hur man lägger till texter och språk. `CLAUDE.md` har en ny konvention: ny text läggs i båda språkfilerna.
+**Varför:** ägarens beslut. Demon ska kunna visas på engelska på Techarena 3 februari 2027.
+**Testat:** `node build.mjs` och hela testsviten, där alla 92 tester gick igenom. `demo-engelska` läser varje ord på skärmen och i etiketterna för skärmläsare, i alla tolv stegen, i dator och telefon. De svenska texterna är jämförda med dem före ändringen på 112 sidor och lägen: bara språkvalet, en rättad böjning och ett par skiljetecken skiljer. Ett tredje språk är provat i en kopia, och vyerna behövde inte ändras. För att pröva testerna lades omkring 25 fel in ett i taget i en kopia. Alla hittas, ett av dem först sedan testet byggts ut. Skärmbilder är granskade i dator och telefon, i ljust och mörkt läge, och Värderapportens PDF. *Inte testat:* engelskan är inte läst av någon som har den som modersmål eller arbetar i engelskspråkig vård. Safari, Firefox och en riktig telefon är inte provade.
+**Kvar att göra / att veta:**
+- Slå ihop pull request 12 först. Den här grenen bygger på den, och den bygger på 11.
+- **Kvar på svenska** tills del 2 är klar: de ansvarigas sidor Översikt, Granska, Manualer, Logg och Inställningar, uppladdningen, apparatkörkorten och PDF:erna för snabbkort, etiketter och intyg. Rundturens tre steg för ansvariga visar därför svenska sidor bakom en engelsk text. Demon berörs inte.
+- **Ordval att titta på:** medicinteknik heter "biomedical engineering" eller kort "biomed", kompetensintyg "competence certificate", apparatkörkort "device training" och felanmälan "fault report". Ordlistan står överst i `src/lang/en.js`.
+- Starten tar ungefär lika lång tid som förut. Den byggda filen är 870 kB i stället för 730 kB.
+
+---
+
 ## 2026-12-27 – Prestanda med stora manualer
 **Gren:** `auto/2026-12-27-prestanda` (från `auto/2026-12-27-flera-manualer`, pull request 11), [pull request 12](https://github.com/momosystem9798/lotsa/pull/12) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Prestanda med stora manualer" i `BACKLOG.md`.

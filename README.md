@@ -57,12 +57,37 @@ För skarp drift med delad data och utan nycklar hos användarna behövs en egen
 
 - **Starta:** knappen **Starta demon, 3 minuter** finns på startsidan och på Om-sidan. I menyn (under **Mer** i mobilen) heter den **Demo, 3 minuter**. Är exempeldatan avstängd finns knappen bara på Om-sidan.
 - **Länk direkt till demon:** lägg till `#demo` sist i adressen, alltså `https://momosystem9798.github.io/lotsa/#demo`. Demon startar när appen har laddats, även om exempeldatan är avstängd. När den är slut visas startsidan.
+- **På engelska:** `https://momosystem9798.github.io/lotsa/#demo-en` startar demon på engelska, vilket språk webbläsaren än har. `#demo-sv` startar den på svenska.
 - **Styra:** Nästa och Tillbaka, piltangenterna, eller Page Up och Page Down, som de flesta fjärrkontroller för presentationer skickar. Webbläsarens Bakåt går till förra steget. Esc avslutar. Sista steget har knappen Kör igen.
 - **Märkning:** varje steg är märkt "Demo med påhittade uppgifter", och en banderoll överst på sidan säger att inget sparas.
 - **Egna uppgifter varken syns eller ändras.** Medan demon visas är `S.sandbox` sant. Då använder appen ett tomt minne i stället för databasen, och AI:n är avstängd. När demon är slut läggs allt tillbaka. Demon väntar in det som håller på att sparas och startar inte medan AI:n arbetar.
-- **Ändra innehållet:** stegen står i `SHOW_STEPS` i `src/js/15-demo.js`. De använder appens vanliga vyer, och larmen slås upp i exempelmanualen som vanligt. Avläsningen av bilden är förberedd (`PHOTO_DEMOS` i `src/js/13-photo.js`).
+- **Ändra innehållet:** stegen står i `showSteps` i `src/js/15-demo.js` och deras texter i avsnittet `demo` i språkfilerna. De använder appens vanliga vyer, och larmen slås upp i exempelmanualen som vanligt. Avläsningen av bilden är förberedd (`PHOTO_DEMOS` i `src/js/13-photo.js`).
 
 **Rundturen** förklarar appens delar en i taget. Den kräver att exempeldatan är påslagen. Rundturen och demon använder samma guide, `TOUR` i `src/js/09-about-tour.js`.
+
+## Språk
+
+Appen finns på svenska och engelska. **Manualens text visas alltid på manualens eget språk och översätts aldrig**, eftersom svaren är ordagranna citat.
+
+- **Byta språk:** längst ner i menyn, med knappen SV eller EN överst i telefonen, eller under **Mer**. Valet sparas per person, på samma sätt som favoriterna.
+- **Första gången** följer appen webbläsarens språk. Finns det inte i appen visas svenska. Den som kommer in via `#demo-en` och inte har valt språk får behålla engelskan efter demon.
+- **Exempeldatan** finns på båda språken. Tre av de fem exempelmanualerna har en egen engelsk utgåva, skriven för hand. De två andra är på engelska även i den svenska exempeldatan. Det som personalen och de ansvariga själva lägger in är detsamma på alla språk.
+- **Kvar på svenska:** de ansvarigas sidor Översikt, Granska, Manualer, Logg och Inställningar, deras dialoger för enheter och personer, uppladdningen, apparatkörkorten, händelseloggens rader och PDF:erna för snabbkort, etiketter och kompetensintyg. De tas i "Engelska, del 2" i `BACKLOG.md`. Resten finns på engelska, också Värderapportens PDF och mejlet till MT.
+
+**Ny text i gränssnittet** skrivs inte i vyerna. Den läggs med samma nyckel i `src/lang/sv.js` och `src/lang/en.js`, och hämtas med `T('avsnitt.nyckel', { värden })` (`src/js/01-util.js`):
+
+- Skriv hela meningar. Ordföljden skiljer mellan språk, så en mening får inte sättas ihop av flera nycklar.
+- `{namn}` i texten byts mot ett värde. `{brand}` är appens namn och fylls i av sig självt. En text som böjs efter ett antal skrivs `{ one: '{n} fråga', other: '{n} frågor' }`.
+- Slå upp texten när den ska visas. En text som sparas i en konstant följer inte med när språket byts. Lägg inte heller text i `content` i stilmallen.
+- Engelskan har en ordlista överst i `src/lang/en.js`, så att samma sak heter likadant överallt.
+- Testet `sprak-enhet` säger till om en text saknas på ett språk, inte används eller får fel värden.
+
+**Lägga till ett språk**, till exempel norska (`nb`). Vyerna behöver inte ändras:
+
+1. Kopiera `src/lang/en.js` till `src/lang/nb.js`, byt `LANGS.en` mot `LANGS.nb` och översätt texterna. `name`, `locale` och `switchTo` överst är språkets namn, formatet för datum och tal, och texten till knappen som byter språk.
+2. Kopiera `src/demo-en.js` till `src/demo-nb.js`, byt `.en = {` mot `.nb = {` längst ner och översätt exempeldatan. Citaten i kurserna måste stå ordagrant i manualerna.
+3. Lägg till `nb` i listan `LANGS` i `build.mjs`.
+4. Kör `node build.mjs`, `node test/validate-demo.js` och testerna. Länken `#demo-nb` fungerar då också.
 
 ## Ladda upp manualer
 
@@ -296,7 +321,7 @@ Kräver Node 18 eller senare.
 node build.mjs
 ```
 
-Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` byggs ihop i den ordning som står i listan `FILES` i `build.mjs`. En ny fil måste läggas till i listan, annars avbryts bygget. `src/js/99-start.js` startar appen och ligger sist.
+Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Språkfilerna i listan `LANGS` läggs först, och sedan filerna i `src/js` i den ordning som står i listan `FILES` i `build.mjs`. En ny fil måste läggas till i sin lista, annars avbryts bygget. `src/js/99-start.js` startar appen och ligger sist.
 
 ## Struktur
 
@@ -305,9 +330,11 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | `src/index.html` | Sidans skal, ikoner och logotyp |
 | `src/styles.css` | All stil, ljust och mörkt tema, nattläge och mobilen (sist i filen) |
 | `src/demo.js` | Påhittad exempeldata: 6 enheter, 5 manualer, tips, tio felanmälningar, statistik med parametrar för ett års frågor, apparatkörkort, 15 anställda och kompetensintyg |
+| `src/demo-en.js` | Exempeldatans texter på engelska, med tre egna manualer. Tider, sidor och rätta svar hämtas ur `demo.js` |
+| `src/lang/sv.js`, `src/lang/en.js` | Gränssnittets texter, en fil per språk med samma nycklar |
 | `src/js/00-standalone.js` | Fristående läge: lagring, AI, diktering och nedladdning utan Claude |
-| `src/js/01-util.js` | Hjälpfunktioner, säker HTML-mall, dialoger |
-| `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata, loggar |
+| `src/js/01-util.js` | Hjälpfunktioner, texter på valt språk (`T`), säker HTML-mall, dialoger |
+| `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata per språk, loggar |
 | `src/js/03-text.js` | Textsökning (BM25), citatkontroll, larmkoder, personnummerspärr |
 | `src/js/04-ai.js` | Alla AI-anrop: frågor, larm, snabbkort, OCR, fotoavläsning, röstinmatning |
 | `src/js/05-ui.js` | Chatt, källvisare, larmkort och MT-kort med knappen Anmäl till MT |
@@ -315,7 +342,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Filerna i `src/js` 
 | `src/js/07-admin.js` | Vyer för ansvariga: översikt, granska (tips, flaggade svar och kunskapsluckor), manualer, logg, inställningar |
 | `src/js/08-files.js` | Läsa, tolka (OCR) och spara manualer, guiden Lägg till enhet, QR-koder, PDF-utskrifter |
 | `src/js/09-about-tour.js` | Om tjänsten, rundturen och guiden som rundturen och demon använder |
-| `src/js/10-app.js` | Navigering, skal och rollbyte |
+| `src/js/10-app.js` | Navigering, skal, rollbyte och språkval |
 | `src/js/11-courses.js` | Apparatkörkort: kurser ur manualen, prov, kompetensintyg (PDF), kompetensmatris och granskning |
 | `src/js/12-report.js` | Värderapport: "Löste det problemet?", rapport per period, diagram, besparing, PDF och ett års exempelhistorik |
 | `src/js/13-photo.js` | Fotografera displayen: kamera, avläsning, personnummerspärr, matchning mot biblioteket och exempelbilder |
@@ -365,6 +392,7 @@ node run.mjs
 - `node run.mjs <namn>` kör testerna vars namn innehåller texten, till exempel `node run.mjs felanmalan`.
 - `node run.mjs --enhet` kör bara testerna som inte behöver en webbläsare. Det tar någon sekund.
 - `ryms-pa-skarmen`, `namn-och-ordval` och `mobil-bredder` går igenom alla sidor i listan `ALL_ROUTES` i `run.mjs`. Lägg till nya sidor där.
+- `node run.mjs sprak` kör testerna för språken. Hjälpen till dem ligger i `test/sprak.mjs`.
 - `DEL=1/4 node run.mjs` kör en fjärdedel av testerna. Kör `DEL=1/4` till `DEL=4/4` samtidigt i var sitt fönster så blir sviten klar snabbare. I PowerShell: `$env:DEL='1/4'; node run.mjs`.
 
 **Mobilen.** Testerna `mobil-*` visar appen i en telefon som är 360 px bred. Varje sida, flik, dialog och läge är en rad i `test/mobil.mjs`, ungefär hundra stycken. Var och en sparas som en skärmbild (`test/shots/mobil-<namn>.png`) och mäts:
@@ -376,6 +404,8 @@ node run.mjs
 - varje dialog har en knapp längst ner, nära tummen
 
 Varje fel blir en egen rad i resultatet. **Bygger du en ny sida eller dialog: lägg till en rad i `test/mobil.mjs`.** `mobil-bredder` tar alla sidor i 390 och 430 px bredd, den senare i mörkt läge. `mobil-en-hand` provar det man gör med tummen och med tangentbordet uppe. Bilderna är till för att titta på. De jämförs inte med äldre bilder, eftersom exempeldatan räknas från dagens datum.
+
+**Språken.** `sprak-enhet` jämför språkfilerna med varandra och läser koden för att hitta texter som saknas, är överflödiga eller får fel värden. `demo-engelska` går igenom hela demon och sidorna runt den på engelska, i dator och telefon, och läser allt som syns och allt som en skärmläsare läser upp. Varje ord ska finnas i den engelska språkfilen eller exempeldatan. `mobil-engelska` mäter samma scener som `mobil-*` med de engelska texterna, eftersom de har andra längder.
 
 Testerna använder samma typsnitt som appen, Atkinson Hyperlegible. Här installeras det från npm, eftersom testerna inte går ut på nätet.
 

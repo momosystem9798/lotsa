@@ -5,37 +5,37 @@ const TOP_BUDGET = 34000;  /* annars skickas de sidor som matchar frågan bäst 
 const aiReady = () => !!S.caps.sample && !S.aiOff && !S.sandbox; /* demon använder aldrig AI */
 /* Varför AI:n inte kan användas. Fristående räcker det att lägga in en nyckel, och då står det så, med en knapp. */
 const needsKey = () => !!STANDALONE && !STANDALONE.isLocal() && !STANDALONE.hasKey();
-const aiWhy = () => S.aiNote || (needsKey() ? 'AI-svar är avstängda tills en API-nyckel för Claude läggs in.' : 'AI-svar är inte tillgängliga i den här visningen.');
-const aiWhyBtn = () => html`${aiWhy()}${needsKey() ? html` <button type="button" class="linkbtn" data-act="apiKey">Lägg in nyckel</button>.` : ''}`;
+const aiWhy = () => T(S.aiNote || (needsKey() ? 'ai.needsKey' : 'ai.notInView'));
+const aiWhyBtn = () => html`${aiWhy()}${needsKey() ? html` <button type="button" class="linkbtn" data-act="apiKey">${T('nav.addKey')}</button>.` : ''}`;
 const AI_OFF_CODES = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
 function aiFail(e) {
   const code = e && e.code;
-  if (AI_OFF_CODES.includes(code)) { S.aiOff = true; S.aiNote = code === 'not_granted' ? 'AI-svar är inte tillåtna i den här visningen.' : 'AI-svar är inte tillgängliga här.'; }
+  if (AI_OFF_CODES.includes(code)) { S.aiOff = true; S.aiNote = code === 'not_granted' ? 'ai.notAllowed' : 'ai.notHere'; }
   switch (code) {
     case 'cancelled': return '';
-    case 'not_granted': return 'AI-svar är inte tillåtna i den här visningen. Du kan fortfarande söka i manualen, slå upp larmkoder och läsa snabbkort.';
-    case 'rate_limited': return 'Det ställs för många frågor just nu, eller så är din användningsgräns nådd. Vänta en stund och försök igen.';
-    case 'session_expired': return 'Du behöver logga in i Claude igen för att få AI-svar.';
-    case 'refused': return 'Frågan kunde inte besvaras. Formulera om den och försök igen.';
-    case 'prompt_too_large': return 'Underlaget blev för stort. Välj en enhet eller ställ en snävare fråga.';
-    case 'image_rejected': return 'Bilden kunde inte läsas. Prova en annan fil.';
-    case 'invalid_json': case 'empty_completion': return 'AI:n gav ett svar som inte gick att tolka. Försök igen.';
-    case 'no_key': return 'AI-svar kräver en API-nyckel. Lägg in den under Inställningar eller via rutan högst upp.';
-    case 'bad_key': return 'API-nyckeln godtogs inte. Kontrollera den under Inställningar.';
-    case 'billing': return 'API-kontot saknar krediter. Fyll på i Claude Console och försök igen.';
-    case 'offline': return 'Kunde inte nå AI-tjänsten. Kontrollera internetanslutningen och försök igen.';
-    case 'sdk_load': return 'AI-biblioteket kunde inte laddas. Kontrollera internetanslutningen och ladda om sidan.';
-    case 'local_offline': return 'Den lokala AI:n svarar inte. Starta om ' + BRAND + ' och försök igen.';
-    case 'local_error': return 'Den lokala AI:n gav ett fel. Försök igen eller starta om ' + BRAND + '.';
-    case 'local_unverified': return 'AI:n pekade inte ut rader som finns i manualen, så inget utdrag visas.';
-    case 'local_loading': return 'Den lokala AI:n startar fortfarande. Vänta en halv minut och försök igen.';
-    case 'no_text': return NO_TEXT;
-    case 'images_unavailable': return 'Den här visningen kan inte skicka bilder till AI:n, så skannade sidor kan inte tolkas här.';
+    case 'not_granted': return T('ai.notAllowedLong');
+    case 'rate_limited': return T('ai.rateLimited');
+    case 'session_expired': return T('ai.session');
+    case 'refused': return T('ai.refused');
+    case 'prompt_too_large': return T('ai.tooLarge');
+    case 'image_rejected': return T('ai.badImage');
+    case 'invalid_json': case 'empty_completion': return T('ai.badJson');
+    case 'no_key': return T('ai.noKey');
+    case 'bad_key': return T('ai.badKey');
+    case 'billing': return T('ai.billing');
+    case 'offline': return T('ai.offline');
+    case 'sdk_load': return T('ai.sdk');
+    case 'local_offline': return T('ai.localOffline');
+    case 'local_error': return T('ai.localError');
+    case 'local_unverified': return T('ai.unverified');
+    case 'local_loading': return T('ai.localLoading');
+    case 'no_text': return noText();
+    case 'images_unavailable': return T('ai.noImages');
     default: {
-      if (AI_OFF_CODES.includes(code)) return 'AI-svar är inte tillgängliga här.';
+      if (AI_OFF_CODES.includes(code)) return T('ai.notHere');
       /* Fristående läge: visa tjänstens eget felmeddelande så att felet går att felsöka. */
-      const detail = STANDALONE && e && e.message && e.message !== code ? ' (Fel från tjänsten: ' + trunc(String(e.message), 220) + ')' : '';
-      return 'AI-tjänsten svarade inte. Försök igen om en stund.' + detail;
+      const detail = STANDALONE && e && e.message && e.message !== code ? trunc(String(e.message), 220) : '';
+      return T('ai.noAnswer') + (detail ? ' ' + T('ai.detail', { detail }) : '');
     }
   }
 }
@@ -465,8 +465,8 @@ const CLINICAL_RE = /(?:^|[^\p{L}])(?:min patient|mina patienter|patienten i sä
 const isClinicalQuestion = q => CLINICAL_RE.test(String(q || ''));
 /* Fasta texter. De skrivs av Cleamu, aldrig av AI:n. */
 const LOCAL_TEXT = {
-  avvisad: BRAND + ' gör inga kliniska bedömningar. Följ ordinationen, fråga ansvarig läkare och följ lokala rutiner.',
-  saknas: 'Inget utdrag i manualen besvarar frågan.'
+  get avvisad() { return T('ai.noClinical'); },
+  get saknas() { return T('ai.noExcerpt'); }
 };
 /* Båda lägena är ett rent utdragsflöde: modellen väljer rader, koden visar manualens text.
    - besvarad kräver minst ett giltigt id. Styckena med de valda raderna visas ordagrant, med
@@ -509,7 +509,7 @@ async function askExcerpt({ question, deviceId, history, signal, t0, tier }) {
   const prev = history.length ? history[history.length - 1] : null;
   yieldWarm(devs);
   const { ctx, r, chosen } = await selectLines({ question, devs, prevQ: prev ? prev.q : '', signal, tier });
-  if (!r) return { status: 'saknas', svar: 'Det finns ingen manual att söka i.', kallor: [], noManual: true, used: [], ms: 0 };
+  if (!r) return { status: 'saknas', svar: T('ui.noManual') + '.', kallor: [], noManual: true, used: [], ms: 0 };
   const shown = [...new Set(chosen.map(u => u.chunk))];
   /* Varningar i samma avsnitt (samma manual och rubrik) som inte redan står i de visade styckena. */
   /* Varningarna hämtas ur hela manualen, inte bara ur det som skickades till modellen: samma avsnitt
@@ -783,8 +783,10 @@ async function readDevicePhoto(blob, signal) {
   return S.caps.sample.json(PHOTO_PROMPT, { images: [blob], modelTier: 'quick', cache: false, signal });
 }
 
-/* ----- Röstinmatning ----- */
-const Dict = { target: null, btn: null, base: '', lang: 'sv', wired: false };
+/* ----- Röstinmatning -----
+   Talet tolkas på det språk som visas. no är ett språk som dikteringen inte klarar: då provas webbläsarens eget. */
+const Dict = { target: null, btn: null, base: '', no: '', wired: false };
+const dictLang = () => (Dict.no === I18N.code ? '' : I18N.code);
 function wireDictation() {
   const d = S.caps.dictation;
   if (!d || Dict.wired) return;
@@ -794,7 +796,7 @@ function wireDictation() {
     $$('.mic').forEach(b => b.classList.toggle('is-live', live && b === Dict.btn));
     if (!live) {
       if (Dict.target) Dict.target.value = Dict.base.trimEnd();
-      if (reason === 'unavailable') { if (Dict.lang) Dict.lang = ''; else dropDictation(); }
+      if (reason === 'unavailable') { if (dictLang()) Dict.no = I18N.code; else dropDictation(); }
       if (reason === 'not_granted') dropDictation();
     }
   });
@@ -814,14 +816,14 @@ ACT.mic = btn => {
   wireDictation();
   Dict.target = target; Dict.btn = btn;
   Dict.base = target.value ? target.value.replace(/\s*$/, ' ') : '';
-  d.start(Dict.lang ? { language: Dict.lang } : undefined).catch(e => {
+  d.start(dictLang() ? { language: dictLang() } : undefined).catch(e => {
     const code = e && e.code;
-    if (code === 'not_granted') { toast('Röstinmatning är inte tillåten här. Skriv i stället.'); dropDictation(); }
-    else if (code === 'unavailable') { if (Dict.lang) { Dict.lang = ''; toast('Svensk diktering stöds inte här. Tryck igen för att prova med webbläsarens språk.'); } else { toast('Röstinmatning är inte tillgänglig här.'); dropDictation(); } }
-    else if (code !== 'stopped' && code !== 'dismissed') toast('Röstinmatningen kunde inte starta. Försök igen.');
+    if (code === 'not_granted') { toast(T('ai.micNotAllowed')); dropDictation(); }
+    else if (code === 'unavailable') { if (dictLang()) { Dict.no = I18N.code; toast(T('ai.micLang')); } else { toast(T('ai.micNone')); dropDictation(); } }
+    else if (code !== 'stopped' && code !== 'dismissed') toast(T('ai.micFailed'));
   });
 };
-const micBtn = (targetId, cls = '') => (S.caps.dictation ? html`<button type="button" class="btn btn-icon mic ${cls}" data-act="mic" data-target="${targetId}" aria-label="Tala in" title="Tala in">${icon('mic')}</button>` : '');
+const micBtn = (targetId, cls = '') => (S.caps.dictation ? html`<button type="button" class="btn btn-icon mic ${cls}" data-act="mic" data-target="${targetId}" aria-label="${T('ai.mic')}" title="${T('ai.mic')}">${icon('mic')}</button>` : '');
 
 /* Utvärdering av den lokala AI:n (local/eval.mjs): med ?eval=1 i adressen kan testskriptet
    anropa samma frågeflöde som appen. Används bara vid mätning. Namnet __lotsaEval behålls eftersom

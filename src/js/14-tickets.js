@@ -11,9 +11,9 @@
    Ärenden ska inte innehålla patientuppgifter. Formuläret säger det, och alla fält passerar samma
    personnummerspärr som chatten. Spärren känner igen personnummer men inte namn.
    Ärendet sparas alltid i appen. Utskick utöver appen sköts av kanalerna i TICKET_CHANNELS. */
-const URGENCY = { later: 'Kan vänta', today: 'Behövs idag', acute: 'Akut' };
+const URGENCY = textMap('tk.urgency', ['later', 'today', 'acute']);
 const URGENCY_RANK = { acute: 0, today: 1, later: 2 };
-const TICKET_SOURCE = { nej: 'Nej på "Löste det problemet?"', saknas: 'Det står inte i manualen', larm: 'Larmkod', knapp: 'Knappen Anmäl till MT' };
+const TICKET_SOURCE = textMap('tk.source', ['nej', 'saknas', 'larm', 'knapp']);
 const urgencyOf = r => (URGENCY[r.urgency] ? r.urgency : 'today');
 /* Kort ärendenummer att ange i e-post och samtal. Räknas fram ur id, så exempelärendena får samma nummer varje gång. */
 const ticketRef = r => 'FA-' + String(parseInt(hashKey(String(r.id)).slice(1), 36) % 1e6).padStart(6, '0');
@@ -33,18 +33,18 @@ function ticketComments(r) {
 const ticketDone = r => r.updatedAt || r.decidedAt || r.createdAt || 0;
 
 /* ----- Förifyllt ärende: det personen redan har gjort i appen ----- */
-const lookedUp = code => `Slagit upp larmkod ${code} i ${BRAND}.`;
+const lookedUp = code => T('tk.lookedUp', { code });
 function triedLine(a) {
   if (a.role !== 'a' || a.example) return '';
-  const q = `"${trunc(a.q, 90)}"`, no = a.solved === -1 ? ' Löste inte problemet.' : '';
+  const q = `"${trunc(a.q, 90)}"`, no = a.solved === -1 ? ' ' + T('tk.notSolved') : '';
   if (a.state === 'alarm') return lookedUp(a.code || String(a.q || '').toUpperCase()) + no;
-  if (a.state === 'fallback') return `Sökt i manualen: ${q}.${no}`;
+  if (a.state === 'fallback') return T('tk.searched', { q }) + no;
   if (a.state !== 'done' || !a.res) return '';
   if (a.res.status === 'besvarad') {
     const p = [...new Set((a.res.utdrag || []).map(u => u.page))];
-    return `Läst i manualen${p.length ? (p.length === 1 ? ', sida ' : ', sidorna ') + p.join(', ') : ''}: ${q}.${no}`;
+    return (p.length ? T('tk.readPages', { n: p.length, pages: p.join(', '), q }) : T('tk.readIn', { q })) + no;
   }
-  if (a.res.status === 'saknas') return `Frågat ${BRAND}: ${q}. Det står inte i manualen.`;
+  if (a.res.status === 'saknas') return T('tk.asked', { q });
   return ''; /* avvisade patientfrågor och spärrade frågor tas aldrig med */
 }
 /* Chattens svar fram till och med upto, en rad per svar. */
@@ -59,10 +59,9 @@ function chatTried(key, upto = null) {
   return out;
 }
 function alarmWhat(code, label, { source = '', mt = false } = {}) {
-  if (source === 'saknas') return `Larm ${code}. Koden finns inte i manualen.`;
-  const head = `Larm ${code}${label ? ', ' + label : ''}.`;
-  if (source === 'nej') return head + ' Manualens åtgärder löste inte problemet.';
-  return mt ? head + ' Enligt larmregistret ska utrustningen kontrolleras av tekniker.' : head;
+  const head = T('tk.alarm', { alarm: source !== 'saknas' && label ? `${code}, ${label}` : code });
+  const end = source === 'saknas' ? 'tk.codeMissing' : source === 'nej' ? 'tk.stepsFailed' : mt ? 'tk.needsTech' : '';
+  return end ? head + ' ' + T(end) : head;
 }
 /* Beskrivningen fylls i med personens egen fråga, eller med larmkoden. Den går att ändra. */
 function msgWhat(m, source) {
@@ -81,9 +80,9 @@ function ticketFromMsg(m, source) {
    did är det personen redan har gjort i appen och är förkryssat. steps är manualens åtgärder, som personen
    själv kryssar i. */
 function acuteTpl(dev, on) {
-  const c = contactsOf(dev), name = c.mt.name || 'MT-jour', tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
-  if (!on) return html`<p class="hint">Vid akuta fel: ring ${name}${tel ? html` på ${tel}` : ' enligt avdelningens rutin'}.</p>`;
-  return html`<div class="notice crit">${icon('phone')}<div><strong>Akut fel: ring ${name} nu${tel ? html`, ${tel}` : ''}</strong>Felanmälan i appen ersätter inte samtalet. Spara den ändå, så att MT har uppgifterna.</div></div>`;
+  const c = contactsOf(dev), name = c.mt.name || T('common.mtOnCall'), tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
+  if (!on) return html`<p class="hint">${tel ? T('tk.ifUrgentCall', { name, tel }) : T('tk.ifUrgent', { name })}</p>`;
+  return html`<div class="notice crit">${icon('phone')}<div><strong>${T('tk.urgentFault', { name })}${tel ? html`, ${tel}` : ''}</strong>${T('tk.notInstead')}</div></div>`;
 }
 function openReport({ deviceId = '', code = '', what = '', did = [], steps = [], source = 'knapp' } = {}) {
   const dev = deviceById(deviceId), devs = devices();
@@ -91,27 +90,27 @@ function openReport({ deviceId = '', code = '', what = '', did = [], steps = [],
   const me = S.prefs.me || {}, dept = me.dept || (dev && dev.dept) || '', serial = dev ? dev.inventoryNo || '' : '';
   const rest = (steps || []).filter(s => !did.includes(s));
   modal(html`<form data-form="report" data-id="${dev ? dev.id : ''}" data-source="${TICKET_SOURCE[source] ? source : 'knapp'}" data-autoserial="${serial}" data-autodept="${dept}">
-    <div class="modal-h"><h2 class="h2">Felanmälan till MT</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('tk.formTitle')}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b">
       ${dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${[makerLine(dev), dev.dept].filter(Boolean).join(', ')}</div></div></div>`
-        : html`<div class="field"><label for="rpDev">Enhet</label><select class="select" id="rpDev" name="dev" required data-change="rpDev"><option value="">Välj enhet</option>${devs.map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`}
+        : html`<div class="field"><label for="rpDev">${T('common.device')}</label><select class="select" id="rpDev" name="dev" required data-change="rpDev"><option value="">${T('tk.pickDevice')}</option>${devs.map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`}
       <div class="formgrid">
-        <div class="field"><label for="rpSerial">Serie- eller inventarienummer</label><input class="input" id="rpSerial" name="serial" value="${serial}" maxlength="60" autocomplete="off"><span class="hint">Står på enhetens märkning. Ändra om det gäller en annan enhet av samma modell.</span></div>
-        <div class="field"><label for="rpDept">Avdelning</label><input class="input" id="rpDept" name="dept" value="${dept}" list="rpDepts" required maxlength="60" autocomplete="off"><datalist id="rpDepts">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
-        <div class="field"><label for="rpCode">Larm- eller felkod</label><input class="input code" id="rpCode" name="code" value="${code}" maxlength="30" autocomplete="off" autocapitalize="characters"></div>
-        <div class="field"><span class="label">Tagen ur drift</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>Enheten är märkt och undanställd</span></label></div>
-        <div class="field full"><label for="rpWhat">Kort beskrivning</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="Vad hände? Skriv inga patientuppgifter.">${what}</textarea></div>
-        ${did.length || rest.length ? html`<div class="field full"><span class="label">Vad har du redan provat?</span>
+        <div class="field"><label for="rpSerial">${T('tk.serial')}</label><input class="input" id="rpSerial" name="serial" value="${serial}" maxlength="60" autocomplete="off"><span class="hint">${T('tk.serialHint')}</span></div>
+        <div class="field"><label for="rpDept">${T('common.dept')}</label><input class="input" id="rpDept" name="dept" value="${dept}" list="rpDepts" required maxlength="60" autocomplete="off"><datalist id="rpDepts">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
+        <div class="field"><label for="rpCode">${T('alarm.field')}</label><input class="input code" id="rpCode" name="code" value="${code}" maxlength="30" autocomplete="off" autocapitalize="characters"></div>
+        <div class="field"><span class="label">${T('tk.outOfUse')}</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>${T('tk.setAside')}</span></label></div>
+        <div class="field full"><label for="rpWhat">${T('tk.short')}</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="${T('tk.shortPh')}">${what}</textarea></div>
+        ${did.length || rest.length ? html`<div class="field full"><span class="label">${T('tk.whatTried')}</span>
           ${did.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}" checked><span>${t}</span></label>`)}
-          ${rest.length ? html`<span class="hint">Åtgärder ur manualen. Kryssa i det du har gjort.</span>${rest.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
-        <div class="field full"><label for="rpMore">Annat du har provat</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
-        <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">Hur brådskande är det?</legend>
+          ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
+        <div class="field full"><label for="rpMore">${T('tk.otherTried')}</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
+        <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">${T('tk.howUrgent')}</legend>
           <div class="tk-urg-opts">${Object.entries(URGENCY).map(([k, l]) => html`<label class="tk-opt u-${k}"><input type="radio" name="urgency" value="${k}" ${k === 'today' ? 'checked' : ''}><span>${l}</span></label>`)}</div>
           <div class="tk-acute">${acuteTpl(dev, false)}</div></fieldset>
       </div>
-      ${phiNote('Skriv aldrig namn, personnummer eller andra patientuppgifter.')}
+      ${phiNote(T('tk.phi'))}
     </div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara felanmälan</button></div>
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('tk.saveReport')}</button></div>
   </form>`, { wide: true });
 }
 const formDev = f => deviceById(f.dataset.id || (f.elements.dev ? f.elements.dev.value : ''));
@@ -135,14 +134,14 @@ FORM.report = once(async f => {
   const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
   const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
   if (!what || !dev) return;
-  if ([...fd.values()].some(v => findPNR(String(v)).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det och försök igen.', 'crit'); return; }
+  if ([...fd.values()].some(v => findPNR(String(v)).length)) { toast(T('tk.pnr'), 'crit'); return; }
   const tried = fd.getAll('tried').map(String);
   if (more) tried.push(more);
   const urgency = URGENCY[fd.get('urgency')] ? String(fd.get('urgency')) : 'today', now = Date.now();
   const t = { deviceId: dev.id, serial: String(fd.get('serial') || '').trim(), dept: knownDept(String(fd.get('dept') || ''), [...allDepts(), ...reports().map(ticketDept)]) || dev.dept || '',
     code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), urgency,
     source: TICKET_SOURCE[f.dataset.source] ? f.dataset.source : 'knapp', status: 'new', createdAt: now, updatedAt: now };
-  try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast('Felanmälan kunde inte sparas. Försök igen.', 'crit'); return; }
+  try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast(T('tk.notSaved'), 'crit'); return; }
   audit('report', dev.id, `Felanmälan ${ticketRef(t)} skapad, ${URGENCY[urgency].toLowerCase()}${t.code ? ', felkod ' + t.code : ''}.${t.outOfService ? ' Enheten tagen ur drift.' : ''}`, '');
   ACT.closeOverlay();
   ticketSent(t, dev);
@@ -168,7 +167,7 @@ ACT.ticketNew = el => {
 };
 
 /* ----- Utskick utöver appen -----
-   Varje kanal har id, name, on(inställningar), som avgör om kanalen används, och send(ärende, enhet), som
+   Varje kanal har id, on(inställningar), som avgör om kanalen används, och send(ärende, enhet), som
    körs när ärendet har sparats. send returnerar det bekräftelsen ska visa: { to, href } för en länk eller
    { missing } med en förklaring. En koppling till ett externt ärendesystem läggs till som en ny kanal här:
    send skickar ticketPayload(ärende, enhet) till systemets API, och inställningen ticketMode får ett nytt
@@ -178,7 +177,7 @@ function mailFor(dept) {
   const s = S.settings, hit = (s.ticketMail || []).find(x => x && x.to && normKey(x.dept) === normKey(dept));
   return String(hit ? hit.to : s.ticketMailDefault || '').trim();
 }
-const mailSubject = (r, dev) => `Felanmälan ${ticketRef(r)}: ${dev.name}${r.code ? ' ' + r.code : ''}, ${ticketDept(r) || 'avdelning saknas'}, ${URGENCY[urgencyOf(r)].toLowerCase()}`;
+const mailSubject = (r, dev) => T('tk.mailSubject', { ref: ticketRef(r), device: dev.name + (r.code ? ' ' + r.code : ''), dept: ticketDept(r) || T('tk.noDept'), urgency: URGENCY[urgencyOf(r)].toLowerCase() });
 /* mailto med ämnesrad och text. Radbrytningar som CRLF enligt RFC 6068. */
 const mailtoHref = (r, dev, to, end = '') => 'mailto:' + to.split(',').map(x => encodeURIComponent(x.trim()).replace(/%40/g, '@')).join(',') +
   '?subject=' + encodeURIComponent(mailSubject(r, dev)) + '&body=' + encodeURIComponent((ticketSummary(r, dev) + end).replace(/\n/g, '\r\n'));
@@ -189,17 +188,17 @@ const MAIL_MAX = 2000;
 function mailLink(r, dev, to) {
   let href = mailtoHref(r, dev, to), what = r.what;
   if (href.length <= MAIL_MAX) return { href, cut: false };
-  const tried = [...(r.tried || [])], end = `\nTexten är förkortad.${savedWhere() === 'shared' ? ` Hela ärendet finns i ${BRAND}.` : ''}`;
+  const tried = [...(r.tried || [])], end = `\n${T('tk.cut')}${savedWhere() === 'shared' ? ' ' + T('tk.cutWhere') : ''}`;
   const make = () => { href = mailtoHref({ ...r, what, tried }, dev, to, end); return href.length > MAIL_MAX; };
   while (make() && tried.length) tried.shift();
   while (make() && what.length > 40) what = trunc(r.what, what.length - 20);
   return { href, cut: true };
 }
 const TICKET_CHANNELS = [
-  { id: 'mail', name: 'E-post', on: s => s.ticketMode === 'mail',
+  { id: 'mail', on: s => s.ticketMode === 'mail',
     send(r, dev) {
       const to = mailFor(ticketDept(r));
-      return to ? { to, ...mailLink(r, dev, to) } : { missing: `Ingen e-postadress till MT är inlagd för ${ticketDept(r) || 'avdelningen'}.` };
+      return to ? { to, ...mailLink(r, dev, to) } : { missing: T('tk.noMail', { dept: ticketDept(r) || T('tk.theDept') }) };
     } }
 ];
 /* Ärendet som strukturerad data, för en framtida kanal till ett externt ärendesystem. */
@@ -209,44 +208,45 @@ function ticketPayload(r, dev) {
     code: r.code || '', what: r.what, tried: r.tried || [], outOfService: !!r.outOfService, createdAt: new Date(r.createdAt).toISOString() };
 }
 function ticketSummary(r, dev) {
-  const head = [`Felanmälan till MT, ärende ${ticketRef(r)}`, `Brådska: ${URGENCY[urgencyOf(r)]}`, `Status: ${TICKET_STATUS[ticketStatus(r)]}`,
-    `Enhet: ${dev.name}${makerLine(dev) ? ' (' + makerLine(dev) + ')' : ''}`,
-    `Serie- eller inventarienummer: ${(r.serial === undefined ? dev.inventoryNo : r.serial) || 'ej angivet'}`,
-    `Avdelning: ${ticketDept(r) || 'ej angiven'}`, `Anmäld: ${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`,
-    r.code ? `Larm- eller felkod: ${r.code}` : '', `Tagen ur drift: ${r.outOfService ? 'Ja' : 'Nej'}`].filter(Boolean);
-  const tried = r.tried && r.tried.length ? ['', 'Redan provat:', ...r.tried.map(t => '- ' + t)] : [];
-  return [...head, '', 'Beskrivning:', r.what, ...tried, '', `Skapad i ${BRAND}. Ärenden ska inte innehålla patientuppgifter.`].join('\n');
+  const line = (label, value) => `${label}: ${value}`;
+  const head = [T('tk.sumTitle', { ref: ticketRef(r) }), line(T('tk.prio'), URGENCY[urgencyOf(r)]), line(T('tk.status'), TICKET_STATUS[ticketStatus(r)]),
+    line(T('common.device'), dev.name + (makerLine(dev) ? ' (' + makerLine(dev) + ')' : '')),
+    line(T('tk.serial'), (r.serial === undefined ? dev.inventoryNo : r.serial) || T('tk.notGiven')),
+    line(T('common.dept'), ticketDept(r) || T('tk.deptNotGiven')), line(T('tk.reported'), `${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`),
+    r.code ? line(T('alarm.field'), r.code) : '', line(T('tk.outOfUse'), r.outOfService ? T('common.yes') : T('common.no'))].filter(Boolean);
+  const tried = r.tried && r.tried.length ? ['', T('tk.tried') + ':', ...r.tried.map(t => '- ' + t)] : [];
+  return [...head, '', T('tk.description') + ':', r.what, ...tried, '', T('tk.sumEnd')].join('\n');
 }
 /* Bekräftelsen säger var ärendet finns. Når det inte MT:s ärendekö får det inte se ut så. */
 function ticketSent(t, dev) {
-  const text = ticketSummary(t, dev), c = contactsOf(dev), acute = t.urgency === 'acute', name = c.mt.name || 'MT-jour';
+  const text = ticketSummary(t, dev), c = contactsOf(dev), acute = t.urgency === 'acute', name = c.mt.name || T('common.mtOnCall');
   const tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
   const sent = TICKET_CHANNELS.filter(ch => ch.on(S.settings)).map(ch => ({ id: ch.id, ...ch.send(t, dev) }));
-  const mail = sent.find(x => x.id === 'mail'), where = savedWhere(), lost = where === 'memory', other = `${mail && mail.href ? 'Skicka den som e-post' : 'Kopiera sammanfattningen och skicka den'} till MT, eller ring.`;
+  const mail = sent.find(x => x.id === 'mail'), where = savedWhere(), lost = where === 'memory', other = T(mail && mail.href ? 'tk.sendMail' : 'tk.sendCopy');
   const m = modal(html`
-    <div class="modal-h"><h2 class="h2">${lost ? 'Felanmälan är inte sparad' : 'Felanmälan sparad'}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${lost ? T('tk.lostTitle') : T('tk.savedTitle')}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b">
-      ${acute ? html`<div class="notice crit">${icon('phone')}<div><strong>Akut: ring ${name} nu${tel ? html`, ${tel}` : ''}</strong>Ärendet i appen ersätter inte samtalet.</div></div>` : ''}
-      ${where === 'shared' ? html`<p>Ärende <strong class="num">${ticketRef(t)}</strong> finns nu i MT:s ärendekö och på enhetens sida.</p>`
-        : lost ? html`<div class="notice warn" role="alert">${icon('warn')}<div><strong>MT ser inte ärende ${ticketRef(t)}.</strong>Den här visningen kan inte spara, så ärendet försvinner när sidan stängs. ${other}</div></div>`
-        : html`<div class="notice warn">${icon('info')}<div><strong>Ärende ${ticketRef(t)} finns bara i den här webbläsaren.</strong>MT ser det inte från en annan dator. ${other}</div></div>`}
-      ${mail ? (mail.href ? html`<div class="tk-mail"><a class="btn btn-primary" href="${mail.href}" target="_blank" rel="noopener" id="tkMailLink">${icon('mail')}Skicka som e-post till MT</a><span class="hint">Till ${mail.to}. E-postprogrammet öppnas med ämnesrad och text ifyllda. Skicka mejlet därifrån.${mail.cut ? ' Texten är förkortad för att få plats. Ska allt med: kopiera sammanfattningen och klistra in den i mejlet.' : ''}</span></div>`
-        : html`<div class="notice warn">${icon('info')}<div>${mail.missing}${where === 'shared' ? ' Ärendet finns ändå i appen.' : ''}</div></div>`) : ''}
-      <textarea class="textarea" rows="9" readonly aria-label="Sammanfattning av felanmälan">${text}</textarea>
-      ${!acute && c.mt.phone ? html`<div class="notice">${icon('phone')}<div><strong>Är felet akut?</strong>Ring ${name}: ${tel}</div></div>` : ''}
+      ${acute ? html`<div class="notice crit">${icon('phone')}<div><strong>${T('tk.urgentNow', { name })}${tel ? html`, ${tel}` : ''}</strong>${T('tk.notInsteadShort')}</div></div>` : ''}
+      ${where === 'shared' ? html`<p>${T('tk.inQueue', { ref: html`<strong class="num">${ticketRef(t)}</strong>` })}</p>`
+        : lost ? html`<div class="notice warn" role="alert">${icon('warn')}<div><strong>${T('tk.cannotSee', { ref: ticketRef(t) })}</strong>${T('tk.lost')} ${other}</div></div>`
+        : html`<div class="notice warn">${icon('info')}<div><strong>${T('tk.onlyHere', { ref: ticketRef(t) })}</strong>${T('tk.ownOnly')} ${other}</div></div>`}
+      ${mail ? (mail.href ? html`<div class="tk-mail"><a class="btn btn-primary" href="${mail.href}" target="_blank" rel="noopener" id="tkMailLink">${icon('mail')}${T('tk.mailBtn')}</a><span class="hint">${T('tk.mailTo', { to: mail.to })}${mail.cut ? ' ' + T('tk.mailCut') : ''}</span></div>`
+        : html`<div class="notice warn">${icon('info')}<div>${mail.missing}${where === 'shared' ? ' ' + T('tk.stillInApp') : ''}</div></div>`) : ''}
+      <textarea class="textarea" rows="9" readonly aria-label="${T('tk.summaryLabel')}">${text}</textarea>
+      ${!acute && c.mt.phone ? html`<div class="notice">${icon('phone')}<div><strong>${T('tk.isUrgent')}</strong>${T('tk.call', { name, tel })}</div></div>` : ''}
     </div>
-    <div class="modal-f"><button class="btn" data-act="closeOverlay">Stäng</button><button class="btn ${mail && mail.href ? '' : 'btn-primary'}" data-x="copy">${icon('copy')}Kopiera sammanfattning</button></div>`);
-  m.body.addEventListener('click', e => { if (e.target.closest('[data-x="copy"]')) copyText(text, 'Sammanfattningen är kopierad'); });
+    <div class="modal-f"><button class="btn" data-act="closeOverlay">${T('common.close')}</button><button class="btn ${mail && mail.href ? '' : 'btn-primary'}" data-x="copy">${icon('copy')}${T('tk.copySummary')}</button></div>`);
+  m.body.addEventListener('click', e => { if (e.target.closest('[data-x="copy"]')) copyText(text, T('tk.copiedSummary')); });
 }
 
 /* ----- Ärendekön för MT ----- */
 UI.tk = { st: 'open', urg: '', dept: '', dev: '', q: '' };
-const TK_TABS = [['open', 'Öppna'], ['new', 'Ny'], ['doing', 'Pågår'], ['done', 'Klar'], ['all', 'Alla']];
+const TK_TABS = [['open', 'tk.open'], ['new', 'store.ticket.new'], ['doing', 'store.ticket.doing'], ['done', 'store.ticket.done'], ['all', 'tk.all']];
 const tkMatch = (r, st) => st === 'all' || (st === 'open' ? ticketOpen(r) : ticketStatus(r) === st);
 const tkUrgBadge = r => { const u = urgencyOf(r); return html`<span class="badge ${u === 'acute' ? 'b-crit' : u === 'today' ? 'b-warn' : ''}">${u === 'acute' ? icon('warn') : ''}${URGENCY[u]}</span>`; };
 const tkStatusBadge = r => { const s = ticketStatus(r); return html`<span class="badge ${s === 'new' ? 'b-brand' : s === 'done' ? 'b-ok' : 'b-doing'}">${s === 'done' ? icon('check') : s === 'doing' ? icon('clock') : ''}${TICKET_STATUS[s]}</span>`; };
 const tkCounts = list => { const n = { new: 0, doing: 0, done: 0 }; list.forEach(r => { n[ticketStatus(r)]++; }); return n; };
-const tkSub = n => (n.new || n.doing ? [n.new ? `${n.new} ${n.new === 1 ? 'ny' : 'nya'}` : '', n.doing ? `${n.doing} pågår` : '', n.done ? `${n.done} ${n.done === 1 ? 'klar' : 'klara'}` : ''].filter(Boolean).join(', ') : n.done ? 'Alla klara' : 'Inga ärenden');
+const tkSub = n => (n.new || n.doing ? [n.new ? T('tk.nNew', { n: n.new }) : '', n.doing ? T('tk.nDoing', { n: n.doing }) : '', n.done ? T('tk.nDone', { n: n.done }) : ''].filter(Boolean).join(', ') : n.done ? T('tk.allDone') : T('tk.nothing'));
 function ticketText(r) {
   const d = deviceById(r.deviceId) || {};
   return [ticketRef(r), d.name, d.manufacturer, d.model, r.code, r.what, r.serial, ticketDept(r), ...(r.tried || []), ...Object.values(ticketComments(r)).map(c => c.text || '')].join(' ').toLowerCase();
@@ -262,31 +262,30 @@ const tkFiltered = () => { const f = UI.tk, low = f.q.toLowerCase(); return repo
 function tkRow(r) {
   const d = deviceById(r.deviceId), n = Object.values(ticketComments(r)).filter(c => c.text).length + (r.resolution ? 1 : 0);
   return html`<button type="button" class="row tk-row u-${urgencyOf(r)} ${ticketOpen(r) ? '' : 'is-done'}" data-act="ticketOpen" data-id="${r.id}">
-    <span class="row-main"><strong>${d ? d.name : 'Okänd enhet'}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>
+    <span class="row-main"><strong>${d ? d.name : T('common.unknownDevice')}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>
       <span class="tk-what">${trunc(r.what, 150)}</span>
-      <span class="row-sub">${[ticketDept(r), ticketRef(r), 'anmäld ' + fmtWhen(r.createdAt), n ? `${n} ${n === 1 ? 'kommentar' : 'kommentarer'}` : ''].filter(Boolean).join(', ')}</span></span>
-    <span class="row-meta">${r.outOfService ? html`<span class="badge">Ur drift</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
+      <span class="row-sub">${[ticketDept(r), ticketRef(r), T('tk.reportedOn', { when: fmtWhen(r.createdAt) }), n ? T('tk.nComments', { n }) : ''].filter(Boolean).join(', ')}</span></span>
+    <span class="row-meta">${r.outOfService ? html`<span class="badge">${T('tk.outBadge')}</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
 }
 /* I fristående läge har varje webbläsare sin egen kö. Det ska synas där MT läser den. */
-const ownQueue = () => onlyHere('kön finns bara', 'Ärenden');
-const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a> ${ownQueue()}`;
+const ownQueue = () => onlyHere('store.onlyHereQueue');
+const modeLine = () => html`${S.settings.ticketMode === 'mail' ? T('tk.modeMail') : T('tk.modeApp')} <a href="#installningar" data-act="tkSettings">${T('tk.change')}</a> ${ownQueue()}`;
 V.arenden = {
-  title: 'Ärenden',
   render(el) {
     if (adminGate(el)) return;
-    const all = reports(), ds = [...new Set([...depts(), ...all.map(ticketDept)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+    const all = reports(), ds = [...new Set([...depts(), ...all.map(ticketDept)].filter(Boolean))].sort(byText);
     const devs = devices().filter(d => all.some(r => r.deviceId === d.id));
     if (!ds.includes(UI.tk.dept)) UI.tk.dept = '';
     if (!devs.some(d => d.id === UI.tk.dev)) UI.tk.dev = '';
     const opt = (k, v, label) => html`<option value="${v}" ${UI.tk[k] === v ? 'selected' : ''}>${label}</option>`;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Ärenden</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}</div>
-      <p class="page-sub">Felanmälningar från personalen till MT. Akuta ärenden står först. <span id="tkMode">${modeLine()}</span></p>
-      <div class="tabs" role="tablist" id="tkTabs" aria-label="Status"></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.arenden')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}</div>
+      <p class="page-sub">${T('tk.sub')} <span id="tkMode">${modeLine()}</span></p>
+      <div class="tabs" role="tablist" id="tkTabs" aria-label="${T('tk.status')}"></div>
       <div class="tk-bar">
-        <div class="searchbox">${icon('search')}<input class="input" id="tkSearch" type="search" placeholder="Sök i ärenden" value="${UI.tk.q}" data-input="tkSearch" aria-label="Sök bland ärenden"></div>
-        <select class="select" id="tkUrg" data-change="tkFilter" data-k="urg" aria-label="Brådska">${opt('urg', '', 'Alla brådskegrader')}${Object.keys(URGENCY_RANK).map(k => opt('urg', k, URGENCY[k]))}</select>
-        <select class="select" id="tkDept" data-change="tkFilter" data-k="dept" aria-label="Avdelning">${opt('dept', '', 'Alla avdelningar')}${ds.map(x => opt('dept', x, x))}</select>
-        <select class="select" id="tkDev" data-change="tkFilter" data-k="dev" aria-label="Enhet">${opt('dev', '', 'Alla enheter')}${devs.map(d => opt('dev', d.id, d.name))}</select>
+        <div class="searchbox">${icon('search')}<input class="input" id="tkSearch" type="search" placeholder="${T('tk.searchPh')}" value="${UI.tk.q}" data-input="tkSearch" aria-label="${T('tk.searchLabel')}"></div>
+        <select class="select" id="tkUrg" data-change="tkFilter" data-k="urg" aria-label="${T('tk.prio')}">${opt('urg', '', T('tk.allPrios'))}${Object.keys(URGENCY_RANK).map(k => opt('urg', k, URGENCY[k]))}</select>
+        <select class="select" id="tkDept" data-change="tkFilter" data-k="dept" aria-label="${T('common.dept')}">${opt('dept', '', T('common.allDepts'))}${ds.map(x => opt('dept', x, x))}</select>
+        <select class="select" id="tkDev" data-change="tkFilter" data-k="dev" aria-label="${T('common.device')}">${opt('dev', '', T('common.allDevices'))}${devs.map(d => opt('dev', d.id, d.name))}</select>
       </div>
       <div id="tkList"></div>`);
     this.update();
@@ -295,11 +294,11 @@ V.arenden = {
     const list = $('#tkList');
     if (!list) return;
     const base = tkFiltered(), f = UI.tk;
-    setHTML($('#tkTabs'), TK_TABS.map(([k, l]) => { const n = base.filter(r => tkMatch(r, k)).length; return html`<button role="tab" aria-selected="${String(f.st === k)}" class="${f.st === k ? 'is-on' : ''}" data-act="tkTab" data-tab="${k}">${l}<span class="count num ${k === 'new' && n ? 'hot' : ''}">${n}</span></button>`; }));
+    setHTML($('#tkTabs'), TK_TABS.map(([k, l]) => { const n = base.filter(r => tkMatch(r, k)).length; return html`<button role="tab" aria-selected="${String(f.st === k)}" class="${f.st === k ? 'is-on' : ''}" data-act="tkTab" data-tab="${k}">${T(l)}<span class="count num ${k === 'new' && n ? 'hot' : ''}">${n}</span></button>`; }));
     setHTML($('#tkMode'), modeLine());
     const shown = base.filter(r => tkMatch(r, f.st)).sort(tkSort), filtered = f.q || f.urg || f.dept || f.dev || f.st !== 'open';
     setHTML(list, shown.length ? html`<div class="rows tk-rows">${shown.map(tkRow)}</div>`
-      : html`<div class="empty"><p>${!reports().length ? 'Inga felanmälningar än.' : f.st === 'open' && !f.q && !f.urg && !f.dept && !f.dev ? 'Inga öppna ärenden.' : 'Inga ärenden matchar filtret.'}</p>${reports().length && filtered ? html`<button class="btn" data-act="tkClear">Visa alla ärenden</button>` : ''}</div>`);
+      : html`<div class="empty"><p>${!reports().length ? T('tk.noReports') : f.st === 'open' && !f.q && !f.urg && !f.dept && !f.dev ? T('tk.noOpen') : T('tk.noMatch')}</p>${reports().length && filtered ? html`<button class="btn" data-act="tkClear">${T('tk.showAll')}</button>` : ''}</div>`);
     redrawTicket();
   }
 };
@@ -323,37 +322,37 @@ function ticketLog(r) {
   /* Äldre anmälningar avslutades med en åtgärd i fältet resolution. */
   if (r.resolution) out.push({ t: r.decidedAt || ticketDone(r), text: r.resolution });
   if (r.status === 'closed' && !notes.some(c => c.status)) out.push({ t: r.decidedAt || ticketDone(r), status: 'done' });
-  return [{ t: r.createdAt, text: 'Felanmälan skapad.', sys: true }, ...out.sort((a, b) => (a.t || 0) - (b.t || 0))];
+  return [{ t: r.createdAt, text: T('tk.created'), sys: true }, ...out.sort((a, b) => (a.t || 0) - (b.t || 0))];
 }
 function ticketTpl(r) {
   const d = deviceById(r.deviceId), st = ticketStatus(r), to = S.settings.ticketMode === 'mail' && d ? mailFor(ticketDept(r)) : '';
   const serial = r.serial === undefined ? (d && d.inventoryNo) || '' : r.serial;
   return html`
-  <div class="modal-h"><div class="grow"><h2 class="h2">${d ? d.name : 'Okänd enhet'}${r.code ? html` <span class="code">${r.code}</span>` : ''}</h2><p class="small muted">Ärende ${ticketRef(r)}, anmält ${fmtWhen(r.createdAt)}</p></div><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+  <div class="modal-h"><div class="grow"><h2 class="h2">${d ? d.name : T('common.unknownDevice')}${r.code ? html` <span class="code">${r.code}</span>` : ''}</h2><p class="small muted">${T('tk.head', { ref: ticketRef(r), when: fmtWhen(r.createdAt) })}</p></div><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
   <div class="modal-b">
-    <div class="tk-top"><div class="seg tk-status" role="group" aria-label="Status">${Object.entries(TICKET_STATUS).map(([k, l]) => html`<button type="button" class="${st === k ? 'is-on' : ''}" aria-pressed="${String(st === k)}" data-act="ticketSet" data-id="${r.id}" data-v="${k}">${l}</button>`)}</div>
-      ${tkUrgBadge(r)}${r.outOfService ? html`<span class="badge b-crit">Tagen ur drift</span>` : ''}</div>
+    <div class="tk-top"><div class="seg tk-status" role="group" aria-label="${T('tk.status')}">${Object.entries(TICKET_STATUS).map(([k, l]) => html`<button type="button" class="${st === k ? 'is-on' : ''}" aria-pressed="${String(st === k)}" data-act="ticketSet" data-id="${r.id}" data-v="${k}">${l}</button>`)}</div>
+      ${tkUrgBadge(r)}${r.outOfService ? html`<span class="badge b-crit">${T('tk.outOfUse')}</span>` : ''}</div>
     <dl class="kv tk-kv">
-      <dt>Avdelning</dt><dd>${ticketDept(r) || '–'}</dd>
-      <dt>Serie- eller inventarienummer</dt><dd>${serial || '–'}</dd>
-      ${d && makerLine(d) ? html`<dt>Tillverkare och modell</dt><dd>${makerLine(d)}</dd>` : ''}
-      <dt>Brådska</dt><dd>${URGENCY[urgencyOf(r)]}</dd>
-      <dt>Underlag</dt><dd>${TICKET_SOURCE[r.source] || 'Felanmälan'}</dd>
-      <dt>Beskrivning</dt><dd class="tk-desc">${r.what}</dd>
-      ${r.tried && r.tried.length ? html`<dt>Redan provat</dt><dd><ul class="tk-tried">${r.tried.map(t => html`<li>${t}</li>`)}</ul></dd>` : ''}
+      <dt>${T('common.dept')}</dt><dd>${ticketDept(r) || '–'}</dd>
+      <dt>${T('tk.serial')}</dt><dd>${serial || '–'}</dd>
+      ${d && makerLine(d) ? html`<dt>${T('tk.makerModel')}</dt><dd>${makerLine(d)}</dd>` : ''}
+      <dt>${T('tk.prio')}</dt><dd>${URGENCY[urgencyOf(r)]}</dd>
+      <dt>${T('tk.basis')}</dt><dd>${TICKET_SOURCE[r.source] || T('tk.report')}</dd>
+      <dt>${T('tk.description')}</dt><dd class="tk-desc">${r.what}</dd>
+      ${r.tried && r.tried.length ? html`<dt>${T('tk.tried')}</dt><dd><ul class="tk-tried">${r.tried.map(t => html`<li>${t}</li>`)}</ul></dd>` : ''}
     </dl>
-    <section class="tk-notes" aria-labelledby="tkNotesH"><h3 class="h3" id="tkNotesH">Kommentarer och händelser</h3>
-      <ol class="tk-log">${ticketLog(r).map(e => html`<li class="${e.status || e.sys ? 'sys' : ''}"><span class="tk-when">${fmtWhen(e.t)}</span><span>${e.status ? `Status ändrad till ${TICKET_STATUS[e.status]}.` : e.text}</span></li>`)}</ol>
-      <form class="tk-add" data-form="ticketComment" data-id="${r.id}"><label class="label" for="tkNote">Ny kommentar</label>
-        <textarea class="textarea" id="tkNote" name="text" rows="2" maxlength="600" required placeholder="Till exempel: hämtas för service i eftermiddag. Skriv inga patientuppgifter."></textarea>
-        <div><button class="btn btn-s">Lägg till kommentar</button></div></form>
+    <section class="tk-notes" aria-labelledby="tkNotesH"><h3 class="h3" id="tkNotesH">${T('tk.log')}</h3>
+      <ol class="tk-log">${ticketLog(r).map(e => html`<li class="${e.status || e.sys ? 'sys' : ''}"><span class="tk-when">${fmtWhen(e.t)}</span><span>${e.status ? T('tk.statusNow', { status: TICKET_STATUS[e.status] }) : e.text}</span></li>`)}</ol>
+      <form class="tk-add" data-form="ticketComment" data-id="${r.id}"><label class="label" for="tkNote">${T('tk.newComment')}</label>
+        <textarea class="textarea" id="tkNote" name="text" rows="2" maxlength="600" required placeholder="${T('tk.commentPh')}"></textarea>
+        <div><button class="btn btn-s">${T('tk.addComment')}</button></div></form>
     </section>
   </div>
   <div class="modal-f">
-    ${d ? html`<a class="btn" href="#enhet-${d.id}">Visa enheten</a>` : ''}
-    ${to ? html`<a class="btn" href="${mailLink(r, d, to).href}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}E-post</a>` : ''}
-    <button type="button" class="btn" data-act="ticketCopy" data-id="${r.id}">${icon('copy')}Kopiera sammanfattning</button>
-    <button type="button" class="btn m-only" data-act="closeOverlay">Stäng</button>
+    ${d ? html`<a class="btn" href="#enhet-${d.id}">${T('tk.showDevice')}</a>` : ''}
+    ${to ? html`<a class="btn" href="${mailLink(r, d, to).href}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}${T('tk.mail')}</a>` : ''}
+    <button type="button" class="btn" data-act="ticketCopy" data-id="${r.id}">${icon('copy')}${T('tk.copySummary')}</button>
+    <button type="button" class="btn m-only" data-act="closeOverlay">${T('common.close')}</button>
   </div>`;
 }
 ACT.ticketOpen = el => {
@@ -391,56 +390,56 @@ ACT.ticketSet = async el => {
   const now = Date.now();
   tkSaving = key;
   try { await saveDoc('reports', r.id, { status: v, updatedAt: now, comments: { [uid()]: { t: now, status: v, by: S.uid || '' } } }); }
-  catch (e) { toast('Statusen kunde inte sparas. Försök igen.', 'crit'); return; }
+  catch (e) { toast(T('tk.statusNotSaved'), 'crit'); return; }
   finally { if (tkSaving === key) tkSaving = ''; }
   audit('report', r.deviceId, `Ärende ${ticketRef(r)}: status ${TICKET_STATUS[v]}.`);
-  toast(`Ärendet har status ${TICKET_STATUS[v]}.`);
+  toast(T('tk.statusSaved', { status: TICKET_STATUS[v] }));
   ticketFocus(`[data-act="ticketSet"][data-v="${v}"]`);
 };
 FORM.ticketComment = async f => {
   const r = reports().find(x => x.id === f.dataset.id), text = String(f.elements.text.value || '').trim();
   if (!r || !text) return;
-  if (findPNR(text).length) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  if (findPNR(text).length) { toast(T('common.pnrText'), 'crit'); return; }
   const now = Date.now(), note = () => TK.o && $('#tkNote', TK.o.body);
   /* Fältet töms före sparandet, så att texten inte följer med när ärendet ritas om. */
   f.elements.text.value = '';
   try { await saveDoc('reports', r.id, { updatedAt: now, comments: { [uid()]: { t: now, text, by: S.uid || '' } } }); }
-  catch (e) { const n = note(); if (n && !n.value) n.value = text; toast('Kommentaren kunde inte sparas. Försök igen.', 'crit'); return; }
+  catch (e) { const n = note(); if (n && !n.value) n.value = text; toast(T('tk.commentNotSaved'), 'crit'); return; }
   audit('report', r.deviceId, `Kommentar på ärende ${ticketRef(r)}.`);
-  toast('Kommentaren är sparad.');
+  toast(T('tk.commentSaved'));
   ticketFocus('#tkNote');
 };
-ACT.ticketCopy = el => { const r = reports().find(x => x.id === el.dataset.id), d = r && deviceById(r.deviceId); if (d) copyText(ticketSummary(r, d), 'Sammanfattningen är kopierad'); };
+ACT.ticketCopy = el => { const r = reports().find(x => x.id === el.dataset.id), d = r && deviceById(r.deviceId); if (d) copyText(ticketSummary(r, d), T('tk.copiedSummary')); };
 
 /* ----- Inställningar: hur ärenden skickas ----- */
 function ticketSettingsTpl() {
   const s = S.settings, mode = s.ticketMode === 'mail' ? 'mail' : 'app', list = s.ticketMail || [];
-  const ds = [...new Set([...depts(), ...list.map(x => x.dept)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const ds = [...new Set([...depts(), ...list.map(x => x.dept)].filter(Boolean))].sort(byText);
   const addr = d => (list.find(x => x.dept === d) || {}).to || '';
   return html`<form class="panel mt20" id="tkSettings" data-form="ticketSettings" style="max-width:820px">
-    <div class="panel-h"><h2 class="h3">Felanmälningar till MT</h2></div>
-    <fieldset class="tk-mode"><legend class="label">Hur ärenden skickas</legend>
-      <label class="check"><input type="radio" name="ticketMode" value="app" ${mode === 'app' ? 'checked' : ''}><span><strong>Bara i appen</strong><span class="hint">Ärendet hamnar i ärendekön under Ärenden. ${ownQueue()}</span></span></label>
-      <label class="check"><input type="radio" name="ticketMode" value="mail" ${mode === 'mail' ? 'checked' : ''}><span><strong>I appen och via e-post</strong><span class="hint">När ärendet är sparat får personen ett färdigt mejl med ämnesrad och text till avdelningens adress. Det skickas från personens eget e-postprogram.</span></span></label>
+    <div class="panel-h"><h2 class="h3">${T('tk.setTitle')}</h2></div>
+    <fieldset class="tk-mode"><legend class="label">${T('tk.setHow')}</legend>
+      <label class="check"><input type="radio" name="ticketMode" value="app" ${mode === 'app' ? 'checked' : ''}><span><strong>${T('tk.setApp')}</strong><span class="hint">${T('tk.appInfo')} ${ownQueue()}</span></span></label>
+      <label class="check"><input type="radio" name="ticketMode" value="mail" ${mode === 'mail' ? 'checked' : ''}><span><strong>${T('tk.setMail')}</strong><span class="hint">${T('tk.setMailInfo')}</span></span></label>
     </fieldset>
     <div class="formgrid mt14">
-      <div class="field full"><label for="tkMailDef">E-post till MT, alla avdelningar</label><input class="input" id="tkMailDef" name="ticketMailDefault" value="${s.ticketMailDefault || ''}" inputmode="email" autocomplete="off" maxlength="200" placeholder="mt@sjukhuset.example"><span class="hint">Gäller avdelningar utan egen adress. Skilj flera adresser med komma.</span></div>
-      ${ds.map((d, i) => html`<div class="field"><label for="tkMail${i}">${d}</label><input class="input" id="tkMail${i}" data-dept="${d}" value="${addr(d)}" inputmode="email" autocomplete="off" maxlength="200" placeholder="Samma som ovan"></div>`)}
+      <div class="field full"><label for="tkMailDef">${T('tk.setDefault')}</label><input class="input" id="tkMailDef" name="ticketMailDefault" value="${s.ticketMailDefault || ''}" inputmode="email" autocomplete="off" maxlength="200" placeholder="${T('tk.mailPh')}"><span class="hint">${T('tk.setDefaultInfo')}</span></div>
+      ${ds.map((d, i) => html`<div class="field"><label for="tkMail${i}">${d}</label><input class="input" id="tkMail${i}" data-dept="${d}" value="${addr(d)}" inputmode="email" autocomplete="off" maxlength="200" placeholder="${T('tk.sameAsAbove')}"></div>`)}
     </div>
-    <p class="hint mt14">Ingen koppling till ett externt ärendesystem ännu. Sammanfattningen kan kopieras från varje ärende.</p>
-    <div class="rowflex mt14"><button class="btn btn-primary">Spara utskick</button></div>
+    <p class="hint mt14">${T('tk.noExternal')}</p>
+    <div class="rowflex mt14"><button class="btn btn-primary">${T('tk.saveSettings')}</button></div>
   </form>`;
 }
 FORM.ticketSettings = async f => {
   const mode = f.elements.ticketMode.value === 'mail' ? 'mail' : 'app', def = f.elements.ticketMailDefault.value.trim();
   const list = $$('input[data-dept]', f).map(i => ({ dept: i.dataset.dept, to: i.value.trim() })).filter(x => x.to);
   const all = [def, ...list.map(x => x.to)].filter(Boolean);
-  if (all.some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  if (all.some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
   const bad = all.flatMap(v => v.split(',')).map(x => x.trim()).find(x => !MAIL_RE.test(x));
-  if (bad !== undefined) { toast(`${bad ? '"' + bad + '"' : 'En adress'} ser inte ut som en e-postadress.`, 'crit'); return; }
-  if (mode === 'mail' && !all.length) { toast('Lägg in minst en e-postadress till MT först.', 'crit'); return; }
+  if (bad !== undefined) { toast(bad ? T('tk.badMail', { address: bad }) : T('tk.emptyMail'), 'crit'); return; }
+  if (mode === 'mail' && !all.length) { toast(T('tk.mailNeeded'), 'crit'); return; }
   try { await saveSettings({ ticketMode: mode, ticketMailDefault: def, ticketMail: list }); }
-  catch (e) { toast('Inställningen kunde inte sparas.', 'crit'); return; }
+  catch (e) { toast(T('tk.setNotSaved'), 'crit'); return; }
   audit('settings', '', `Felanmälningar skickas ${mode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}.`);
-  toast('Utskicket är sparat.');
+  toast(T('tk.setSaved'));
 };

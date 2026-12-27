@@ -1,15 +1,18 @@
 /* ===== Cleamu: tillstånd, lagring och exempeldata ===== */
 const COLLS = ['devices', 'manuals', 'tips', 'flags', 'reports', 'courses', 'certs', 'staff'];
 const DEFAULT_SETTINGS = {
-  orgName: 'Demosjukhuset', staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
-  baseUrl: '', mtName: 'MT-jour', mtPhone: '', mtHours: '', gapsDone: {}, certMonths: 12,
+  /* Namnen är exempel på det språk som visas, tills någon har sparat egna. */
+  get orgName() { return T('settings.orgDefault'); }, get mtName() { return T('common.mtOnCall'); },
+  staleMonths: 36, minutesPerAnswer: 6, demoMode: true, aiTier: 'quick',
+  baseUrl: '', mtPhone: '', mtHours: '', gapsDone: {}, certMonths: 12,
   /* Värderapportens antaganden: tid och timkostnad för ett MT-ärende som personalen löste själv. */
   mtMinutes: 20, hourCost: 450,
   /* Felanmälningar: app (bara i appen) eller mail (också e-post), adress per avdelning och en standardadress. */
   ticketMode: 'app', ticketMailDefault: '', ticketMail: []
 };
-/* Personliga val innan något har sparats. Demon (15-demo.js) börjar också från dem. */
-const DEFAULT_PREFS = { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null };
+/* Personliga val innan något har sparats. Demon (15-demo.js) börjar också från dem. lang är tomt tills personen har
+   valt språk, se myLang i 10-app.js. */
+const DEFAULT_PREFS = { favorites: null, recents: [], role: 'staff', introHidden: false, tourSeen: false, me: null, lang: '' };
 const S = {
   caps: { db: null, user: null, sample: null, downloads: null, dictation: null },
   ready: false, live: false, readOnly: false, canWrite: null, slow: false,
@@ -54,12 +57,12 @@ function emit() {
 }
 function demote(e) {
   const code = e && e.code;
-  if (code === 'quota_exceeded') { toast('Lagringen är full. Ta bort äldre manualer eller data och försök igen.', 'crit'); return false; }
+  if (code === 'quota_exceeded') { toast(T('store.full'), 'crit'); return false; }
   const perm = ['not_granted', 'revoked', 'capability_disabled', 'capability_removed'].includes(code) || (code === 'invalid_argument' && S.canWrite !== true);
   if (!perm) return false;
   if (!S.readOnly) {
     S.readOnly = true;
-    toast('Den här visningen kan inte spara. Det du gör finns kvar tills sidan stängs.');
+    toast(T('store.readOnly'));
     emit();
   }
   return true;
@@ -164,7 +167,7 @@ const store = {
    något har sparats: först då syns det om visningen är skrivskyddad. */
 const savedWhere = () => (!store.useLive() ? 'memory' : STANDALONE ? 'browser' : 'shared');
 /* Fristående delas ingen data. Vyer som sammanställer personalens arbete säger det, annars ser de ut att gälla alla. */
-const onlyHere = (what, things) => (STANDALONE && !S.sandbox ? `Appen körs fristående, så ${what} i den här webbläsaren. ${things} från andra datorer syns inte här.` : '');
+const onlyHere = key => (STANDALONE && !S.sandbox ? T(key) : '');
 
 /* ----- Start: hämta funktionerna från värden och börja lyssna ----- */
 /* Bilder kan bara skickas när värden säger det (limits().images). En artefakt måste ha deklarerat det. */
@@ -214,7 +217,9 @@ function startData(onReady) {
   }
 }
 function applySettings() {
-  const doc = mergedColl('settings').get('app') || {};
+  const doc = { ...(mergedColl('settings').get('app') || {}) };
+  /* Formuläret sparar alla fält. Ett exempelnamn som har följt med är inte valt av någon och ska följa språket. */
+  for (const [k, key] of [['orgName', 'settings.orgDefault'], ['mtName', 'common.mtOnCall']]) if (LANG_CODES.some(c => TEXTS[c][key] === doc[k])) delete doc[k];
   S.settings = { ...DEFAULT_SETTINGS, ...doc, gapsDone: { ...(doc.gapsDone || {}) } };
   dataRev++;
 }
@@ -224,13 +229,63 @@ async function saveSettings(patch) {
   applySettings();
 }
 
-/* ----- Exempeldata: tider räknas om från i dag så att demon alltid känns aktuell ----- */
-const DEMO_IDS = {};
+/* ----- Exempeldata -----
+   Svaren är manualens egna ord, så exempeldatan finns på varje språk i appen. Den svenska (src/demo.js) är grunden.
+   De andra (src/demo-<kod>.js) har bara texterna: tider, sidor, larmkoder och rätta svar kommer från den svenska.
+   Enheterna och personalen har samma id på alla språk, så att det som sparas i appen hör till samma enhet. Allt annat får
+   språket sist i sitt id, till exempel m-flow300-en. Ändras ett exempel på ett språk hamnar texten då inte i det andra. */
+const DEMO_IDS = {}, DEMO_SETS = {}, DEMO_SHARED = ['devices', 'staff'];
+const demoRev = m => 1 + parseInt(hashKey(JSON.stringify([m.version, m.pages])).slice(1), 36); /* se manRev */
+function demoSets() {
+  if (DEMO_SETS.sv) return;
+  DEMO.manuals.forEach(m => { m.rev = demoRev(m); });
+  DEMO_SETS.sv = DEMO;
+  for (const [code, texts] of Object.entries(window.LOTSA_DEMO_TEXTS || {})) {
+    if (!LANG_CODES.includes(code)) continue;
+    const set = DEMO_SETS[code] = clone(DEMO);
+    for (const c of COLLS) set[c].forEach((x, i) => {
+      set[c][i] = { ...demoMerge(x, (texts[c] || {})[x.id]), id: DEMO_SHARED.includes(c) ? x.id : demoId(x.id, code) };
+    });
+    set.manuals.forEach(m => { m.rev = demoRev(m); });
+    set.stats = demoMerge(set.stats, texts.stats);
+  }
+  for (const c of COLLS) DEMO_IDS[c] = new Set(Object.values(DEMO_SETS).flatMap(d => d[c].map(x => x.id)));
+}
+const demoId = (id, code) => (code === 'sv' ? id : `${id}-${code}`);
+/* Lägger texterna b över exemplet a. I en lista hör texten ihop med raden på samma plats. En ren text i stället för ett
+   objekt är radens text. */
+function demoMerge(a, b) {
+  if (b === undefined) return a;
+  if (isObj(a) && typeof b === 'string') return { ...a, text: b };
+  if (Array.isArray(a) && a.some(isObj)) return a.map((x, i) => demoMerge(x, b[i]));
+  if (isObj(a) && isObj(b)) return Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, demoMerge(a[k], b[k])]));
+  return b;
+}
+/* Är rev en av enhetens exempelmanualer, på något språk? Exempelmanualen är samma manual även om språket byts. */
+const sampleRev = (rev, deviceId) => Object.values(DEMO_SETS).some(d => d.manuals.some(m => m.deviceId === deviceId && sameRev(rev, m)));
+/* Det som sparats om ett exempel gäller på det språk där ändringen gjordes. Undantagen gäller på alla språk: exemplet är
+   borttaget, eller så har enheten fått en egen manual eller en kurs gjord ur den. En enhet har alltid en manual. */
+const replacesDemo = (coll, deviceId, o) => !!o && (!!o.deleted || (coll === 'manuals' && o.bundled === false) || (coll === 'courses' && !!o.rev && !sampleRev(o.rev, deviceId)));
+/* Ett sådant dokument som sparades när ett annat språk visades. */
+function demoElsewhere(coll, b, over) {
+  if (DEMO_SHARED.includes(coll)) return null;
+  const base = I18N.code === 'sv' ? b.id : b.id.slice(0, -(I18N.code.length + 1));
+  for (const id of LANG_CODES.map(c => demoId(base, c))) if (id !== b.id && replacesDemo(coll, b.deviceId, over.get(id))) return { ...over.get(id), id };
+  return null;
+}
+/* Byter exempeldatan till språket code. */
+function useDemo(code) {
+  demoSets();
+  DEMO = DEMO_SETS[code] || DEMO_SETS.sv;
+  hydrateDemo();
+}
+/* Tiderna räknas om från i dag, så att exemplen alltid känns aktuella. Görs en gång per språk. */
 function hydrateDemo() {
-  for (const c of COLLS) DEMO_IDS[c] = new Set(DEMO[c].map(x => x.id));
+  demoSets();
+  if (DEMO.hydrated) return;
+  DEMO.hydrated = true;
   DEMO.manuals.forEach(m => {
     m.uploadedAt = relToMs(m.uploadedRel);
-    m.rev = 1 + parseInt(hashKey(JSON.stringify([m.version, m.pages])).slice(1), 36); /* se manRev */
     if (m.card) { m.card.madeAt = relToMs(m.card.madeRel); if (m.card.approvedRel) m.card.approvedAt = relToMs(m.card.approvedRel); m.card = verbatimCard(m); }
     (m.history || []).forEach(h => { h.replacedAt = relToMs(h.replacedRel); });
   });
@@ -252,8 +307,9 @@ function all(coll) {
     const over = mergedColl(coll), out = [];
     if (S.settings.demoMode) {
       for (const b of DEMO[coll]) {
-        const o = over.get(b.id);
-        if (!o) out.push({ ...b, demo: true });
+        const o = over.get(b.id), own = replacesDemo(coll, b.deviceId, o) ? null : demoElsewhere(coll, b, over);
+        if (own) { if (!own.deleted) out.push(own); }
+        else if (!o) out.push({ ...b, demo: true });
         else if (!o.deleted) out.push(coll === 'manuals' ? mergeManual(b, o) : { ...b, ...o, id: b.id, demo: true });
       }
     }
@@ -264,7 +320,7 @@ function all(coll) {
     return out;
   });
 }
-const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'sv')));
+const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => byText(a.name, b.name)));
 const deviceById = id => devices().find(d => d.id === id) || null;
 const manuals = () => memo('manuals', () => { const ids = new Set(devices().map(d => d.id)); return all('manuals').filter(m => ids.has(m.deviceId)); });
 const manualFor = dev => (dev ? manuals().find(m => m.deviceId === dev.id) || null : null);
@@ -273,22 +329,26 @@ const forDevices = coll => memo('fd:' + coll, () => { const ids = new Set(device
 const tips = () => forDevices('tips');
 const flags = () => forDevices('flags');
 const reports = () => forDevices('reports');
-const depts = () => memo('depts', () => [...new Set(devices().map(d => d.dept).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv')));
+const depts = () => memo('depts', () => [...new Set(devices().map(d => d.dept).filter(Boolean))].sort(byText));
 /* Felanmälningar har status new (Ny), doing (Pågår) eller done (Klar). Äldre anmälningar har open och closed. */
-const TICKET_STATUS = { new: 'Ny', doing: 'Pågår', done: 'Klar' };
+const TICKET_STATUS = textMap('store.ticket', ['new', 'doing', 'done']);
 const ticketStatus = r => (r.status === 'open' ? 'new' : r.status === 'closed' ? 'done' : TICKET_STATUS[r.status] ? r.status : 'new');
 const ticketOpen = r => ticketStatus(r) !== 'done';
 const openReportsFor = id => reports().filter(r => r.deviceId === id && ticketOpen(r));
 const openReportFor = id => openReportsFor(id)[0] || null;
 
 function manualStatus(m) {
-  if (!m) return { key: 'none', label: 'Manual saknas', cls: 'b-crit', ic: 'warn' };
+  if (!m) return { key: 'none', label: T('store.noManual'), cls: 'b-crit', ic: 'warn' };
   const mo = monthsSince(m.issued);
-  if (mo === null) return { key: 'unknown', label: 'Utgivningsdatum saknas', cls: 'b-warn', ic: 'warn', months: null };
-  if (mo >= S.settings.staleMonths) return { key: 'stale', label: 'Bör kontrolleras', cls: 'b-warn', ic: 'clock', months: mo };
-  return { key: 'ok', label: 'Aktuell', cls: 'b-ok', ic: 'check', months: mo };
+  if (mo === null) return { key: 'unknown', label: T('store.noIssued'), cls: 'b-warn', ic: 'warn', months: null };
+  if (mo >= S.settings.staleMonths) return { key: 'stale', label: T('store.check'), cls: 'b-warn', ic: 'clock', months: mo };
+  return { key: 'ok', label: T('store.current'), cls: 'b-ok', ic: 'check', months: mo };
 }
-const verLine = m => (m ? `${m.version || 'Version saknas'}${m.issued ? ', utgiven ' + fmtDate(m.issued) : ''}` : 'Ingen manual');
+function verLine(m) {
+  if (!m) return T('store.none');
+  const version = m.version || T('store.noVersion');
+  return m.issued ? T('store.verIssued', { version, date: fmtDate(m.issued) }) : version;
+}
 const contactsOf = d => {
   const c = (d && d.contacts) || {};
   const mt = { name: S.settings.mtName, phone: S.settings.mtPhone, hours: S.settings.mtHours, ...(c.mt || {}) };
@@ -299,7 +359,7 @@ const contactsOf = d => {
 /* ----- Manualtext -----
    Texten ligger i delar (parts) bredvid manualen och läses in först när den behövs. Går den inte att läsa, helt eller
    delvis, blir svaret en tom lista och manualen hamnar i unread. Då får inget säga att något inte står i manualen. */
-const NO_TEXT = 'Manualens text kunde inte läsas in. Försök igen eller ladda om sidan. Hjälper det inte behöver manualen laddas upp igen.';
+const noText = () => T('store.noText');
 const pageCache = new Map(), unread = new Set();
 async function pagesOf(m) {
   if (!m) return [];
@@ -346,7 +406,7 @@ async function loadPrefs() {
   }
   /* Nyckeln lotsa-prefs behålls från det gamla namnet, annars försvinner sparade favoriter och roll. */
   if (!p) { try { p = JSON.parse(localStorage.getItem('lotsa-prefs') || 'null'); } catch (e) { p = null; } }
-  if (p) Object.assign(S.prefs, p);
+  if (p) Object.assign(S.prefs, { lang: '' }, p);
 }
 let prefsRO = false;
 /* Får med sig valen som ska sparas. En sparning som väntar när demon startar sparar då personens egna val, inte demons. */
@@ -421,6 +481,7 @@ async function loadAudit() {
 function demoTimes(coll, id) {
   if (!['tips', 'flags', 'reports'].includes(coll) || !DEMO_IDS[coll].has(id)) return {};
   const b = DEMO[coll].find(x => x.id === id), o = mergedColl(coll).get(id) || {}, out = {};
+  if (!b) return {}; /* ett exempel på ett annat språk */
   for (const k of ['createdAt', 'updatedAt', 'decidedAt']) if (b[k] && o[k] === undefined) out[k] = b[k];
   const notes = Object.entries(b.comments || {}).filter(([k]) => !(o.comments || {})[k]);
   if (notes.length) out.comments = Object.fromEntries(notes.map(([k, { rel, ...n }]) => [k, n]));

@@ -11,23 +11,23 @@ const PHOTO_EMPTY = { maker: '', model: '', code: '', text: '' };
 const photoCanRead = () => aiReady() && !localAi() && S.images;
 /* Kameraknappen visas när AI:n kan läsa bilder, eller med exempeldata (exempelbilderna kräver ingen AI). */
 const photoOn = () => photoCanRead() || !!S.settings.demoMode;
-const photoBtn = (from, cls = 'btn-quiet') => (photoOn() ? html`<button type="button" class="btn btn-icon ${cls}" data-act="photo" data-from="${from}" aria-label="Fotografera apparaten eller displayen" title="Fotografera apparaten eller displayen">${icon('camera')}</button>` : '');
+const photoBtn = (from, cls = 'btn-quiet') => (photoOn() ? html`<button type="button" class="btn btn-icon ${cls}" data-act="photo" data-from="${from}" aria-label="${T('photo.shoot')}" title="${T('photo.shoot')}">${icon('camera')}</button>` : '');
 
 /* ----- Exempelbilder -----
    Påhittade bilder för att prova flödet utan kamera. Avläsningen är förberedd och går inte via
    AI:n, så exemplen fungerar även utan AI. Personnumret är Skatteverkets testnummer. Bilden med guide
    visas bara i demon (15-demo.js). */
 const PHOTO_DEMOS = [
-  { id: 'larm', label: 'Display med larm', read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-23', larmtext: 'OCKLUSION NEDSTRÖMS' },
-    svg: () => demoDisplay({ head: 'LARM HÖG PRIORITET', code: 'E-23', text: 'OCKLUSION NEDSTRÖMS', maker: 'Demovia Medical', model: 'Flow 300' }) },
-  { id: 'skylt', label: 'Typskylt', read: { tillverkare: 'Modellia Medical', modell: 'Vac 20', kod: '', larmtext: '' },
-    svg: () => demoPlate({ maker: 'Modellia Medical', model: 'Vac 20', kind: 'Sugenhet för sjukvård' }) },
-  { id: 'okand', label: 'Apparat som saknas', read: { tillverkare: 'Fingera Medical', modell: 'Lux 7', kod: 'A-12', larmtext: 'SENSOR LOSSNAD' },
-    svg: () => demoDisplay({ head: 'LARM', code: 'A-12', text: 'SENSOR LOSSNAD', maker: 'Fingera Medical', model: 'Lux 7', bar: '#b8641c' }) },
-  { id: 'pnr', label: 'Display med personnummer', read: { tillverkare: 'Exempla Care', modell: 'Vista M5', kod: 'T-112', larmtext: 'PATIENT 19121212-1212' },
-    svg: () => demoDisplay({ head: 'PATIENT 19121212-1212', code: 'T-112', text: 'TEMPERATURGIVARE', maker: 'Exempla Care', model: 'Vista M5', bar: '#35525a' }) },
-  { id: 'tekniskt', guide: true, label: 'Display med tekniskt fel', read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-92', larmtext: 'TEKNISKT FEL' },
-    svg: () => demoDisplay({ head: 'LARM HÖG PRIORITET', code: 'E-92', text: 'TEKNISKT FEL', maker: 'Demovia Medical', model: 'Flow 300' }) }
+  { id: 'larm', get label() { return T('photo.demoAlarm'); }, read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-23', get larmtext() { return T('photo.occlusion'); } },
+    svg: () => demoDisplay({ head: T('photo.highPrio'), code: 'E-23', text: T('photo.occlusion'), maker: 'Demovia Medical', model: 'Flow 300' }) },
+  { id: 'skylt', get label() { return T('photo.demoPlate'); }, read: { tillverkare: 'Modellia Medical', modell: 'Vac 20', kod: '', larmtext: '' },
+    svg: () => demoPlate({ maker: 'Modellia Medical', model: 'Vac 20', kind: T('photo.suction') }) },
+  { id: 'okand', get label() { return T('photo.demoUnknown'); }, read: { tillverkare: 'Fingera Medical', modell: 'Lux 7', kod: 'A-12', get larmtext() { return T('photo.sensor'); } },
+    svg: () => demoDisplay({ head: T('photo.alarmHead'), code: 'A-12', text: T('photo.sensor'), maker: 'Fingera Medical', model: 'Lux 7', bar: '#b8641c' }) },
+  { id: 'pnr', get label() { return T('photo.demoPnr'); }, read: { tillverkare: 'Exempla Care', modell: 'Vista M5', kod: 'T-112', larmtext: 'PATIENT 19121212-1212' },
+    svg: () => demoDisplay({ head: 'PATIENT 19121212-1212', code: 'T-112', text: T('photo.probe'), maker: 'Exempla Care', model: 'Vista M5', bar: '#35525a' }) },
+  { id: 'tekniskt', guide: true, get label() { return T('photo.demoTech'); }, read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-92', get larmtext() { return T('photo.techFault'); } },
+    svg: () => demoDisplay({ head: T('photo.highPrio'), code: 'E-92', text: T('photo.techFault'), maker: 'Demovia Medical', model: 'Flow 300' }) }
 ];
 function demoDisplay({ head, code, text, maker, model, bar = '#c8372d' }) {
   return `<svg viewBox="0 0 240 160" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -47,10 +47,10 @@ function demoPlate({ maker, model, kind }) {
 <rect x="3" y="3" width="234" height="154" rx="16" fill="#dfe4e7" stroke="#a5b0b5" stroke-width="2"/>
 <rect x="30" y="20" width="180" height="120" rx="8" fill="#f8f7f1" stroke="#7d8a90" stroke-width="2"/>
 <text x="44" y="46" font-size="15" font-weight="800" fill="#1d2b30">${esc(maker)}</text>
-<text x="44" y="68" font-size="12" fill="#1d2b30">Modell: <tspan font-weight="700">${esc(model)}</tspan></text>
+<text x="44" y="68" font-size="12" fill="#1d2b30">${esc(T('common.model'))}: <tspan font-weight="700">${esc(model)}</tspan></text>
 <text x="44" y="87" font-size="10" fill="#3c4b51">${esc(kind)}</text>
 <text x="44" y="106" font-size="9.5" fill="#3c4b51">230 V ~ 50 Hz, 90 VA</text>
-<text x="44" y="123" font-size="9.5" fill="#3c4b51">Tillverkningsår 2023</text>
+<text x="44" y="123" font-size="9.5" fill="#3c4b51">${esc(T('photo.madeIn', { year: 2023 }))}</text>
 </svg>`;
 }
 
@@ -67,57 +67,56 @@ function photoReset() {
   if (PHOTO.ctl) PHOTO.ctl.abort();
   Object.assign(PHOTO, { o: null, blob: null, canvas: null, ctl: null, read: null, demo: '', pick: '', manual: false });
 }
-const photoHead = (title) => html`<div class="modal-h"><h2 class="h2" tabindex="-1" data-focus>${title}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>`;
-const PHOTO_REMIND = 'Se till att inga patientuppgifter syns i bilden.';
+const photoHead = (title) => html`<div class="modal-h"><h2 class="h2" tabindex="-1" data-focus>${title}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>`;
 function photoTpl(state, msg) {
   if (state === 'intro') {
     const can = photoCanRead();
-    return html`${photoHead('Fotografera apparaten')}
+    return html`${photoHead(T('photo.title'))}
       <div class="modal-b">
-        <div class="notice warn photo-remind" role="note">${icon('shield')}<div><strong>${PHOTO_REMIND}</strong>Fotografera bara typskylten eller displayen. Bilden skickas till AI:n för avläsning och sparas inte.</div></div>
-        <p>${BRAND} läser av tillverkare, modell och larmkod och letar upp apparaten i biblioteket. Du ser alltid vad som lästes av och kan rätta det.</p>
+        <div class="notice warn photo-remind" role="note">${icon('shield')}<div><strong>${T('photo.remind')}</strong>${T('photo.remindInfo')}</div></div>
+        <p>${T('photo.info')}</p>
         ${can ? html`<div class="photo-pick">
-            <label class="btn btn-primary btn-lg"><input type="file" id="phCam" class="sr" accept="image/*" capture="environment" data-change="photoFile">${icon('camera')}Ta foto</label>
-            <label class="btn btn-lg"><input type="file" id="phFile" class="sr" accept="image/jpeg,image/png,image/webp" data-change="photoFile">${icon('upload')}Välj bild</label>
+            <label class="btn btn-primary btn-lg"><input type="file" id="phCam" class="sr" accept="image/*" capture="environment" data-change="photoFile">${icon('camera')}${T('photo.take')}</label>
+            <label class="btn btn-lg"><input type="file" id="phFile" class="sr" accept="image/jpeg,image/png,image/webp" data-change="photoFile">${icon('upload')}${T('photo.choose')}</label>
           </div>`
-          : html`<div class="notice">${icon('info')}<div>${!aiReady() ? html`Det krävs AI för att läsa av egna bilder. ${aiWhyBtn()}` : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
-        ${S.settings.demoMode ? html`<div><h3 class="h3">Prova utan kamera</h3><p class="small muted">Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.</p>
+          : html`<div class="notice">${icon('info')}<div>${!aiReady() ? html`${T('photo.needsAi')} ${aiWhyBtn()}` : localAi() ? T('photo.localNo') : T('photo.viewNo')} ${T('photo.orElse')}</div></div>`}
+        ${S.settings.demoMode ? html`<div><h3 class="h3">${T('photo.tryIt')}</h3><p class="small muted">${T('photo.tryInfo')}</p>
           <div class="photo-demos">${PHOTO_DEMOS.filter(d => !d.guide).map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
-        <p><button type="button" class="linkbtn" data-act="photoManual">Välj apparat själv i stället</button></p>
+        <p><button type="button" class="linkbtn" data-act="photoManual">${T('photo.manualInstead')}</button></p>
       </div>
-      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">Stäng</button></div>`;
+      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">${T('common.close')}</button></div>`;
   }
   if (state === 'preview') {
     const demo = PHOTO_DEMOS.find(d => d.id === PHOTO.demo);
-    return html`${photoHead('Kontrollera bilden')}
+    return html`${photoHead(T('photo.check'))}
       <div class="modal-b">
         <div class="photo-frame" data-frame>${demo ? raw(demo.svg()) : ''}</div>
-        <div class="notice warn">${icon('shield')}<div><strong>Syns några patientuppgifter?</strong>Ta i så fall en ny bild. ${demo ? 'Exempelbilden läses av med ett förberett svar.' : 'Bilden skickas bara för avläsning och sparas inte.'}</div></div>
+        <div class="notice warn">${icon('shield')}<div><strong>${T('photo.anyPatient')}</strong>${T('photo.retakeIf')} ${demo ? T('photo.demoRead') : T('photo.onlyRead')}</div></div>
       </div>
-      <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">Ta en ny bild</button><button type="button" class="btn btn-primary" data-act="photoRead">Läs av bilden</button></div>`;
+      <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">${T('photo.again')}</button><button type="button" class="btn btn-primary" data-act="photoRead">${T('photo.read')}</button></div>`;
   }
   if (state === 'busy') {
-    return html`${photoHead('Fotografera apparaten')}
-      <div class="modal-b"><div class="typing" role="status">${dots()}<span>${msg || 'Läser av bilden'}</span></div></div>
-      <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">Avbryt</button></div>`;
+    return html`${photoHead(T('photo.title'))}
+      <div class="modal-b"><div class="typing" role="status">${dots()}<span>${msg || T('photo.reading')}</span></div></div>
+      <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">${T('common.cancel')}</button></div>`;
   }
   if (state === 'blocked') {
-    return html`${photoHead('Avläsningen avbröts')}
-      <div class="modal-b"><div class="notice crit" role="alert">${icon('warn')}<div><strong>Bilden ser ut att innehålla ett personnummer.</strong>Avläsningen avbröts. Inget av det som lästes av visas eller sparas, och bilden är borttagen. Ta en ny bild där bara apparaten, typskylten eller displayen syns.</div></div></div>
-      <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Stäng</button><button type="button" class="btn btn-primary" data-act="photoAgain">Ta en ny bild</button></div>`;
+    return html`${photoHead(T('photo.aborted'))}
+      <div class="modal-b"><div class="notice crit" role="alert">${icon('warn')}<div><strong>${T('photo.pnrFound')}</strong>${T('photo.pnrInfo')}</div></div></div>
+      <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.close')}</button><button type="button" class="btn btn-primary" data-act="photoAgain">${T('photo.again')}</button></div>`;
   }
   if (state === 'error') {
-    return html`${photoHead('Bilden kunde inte läsas av')}
+    return html`${photoHead(T('photo.failed'))}
       <div class="modal-b"><div class="notice warn" role="alert">${icon('warn')}<div>${msg}</div></div></div>
-      <div class="modal-f"><button type="button" class="btn" data-act="photoManual">Välj apparat själv</button>${PHOTO.blob || PHOTO.demo ? html`<button type="button" class="btn" data-act="photoRead">Försök igen</button>` : ''}<button type="button" class="btn btn-primary" data-act="photoAgain">Ta en ny bild</button></div>`;
+      <div class="modal-f"><button type="button" class="btn" data-act="photoManual">${T('photo.pickSelf')}</button>${PHOTO.blob || PHOTO.demo ? html`<button type="button" class="btn" data-act="photoRead">${T('common.retry')}</button>` : ''}<button type="button" class="btn btn-primary" data-act="photoAgain">${T('photo.again')}</button></div>`;
   }
   /* Resultat: det som lästes av, i fält som går att rätta, och matchningen mot biblioteket. */
   const r = PHOTO.read || PHOTO_EMPTY, demo = PHOTO_DEMOS.find(d => d.id === PHOTO.demo);
   const fld = (id, label, val, max, cls = '', ph = '') => html`<div class="field"><label for="${id}">${label}</label><input class="input ${cls}" id="${id}" value="${val}" maxlength="${max}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-input="photoField"></div>`;
-  return html`${photoHead(PHOTO.manual ? 'Välj apparat' : 'Det här lästes av')}
+  return html`${photoHead(PHOTO.manual ? T('photo.pick') : T('photo.result'))}
     <div class="modal-b">
-      <p class="small muted">${PHOTO.manual ? 'Skriv det som står på apparaten, eller välj apparat i listan.' : demo ? 'Exempelbild: avläsningen är förberedd och gick inte via AI:n. Rätta om något är fel.' : 'Läst av med AI. Jämför med apparaten och rätta det som är fel.'}</p>
-      <div class="formgrid">${fld('phMaker', 'Tillverkare', r.maker, 60)}${fld('phModel', 'Modell', r.model, 60)}${fld('phCode', 'Larmkod', r.code, 24, 'code', 't.ex. E-23')}${fld('phText', 'Larmtext', r.text, 120)}</div>
+      <p class="small muted">${PHOTO.manual ? T('photo.typeOrPick') : demo ? T('photo.demoResult') : T('photo.aiResult')}</p>
+      <div class="formgrid">${fld('phMaker', T('common.maker'), r.maker, 60)}${fld('phModel', T('common.model'), r.model, 60)}${fld('phCode', T('common.alarmCode'), r.code, 24, 'code', T('alarm.eg', { code: 'E-23' }))}${fld('phText', T('alarm.text'), r.text, 120)}</div>
       <div class="photo-match" data-ph-match aria-live="polite"></div>
     </div>
     <div class="modal-f" data-ph-foot></div>`;
@@ -140,14 +139,14 @@ CHANGE.photoFile = async el => {
   const file = el.files && el.files[0];
   el.value = '';
   if (!file || !PHOTO.o) return;
-  if (file.type && !/^image\//.test(file.type)) { drawPhoto('error', 'Filen är ingen bild. Ta ett foto eller välj en bild i JPEG- eller PNG-format.'); return; }
+  if (file.type && !/^image\//.test(file.type)) { drawPhoto('error', T('photo.notImage')); return; }
   /* Avbryter personen, eller stänger dialogen, medan bilden förbereds släpps bilden utan att visas. */
   if (PHOTO.ctl) PHOTO.ctl.abort();
   const ctl = PHOTO.ctl = new AbortController(), gone = () => ctl.signal.aborted || PHOTO.ctl !== ctl || !PHOTO.o;
-  drawPhoto('busy', 'Förbereder bilden');
+  drawPhoto('busy', T('photo.preparing'));
   let shot;
   try { shot = await shrinkPhoto(file); }
-  catch (e) { if (!gone()) { PHOTO.ctl = null; drawPhoto('error', 'Bilden gick inte att öppna. Ta en ny bild eller välj en bild i JPEG- eller PNG-format.'); } return; }
+  catch (e) { if (!gone()) { PHOTO.ctl = null; drawPhoto('error', T('photo.notOpened')); } return; }
   if (gone()) return;
   Object.assign(PHOTO, shot, { ctl: null, demo: '' });
   drawPhoto('preview');
@@ -160,7 +159,7 @@ async function shrinkPhoto(file) {
     canvas.width = Math.max(1, Math.round(bmp.width * k)); canvas.height = Math.max(1, Math.round(bmp.height * k));
     canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Bilden som ska läsas av');
+    canvas.setAttribute('aria-label', T('photo.imageLabel'));
     const blob = await new Promise((res, rej) => canvas.toBlob(b => (b ? res(b) : rej(new Error('toBlob'))), 'image/jpeg', 0.85));
     return { blob, canvas };
   } finally { if (bmp.close) bmp.close(); }
@@ -180,7 +179,7 @@ ACT.photoRead = async () => {
     if (ctl.signal.aborted || PHOTO.ctl !== ctl) return;
     PHOTO.ctl = null;
     const code = e && e.code;
-    drawPhoto('error', code === 'images_unavailable' ? 'Den här visningen kan inte skicka bilder till AI:n. Skriv koden i larmläget eller välj apparat själv.' : (aiFail(e) || 'Avläsningen avbröts.'));
+    drawPhoto('error', code === 'images_unavailable' ? T('photo.viewNo') + ' ' + T('photo.orElse') : (aiFail(e) || T('photo.abortedMsg')));
     return;
   }
   if (ctl.signal.aborted || PHOTO.ctl !== ctl || !PHOTO.o) return;
@@ -268,24 +267,24 @@ ACT.photoPick = el => { PHOTO.pick = el.dataset.id || ''; drawPhotoMatch(); cons
 CHANGE.photoPickSel = el => { if (el.value) ACT.photoPick({ dataset: { id: el.value } }); };
 
 const candTpl = x => html`<button type="button" class="photo-cand" data-act="photoPick" data-id="${x.d.id}">${devIcon(x.d)}<span class="grow"><strong>${x.d.name}</strong><span class="small muted">${[makerLine(x.d), x.d.dept].filter(Boolean).join(', ')}</span></span>${icon('right')}</button>`;
-const pickSelTpl = () => html`<div class="field"><label for="phPick">Välj apparat själv</label><select class="select" id="phPick" data-change="photoPickSel"><option value="">Välj apparat</option>${devices().map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`;
+const pickSelTpl = () => html`<div class="field"><label for="phPick">${T('photo.pickSelf')}</label><select class="select" id="phPick" data-change="photoPickSel"><option value="">${T('photo.pick')}</option>${devices().map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`;
 function whyText(x, r, picked) {
-  if (picked) return 'Du valde apparaten själv.';
+  if (picked) return T('photo.byYou');
   const d = x.d, codeRead = !!canonCode(r.code), codeHit = codeRead && x.codeKey && !x.viaText;
-  if (x.model === 3) return x.maker ? 'Tillverkare och modell stämmer.' : 'Modellen stämmer.';
-  if (x.model) return `Modellen liknar ${d.model || d.name}. Kontrollera att det är rätt apparat.`;
-  if (x.maker && x.codeKey) return codeHit ? `Tillverkaren stämmer och larmkoden ${r.code} finns i manualen.` : `Tillverkaren stämmer och larmtexten finns i manualen.`;
-  if (x.maker) return 'Tillverkaren stämmer.';
-  if (codeHit) return `Larmkoden ${r.code} finns bara i manualen för ${d.name}.`;
-  return `Larmtexten finns bara i manualen för ${d.name}.`;
+  if (x.model === 3) return x.maker ? T('photo.bothMatch') : T('photo.modelMatch');
+  if (x.model) return T('photo.modelLike', { model: d.model || d.name });
+  if (x.maker && x.codeKey) return codeHit ? T('photo.makerCode', { code: r.code }) : T('photo.makerText');
+  if (x.maker) return T('photo.makerMatch');
+  if (codeHit) return T('photo.onlyCode', { code: r.code, device: d.name });
+  return T('photo.onlyText', { device: d.name });
 }
 function drawPhotoMatch() {
   if (!PHOTO.o) return;
   const box = $('[data-ph-match]', PHOTO.o.body), foot = $('[data-ph-foot]', PHOTO.o.body);
   if (!box || !foot) return;
-  const r = PHOTO.read || PHOTO_EMPTY, again = html`<button type="button" class="btn" data-act="photoAgain">${icon('camera')}${PHOTO.manual ? 'Fotografera' : 'Ta en ny bild'}</button>`;
+  const r = PHOTO.read || PHOTO_EMPTY, again = html`<button type="button" class="btn" data-act="photoAgain">${icon('camera')}${PHOTO.manual ? T('alarm.photoBtn') : T('photo.again')}</button>`;
   if (Object.values(r).some(v => findPNR(v).length)) {
-    setHTML(box, html`<div class="notice crit" role="alert">${icon('warn')}<div><strong>Ta bort personnumret.</strong>Fälten får bara innehålla tillverkare, modell, larmkod och larmtext.</div></div>`);
+    setHTML(box, html`<div class="notice crit" role="alert">${icon('warn')}<div><strong>${T('photo.pnrRemove')}</strong>${T('photo.pnrFields')}</div></div>`);
     setHTML(foot, again);
     return;
   }
@@ -296,38 +295,38 @@ function drawPhotoMatch() {
     /* Koden för larmläget: den avlästa koden, eller koden som larmtexten står vid i manualen. */
     const code = codeRead ? r.code : x.viaText ? x.codeKey : '';
     const notes = [];
-    if (codeRead && x.manual && !x.codeKey) notes.push(`Koden ${r.code} finns inte i manualens larmregister. Larmläget söker ändå i manualens text.`);
-    if (codeRead && x.viaText) notes.push(`Koden ${r.code} finns inte i manualens larmregister, men larmtexten står vid ${x.codeKey}.`);
-    if (!codeRead && x.viaText) notes.push(`Larmtexten står vid ${x.codeKey} i manualen.`);
-    if (!x.manual) notes.push('Apparaten har ingen manual i ' + BRAND + ' än.');
+    if (codeRead && x.manual && !x.codeKey) notes.push(T('photo.codeMissing', { code: r.code }));
+    if (codeRead && x.viaText) notes.push(T('photo.codeAtText', { code: r.code, other: x.codeKey }));
+    if (!codeRead && x.viaText) notes.push(T('photo.textAt', { code: x.codeKey }));
+    if (!x.manual) notes.push(T('photo.noManual'));
     const useCode = codeRead && x.viaText ? x.codeKey : code;
-    setHTML(box, html`<h3 class="h3">${pd ? 'Vald apparat' : 'Hittad i biblioteket'}</h3>
-      <div class="filecard">${devIcon(d)}<div class="grow"><strong>${d.name}</strong><div class="small muted">${[makerLine(d), d.dept].filter(Boolean).join(', ')}</div></div><span class="badge b-ok">${icon('check')}${pd ? 'Vald' : 'Hittad'}</span></div>
-      <p class="small">${whyText(x, r, !!pd)} ${notes.join(' ')} ${m.status !== 'match' || pd ? html`<button type="button" class="linkbtn" data-act="photoPick" data-id="">Byt apparat</button>` : ''}</p>`);
+    setHTML(box, html`<h3 class="h3">${pd ? T('photo.chosenDevice') : T('photo.foundDevice')}</h3>
+      <div class="filecard">${devIcon(d)}<div class="grow"><strong>${d.name}</strong><div class="small muted">${[makerLine(d), d.dept].filter(Boolean).join(', ')}</div></div><span class="badge b-ok">${icon('check')}${pd ? T('photo.chosen') : T('photo.found')}</span></div>
+      <p class="small">${whyText(x, r, !!pd)} ${notes.join(' ')} ${m.status !== 'match' || pd ? html`<button type="button" class="linkbtn" data-act="photoPick" data-id="">${T('photo.change')}</button>` : ''}</p>`);
     setHTML(foot, html`${again}${x.manual && useCode
-      ? html`<button type="button" class="btn" data-act="photoGo" data-go="device" data-id="${d.id}">Öppna apparaten</button><button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="${d.id}" data-code="${useCode}">${icon('bell')}Slå upp ${useCode}</button>`
-      : html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="device" data-id="${d.id}">Öppna ${d.name}</button>`}`);
+      ? html`<button type="button" class="btn" data-act="photoGo" data-go="device" data-id="${d.id}">${T('photo.open')}</button><button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="${d.id}" data-code="${useCode}">${icon('bell')}${T('photo.lookUp', { code: useCode })}</button>`
+      : html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="device" data-id="${d.id}">${T('photo.openDevice', { device: d.name })}</button>`}`);
     return;
   }
   const codeRead = !!canonCode(r.code);
-  const allBtn = codeRead ? html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="" data-code="${r.code}">${icon('bell')}Sök ${r.code} i alla manualer</button>` : '';
+  const allBtn = codeRead ? html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="" data-code="${r.code}">${icon('bell')}${T('photo.searchAll', { code: r.code })}</button>` : '';
   if (m.status === 'choose') {
-    setHTML(box, html`<h3 class="h3">Flera apparater kan stämma</h3><p class="small">Välj den som du har framför dig.</p><div class="photo-cands">${m.rows.map(candTpl)}</div>`);
+    setHTML(box, html`<h3 class="h3">${T('photo.several')}</h3><p class="small">${T('photo.severalInfo')}</p><div class="photo-cands">${m.rows.map(candTpl)}</div>`);
     setHTML(foot, html`${again}${allBtn}`);
     return;
   }
   setHTML(box, html`<div class="notice">${icon('search-x')}<div>${m.status === 'empty'
-      ? (PHOTO.manual ? html`<strong>Välj apparat</strong>Skriv tillverkare eller modell, eller välj i listan.` : html`<strong>Inget gick att läsa av.</strong>Ta en ny bild närmare typskylten eller displayen, eller välj apparat själv.`)
-      : html`<strong>Apparaten finns inte i biblioteket.</strong>Ingen apparat i ${BRAND} matchar det som lästes av. Rätta fälten om något är fel, eller välj apparat själv.`}</div></div>
-    ${m.sugg.length ? html`<div><h3 class="h3">Kanske någon av de här?</h3><div class="photo-cands">${m.sugg.map(candTpl)}</div></div>` : ''}
+      ? (PHOTO.manual ? html`<strong>${T('photo.pick')}</strong>${T('photo.pickInfo')}` : html`<strong>${T('photo.nothing')}</strong>${T('photo.nothingInfo')}`)
+      : html`<strong>${T('photo.notFound')}</strong>${T('photo.notFoundInfo')}`}</div></div>
+    ${m.sugg.length ? html`<div><h3 class="h3">${T('photo.maybe')}</h3><div class="photo-cands">${m.sugg.map(candTpl)}</div></div>` : ''}
     ${pickSelTpl()}`);
-  setHTML(foot, html`${again}<button type="button" class="btn" data-act="photoGo" data-go="library">Visa all utrustning</button>${allBtn}`);
+  setHTML(foot, html`${again}<button type="button" class="btn" data-act="photoGo" data-go="library">${T('home.showAll')}</button>${allBtn}`);
 }
 
 /* Öppnar apparaten eller larmläget. Bilden och avläsningen glöms när dialogen stängs. */
 ACT.photoGo = el => {
   const r = photoFields();
-  if (Object.values(r).some(v => findPNR(v).length)) { toast('Fälten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  if (Object.values(r).some(v => findPNR(v).length)) { toast(T('photo.pnrToast'), 'crit'); return; }
   const go = el.dataset.go, id = el.dataset.id || '', code = el.dataset.code || '';
   if (PHOTO.o) PHOTO.o.close();
   if (go === 'alarm') openAlarmWith(code, id);

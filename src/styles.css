@@ -124,6 +124,7 @@ img,svg{max-width:100%}
 .topbar .brand svg{width:30px;height:30px}
 .topbar .brand-name{font-size:21px}
 .topbar .sp{flex:1}
+#topbarRight{display:flex;align-items:center;gap:2px}
 /* position håller kvar dold text (.sr) i den rullande ytan. Utan den går hela sidan att rulla förbi slutet. */
 .main{position:relative;overflow:auto;min-width:0;outline:none;scroll-padding-top:16px}
 .view{max-width:1120px;padding:28px 32px 72px}
@@ -701,13 +702,13 @@ a.kpi:hover{background:var(--brand-soft)}
 @media (max-width:860px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.flow{grid-template-columns:minmax(0,1fr)}}
 .checks{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
-.checks li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.checks li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-content:start}
 .checks .ic{color:var(--good);margin-top:3px;stroke-width:2.4}
 .checks strong{display:block}
 .checks span{color:var(--ink-2);font-size:15px;grid-column:2}
 @media (max-width:760px){.checks{grid-template-columns:minmax(0,1fr)}}
 .featlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px 24px}
-.feat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px}
+.feat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-content:start}
 .feat .ic{color:var(--brand-strong);margin-top:2px}
 .feat span{grid-column:2;color:var(--ink-2);font-size:15px}
 
@@ -746,9 +747,11 @@ a.kpi:hover{background:var(--brand-soft)}
 .kwrong .kw{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
 .ktools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:14px 0 10px}
 .kstats{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:12px}
-.kmatrix tbody th{font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap;text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+/* Smalare luft i sidled än i andra tabeller: med fyra kurser ryms en avdelning på en 1280 px bred skärm utan att rullas. */
+.kmatrix tbody th{font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap;text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid var(--line)}
 .kmatrix tbody tr:last-child th{border-bottom:0}
 .kmatrix td{white-space:nowrap}
+.kmatrix td,.kmatrix thead th{padding-inline:10px}
 .kdate{display:block;margin-top:3px;font-size:12.5px;color:var(--ink-3)}
 .kver{display:block;font-weight:400;font-size:12px;color:var(--ink-3)}
 .kdepts{display:flex;flex-wrap:wrap;gap:0 18px;border:0;padding:0;margin:0;min-width:0}
@@ -995,7 +998,7 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
   .regtable td:first-child{white-space:normal;overflow-wrap:anywhere}
   .regtable td:nth-child(3){grid-area:2/2}
   .regtable td:nth-child(4){grid-area:1/3}
-  .regtable td:nth-child(4)::before{content:"sida ";color:var(--ink-3)}
+  .regtable td:nth-child(4)::before{content:attr(data-l) " ";color:var(--ink-3)}
   .kmatrix tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 10px}
   .kmatrix tbody th,.kmatrix td{white-space:normal}
   .kmatrix td:nth-child(2){color:var(--ink-2)}

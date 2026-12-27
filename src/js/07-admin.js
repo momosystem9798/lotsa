@@ -37,13 +37,13 @@ async function gatherStats(days) {
     if (q) { const key = (d || '') + '|' + q.toLowerCase(); const cur = st.qs.get(key) || { key: hashKey(key), q, d, k, n: 0, miss: 0 }; cur.n += n; if (stt === 'saknas') cur.miss += n; st.qs.set(key, cur); }
   };
   if (S.settings.demoMode && DEMO.stats) {
-    const ds = DEMO.stats, daily = demoDaily().slice(30 - Math.min(30, days)), T = sum(daily), all30 = sum(ds.questions.map(q => q.n));
+    const ds = DEMO.stats, daily = demoDaily().slice(30 - Math.min(30, days)), TOT = sum(daily), all30 = sum(ds.questions.map(q => q.n));
     const off = days - daily.length;
     daily.forEach((v, i) => { st.perDay[off + i] += v; });
-    const counts = apportion(ds.questions.map(q => q.n), T);
+    const counts = apportion(ds.questions.map(q => q.n), TOT);
     ds.questions.forEach((q, i) => { if (counts[i]) bump(q.d, q.k, counts[i], q.a ? 'ok' : 'saknas', q.q); });
-    apportion(ds.hours, T).forEach((v, h) => { st.byHour[h] += v; });
-    const f = T / all30;
+    apportion(ds.hours, TOT).forEach((v, h) => { st.byHour[h] += v; });
+    const f = TOT / all30;
     st.up += Math.round(ds.fbUp * f); st.down += Math.round(ds.fbDown * f); st.mt += Math.round(ds.mtEscalated * f);
     st.demo = true;
   }
@@ -64,12 +64,12 @@ function niceMax(v) {
   for (const m of [1, 2, 4, 5, 10]) if (v <= m * p) return m * p;
   return 10 * p;
 }
-const dayLabel = (d, i, n) => (i === n - 1 ? 'i dag' : `${d.getDate()} ${MONTHS[d.getMonth()]}`);
+const dayLabel = (d, i, n) => (i === n - 1 ? 'i dag' : `${d.getDate()} ${monthName(d)}`);
 
 /* ----- Diagram. Ritas i containerns verkliga bredd så att texten alltid är läsbar. ----- */
 function lineSvg(W, values, dates) {
-  const H = 196, L = 34, R = 16, T = 14, B = 26, n = values.length, max = niceMax(Math.max(1, ...values));
-  const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1)), y = v => T + (H - T - B) * (1 - v / max);
+  const H = 196, L = 34, R = 16, TOP = 14, B = 26, n = values.length, max = niceMax(Math.max(1, ...values));
+  const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1)), y = v => TOP + (H - TOP - B) * (1 - v / max);
   const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L - R) / 74))));
   let g = '';
@@ -79,20 +79,20 @@ function lineSvg(W, values, dates) {
   return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="Frågor per dag. Högsta värde ${Math.max(...values)}, senaste ${values[last]}.">${g}
     <path d="M${pts.join('L')}L${x(last).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z" fill="var(--viz-1)" opacity=".1"/>
     <path d="M${pts.join('L')}" fill="none" stroke="var(--viz-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <line class="axis cross" y1="${T}" y2="${y(0)}" x1="0" x2="0" visibility="hidden"/>
+    <line class="axis cross" y1="${TOP}" y2="${y(0)}" x1="0" x2="0" visibility="hidden"/>
     <circle class="crossdot" r="5" fill="var(--viz-1)" stroke="var(--surface)" stroke-width="2" cx="${x(last).toFixed(1)}" cy="${y(values[last]).toFixed(1)}"/>
-    <text class="val endval" x="${(x(last) - 10).toFixed(1)}" y="${Math.max(T + 10, y(values[last]) - 10).toFixed(1)}" text-anchor="end">${nf(values[last])}</text>
-    <rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></svg>`);
+    <text class="val endval" x="${(x(last) - 10).toFixed(1)}" y="${Math.max(TOP + 10, y(values[last]) - 10).toFixed(1)}" text-anchor="end">${nf(values[last])}</text>
+    <rect class="hit" x="${L}" y="${TOP}" width="${W - L - R}" height="${H - TOP - B}"/></svg>`);
 }
 function hoursSvg(W, byHour) {
-  const H = 176, L = 30, R = 6, T = 12, B = 24, max = niceMax(Math.max(1, ...byHour)), band = (W - L - R) / 24, bw = Math.min(18, Math.max(4, band - 3));
-  const y = v => T + (H - T - B) * (1 - v / max), night = h => h >= 22 || h < 6;
+  const H = 176, L = 30, R = 6, TOP = 12, B = 24, max = niceMax(Math.max(1, ...byHour)), band = (W - L - R) / 24, bw = Math.min(18, Math.max(4, band - 3));
+  const y = v => TOP + (H - TOP - B) * (1 - v / max), night = h => h >= 22 || h < 6;
   let g = '';
   for (const t of [0, max / 2, max]) g += `<line class="${t === 0 ? 'axis' : 'grid'}" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${nf(t)}</text>`;
   byHour.forEach((v, h) => {
     const cx = L + band * (h + 0.5), x0 = cx - bw / 2, top = y(v), r = Math.min(4, bw / 2, (y(0) - top));
     const d = v > 0 ? `M${x0},${y(0)}V${top + r}Q${x0},${top} ${x0 + r},${top}H${x0 + bw - r}Q${x0 + bw},${top} ${x0 + bw},${top + r}V${y(0)}Z` : '';
-    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${T}" width="${band.toFixed(1)}" height="${H - T - B}" tabindex="0" data-tip="${v} frågor|Klockan ${pad(h)}–${pad((h + 1) % 24)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
+    g += `<rect class="hit" x="${(cx - band / 2).toFixed(1)}" y="${TOP}" width="${band.toFixed(1)}" height="${H - TOP - B}" tabindex="0" data-tip="${v} frågor|Klockan ${pad(h)}–${pad((h + 1) % 24)}"/>` + (d ? `<path class="mark" d="${d}" fill="var(${night(h) ? '--viz-1' : '--viz-mute'})"/>` : '');
     if (h % 6 === 0 || h === 23) g += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad(h)}</text>`;
   });
   return raw(`<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Frågor per timme på dygnet">${g}</svg>`);
@@ -132,20 +132,20 @@ document.addEventListener('focusin', e => {
 document.addEventListener('focusout', () => vizTip.hide());
 function wireLine(svg, values, dates) {
   const n = values.length, cross = $('.cross', svg), dot = $('.crossdot', svg), hit = $('.hit', svg), endv = $('.endval', svg);
-  const L = Number(hit.getAttribute('x')), w = Number(hit.getAttribute('width')), T = Number(hit.getAttribute('y')), h = Number(hit.getAttribute('height'));
+  const L = Number(hit.getAttribute('x')), w = Number(hit.getAttribute('width')), TOP = Number(hit.getAttribute('y')), h = Number(hit.getAttribute('height'));
   const max = niceMax(Math.max(1, ...values));
   let cur = n - 1;
   const at = i => {
     cur = clamp(i, 0, n - 1);
-    const px = L + w * (n === 1 ? 0.5 : cur / (n - 1)), py = T + h * (1 - values[cur] / max);
+    const px = L + w * (n === 1 ? 0.5 : cur / (n - 1)), py = TOP + h * (1 - values[cur] / max);
     cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
     dot.setAttribute('cx', px); dot.setAttribute('cy', py);
     endv.setAttribute('visibility', 'hidden');
     const r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width;
     const d = dates[cur];
-    vizTip.show(r.left + px * k, r.top + py * k, `${values[cur]} frågor`, cur === n - 1 ? 'I dag' : `${['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'][d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`);
+    vizTip.show(r.left + px * k, r.top + py * k, `${values[cur]} frågor`, cur === n - 1 ? 'I dag' : `${['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'][d.getDay()]} ${d.getDate()} ${monthName(d)}`);
   };
-  const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); vizTip.hide(); const px = L + w, py = T + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
+  const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); vizTip.hide(); const px = L + w, py = TOP + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
   svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });
   svg.addEventListener('pointerleave', reset);
   svg.addEventListener('blur', reset);
@@ -167,12 +167,12 @@ ACT.vizTable = el => {
   const fig = el.closest('.chart'), b = $('.chart-b', fig), t = $('.chart-table', fig), on = t.hidden;
   t.hidden = !on; b.hidden = on;
   el.setAttribute('aria-pressed', String(on));
-  el.textContent = on ? 'Diagram' : 'Tabell';
+  el.textContent = T(on ? 'ui.chart' : 'ui.table');
   if (!on) { $$('[data-chart],[data-rchart]', fig).forEach(c => { c.dataset.w = ''; }); drawCharts(); drawRepChart(); }
 };
 function chartCard({ title, sub = '', body, table = '', cls = '', tour = '' }) {
   return html`<figure class="chart ${cls}" ${tour ? raw(`data-tour="${tour}"`) : ''}>
-    <div class="chart-h"><div><div class="chart-t">${title}</div>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" data-act="vizTable" aria-pressed="false">Tabell</button>` : ''}</div>
+    <div class="chart-h"><div><div class="chart-t">${title}</div>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" data-act="vizTable" aria-pressed="false">${T('ui.table')}</button>` : ''}</div>
     <div class="chart-b">${body}</div>${table ? html`<div class="chart-table table-wrap" hidden>${table}</div>` : ''}</figure>`;
 }
 function dashTpl(st) {
@@ -220,12 +220,11 @@ function dashTpl(st) {
       <div class="panel w7"><div class="panel-h"><h2 class="h3">Kunskapsluckor: frågor som manualen inte besvarar</h2><a href="#granska" data-act="revTab" data-tab="gaps">Hantera</a></div>
         ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${q.miss} gånger</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">Inga obesvarade frågor under perioden.</p>`}</div>
       <div class="panel w5"><div class="panel-h"><h2 class="h3">Flaggade svar</h2><a href="#granska" data-act="revTab" data-tab="flags">Granska</a></div>
-        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${f.reason.toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">Inga flaggade svar väntar.</p>`}</div>
+        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">Inga flaggade svar väntar.</p>`}</div>
     </div>
     <p class="assume">${st.demo ? 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen. ' : ''}Sparad tid är en uppskattning: antal besvarade frågor gånger ${S.settings.minutesPerAnswer} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar. Lösta ärenden och uppskattad besparing för MT finns i <a href="#rapport">Värderapporten</a>.</p>`;
 }
 V.oversikt = {
-  title: 'Översikt',
   async render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Översikt</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}
@@ -265,7 +264,6 @@ function askNote({ title, label, placeholder = '', ok = 'Spara', required = fals
   });
 }
 V.granska = {
-  title: 'Granska',
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Granska</h1></div>
@@ -290,7 +288,7 @@ V.granska = {
           <div class="row-meta"><button class="btn btn-s btn-primary" data-act="tipDecide" data-id="${t.id}" data-v="approved">${icon('check', 'ic-s')}Godkänn</button><button class="btn btn-s" data-act="tipDecide" data-id="${t.id}" data-v="rejected">Avslå</button></div></div>`)}</div>` : html`<div class="empty"><p>Inga tips väntar på godkännande.</p></div>`}
         ${decided.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Senast avgjorda</h2></div><div class="rows">${decided.map(t => html`<div class="row"><div class="row-main"><span>${t.text}</span><span class="row-sub">${name(t.deviceId)}, ${fmtDate(t.decidedAt)}</span></div><span class="badge ${t.status === 'approved' ? 'b-ok' : ''}">${t.status === 'approved' ? 'Godkänt' : 'Avslaget'}</span></div>`)}</div></section>` : ''}`;
     } else if (UI.revTab === 'flags') {
-      const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? f.reason : 'Åtgärdat'}</span></div>
+      const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? flagReason(f.reason) : 'Åtgärdat'}</span></div>
         <dl class="kv"><dt>Fråga</dt><dd>${f.q}</dd><dt>Svar</dt><dd>${trunc(plainAnswer(f.a), 420)}</dd>${f.note ? html`<dt>Kommentar</dt><dd>${f.note}</dd>` : ''}<dt>Underlag</dt><dd>${f.version || 'Version okänd'}${f.sida ? ', sida ' + f.sida : ''}, flaggat ${fmtWhen(f.createdAt)}</dd>${f.resolution ? html`<dt>Åtgärd</dt><dd>${f.resolution}</dd>` : ''}</dl>
         ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}Markera som åtgärdat</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}Visa sidan i manualen</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">Svara med lokalt tips</button></div>` : ''}</div>`;
       out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>Inga flaggade svar väntar på granskning.</p></div>`}
@@ -328,7 +326,6 @@ ACT.gapTip = async el => {
 
 /* ----- Manualer och versioner ----- */
 V.manualer = {
-  title: 'Manualer',
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Manualer och versioner</h1><div class="pair"><button class="btn" data-act="batchNew">${icon('upload')}Ladda upp flera</button><button class="btn btn-primary" data-act="upload" data-tour="upload">${icon('plus')}Lägg till enhet</button></div></div>
@@ -342,7 +339,7 @@ V.manualer = {
     batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     setHTML(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
-      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? html`${verLine(m)}${s.months !== null ? ', ' + ageLabel(s.months) + ' gammal' : ''}. ${m.pageCount || (m.pages ? m.pages.length : 0)} sidor på ${LANG[m.lang || '']}${m.ocrPages ? ', varav ' + m.ocrPages + ' tolkade med OCR' : ''}.` : 'Ingen manual uppladdad.'}</span></div>
+      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? html`${verLine(m)}${s.months !== null ? ', ' + ageLabel(s.months) + ' gammal' : ''}. ${m.pageCount || (m.pages ? m.pages.length : 0)} sidor på ${langName(m.lang)}${m.ocrPages ? ', varav ' + m.ocrPages + ' tolkade med OCR' : ''}.` : 'Ingen manual uppladdad.'}</span></div>
       <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? 'Ny version' : 'Ladda upp'}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="Redigera ${d.name}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF. Har du flera manualer kan du ladda upp dem på en gång.</p></div>`);
   }
 };
@@ -357,7 +354,6 @@ async function logRows() {
   return rows.sort((a, b) => b.t - a.t);
 }
 V.logg = {
-  title: 'Logg',
   async render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Logg</h1><button class="btn btn-s" data-act="logCsv">${icon('download', 'ic-s')}Hämta som CSV</button></div>
@@ -405,7 +401,6 @@ ACT.logCsv = async () => {
 
 /* ----- Inställningar ----- */
 V.installningar = {
-  title: 'Inställningar',
   render(el) {
     if (adminGate(el)) return;
     const s = S.settings;
