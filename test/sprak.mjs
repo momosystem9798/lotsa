@@ -49,7 +49,7 @@ export const SAVED = {
   'log.ev.courseMade': 'modules questions version', 'log.ev.nModules': 'n', 'rep.nQuestions': 'n', 'time.fullMonths': 'n',
   'log.ev.assume': 'cost min', 'log.ev.report': 'ref urgency', 'device.reportCode': 'code', 'device.reportOut': '',
   'log.ev.status': 'ref status', 'log.ev.comment': 'ref', 'log.ev.modeMail': '', 'log.ev.modeApp': '',
-  'card.theManual': '', 'card.noVersion': '', 'ui.earlierVer': '',
+  'card.theManual': '', 'card.noVersion': '', 'ui.earlierVer': '', 'ui.patientQ': '',
   'ui.reasons.wrong': '', 'ui.reasons.unclear': '', 'ui.reasons.device': '', 'ui.reasons.other': '',
   'tk.urgency.later': '', 'tk.urgency.today': '', 'tk.urgency.acute': '',
   'store.ticket.new': '', 'store.ticket.doing': '', 'store.ticket.done': ''

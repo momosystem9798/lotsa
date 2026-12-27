@@ -9,7 +9,7 @@ const nameOf = d => d.name + (d.dept ? ` (${d.dept})` : '');
 /* En fil vars namn innehåller ett personnummer läses aldrig, och namnet visas utan numret. */
 function batchItem(file) {
   const pnr = findPNR(file.name).length > 0;
-  return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
+  return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name, T('upload.maskMark')).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
     err: pnr ? 'pnr' : '', again: false, note: '', saveErr: '', pages: null, bad: [], masked: [], scanned: [],
     target: '', hint: '', guess: { target: '' }, diff: '', diffKey: '', saving: false, done: null,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };

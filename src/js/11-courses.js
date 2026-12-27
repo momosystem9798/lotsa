@@ -194,7 +194,7 @@ function quoteCheck(pages, x) {
   if (pg && r && Number.isInteger(r.start) && Number.isInteger(r.end) && r.start < r.end && kstr(pg.text.slice(r.start, r.end)) === q) return { ok: true, page, range: { start: r.start, end: r.end }, text: q };
   return strictQuote(pages, page, q);
 }
-const COURSE_BLOCK = /(?:^|[^\p{L}])(?:diagnos\w*|behandl\w*|beslutsstöd\w*|dos|doser|dosen|doserna|dosering\w*|ordin\w*|läkemedel\w*|medicin|mediciner|medicinen|medicinerna|dose|doses|dosage\w*|treatment\w*|therap\w*|prescri\w*|medication\w*)(?=$|[^\p{L}])/iu;
+const COURSE_BLOCK = /(?:^|[^\p{L}])(?:diagnos\w*|behandl\w*|beslutsstöd\w*|dos|doser|dosen|doserna|dosering\w*|ordin(?:er|at)\w*|läkemed(?:el|l)\w*|medicin|mediciner|medicinen|medicinerna|dose|doses|dosage\w*|treatment\w*|therap\w*|prescri\w*|medication\w*|medicines?|drugs?|decision[- ]support)(?=$|[^\p{L}])/iu;
 function checkQuestion(pages, x) {
   const why = [], q = kstr(x.q), opts = (Array.isArray(x.options) ? x.options : []).map(kstr), k = x.correct;
   if (!q) why.push(T('course.why.noText'));
@@ -238,11 +238,13 @@ const COURSE_SCHEMA = {
   properties: { fragor: { type: 'array', maxItems: 12, items: { type: 'object', properties: { fraga: { type: 'string' }, alternativ: { type: 'array', minItems: 4, maxItems: 4, items: { type: 'string' } }, ratt: { type: 'integer', minimum: 0, maximum: 3 }, sida: { type: 'integer' }, citat: { type: 'string' } }, required: ['fraga', 'alternativ', 'ratt', 'sida', 'citat'] } } },
   required: ['fragor']
 };
-/* Markören KURSUNDERLAG används av testernas simulerade AI. */
+/* Prompterna är på svenska. Frågorna skrivs på det språk som appen visas på, och språket heter något på svenska.
+   Markören KURSUNDERLAG används av testernas simulerade AI. */
+const askLang = () => new Intl.DisplayNames('sv', { type: 'language' }).of(I18N.code);
 function coursePrompt(d, m, mods) {
   return `Du skriver kunskapsfrågor till ett apparatkörkort: en kort kurs i hur vårdpersonal använder ${d.name} enligt tillverkarens bruksanvisning. Underlaget nedan är utdrag ur bruksanvisningen.
 
-Skriv ${COURSE.askQ} flervalsfrågor på svenska.
+Skriv ${COURSE.askQ} flervalsfrågor på ${askLang()}.
 - Varje fråga ska kunna besvaras med en mening ur underlaget. Frågan gäller hur utrustningen startas, används, kontrolleras och rengörs, eller vad personalen gör vid larm.
 - Fyra korta svarsalternativ, exakt ett rätt. De tre fel alternativen ska vara rimliga men tydligt fel enligt underlaget.
 - "ratt": index (0 till 3) för rätt alternativ.

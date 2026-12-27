@@ -1428,7 +1428,8 @@ LANGS.en = {
     pageList: { one: 'page {list}', other: 'pages {list}' },
     pagesMore: '{list} and more',
     maskedTitle: 'Personal identity numbers were removed from the text',
-    masked: 'Something that looks like a personal identity number was found on {pages} and has been replaced before the text is used. Instructions for use must not contain patient information. Check the file.',
+    masked: 'Something that looks like a personal identity number was found on {pages} and has been replaced with {mark} before the text is used. Instructions for use must not contain patient information. Check the file.',
+    maskMark: '[removed]',
     badTitle: { one: '{n} page could not be read', other: '{n} pages could not be read' },
     bad: 'Something is wrong with {pages} in the file. The rest can be used, but questions about what is written there get no answer. If you can, download the file from the manufacturer again.',
     scannedTitle: { one: '{n} page has no searchable text', other: '{n} pages have no searchable text' },
@@ -1601,7 +1602,7 @@ LANGS.en = {
     folders: 'Folders cannot be read. Open the folder and choose the files in it.'
   },
   course: {
-    makeInfo: 'AI picks out the most important sections of the manual and writes test questions. Each question is checked against a quote from the manual. You review and approve the course before the staff see it.',
+    makeInfo: 'AI picks out the most important sections of the manual and writes test questions in English, the language {brand} is shown in now. Each question is checked against a quote from the manual. You review and approve the course before the staff see it.',
     theme: {
       sakerhet: 'Safety',
       uppstart: 'Start-up and checks',

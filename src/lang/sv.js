@@ -1461,7 +1461,8 @@ LANGS.sv = {
     pageList: { one: 'sidan {list}', other: 'sidorna {list}' },
     pagesMore: '{list} med flera',
     maskedTitle: 'Personnummer togs bort ur texten',
-    masked: 'Något som ser ut som ett personnummer fanns på {pages} och har ersatts med [borttaget] innan texten används. En bruksanvisning ska inte innehålla patientuppgifter. Kontrollera filen.',
+    masked: 'Något som ser ut som ett personnummer fanns på {pages} och har ersatts med {mark} innan texten används. En bruksanvisning ska inte innehålla patientuppgifter. Kontrollera filen.',
+    maskMark: '[borttaget]',
     badTitle: { one: '{n} sida kunde inte läsas', other: '{n} sidor kunde inte läsas' },
     bad: 'Något är fel på {pages} i filen. Resten går att använda, men frågor om det som står där får inget svar. Hämta gärna filen igen från tillverkaren.',
     scannedTitle: { one: '{n} sida saknar sökbar text', other: '{n} sidor saknar sökbar text' },
@@ -1636,7 +1637,7 @@ LANGS.sv = {
   },
   /* Apparatkörkort: kurser och prov (11-courses.js) */
   course: {
-    makeInfo: 'AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.',
+    makeInfo: 'AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor på svenska, språket som {brand} visas på nu. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.',
     theme: {
       sakerhet: 'Säkerhet',
       uppstart: 'Uppstart och kontroll',

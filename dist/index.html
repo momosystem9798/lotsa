@@ -4195,7 +4195,8 @@ LANGS.sv = {
     pageList: { one: 'sidan {list}', other: 'sidorna {list}' },
     pagesMore: '{list} med flera',
     maskedTitle: 'Personnummer togs bort ur texten',
-    masked: 'Något som ser ut som ett personnummer fanns på {pages} och har ersatts med [borttaget] innan texten används. En bruksanvisning ska inte innehålla patientuppgifter. Kontrollera filen.',
+    masked: 'Något som ser ut som ett personnummer fanns på {pages} och har ersatts med {mark} innan texten används. En bruksanvisning ska inte innehålla patientuppgifter. Kontrollera filen.',
+    maskMark: '[borttaget]',
     badTitle: { one: '{n} sida kunde inte läsas', other: '{n} sidor kunde inte läsas' },
     bad: 'Något är fel på {pages} i filen. Resten går att använda, men frågor om det som står där får inget svar. Hämta gärna filen igen från tillverkaren.',
     scannedTitle: { one: '{n} sida saknar sökbar text', other: '{n} sidor saknar sökbar text' },
@@ -4370,7 +4371,7 @@ LANGS.sv = {
   },
   /* Apparatkörkort: kurser och prov (11-courses.js) */
   course: {
-    makeInfo: 'AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.',
+    makeInfo: 'AI väljer ut manualens viktigaste stycken och formulerar kunskapsfrågor på svenska, språket som {brand} visas på nu. Varje fråga kontrolleras mot ett citat ur manualen. Du granskar och godkänner kursen innan personalen ser den.',
     theme: {
       sakerhet: 'Säkerhet',
       uppstart: 'Uppstart och kontroll',
@@ -6002,7 +6003,8 @@ LANGS.en = {
     pageList: { one: 'page {list}', other: 'pages {list}' },
     pagesMore: '{list} and more',
     maskedTitle: 'Personal identity numbers were removed from the text',
-    masked: 'Something that looks like a personal identity number was found on {pages} and has been replaced before the text is used. Instructions for use must not contain patient information. Check the file.',
+    masked: 'Something that looks like a personal identity number was found on {pages} and has been replaced with {mark} before the text is used. Instructions for use must not contain patient information. Check the file.',
+    maskMark: '[removed]',
     badTitle: { one: '{n} page could not be read', other: '{n} pages could not be read' },
     bad: 'Something is wrong with {pages} in the file. The rest can be used, but questions about what is written there get no answer. If you can, download the file from the manufacturer again.',
     scannedTitle: { one: '{n} page has no searchable text', other: '{n} pages have no searchable text' },
@@ -6175,7 +6177,7 @@ LANGS.en = {
     folders: 'Folders cannot be read. Open the folder and choose the files in it.'
   },
   course: {
-    makeInfo: 'AI picks out the most important sections of the manual and writes test questions. Each question is checked against a quote from the manual. You review and approve the course before the staff see it.',
+    makeInfo: 'AI picks out the most important sections of the manual and writes test questions in English, the language {brand} is shown in now. Each question is checked against a quote from the manual. You review and approve the course before the staff see it.',
     theme: {
       sakerhet: 'Safety',
       uppstart: 'Start-up and checks',
@@ -7622,13 +7624,14 @@ async function logPatch(ref, patch) {
   logsCache = null;
 }
 async function loadLogs() {
-  /* mem: demon har ett eget minne, och dess logg får inte blandas ihop med den riktiga. */
-  if (logsCache && logsCache.mem === MEM && Date.now() - logsCache.at < 15000) return logsCache.rows;
+  /* mem: demon har ett eget minne, och dess logg får inte blandas ihop med den riktiga. lang: en avvisad patientfråga
+     har en text i stället för frågan, och den visas på läsarens språk. */
+  if (logsCache && logsCache.mem === MEM && logsCache.lang === I18N.code && Date.now() - logsCache.at < 15000) return logsCache.rows;
   const mem = MEM, m = await store.list('logs');
   const rows = [];
-  for (const [day, doc] of m) for (const [id, e] of Object.entries((doc && doc.entries) || {})) rows.push({ id, day, ...e });
+  for (const [day, doc] of m) for (const [id, e] of Object.entries((doc && doc.entries) || {})) rows.push({ id, day, ...e, q: txText(e.q) });
   rows.sort((a, b) => b.t - a.t);
-  logsCache = { at: Date.now(), rows, mem };
+  logsCache = { at: Date.now(), rows, mem, lang: I18N.code };
   return rows;
 }
 /* msg är det som hände, som tx(…) eller en lista (01-util.js), så att raden kan visas på båda språken. by är vem som
@@ -8008,7 +8011,7 @@ function findPNR(text) {
 /* Ersätter allt som ser ut som personnummer med [borttaget]. Används på uppladdad manualtext innan
    den skickas till AI:n eller sparas. Positionerna räknas i den normaliserade texten, som nästan
    alltid är lika lång som originalet. Annars används den normaliserade texten. */
-function maskPNR(text) {
+function maskPNR(text, mark = '[borttaget]') {
   let out = String(text || ''), count = 0;
   /* Varje varv tar bort en träff (siffrorna ersätts), så loopen tar alltid slut. */
   for (;;) {
@@ -8018,7 +8021,7 @@ function maskPNR(text) {
     if (norm.length !== out.length) out = norm;
     const at = norm.indexOf(h);
     if (at < 0) break;
-    out = out.slice(0, at) + '[borttaget]' + out.slice(at + h.length);
+    out = out.slice(0, at) + mark + out.slice(at + h.length);
     count++;
   }
   return { text: out, count };
@@ -8182,8 +8185,8 @@ const NEG_RE = /(^|[^\p{L}])(inte|ej|icke|aldrig|ingen|inga|inget|förbjud\w*|no
 /* Talen med tecken, kod och enhet: "−20" och "+20" är olika tal, "10 ml/h" är inte "10 ml/min" och
    "E-23" är inte "F-23". Bara kända måttenheter räknas (UNITS), så att "Läge 2 aktiverar" inte läses
    som en enhet. Synonymer som "minuter" och "min" räknas som samma enhet. */
-const UNIT_SYN = [[/^(?:minut|minuter|minuten|minuterna|minutes?|mins)$/, 'min'], [/^(?:sekund|sekunder|sekunden|sekunderna|sek|seconds?|secs?)$/, 's'], [/^msec$/, 'ms'], [/^(?:liter|litre|liters|litres)$/, 'l'], [/^(?:timme|timmar|timmen|timmarna|tim|hours?|hrs?)$/, 'h'], [/^(?:dygn|dagar|dag|days?)$/, 'd'], [/^(?:grader|°)$/, '°'], [/^(?:mcg|μg|ug)$/, 'µg'], [/^(?:ggr|gånger|gång)$/, 'ggr'], [/^(?:veckor|vecka|weeks?)$/, 'v'], [/^(?:ohm|ω)$/, 'ω']];
-const UNITS = 'mmol|µmol|μmol|mol|meq|mmhg|cmhg|cmh2o|kpa|hpa|mbar|bar|psi|µg|μg|mcg|ug|mg|ng|kg|g|liters|litres|liter|litre|µl|μl|ml|dl|cl|l|°c|°f|°|grader|‰|%|µm|μm|mm|cm|km|m|µv|μv|mv|kv|v|µa|μa|ma|a|mw|kw|w|kj|j|mhz|khz|hz|kohm|ohm|ω|bpm|msec|ms|seconds|second|secs|sec|sekunderna|sekunder|sekund|sek|s|minutes|minute|mins|minuterna|minuten|minuter|minut|min|hours|hour|hrs|hr|timmarna|timmar|timmen|timme|tim|h|dygn|days|day|dagar|dag|d|weeks|week|veckor|vecka|månader|månad|år|ggr|gånger|gång|ie|e';
+const UNIT_SYN = [[/^(?:minut|minuter|minuten|minuterna|minutes?|mins)$/, 'min'], [/^(?:sekund|sekunder|sekunden|sekunderna|sek|seconds?|secs?)$/, 's'], [/^msec$/, 'ms'], [/^(?:liter|litre|liters|litres)$/, 'l'], [/^(?:timme|timmar|timmen|timmarna|tim|hours?|hrs?)$/, 'h'], [/^(?:dygn|dagar|dag|days?)$/, 'd'], [/^(?:grader|°)$/, '°'], [/^(?:mcg|μg|ug)$/, 'µg'], [/^(?:ggr|gånger|gång|times)$/, 'ggr'], [/^(?:veckor|vecka|weeks?)$/, 'v'], [/^(?:månader|månad|months?)$/, 'mån'], [/^(?:år|years?)$/, 'år'], [/^(?:ohm|ω)$/, 'ω']];
+const UNITS = 'mmol|µmol|μmol|mol|meq|mmhg|cmhg|cmh2o|kpa|hpa|mbar|bar|psi|µg|μg|mcg|ug|mg|ng|kg|g|liters|litres|liter|litre|µl|μl|ml|dl|cl|l|°c|°f|°|grader|‰|%|µm|μm|mm|cm|km|m|µv|μv|mv|kv|v|µa|μa|ma|a|mw|kw|w|kj|j|mhz|khz|hz|kohm|ohm|ω|bpm|msec|ms|seconds|second|secs|sec|sekunderna|sekunder|sekund|sek|s|minutes|minute|mins|minuterna|minuten|minuter|minut|min|hours|hour|hrs|hr|timmarna|timmar|timmen|timme|tim|h|dygn|days|day|dagar|dag|d|weeks|week|veckor|vecka|months|month|månader|månad|years|year|år|times|ggr|gånger|gång|ie|e';
 const SP = '[ \\u00a0\\u2009\\u202f]*';
 const UNIT_PART = '(?:' + UNITS + ')(?:[²³]|[23](?![\\p{N}]))?(?![\\p{L}\\p{N}])';
 const NUM_RE = new RegExp('(?:(?<![\\p{L}\\p{N}])(\\p{Lu}{1,4}[-\\u2010\\u2011\\u2013]?)(?=\\d)|(?<![\\p{L}\\p{N}])([+\\-–]|−[ \\u00a0\\u2009\\u202f]?)(?=\\d))?(\\d+(?:[ \\u00a0\\u2009\\u202f]\\d{3})*(?:[.,]\\d+)?)(?:' + SP + '(' + UNIT_PART + '(?:' + SP + '\\/' + SP + UNIT_PART + ')*))?', 'giu');
@@ -8198,7 +8201,7 @@ const unitKey = u => u.replace(/μ/g, 'µ').split('/').map(x => {
   return base.replace(/^([mµdc]?)L$/, '$1l') + pow;
 }).join('/');
 /* Hänvisningar som "sida 4" och "steg 3" är inga mätvärden, men "steg 5 ml/h" är det. */
-const REF_RE = new RegExp('\\b(?:sidan|sida|s\\.|page|avsnitt|kapitel|steg|punkt)\\s*\\d+(?:\\.\\d+)*(?!\\d|[.,]\\d|[ \\u00a0\\u2009\\u202f]\\d{3}(?!\\d))(?!' + SP + UNIT_PART + ')', 'giu');
+const REF_RE = new RegExp('\\b(?:sidorna|sidan|sida|s\\.|pages?|avsnitt|sections?|kapitel|chapter|steg|steps?|punkt|item)\\s*\\d+(?:\\.\\d+)*(?!\\d|[.,]\\d|[ \\u00a0\\u2009\\u202f]\\d{3}(?!\\d))(?!' + SP + UNIT_PART + ')', 'giu');
 const numsOf = t => {
   const src = String(t).replace(/[ \u00a0\u2009\u202f]{2,}/g, ' ').replace(/\[\d{1,2}\]/g, ' ').replace(REF_RE, ' ').replace(/^\s*(?:\d{1,2}[.)]|[-*•])\s+/, '');
   return [...src.matchAll(NUM_RE)].map(([, code, sign, num, unit]) => {
@@ -8488,9 +8491,20 @@ const alarmsOf = m => {
   return Object.fromEntries(Object.entries(a).filter(([, e]) => !(e && e.ai && !e.reviewed)));
 };
 const localErr = code => Object.assign(new Error(code), { code });
-/* Frågor om en viss patient stoppas innan något annat görs (larmuppslag, sökträffar, AI-anrop).
-   Mönstret är medvetet snävt. Det som slinker igenom kan modellen fortfarande avvisa. */
-const CLINICAL_RE = /(?:^|[^\p{L}])(?:min patient|mina patienter|patienten i säng|säng \d+|sal \d+|väger \d+|ska (?:patienten|hen|han|hon) (?:ha|få)|vilken dos ska (?:patienten|hen|han|hon|jag ge|vi ge)|vilka larmgränser ska .{0,60}patient|(?:bör|kan|ska|får) jag .{0,40}patient(?:en|er)?(?![\p{L}])|hur mycket \S+(?: \S+){0,3} ska (?:patienten|hen|han|hon) )/iu;
+/* Frågor om en viss patient stoppas innan något annat görs (larmuppslag, sökträffar, AI-anrop), på vilket språk de än är
+   skrivna. Mönstren är medvetet snäva. Det som slinker igenom kan modellen fortfarande avvisa. På engelska skrivs
+   "patient cable" och "patient mode" isär. Där räknas därför "patient" bara när satsen slutar eller när nästa ord gäller
+   en person (PATIENT_EN). */
+const PATIENT_EN = "patients?(?=\\s*(?:$|[?.,!;:)])|['’]|\\s+(?:is|are|was|were|has|had|have|needs?|should|can|could|may|must|will|gets?|got|weighs?|in|on|with|who|and|or|from|after|before|during|if|when|while)(?![\\p{L}]))";
+const CLINICAL_RE = new RegExp('(?:^|[^\\p{L}])(?:' + [
+  'min patient', 'mina patienter', 'patienten i säng', 'säng \\d+', 'sal \\d+', 'väger \\d+', 'ska (?:patienten|hen|han|hon) (?:ha|få)',
+  'vilken dos ska (?:patienten|hen|han|hon|jag ge|vi ge)', 'vilka larmgränser ska .{0,60}patient', '(?:bör|kan|ska|får) jag .{0,40}patient(?:en|er)?(?![\\p{L}])',
+  'hur mycket \\S+(?: \\S+){0,3} ska (?:patienten|hen|han|hon) ',
+  'my ' + PATIENT_EN, 'bed \\d+', 'room \\d+', '(?:patients?|child|baby|infant|he|she|who) weigh(?:s|ing)? \\d+',
+  'should (?:(?:the|my|this|a) patient|he|she) (?:have|get|receive|be given)', 'should they (?:receive|be given)',
+  '(?:what|which) (?:dose|dosage) (?:should|do|does|can|must) (?:(?:the|my|this|a) patient|he|she|they|i give|we give)', '(?:what|which) alarm limits .{0,60}' + PATIENT_EN,
+  '(?:should|can|may|could|must|shall) i (?:give (?:the|my|this|a) patient(?![\\p{L}])|.{0,40}(?:the|my|this|a|our) ' + PATIENT_EN + ')', 'how much \\S+(?: \\S+){0,3} does (?:(?:the|my|this|a) patient|he|she) need'
+].join('|') + ')', 'iu');
 const isClinicalQuestion = q => CLINICAL_RE.test(String(q || ''));
 /* Fasta texter. De skrivs av Cleamu, aldrig av AI:n. */
 const LOCAL_TEXT = {
@@ -9090,11 +9104,13 @@ const SHORTCUTS = {
   alarm: { get label() { return T('ui.shortcuts.alarm'); }, ic: 'bell' },
   clean: { get label() { return T('ui.kinds.clean'); }, get q() { return T('ui.shortcuts.cleanQ'); }, ic: 'spray' }
 };
+/* Vad frågan gäller, för statistiken. Orden på båda språken prövas alltid: frågan kan vara skriven på ett annat språk än
+   det som appen visas på. */
 function guessKind(t) {
   t = t.toLowerCase();
-  if (/reng|desinf|torka|tvätt|sprit|klor|steril|disk/.test(t)) return 'clean';
-  if (/larm|felkod|fel |kod|err|varning|lyser|blinkar|piper|fungerar inte/.test(t)) return 'alarm';
-  if (/start|slå på|sätt.? igång|förbered|kom igång|koppla in|montera|funktionskontroll|kontroll före/.test(t)) return 'start';
+  if (/rengör|rengj|desinf|torka|tvätt|sprit|klor|steril|disk|\bclean|disinfect|\bwip(?:e|ing)|\bwash|\bsoak|alcohol|bleach|\bchlor/.test(t)) return 'clean';
+  if (/larm|felkod|fel |kod|\berr|varning|\blyser|blinkar|piper|fungerar inte|\bcode|\bfault|warning|\bflash|\bblink|\bbeep|not working|n['’]t work/.test(t)) return 'alarm';
+  if (/start|slå på|sätt.? igång|förbered|kom igång|koppla in|montera|funktionskontroll|kontroll före|(?:turn|switch|power)(?: \S+){0,3} on\b|\bset(?: \S+){0,3} up\b|\bsetup|\bprepar|\bconnect|\bmount|\bassembl|function check|\bpre-?use/.test(t)) return 'start';
   return 'other';
 }
 function chatTpl(key, { placeholder = '' } = {}) {
@@ -9246,7 +9262,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
     const res = { status: 'avvisad', svar: LOCAL_TEXT.avvisad, kallor: [], utdrag: [], used: [], ms: 0, tier: 'regel' };
     const ma = { id: uid(), role: 'a', key, deviceId, q: text, kind: 'annat', state: 'done', fb: 0, res };
     c.msgs.push({ id: uid(), role: 'q', text }, ma);
-    ma.logP = logQuestion({ d: deviceId || '', q: T('ui.patientQ'), k: 'annat', st: 'avvisad', m: 'chatt' });
+    ma.logP = logQuestion({ d: deviceId || '', q: tx('ui.patientQ'), k: 'annat', st: 'avvisad', m: 'chatt' });
     renderLog(key); scrollToEnd();
     return true;
   }
@@ -9289,7 +9305,8 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
       live();
       m.res = res; m.state = 'done';
       const dId = deviceId || (res.kallor[0] ? res.kallor[0].deviceId : '');
-      m.logP = logQuestion({ d: dId, q: text, k: m.kind, st: res.status === 'besvarad' ? 'urval' : res.status, m: 'chatt', mt: res.mt ? 1 : 0, ver: res.used.length === 1 ? res.used[0].version : '', ms: res.ms, src: res.kallor.filter(k => k.ok).length });
+      /* Texten i en patientfråga sparas aldrig, vare sig mönstret (ovan) eller modellen har avvisat den. */
+      m.logP = logQuestion({ d: dId, q: res.status === 'avvisad' ? tx('ui.patientQ') : text, k: m.kind, st: res.status === 'besvarad' ? 'urval' : res.status, m: 'chatt', mt: res.mt ? 1 : 0, ver: res.used.length === 1 ? res.used[0].version : '', ms: res.ms, src: res.kallor.filter(k => k.ok).length });
     }
   } catch (e) {
     if ((e && e.code === 'cancelled') || ctl.signal.aborted) { m.state = 'error'; m.err = T('ui.stopped'); m.cancelled = true; }
@@ -9384,7 +9401,7 @@ FORM.flag = once(async f => {
   const deviceId = m.deviceId || (k && k.deviceId) || (r.used[0] && r.used[0].deviceId) || '';
   try {
     const refs = (r.utdrag || []).map(u => T('ui.devPage', { device: u.device, page: u.page }) + (u.section ? ', ' + u.section : '')).join('; ');
-    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? T('ui.patientQ') : m.q, a: trunc((refs ? T('ui.excerpt') + ': ' + refs + '\n\n' : '') + (r.svar || ''), 1500), reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
+    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : m.q, a: trunc((refs ? T('ui.excerpt') + ': ' + refs + '\n\n' : '') + (r.svar || ''), 1500), reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
   } catch (e) { toast(T('ui.flagNotSaved'), 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });
@@ -10173,7 +10190,7 @@ function dashTpl(st) {
       <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
         ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${T('dash.times', { n: q.miss })}</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">${T('dash.noGaps')}</p>`}</div>
       <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('review.flags')}</h2><a href="#granska" data-act="revTab" data-tab="flags">${T('nav.pages.granska')}</a></div>
-        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">${T('dash.noFlags')}</p>`}</div>
+        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(txText(f.q), 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">${T('dash.noFlags')}</p>`}</div>
     </div>
     <p class="assume">${st.demo ? T('dash.demoMix') + ' ' : ''}${T('dash.assume', { min: S.settings.minutesPerAnswer, report: html`<a href="#rapport">${T('dash.theReport')}</a>` })}</p>`;
 }
@@ -10242,7 +10259,7 @@ V.granska = {
         ${decided.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('review.decided')}</h2></div><div class="rows">${decided.map(t => html`<div class="row"><div class="row-main"><span>${t.text}</span><span class="row-sub">${name(t.deviceId)}, ${fmtDate(t.decidedAt)}</span></div><span class="badge ${t.status === 'approved' ? 'b-ok' : ''}">${t.status === 'approved' ? T('review.approved') : T('review.rejected')}</span></div>`)}</div></section>` : ''}`;
     } else if (UI.revTab === 'flags') {
       const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? flagReason(f.reason) : T('review.resolved')}</span></div>
-        <dl class="kv"><dt>${T('common.question')}</dt><dd>${f.q}</dd><dt>${T('review.answer')}</dt><dd>${trunc(plainAnswer(f.a), 420)}</dd>${f.note ? html`<dt>${T('ui.comment')}</dt><dd>${f.note}</dd>` : ''}<dt>${T('review.basisLabel')}</dt><dd>${T(f.sida ? 'review.basisPage' : 'review.basis', { version: f.version || T('review.verUnknown'), page: f.sida, when: fmtWhen(f.createdAt) })}</dd>${f.resolution ? html`<dt>${T('review.action')}</dt><dd>${f.resolution}</dd>` : ''}</dl>
+        <dl class="kv"><dt>${T('common.question')}</dt><dd>${txText(f.q)}</dd><dt>${T('review.answer')}</dt><dd>${trunc(plainAnswer(f.a), 420)}</dd>${f.note ? html`<dt>${T('ui.comment')}</dt><dd>${f.note}</dd>` : ''}<dt>${T('review.basisLabel')}</dt><dd>${T(f.sida ? 'review.basisPage' : 'review.basis', { version: f.version || T('review.verUnknown'), page: f.sida, when: fmtWhen(f.createdAt) })}</dd>${f.resolution ? html`<dt>${T('review.action')}</dt><dd>${f.resolution}</dd>` : ''}</dl>
         ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}${T('review.resolve')}</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}${T('review.showPage')}</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">${T('review.answerTip')}</button></div>` : ''}</div>`;
       out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>${T('review.noFlags')}</p></div>`}
         ${fl.some(f => f.status !== 'open') ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('review.resolvedList')}</h2></div><div class="stack">${fl.filter(f => f.status !== 'open').slice(0, 4).map(flagTpl)}</div></section>` : ''}`;
@@ -10630,7 +10647,7 @@ const fileFail = e => (e && e.code === 'cancelled' ? '' : FILE_FAIL[fileCode(e)]
    den kan skickas till AI:n eller sparas. Svarar med sidorna det gällde, så att personen får veta det. */
 async function maskPages(pages) {
   const hit = [];
-  for (const p of pages) { const r = maskPNR(p.text); if (r.count) { p.text = r.text; hit.push(p.n); } await breathe(); }
+  for (const p of pages) { const r = maskPNR(p.text, T('upload.maskMark')); if (r.count) { p.text = r.text; hit.push(p.n); } await breathe(); }
   return hit;
 }
 /* Läser en PDF eller en textfil till sidor. doc är den öppna PDF:en, som OCR behöver. Den som anropar stänger den. */
@@ -10687,7 +10704,7 @@ const langOptions = () => [['sv', T('upload.langs.sv')], ['en', T('upload.langs.
 
 /* Besked om manualens text. Samma i guiden som på sidan för flera manualer. btn gör knappen för OCR av en text. */
 const pagesList = ns => T('upload.pageList', { n: ns.length, list: ns.length > 12 ? T('upload.pagesMore', { list: ns.slice(0, 12).join(', ') }) : ns.join(', ') });
-const maskedNote = ns => (ns.length ? html`<div class="notice crit">${icon('shield')}<div><strong>${T('upload.maskedTitle')}</strong>${T('upload.masked', { pages: pagesList(ns) })}</div></div>` : '');
+const maskedNote = ns => (ns.length ? html`<div class="notice crit">${icon('shield')}<div><strong>${T('upload.maskedTitle')}</strong>${T('upload.masked', { pages: pagesList(ns), mark: T('upload.maskMark') })}</div></div>` : '');
 const badNote = ns => (ns.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${T('upload.badTitle', { n: ns.length })}</strong>${T('upload.bad', { pages: pagesList(ns) })}</div></div>` : '');
 const ocrInfo = () => (localAi() ? T('upload.ocrLocal') : aiReady() ? T(STANDALONE ? 'upload.ocrByKey' : 'upload.ocrByClaude') : T('upload.ocrNeedsAi', { why: aiWhy() }));
 const scannedNote = (ns, btn) => (ns.length ? html`<div class="notice warn">${icon('info')}<div><strong>${T('upload.scannedTitle', { n: ns.length })}</strong>${T('upload.scanned', { n: ns.length })} ${ocrInfo()}
@@ -11774,7 +11791,7 @@ function quoteCheck(pages, x) {
   if (pg && r && Number.isInteger(r.start) && Number.isInteger(r.end) && r.start < r.end && kstr(pg.text.slice(r.start, r.end)) === q) return { ok: true, page, range: { start: r.start, end: r.end }, text: q };
   return strictQuote(pages, page, q);
 }
-const COURSE_BLOCK = /(?:^|[^\p{L}])(?:diagnos\w*|behandl\w*|beslutsstöd\w*|dos|doser|dosen|doserna|dosering\w*|ordin\w*|läkemedel\w*|medicin|mediciner|medicinen|medicinerna|dose|doses|dosage\w*|treatment\w*|therap\w*|prescri\w*|medication\w*)(?=$|[^\p{L}])/iu;
+const COURSE_BLOCK = /(?:^|[^\p{L}])(?:diagnos\w*|behandl\w*|beslutsstöd\w*|dos|doser|dosen|doserna|dosering\w*|ordin(?:er|at)\w*|läkemed(?:el|l)\w*|medicin|mediciner|medicinen|medicinerna|dose|doses|dosage\w*|treatment\w*|therap\w*|prescri\w*|medication\w*|medicines?|drugs?|decision[- ]support)(?=$|[^\p{L}])/iu;
 function checkQuestion(pages, x) {
   const why = [], q = kstr(x.q), opts = (Array.isArray(x.options) ? x.options : []).map(kstr), k = x.correct;
   if (!q) why.push(T('course.why.noText'));
@@ -11818,11 +11835,13 @@ const COURSE_SCHEMA = {
   properties: { fragor: { type: 'array', maxItems: 12, items: { type: 'object', properties: { fraga: { type: 'string' }, alternativ: { type: 'array', minItems: 4, maxItems: 4, items: { type: 'string' } }, ratt: { type: 'integer', minimum: 0, maximum: 3 }, sida: { type: 'integer' }, citat: { type: 'string' } }, required: ['fraga', 'alternativ', 'ratt', 'sida', 'citat'] } } },
   required: ['fragor']
 };
-/* Markören KURSUNDERLAG används av testernas simulerade AI. */
+/* Prompterna är på svenska. Frågorna skrivs på det språk som appen visas på, och språket heter något på svenska.
+   Markören KURSUNDERLAG används av testernas simulerade AI. */
+const askLang = () => new Intl.DisplayNames('sv', { type: 'language' }).of(I18N.code);
 function coursePrompt(d, m, mods) {
   return `Du skriver kunskapsfrågor till ett apparatkörkort: en kort kurs i hur vårdpersonal använder ${d.name} enligt tillverkarens bruksanvisning. Underlaget nedan är utdrag ur bruksanvisningen.
 
-Skriv ${COURSE.askQ} flervalsfrågor på svenska.
+Skriv ${COURSE.askQ} flervalsfrågor på ${askLang()}.
 - Varje fråga ska kunna besvaras med en mening ur underlaget. Frågan gäller hur utrustningen startas, används, kontrolleras och rengörs, eller vad personalen gör vid larm.
 - Fyra korta svarsalternativ, exakt ett rätt. De tre fel alternativen ska vara rimliga men tydligt fel enligt underlaget.
 - "ratt": index (0 till 3) för rätt alternativ.
@@ -13935,7 +13954,7 @@ const nameOf = d => d.name + (d.dept ? ` (${d.dept})` : '');
 /* En fil vars namn innehåller ett personnummer läses aldrig, och namnet visas utan numret. */
 function batchItem(file) {
   const pnr = findPNR(file.name).length > 0;
-  return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
+  return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name, T('upload.maskMark')).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
     err: pnr ? 'pnr' : '', again: false, note: '', saveErr: '', pages: null, bad: [], masked: [], scanned: [],
     target: '', hint: '', guess: { target: '' }, diff: '', diffKey: '', saving: false, done: null,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };

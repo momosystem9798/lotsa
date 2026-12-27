@@ -154,8 +154,8 @@ const NEG_RE = /(^|[^\p{L}])(inte|ej|icke|aldrig|ingen|inga|inget|förbjud\w*|no
 /* Talen med tecken, kod och enhet: "−20" och "+20" är olika tal, "10 ml/h" är inte "10 ml/min" och
    "E-23" är inte "F-23". Bara kända måttenheter räknas (UNITS), så att "Läge 2 aktiverar" inte läses
    som en enhet. Synonymer som "minuter" och "min" räknas som samma enhet. */
-const UNIT_SYN = [[/^(?:minut|minuter|minuten|minuterna|minutes?|mins)$/, 'min'], [/^(?:sekund|sekunder|sekunden|sekunderna|sek|seconds?|secs?)$/, 's'], [/^msec$/, 'ms'], [/^(?:liter|litre|liters|litres)$/, 'l'], [/^(?:timme|timmar|timmen|timmarna|tim|hours?|hrs?)$/, 'h'], [/^(?:dygn|dagar|dag|days?)$/, 'd'], [/^(?:grader|°)$/, '°'], [/^(?:mcg|μg|ug)$/, 'µg'], [/^(?:ggr|gånger|gång)$/, 'ggr'], [/^(?:veckor|vecka|weeks?)$/, 'v'], [/^(?:ohm|ω)$/, 'ω']];
-const UNITS = 'mmol|µmol|μmol|mol|meq|mmhg|cmhg|cmh2o|kpa|hpa|mbar|bar|psi|µg|μg|mcg|ug|mg|ng|kg|g|liters|litres|liter|litre|µl|μl|ml|dl|cl|l|°c|°f|°|grader|‰|%|µm|μm|mm|cm|km|m|µv|μv|mv|kv|v|µa|μa|ma|a|mw|kw|w|kj|j|mhz|khz|hz|kohm|ohm|ω|bpm|msec|ms|seconds|second|secs|sec|sekunderna|sekunder|sekund|sek|s|minutes|minute|mins|minuterna|minuten|minuter|minut|min|hours|hour|hrs|hr|timmarna|timmar|timmen|timme|tim|h|dygn|days|day|dagar|dag|d|weeks|week|veckor|vecka|månader|månad|år|ggr|gånger|gång|ie|e';
+const UNIT_SYN = [[/^(?:minut|minuter|minuten|minuterna|minutes?|mins)$/, 'min'], [/^(?:sekund|sekunder|sekunden|sekunderna|sek|seconds?|secs?)$/, 's'], [/^msec$/, 'ms'], [/^(?:liter|litre|liters|litres)$/, 'l'], [/^(?:timme|timmar|timmen|timmarna|tim|hours?|hrs?)$/, 'h'], [/^(?:dygn|dagar|dag|days?)$/, 'd'], [/^(?:grader|°)$/, '°'], [/^(?:mcg|μg|ug)$/, 'µg'], [/^(?:ggr|gånger|gång|times)$/, 'ggr'], [/^(?:veckor|vecka|weeks?)$/, 'v'], [/^(?:månader|månad|months?)$/, 'mån'], [/^(?:år|years?)$/, 'år'], [/^(?:ohm|ω)$/, 'ω']];
+const UNITS = 'mmol|µmol|μmol|mol|meq|mmhg|cmhg|cmh2o|kpa|hpa|mbar|bar|psi|µg|μg|mcg|ug|mg|ng|kg|g|liters|litres|liter|litre|µl|μl|ml|dl|cl|l|°c|°f|°|grader|‰|%|µm|μm|mm|cm|km|m|µv|μv|mv|kv|v|µa|μa|ma|a|mw|kw|w|kj|j|mhz|khz|hz|kohm|ohm|ω|bpm|msec|ms|seconds|second|secs|sec|sekunderna|sekunder|sekund|sek|s|minutes|minute|mins|minuterna|minuten|minuter|minut|min|hours|hour|hrs|hr|timmarna|timmar|timmen|timme|tim|h|dygn|days|day|dagar|dag|d|weeks|week|veckor|vecka|months|month|månader|månad|years|year|år|times|ggr|gånger|gång|ie|e';
 const SP = '[ \\u00a0\\u2009\\u202f]*';
 const UNIT_PART = '(?:' + UNITS + ')(?:[²³]|[23](?![\\p{N}]))?(?![\\p{L}\\p{N}])';
 const NUM_RE = new RegExp('(?:(?<![\\p{L}\\p{N}])(\\p{Lu}{1,4}[-\\u2010\\u2011\\u2013]?)(?=\\d)|(?<![\\p{L}\\p{N}])([+\\-–]|−[ \\u00a0\\u2009\\u202f]?)(?=\\d))?(\\d+(?:[ \\u00a0\\u2009\\u202f]\\d{3})*(?:[.,]\\d+)?)(?:' + SP + '(' + UNIT_PART + '(?:' + SP + '\\/' + SP + UNIT_PART + ')*))?', 'giu');
@@ -170,7 +170,7 @@ const unitKey = u => u.replace(/μ/g, 'µ').split('/').map(x => {
   return base.replace(/^([mµdc]?)L$/, '$1l') + pow;
 }).join('/');
 /* Hänvisningar som "sida 4" och "steg 3" är inga mätvärden, men "steg 5 ml/h" är det. */
-const REF_RE = new RegExp('\\b(?:sidan|sida|s\\.|page|avsnitt|kapitel|steg|punkt)\\s*\\d+(?:\\.\\d+)*(?!\\d|[.,]\\d|[ \\u00a0\\u2009\\u202f]\\d{3}(?!\\d))(?!' + SP + UNIT_PART + ')', 'giu');
+const REF_RE = new RegExp('\\b(?:sidorna|sidan|sida|s\\.|pages?|avsnitt|sections?|kapitel|chapter|steg|steps?|punkt|item)\\s*\\d+(?:\\.\\d+)*(?!\\d|[.,]\\d|[ \\u00a0\\u2009\\u202f]\\d{3}(?!\\d))(?!' + SP + UNIT_PART + ')', 'giu');
 const numsOf = t => {
   const src = String(t).replace(/[ \u00a0\u2009\u202f]{2,}/g, ' ').replace(/\[\d{1,2}\]/g, ' ').replace(REF_RE, ' ').replace(/^\s*(?:\d{1,2}[.)]|[-*•])\s+/, '');
   return [...src.matchAll(NUM_RE)].map(([, code, sign, num, unit]) => {
@@ -460,9 +460,20 @@ const alarmsOf = m => {
   return Object.fromEntries(Object.entries(a).filter(([, e]) => !(e && e.ai && !e.reviewed)));
 };
 const localErr = code => Object.assign(new Error(code), { code });
-/* Frågor om en viss patient stoppas innan något annat görs (larmuppslag, sökträffar, AI-anrop).
-   Mönstret är medvetet snävt. Det som slinker igenom kan modellen fortfarande avvisa. */
-const CLINICAL_RE = /(?:^|[^\p{L}])(?:min patient|mina patienter|patienten i säng|säng \d+|sal \d+|väger \d+|ska (?:patienten|hen|han|hon) (?:ha|få)|vilken dos ska (?:patienten|hen|han|hon|jag ge|vi ge)|vilka larmgränser ska .{0,60}patient|(?:bör|kan|ska|får) jag .{0,40}patient(?:en|er)?(?![\p{L}])|hur mycket \S+(?: \S+){0,3} ska (?:patienten|hen|han|hon) )/iu;
+/* Frågor om en viss patient stoppas innan något annat görs (larmuppslag, sökträffar, AI-anrop), på vilket språk de än är
+   skrivna. Mönstren är medvetet snäva. Det som slinker igenom kan modellen fortfarande avvisa. På engelska skrivs
+   "patient cable" och "patient mode" isär. Där räknas därför "patient" bara när satsen slutar eller när nästa ord gäller
+   en person (PATIENT_EN). */
+const PATIENT_EN = "patients?(?=\\s*(?:$|[?.,!;:)])|['’]|\\s+(?:is|are|was|were|has|had|have|needs?|should|can|could|may|must|will|gets?|got|weighs?|in|on|with|who|and|or|from|after|before|during|if|when|while)(?![\\p{L}]))";
+const CLINICAL_RE = new RegExp('(?:^|[^\\p{L}])(?:' + [
+  'min patient', 'mina patienter', 'patienten i säng', 'säng \\d+', 'sal \\d+', 'väger \\d+', 'ska (?:patienten|hen|han|hon) (?:ha|få)',
+  'vilken dos ska (?:patienten|hen|han|hon|jag ge|vi ge)', 'vilka larmgränser ska .{0,60}patient', '(?:bör|kan|ska|får) jag .{0,40}patient(?:en|er)?(?![\\p{L}])',
+  'hur mycket \\S+(?: \\S+){0,3} ska (?:patienten|hen|han|hon) ',
+  'my ' + PATIENT_EN, 'bed \\d+', 'room \\d+', '(?:patients?|child|baby|infant|he|she|who) weigh(?:s|ing)? \\d+',
+  'should (?:(?:the|my|this|a) patient|he|she) (?:have|get|receive|be given)', 'should they (?:receive|be given)',
+  '(?:what|which) (?:dose|dosage) (?:should|do|does|can|must) (?:(?:the|my|this|a) patient|he|she|they|i give|we give)', '(?:what|which) alarm limits .{0,60}' + PATIENT_EN,
+  '(?:should|can|may|could|must|shall) i (?:give (?:the|my|this|a) patient(?![\\p{L}])|.{0,40}(?:the|my|this|a|our) ' + PATIENT_EN + ')', 'how much \\S+(?: \\S+){0,3} does (?:(?:the|my|this|a) patient|he|she) need'
+].join('|') + ')', 'iu');
 const isClinicalQuestion = q => CLINICAL_RE.test(String(q || ''));
 /* Fasta texter. De skrivs av Cleamu, aldrig av AI:n. */
 const LOCAL_TEXT = {

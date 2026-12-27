@@ -164,7 +164,7 @@ const fileFail = e => (e && e.code === 'cancelled' ? '' : FILE_FAIL[fileCode(e)]
    den kan skickas till AI:n eller sparas. Svarar med sidorna det gällde, så att personen får veta det. */
 async function maskPages(pages) {
   const hit = [];
-  for (const p of pages) { const r = maskPNR(p.text); if (r.count) { p.text = r.text; hit.push(p.n); } await breathe(); }
+  for (const p of pages) { const r = maskPNR(p.text, T('upload.maskMark')); if (r.count) { p.text = r.text; hit.push(p.n); } await breathe(); }
   return hit;
 }
 /* Läser en PDF eller en textfil till sidor. doc är den öppna PDF:en, som OCR behöver. Den som anropar stänger den. */
@@ -221,7 +221,7 @@ const langOptions = () => [['sv', T('upload.langs.sv')], ['en', T('upload.langs.
 
 /* Besked om manualens text. Samma i guiden som på sidan för flera manualer. btn gör knappen för OCR av en text. */
 const pagesList = ns => T('upload.pageList', { n: ns.length, list: ns.length > 12 ? T('upload.pagesMore', { list: ns.slice(0, 12).join(', ') }) : ns.join(', ') });
-const maskedNote = ns => (ns.length ? html`<div class="notice crit">${icon('shield')}<div><strong>${T('upload.maskedTitle')}</strong>${T('upload.masked', { pages: pagesList(ns) })}</div></div>` : '');
+const maskedNote = ns => (ns.length ? html`<div class="notice crit">${icon('shield')}<div><strong>${T('upload.maskedTitle')}</strong>${T('upload.masked', { pages: pagesList(ns), mark: T('upload.maskMark') })}</div></div>` : '');
 const badNote = ns => (ns.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${T('upload.badTitle', { n: ns.length })}</strong>${T('upload.bad', { pages: pagesList(ns) })}</div></div>` : '');
 const ocrInfo = () => (localAi() ? T('upload.ocrLocal') : aiReady() ? T(STANDALONE ? 'upload.ocrByKey' : 'upload.ocrByClaude') : T('upload.ocrNeedsAi', { why: aiWhy() }));
 const scannedNote = (ns, btn) => (ns.length ? html`<div class="notice warn">${icon('info')}<div><strong>${T('upload.scannedTitle', { n: ns.length })}</strong>${T('upload.scanned', { n: ns.length })} ${ocrInfo()}

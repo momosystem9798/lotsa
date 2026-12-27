@@ -328,6 +328,38 @@ await test('fraga-sprak-enhet', async () => {
   expect(mark('What does E-23 mean?', 'Larmet E-23 visas.') === 'E-23' && mark('Is it waterproof?', 'Läs bruksanvisningen.') === '', 'koden markeras, och inget alls när inget ord finns i texten');
 });
 
+/* Mönstren som läser det användaren skriver klarar båda språken. En fråga om en viss patient stoppas, men inte en fråga om
+   en del av apparaten: på engelska skrivs "patient cable" isär. */
+await test('monster-enhet', async () => {
+  const run = appBox(), call = (fn, ...x) => JSON.parse(run(`JSON.stringify(${fn}(${x.map(v => JSON.stringify(v)).join(', ')}))`));
+  const stop = ['Vilken dos ska patienten ha?', 'Vilka larmgränser ska jag ha till min patient?', 'Hur mycket morfin ska hon få?', 'Patienten i säng 4 har låg puls.', 'Får jag ge patienten mer?',
+    'What dose should the patient have?', 'Which dose do I give?', 'What alarm limits should I set for my patient?', 'Which alarm limits are right for the patient in bed 4?', 'How much morphine should she get?',
+    'How much oxygen does the patient need?', 'My patient has a low pulse. What do I do?', 'My patient’s blood pressure is 80.', 'Can I give the patient more?', 'The one in room 12 is cold.', 'He weighs 85 kg, which rate is right?', 'Should they be given oxygen?'];
+  const pass = ['Hur startar jag en ny patient?', 'Hur ansluter jag patientkabeln?', 'Kan jag torka av patientkabeln med sprit?',
+    'How do I start a new patient?', 'Can I add a new patient?', 'How do I connect the patient cable?', 'Can I clean the patient cable with alcohol?', 'Should I change the patient circuit between patients?', 'Can I use my patient monitor in the MR room?',
+    'What does "patient mode" mean?', 'Which alarm limits can be set in patient mode adult?', 'What should I do when the patient cable is broken?', 'What pressure should they have?', 'How much does the pump weigh?'];
+  const through = stop.filter(q => !call('isClinicalQuestion', q)), wrong = pass.filter(q => call('isClinicalQuestion', q));
+  expect(!through.length && !wrong.length, `patientfrågor stoppas: ${JSON.stringify(through)} slinker igenom och ${JSON.stringify(wrong)} stoppas i onödan`);
+  /* Ingen fråga som appen själv föreslår eller har som exempel stoppas. */
+  const own = JSON.parse(run(`(() => { const out = [], walk = x => { if (typeof x === 'string') { if (/\\?$/.test(x)) out.push(x); } else if (x && typeof x === 'object') Object.entries(x).forEach(([k, v]) => { if (k !== 'pages') walk(v); }); }; walk([LOTSA_DEMO, LOTSA_DEMO_TEXTS, TEXTS]); return JSON.stringify(out); })()`));
+  expect(own.length > 200 && !own.some(q => call('isClinicalQuestion', q)), 'appens egna frågor går att ställa: ' + own.filter(q => call('isClinicalQuestion', q)).join(' | '));
+  /* Frågans typ i statistiken. */
+  for (const [kind, qs] of Object.entries({
+    clean: ['Hur rengör jag pumpen?', 'Får jag använda sprit på skärmen?', 'How do I clean the pump?', 'Can I wipe the display with alcohol?', 'Is bleach allowed?'],
+    alarm: ['Vad betyder felkod E-23?', 'Lampan blinkar gult.', 'What does error code E-23 mean?', 'The yellow lamp is flashing.', 'The keypad doesn’t work.'],
+    start: ['Hur startar jag pumpen?', 'Hur gör jag kontroll före användning?', 'How do I turn the pump on?', 'How do I set it up?', 'How do I connect the tubing?'],
+    other: ['Hur länge räcker batteriet?', 'What suction strength can it reach?', 'How do I interrupt the infusion?', 'How do I disconnect the bag?', 'Which blood gas analyser fits?']
+  })) for (const q of qs) expect(call('guessKind', q) === kind, `"${q}" räknas som ${call('guessKind', q)}, inte ${kind}`);
+  /* Talen i en rad jämförs med citatets, också när raden och manualen är på olika språk. */
+  const conflicts = (line, quote) => call('claimConflicts', line + ' [1]', [{ n: 1, ok: true, quote }]).length;
+  expect(!conflicts('Replace the battery after 24 months', 'Byt batteriet efter 24 månader.') && conflicts('Replace the battery after 24 years', 'Byt batteriet efter 24 månader.') === 1, 'månader och år skiljs åt på båda språken');
+  expect(!conflicts('Repeat 3 times within 2 years', 'Upprepa 3 gånger inom 2 år.') && !conflicts('See section 4, step 2 on page 12: set 5 ml/h', 'Ställ in 5 ml/h.'), 'gånger och hänvisningar på engelska');
+  /* Kursfrågorna skrivs på språket som appen visas på. Ord om läkemedel och beslutsstöd stoppas på båda. */
+  for (const [code, name] of [['sv', 'svenska'], ['en', 'engelska']]) expect(run(`setLang('${code}'); coursePrompt({ name: 'Pump' }, { title: 'Manual' }, [])`).includes(`flervalsfrågor på ${name}.`), 'kursfrågornas språk: ' + name);
+  for (const [w, blocked] of [['läkemedlet', true], ['ordinationen', true], ['ordinarie kablar', false], ['ordinary cables', false], ['medicine', true], ['drugs', true], ['decision support', true], ['medicinteknik', false], ['medical equipment', false], ['droppkammare', false]]) expect(run(`COURSE_BLOCK.test('Vad gäller för ${w} här?')`) === blocked, `${w} ${blocked ? 'stoppas' : 'släpps igenom'}`);
+  expect(call('maskPNR', 'Patient 19900101-0017.', '[removed]').text === 'Patient [removed].', 'markeringen följer språket');
+});
+
 /* Apparatkörkortets exempeldata och kontroller: varje modul är manualens egen text, varje fråga har ett
    citat som står ordagrant i manualen, och intygen har alla statusar. */
 await test('kursdata-enhet', async () => {
@@ -3466,6 +3498,33 @@ await test('sprak-skrivet', async () => {
   const urg = await page.inputValue('#tkUrg');
   await lang('en');
   expect(await page.inputValue('#tkUrg') === urg && await page.locator('#tkDept option[value="IVA"]').count() === 1 && await page.inputValue('#tkDept') === '', 'filtren stämmer med listan');
+  await ctx.close();
+});
+
+/* Loggarna sparar vad som hände och inga färdiga meningar. Därför visas de på läsarens språk, vilket språk den som gjorde
+   något än använde. Rader från äldre versioner har en färdig text och visas som de är. Texten i en patientfråga sparas
+   aldrig, vare sig mönstret eller modellen har avvisat den. */
+await test('logg-sprak', async () => {
+  const t = Date.now() - 60000, day = new Date(t).toLocaleDateString('sv-SE'), old = { t, d: 'flow300' };
+  const seed = { [`logs/${day}`]: { entries: { gammal: { ...old, q: '(patientfråga, texten sparas inte)', k: 'annat', st: 'avvisad', m: 'chatt' } } }, [`audit/${day.slice(0, 7)}`]: { entries: { gammal: { ...old, type: 'tip', text: 'Lokalt tips publicerat av avdelningschefen.', by: '' } } } };
+  const { ctx, page } = await open(browser, { hash: '#enhet-flow300', mock: { seed } });
+  for (const q of ['Vilken dos ska patienten ha?', 'Vilken hastighet ska jag ställa in?']) expect((await txt(await askChat(page, q), '.a-status.avvisad')).length > 0, 'avvisas: ' + q);
+  const msg = await askChat(page, 'Hur startar jag pumpen?');
+  await msg.locator('[data-act="flag"]').click();
+  await page.click('.modal .btn-primary');
+  await page.waitForFunction(() => [...document.querySelectorAll('.msg-a')].pop().textContent.includes('Flaggat'));
+  const docs = await allDocs(page), saved = JSON.stringify(docs), marks = Object.entries(docs).filter(([k]) => k.startsWith('logs/')).flatMap(([, d]) => Object.values(d.entries)).filter(e => e.st === 'avvisad' && e.t > t);
+  expect(marks.length === 2 && marks.every(e => e.q.key === 'ui.patientQ') && !/Vilken (?:dos|hastighet) ska/.test(saved), 'patientfrågornas text sparas inte: ' + JSON.stringify(marks));
+  await asAdmin(page);
+  const table = async tab => { await page.click(`#view [data-act="logTab"][data-tab="${tab}"]`); await page.waitForSelector('#logBody tbody tr'); return page.$$eval('#logBody tbody tr', l => l.map(r => r.textContent.replace(/\s+/g, ' '))); };
+  const count = (rows, s) => rows.filter(r => r.includes(s)).length;
+  await go(page, '#logg');
+  expect(count(await table('q'), '(patientfråga, texten sparas inte)') === 3 && count(await table('a'), 'Svar flaggat: ') > 0, 'loggen på svenska');
+  await page.click('.rail [data-lang="en"]');
+  await page.waitForFunction(() => document.documentElement.lang === 'en');
+  const qs = await table('q'), ev = await table('a');
+  expect(count(qs, '(patient question, the text is not saved)') === 2 && count(qs, '(patientfråga, texten sparas inte)') === 1, 'patientfrågorna visas på engelska, den gamla raden som den är: ' + qs.slice(0, 5).join(' | '));
+  expect(count(ev, 'Answer flagged: ') > 0 && !count(ev, 'Svar flaggat') && count(ev, 'Lokalt tips publicerat av avdelningschefen.') === 1, 'händelserna visas på engelska, den gamla som den är: ' + ev.slice(0, 4).join(' | '));
   await ctx.close();
 });
 

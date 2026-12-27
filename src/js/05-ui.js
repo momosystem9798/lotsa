@@ -230,11 +230,13 @@ const SHORTCUTS = {
   alarm: { get label() { return T('ui.shortcuts.alarm'); }, ic: 'bell' },
   clean: { get label() { return T('ui.kinds.clean'); }, get q() { return T('ui.shortcuts.cleanQ'); }, ic: 'spray' }
 };
+/* Vad frågan gäller, för statistiken. Orden på båda språken prövas alltid: frågan kan vara skriven på ett annat språk än
+   det som appen visas på. */
 function guessKind(t) {
   t = t.toLowerCase();
-  if (/reng|desinf|torka|tvätt|sprit|klor|steril|disk/.test(t)) return 'clean';
-  if (/larm|felkod|fel |kod|err|varning|lyser|blinkar|piper|fungerar inte/.test(t)) return 'alarm';
-  if (/start|slå på|sätt.? igång|förbered|kom igång|koppla in|montera|funktionskontroll|kontroll före/.test(t)) return 'start';
+  if (/rengör|rengj|desinf|torka|tvätt|sprit|klor|steril|disk|\bclean|disinfect|\bwip(?:e|ing)|\bwash|\bsoak|alcohol|bleach|\bchlor/.test(t)) return 'clean';
+  if (/larm|felkod|fel |kod|\berr|varning|\blyser|blinkar|piper|fungerar inte|\bcode|\bfault|warning|\bflash|\bblink|\bbeep|not working|n['’]t work/.test(t)) return 'alarm';
+  if (/start|slå på|sätt.? igång|förbered|kom igång|koppla in|montera|funktionskontroll|kontroll före|(?:turn|switch|power)(?: \S+){0,3} on\b|\bset(?: \S+){0,3} up\b|\bsetup|\bprepar|\bconnect|\bmount|\bassembl|function check|\bpre-?use/.test(t)) return 'start';
   return 'other';
 }
 function chatTpl(key, { placeholder = '' } = {}) {
@@ -386,7 +388,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
     const res = { status: 'avvisad', svar: LOCAL_TEXT.avvisad, kallor: [], utdrag: [], used: [], ms: 0, tier: 'regel' };
     const ma = { id: uid(), role: 'a', key, deviceId, q: text, kind: 'annat', state: 'done', fb: 0, res };
     c.msgs.push({ id: uid(), role: 'q', text }, ma);
-    ma.logP = logQuestion({ d: deviceId || '', q: T('ui.patientQ'), k: 'annat', st: 'avvisad', m: 'chatt' });
+    ma.logP = logQuestion({ d: deviceId || '', q: tx('ui.patientQ'), k: 'annat', st: 'avvisad', m: 'chatt' });
     renderLog(key); scrollToEnd();
     return true;
   }
@@ -429,7 +431,8 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
       live();
       m.res = res; m.state = 'done';
       const dId = deviceId || (res.kallor[0] ? res.kallor[0].deviceId : '');
-      m.logP = logQuestion({ d: dId, q: text, k: m.kind, st: res.status === 'besvarad' ? 'urval' : res.status, m: 'chatt', mt: res.mt ? 1 : 0, ver: res.used.length === 1 ? res.used[0].version : '', ms: res.ms, src: res.kallor.filter(k => k.ok).length });
+      /* Texten i en patientfråga sparas aldrig, vare sig mönstret (ovan) eller modellen har avvisat den. */
+      m.logP = logQuestion({ d: dId, q: res.status === 'avvisad' ? tx('ui.patientQ') : text, k: m.kind, st: res.status === 'besvarad' ? 'urval' : res.status, m: 'chatt', mt: res.mt ? 1 : 0, ver: res.used.length === 1 ? res.used[0].version : '', ms: res.ms, src: res.kallor.filter(k => k.ok).length });
     }
   } catch (e) {
     if ((e && e.code === 'cancelled') || ctl.signal.aborted) { m.state = 'error'; m.err = T('ui.stopped'); m.cancelled = true; }
@@ -524,7 +527,7 @@ FORM.flag = once(async f => {
   const deviceId = m.deviceId || (k && k.deviceId) || (r.used[0] && r.used[0].deviceId) || '';
   try {
     const refs = (r.utdrag || []).map(u => T('ui.devPage', { device: u.device, page: u.page }) + (u.section ? ', ' + u.section : '')).join('; ');
-    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? T('ui.patientQ') : m.q, a: trunc((refs ? T('ui.excerpt') + ': ' + refs + '\n\n' : '') + (r.svar || ''), 1500), reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
+    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : m.q, a: trunc((refs ? T('ui.excerpt') + ': ' + refs + '\n\n' : '') + (r.svar || ''), 1500), reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
   } catch (e) { toast(T('ui.flagNotSaved'), 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });

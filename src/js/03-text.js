@@ -314,7 +314,7 @@ function findPNR(text) {
 /* Ersätter allt som ser ut som personnummer med [borttaget]. Används på uppladdad manualtext innan
    den skickas till AI:n eller sparas. Positionerna räknas i den normaliserade texten, som nästan
    alltid är lika lång som originalet. Annars används den normaliserade texten. */
-function maskPNR(text) {
+function maskPNR(text, mark = '[borttaget]') {
   let out = String(text || ''), count = 0;
   /* Varje varv tar bort en träff (siffrorna ersätts), så loopen tar alltid slut. */
   for (;;) {
@@ -324,7 +324,7 @@ function maskPNR(text) {
     if (norm.length !== out.length) out = norm;
     const at = norm.indexOf(h);
     if (at < 0) break;
-    out = out.slice(0, at) + '[borttaget]' + out.slice(at + h.length);
+    out = out.slice(0, at) + mark + out.slice(at + h.length);
     count++;
   }
   return { text: out, count };
