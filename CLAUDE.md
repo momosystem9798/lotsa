@@ -28,15 +28,16 @@ Skriv för en läsare som inte var med: en kollega eller en annan Claude utan ti
 
 ## Konventioner
 
-- Kommentarer, dokumentation och logg skrivs på svenska. Gränssnittet ska finnas på svenska och engelska (beslut 2026-12-27, se `BACKLOG.md`). Tills språkfilerna finns skrivs ny text i gränssnittet på svenska. Därefter läggs varje ny text in på båda språken. Manualens egen text översätts aldrig.
+- Kommentarer, dokumentation och logg skrivs på svenska. Gränssnittet finns på svenska och engelska (beslut 2026-12-27). Manualens egen text översätts aldrig.
+- Ny text i gränssnittet skrivs aldrig direkt i vyn. Lägg den med samma nyckel i `src/lang/sv.js` och `src/lang/en.js` och hämta den med `T('avsnitt.nyckel', { värden })`. Reglerna står i README, avsnittet "Språk", och engelskans ordlista överst i `en.js`. Ny exempeldata läggs i både `src/demo.js` och `src/demo-en.js`. Döp aldrig en variabel till `T`. Några sidor för ansvariga har fortfarande svensk text i koden tills "Engelska, del 2" i `BACKLOG.md` är klar.
 - Kör `node build.mjs` efter ändringar i `src/` och committa `dist/index.html`. Den används när man öppnar filen direkt.
 - Kör testerna (`cd test && npm install && node run.mjs`) före commit. Ett enskilt test körs med `node run.mjs <namn>`. Lägg till eller uppdatera tester för ny funktionalitet.
-- Allt ska gå att använda i en telefon från 360 px bredd: tryckytor på minst 44 x 44 px, inget som måste dras i sidled och dialoger med en knapp längst ner. Testerna `mobil-*` mäter det. Lägg till en rad i `test/mobil.mjs` för varje ny sida, dialog eller läge.
+- Allt ska gå att använda i en telefon från 360 px bredd: tryckytor på minst 44 x 44 px, inget som måste dras i sidled och dialoger med en knapp längst ner. Testerna `mobil-*` mäter det. Lägg till en rad i `test/mobil.mjs` för varje ny sida, dialog eller läge. De mäts på båda språken.
 - Arbete som går igenom en hel manual delas i korta bitar med `breathe()` eller `inSteps()` (`src/js/01-util.js`), så att appen svarar på tryck även med en manual på 500 sidor. Mät med `node matning.mjs` i `test/` före och efter en ändring av inläsningen eller sökningen.
 - Ändringar som berör AI-anrop görs i `src/js/04-ai.js` (prompterna) och `src/js/00-standalone.js` (anropet till Anthropic API). Samma kod måste fungera både i artefakten och fristående.
 - Skriv aldrig patientuppgifter, riktiga API-nycklar eller andra hemligheter i repot eller i loggen.
 - Skriv inte modellidentifierare i commit-meddelanden.
-- Skriv "tekniskt användarstöd", "kompetensintyg" och "felanmälan" i texter om produkten. Skriv aldrig att appen ställer diagnos, ger behandling eller är ett kliniskt beslutsstöd: sådana formuleringar kan göra den till en medicinteknisk produkt enligt MDR.
+- Skriv "tekniskt användarstöd", "kompetensintyg" och "felanmälan" i texter om produkten. Skriv aldrig att appen ställer diagnos, ger behandling eller är ett kliniskt beslutsstöd: sådana formuleringar kan göra den till en medicinteknisk produkt enligt MDR. På engelska heter det "technical user support", "competence certificate" och "fault report", aldrig diagnosis, treatment eller clinical decision support.
 - Nya filer i `src/js` måste läggas till i listan `FILES` i `build.mjs`.
 - `.claude/settings.json` sätter komprimeringsgränsen till 400 000 tokens (`autoCompactWindow`). Ändra den inte utan att fråga.
 

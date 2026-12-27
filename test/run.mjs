@@ -241,7 +241,7 @@ await test('exempel-sprak-enhet', async () => {
     globalThis.put = (path, doc) => { if (doc) MEM.set(path, doc); else MEM.delete(path); dataRev++; };
     globalThis.show = code => { setLang(code); useDemo(code); applySettings(); };
     globalThis.man = id => manualFor(deviceById(id));`);
-  const at = (code, js) => run(`show('${code}'); ${js}`), both = js => LANG_CODES.map(c => at(c, js));
+  const two = ['sv', 'en'], at = (code, js) => run(`show('${code}'); ${js}`), both = js => two.map(c => at(c, js));
   const same = js => { const [a, b] = both(js); return a === b; };
   expect(same('seen("devices")') && same('seen("staff")'), 'enheterna och personalen har samma id på alla språk');
   for (const [id, own] of [['flow300', true], ['vac20', true], ['aer5', true], ['vistam5', false], ['arc200', false]]) {
@@ -250,7 +250,7 @@ await test('exempel-sprak-enhet', async () => {
   expect(both('man("flow300").id').join() === 'm-flow300,m-flow300-en', 'exempelmanualen har språket i sitt id');
   /* Ett kompetensintyg på exempelmanualen gäller vilket språk som än visas, men inte ett på en annan manual. */
   const cert = rev => both(`certFits({ deviceId: 'flow300', rev: ${rev} }, man('flow300'))`).join();
-  for (const c of LANG_CODES) expect(cert(`manRev(DEMO_SETS.${c}.manuals.find(m => m.deviceId === 'flow300'))`) === 'true,true', `intyget på exempelmanualen (${c}) gäller på båda språken`);
+  for (const c of two) expect(cert(`manRev(DEMO_SETS.${c}.manuals.find(m => m.deviceId === 'flow300'))`) === 'true,true', `intyget på exempelmanualen (${c}) gäller på båda språken`);
   expect(cert(`manRev(man('vac20'))`) === 'false,false' && cert(12345) === 'false,false', 'intyget på en annan manual gäller inte');
   /* En ändring av exemplet på ett språk. */
   run(`put('manuals/m-flow300-en', { alarms: { 'X-1': { sida: 7, label: 'EXTRA' } } })`);
@@ -3363,7 +3363,7 @@ await test('sprak-val', async () => {
   const small = await open(browser, { ctx: await phone(browser) });
   await tap(small.page, '#topbar [data-act="lang"]');
   await is(small.page, 'en', 'knappen överst i telefonen');
-  expect(await small.page.evaluate(() => document.activeElement.matches('#topbar [data-lang="sv"]')), 'fokus är kvar på knappen');
+  expect(await small.page.evaluate(() => document.activeElement.matches('#topbar [data-act="lang"]')), 'fokus är kvar på knappen');
   await tap(small.page, '#tabbar [data-act="more"]');
   await tap(small.page, '.sheet [data-lang="sv"]');
   await is(small.page, 'sv', 'raden i menyn Mer');
