@@ -176,7 +176,7 @@ const STANDALONE = (() => {
           if (live) { resolve(); return; }
           rec = new SR();
           const lang = opts && opts.language;
-          rec.lang = lang === 'sv' ? 'sv-SE' : (lang || navigator.language || 'sv-SE');
+          rec.lang = lang && LANGS[lang] ? LANGS[lang].locale : lang || navigator.language || 'sv-SE';
           rec.interimResults = true; rec.continuous = true;
           let started = false, reason = 'stopped';
           rec.onstart = () => { started = true; live = true; fire('state', { state: 'listening' }); resolve(); };

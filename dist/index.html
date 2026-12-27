@@ -2558,7 +2558,8 @@ LANGS.sv = {
     kinds: {
       start: 'Uppstart',
       alarm: 'Larm och fel',
-      clean: 'Rengöring'
+      clean: 'Rengöring',
+      other: 'Övrigt'
     },
     notAll: 'Alla manualer är inte med',
     phi: 'Skriv aldrig namn, personnummer eller andra patientuppgifter. Svaren bygger på manualen och ersätter inte klinisk bedömning.',
@@ -2640,6 +2641,69 @@ LANGS.sv = {
     commentPnr: 'Kommentaren ser ut att innehålla ett personnummer. Ta bort det.',
     flagNotSaved: 'Flaggningen kunde inte sparas. Försök igen.',
     flagThanks: 'Tack. Svaret är flaggat för granskning.'
+  },
+  /* Lagringen (02-store.js) */
+  store: {
+    full: 'Lagringen är full. Ta bort äldre manualer eller data och försök igen.',
+    readOnly: 'Den här visningen kan inte spara. Det du gör finns kvar tills sidan stängs.',
+    onlyHereReport: 'Appen körs fristående, så siffrorna gäller bara det som har gjorts i den här webbläsaren. Frågor och ärenden från andra datorer syns inte här.',
+    onlyHereQueue: 'Appen körs fristående, så kön finns bara i den här webbläsaren. Ärenden från andra datorer syns inte här.',
+    onlyHereCourses: 'Appen körs fristående, så kurserna och intygen finns bara i den här webbläsaren. Intyg från andra datorer syns inte här.',
+    ticket: {
+      new: 'Ny',
+      doing: 'Pågår',
+      done: 'Klar'
+    },
+    noManual: 'Manual saknas',
+    noIssued: 'Utgivningsdatum saknas',
+    check: 'Bör kontrolleras',
+    current: 'Aktuell',
+    none: 'Ingen manual',
+    noVersion: 'Version saknas',
+    verIssued: '{version}, utgiven {date}',
+    noText: 'Manualens text kunde inte läsas in. Försök igen eller ladda om sidan. Hjälper det inte behöver manualen laddas upp igen.'
+  },
+  /* Manualtexten (03-text.js) */
+  text: {
+    swedish: 'svenska',
+    english: 'engelska',
+    unknownLang: 'okänt språk',
+    prioHigh: 'Hög prioritet',
+    prioMedium: 'Medelhög prioritet',
+    prioLow: 'Låg prioritet'
+  },
+  /* AI:n: fel och röstinmatning (04-ai.js) */
+  ai: {
+    needsKey: 'AI-svar är avstängda tills en API-nyckel för Claude läggs in.',
+    notInView: 'AI-svar är inte tillgängliga i den här visningen.',
+    notAllowed: 'AI-svar är inte tillåtna i den här visningen.',
+    notHere: 'AI-svar är inte tillgängliga här.',
+    noAnswer: 'AI-tjänsten svarade inte. Försök igen om en stund.',
+    detail: '(Fel från tjänsten: {detail})',
+    micNotAllowed: 'Röstinmatning är inte tillåten här. Skriv i stället.',
+    micLang: 'Diktering på svenska stöds inte här. Tryck igen för att prova med webbläsarens språk.',
+    micNone: 'Röstinmatning är inte tillgänglig här.',
+    micFailed: 'Röstinmatningen kunde inte starta. Försök igen.',
+    notAllowedLong: 'AI-svar är inte tillåtna i den här visningen. Du kan fortfarande söka i manualen, slå upp larmkoder och läsa snabbkort.',
+    rateLimited: 'Det ställs för många frågor just nu, eller så är din användningsgräns nådd. Vänta en stund och försök igen.',
+    session: 'Du behöver logga in i Claude igen för att få AI-svar.',
+    refused: 'Frågan kunde inte besvaras. Formulera om den och försök igen.',
+    tooLarge: 'Underlaget blev för stort. Välj en enhet eller ställ en snävare fråga.',
+    badImage: 'Bilden kunde inte läsas. Prova en annan fil.',
+    badJson: 'AI:n gav ett svar som inte gick att tolka. Försök igen.',
+    noKey: 'AI-svar kräver en API-nyckel. Lägg in den under Inställningar eller via rutan högst upp.',
+    badKey: 'API-nyckeln godtogs inte. Kontrollera den under Inställningar.',
+    billing: 'API-kontot saknar krediter. Fyll på i Claude Console och försök igen.',
+    offline: 'Kunde inte nå AI-tjänsten. Kontrollera internetanslutningen och försök igen.',
+    sdk: 'AI-biblioteket kunde inte laddas. Kontrollera internetanslutningen och ladda om sidan.',
+    localOffline: 'Den lokala AI:n svarar inte. Starta om {brand} och försök igen.',
+    localError: 'Den lokala AI:n gav ett fel. Försök igen eller starta om {brand}.',
+    unverified: 'AI:n pekade inte ut rader som finns i manualen, så inget utdrag visas.',
+    localLoading: 'Den lokala AI:n startar fortfarande. Vänta en halv minut och försök igen.',
+    noImages: 'Den här visningen kan inte skicka bilder till AI:n, så skannade sidor kan inte tolkas här.',
+    noClinical: '{brand} gör inga kliniska bedömningar. Följ ordinationen, fråga ansvarig läkare och följ lokala rutiner.',
+    noExcerpt: 'Inget utdrag i manualen besvarar frågan.',
+    mic: 'Tala in'
   }
 };
 
@@ -3010,7 +3074,8 @@ LANGS.en = {
     kinds: {
       start: 'Start-up',
       alarm: 'Alarms and faults',
-      clean: 'Cleaning'
+      clean: 'Cleaning',
+      other: 'Other'
     },
     notAll: 'Not all manuals are included',
     phi: 'Never enter names, personal identity numbers or other patient information. The answers are based on the manual and do not replace clinical judgement.',
@@ -3092,6 +3157,66 @@ LANGS.en = {
     commentPnr: 'The comment seems to contain a personal identity number. Remove it.',
     flagNotSaved: 'The flag could not be saved. Try again.',
     flagThanks: 'Thank you. The answer has been flagged for review.'
+  },
+  store: {
+    full: 'The storage is full. Remove older manuals or data and try again.',
+    readOnly: 'This view cannot save. What you do is kept until the page is closed.',
+    onlyHereReport: 'The app is running standalone, so the figures only cover what has been done in this browser. Questions and tickets from other computers are not shown here.',
+    onlyHereQueue: 'The app is running standalone, so the queue exists only in this browser. Tickets from other computers are not shown here.',
+    onlyHereCourses: 'The app is running standalone, so the courses and certificates exist only in this browser. Certificates from other computers are not shown here.',
+    ticket: {
+      new: 'New',
+      doing: 'In progress',
+      done: 'Done'
+    },
+    noManual: 'No manual',
+    noIssued: 'No issue date',
+    check: 'Should be checked',
+    current: 'Current',
+    none: 'No manual',
+    noVersion: 'No version',
+    verIssued: '{version}, issued {date}',
+    noText: 'The text of the manual could not be loaded. Try again or reload the page. If that does not help, the manual needs to be uploaded again.'
+  },
+  text: {
+    swedish: 'Swedish',
+    english: 'English',
+    unknownLang: 'unknown language',
+    prioHigh: 'High priority',
+    prioMedium: 'Medium priority',
+    prioLow: 'Low priority'
+  },
+  ai: {
+    needsKey: 'AI answers are turned off until an API key for Claude is added.',
+    notInView: 'AI answers are not available in this view.',
+    notAllowed: 'AI answers are not allowed in this view.',
+    notHere: 'AI answers are not available here.',
+    noAnswer: 'The AI service did not respond. Try again in a while.',
+    detail: '(Error from the service: {detail})',
+    micNotAllowed: 'Dictation is not allowed here. Type instead.',
+    micLang: "Dictation in English is not supported here. Press again to try the browser's language.",
+    micNone: 'Dictation is not available here.',
+    micFailed: 'Dictation could not start. Try again.',
+    notAllowedLong: 'AI answers are not allowed in this view. You can still search the manual, look up alarm codes and read quick cards.',
+    rateLimited: 'There are too many questions right now, or you have reached your usage limit. Wait a while and try again.',
+    session: 'You need to sign in to Claude again to get AI answers.',
+    refused: 'The question could not be answered. Rephrase it and try again.',
+    tooLarge: 'There was too much text to search. Choose a device or ask a narrower question.',
+    badImage: 'The picture could not be read. Try another file.',
+    badJson: 'The AI gave an answer that could not be interpreted. Try again.',
+    noKey: 'AI answers need an API key. Add it under Settings or in the box at the top.',
+    badKey: 'The API key was not accepted. Check it under Settings.',
+    billing: 'The API account has no credits left. Add credits in the Claude Console and try again.',
+    offline: 'The AI service could not be reached. Check the internet connection and try again.',
+    sdk: 'The AI library could not be loaded. Check the internet connection and reload the page.',
+    localOffline: 'The local AI is not responding. Restart {brand} and try again.',
+    localError: 'The local AI returned an error. Try again or restart {brand}.',
+    unverified: 'The AI did not point to lines that exist in the manual, so no excerpt is shown.',
+    localLoading: 'The local AI is still starting. Wait half a minute and try again.',
+    noImages: 'This view cannot send pictures to the AI, so scanned pages cannot be read here.',
+    noClinical: '{brand} makes no clinical assessments. Follow the prescription, ask the responsible physician and follow local routines.',
+    noExcerpt: 'No excerpt in the manual answers the question.',
+    mic: 'Dictate'
   }
 };
 
@@ -3273,7 +3398,7 @@ const STANDALONE = (() => {
           if (live) { resolve(); return; }
           rec = new SR();
           const lang = opts && opts.language;
-          rec.lang = lang === 'sv' ? 'sv-SE' : (lang || navigator.language || 'sv-SE');
+          rec.lang = lang && LANGS[lang] ? LANGS[lang].locale : lang || navigator.language || 'sv-SE';
           rec.interimResults = true; rec.continuous = true;
           let started = false, reason = 'stopped';
           rec.onstart = () => { started = true; live = true; fire('state', { state: 'listening' }); resolve(); };
@@ -3610,8 +3735,8 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnim
    - {namn} i texten byts mot värdet med samma namn. {brand} är alltid appens namn, och {n} skrivs som ett tal.
    - Har texten formerna one och other väljs form efter talet n.
    - Är ett värde en mall, till exempel en länk, blir svaret en mall. Texten runt den är fortfarande ren text.
-   Slå upp texten när den ska visas. En text som sparas i en konstant följer inte med när språket byts. I en tabell med
-   texter går det att skriva get label() { return T('…'); }.
+   Slå upp texten när den ska visas. En text som sparas i en konstant följer inte med när språket byts. Tabeller med
+   texter görs med textMap, eller med get label() { return T('…'); }.
    Manualens text, exempeldatan och prompterna till AI:n ligger inte i språkfilerna. */
 const LANG_CODES = Object.keys(LANGS);
 const TEXTS = Object.fromEntries(LANG_CODES.map(c => [c, flatTexts(LANGS[c])]));
@@ -3643,6 +3768,8 @@ function T(key, p = {}) {
   });
   return vals.some(v => isRaw(v) || Array.isArray(v)) ? raw(vals.map(part).join('')) : vals.map(v => (v === null || v === false ? '' : v)).join('');
 }
+/* En tabell med texter som följer språket: textMap('ui.cats', ['ecg']).ecg är T('ui.cats.ecg'). */
+const textMap = (pre, keys) => Object.defineProperties({}, Object.fromEntries(keys.map(k => [k, { enumerable: true, get: () => T(`${pre}.${k}`) }])));
 /* Bokstavsordning på det språk som visas. */
 const byText = (a, b) => String(a).localeCompare(String(b), I18N.locale);
 
@@ -3933,12 +4060,12 @@ function emit() {
 }
 function demote(e) {
   const code = e && e.code;
-  if (code === 'quota_exceeded') { toast('Lagringen är full. Ta bort äldre manualer eller data och försök igen.', 'crit'); return false; }
+  if (code === 'quota_exceeded') { toast(T('store.full'), 'crit'); return false; }
   const perm = ['not_granted', 'revoked', 'capability_disabled', 'capability_removed'].includes(code) || (code === 'invalid_argument' && S.canWrite !== true);
   if (!perm) return false;
   if (!S.readOnly) {
     S.readOnly = true;
-    toast('Den här visningen kan inte spara. Det du gör finns kvar tills sidan stängs.');
+    toast(T('store.readOnly'));
     emit();
   }
   return true;
@@ -4043,7 +4170,7 @@ const store = {
    något har sparats: först då syns det om visningen är skrivskyddad. */
 const savedWhere = () => (!store.useLive() ? 'memory' : STANDALONE ? 'browser' : 'shared');
 /* Fristående delas ingen data. Vyer som sammanställer personalens arbete säger det, annars ser de ut att gälla alla. */
-const onlyHere = (what, things) => (STANDALONE && !S.sandbox ? `Appen körs fristående, så ${what} i den här webbläsaren. ${things} från andra datorer syns inte här.` : '');
+const onlyHere = key => (STANDALONE && !S.sandbox ? T(key) : '');
 
 /* ----- Start: hämta funktionerna från värden och börja lyssna ----- */
 /* Bilder kan bara skickas när värden säger det (limits().images). En artefakt måste ha deklarerat det. */
@@ -4205,20 +4332,24 @@ const flags = () => forDevices('flags');
 const reports = () => forDevices('reports');
 const depts = () => memo('depts', () => [...new Set(devices().map(d => d.dept).filter(Boolean))].sort(byText));
 /* Felanmälningar har status new (Ny), doing (Pågår) eller done (Klar). Äldre anmälningar har open och closed. */
-const TICKET_STATUS = { new: 'Ny', doing: 'Pågår', done: 'Klar' };
+const TICKET_STATUS = textMap('store.ticket', ['new', 'doing', 'done']);
 const ticketStatus = r => (r.status === 'open' ? 'new' : r.status === 'closed' ? 'done' : TICKET_STATUS[r.status] ? r.status : 'new');
 const ticketOpen = r => ticketStatus(r) !== 'done';
 const openReportsFor = id => reports().filter(r => r.deviceId === id && ticketOpen(r));
 const openReportFor = id => openReportsFor(id)[0] || null;
 
 function manualStatus(m) {
-  if (!m) return { key: 'none', label: 'Manual saknas', cls: 'b-crit', ic: 'warn' };
+  if (!m) return { key: 'none', label: T('store.noManual'), cls: 'b-crit', ic: 'warn' };
   const mo = monthsSince(m.issued);
-  if (mo === null) return { key: 'unknown', label: 'Utgivningsdatum saknas', cls: 'b-warn', ic: 'warn', months: null };
-  if (mo >= S.settings.staleMonths) return { key: 'stale', label: 'Bör kontrolleras', cls: 'b-warn', ic: 'clock', months: mo };
-  return { key: 'ok', label: 'Aktuell', cls: 'b-ok', ic: 'check', months: mo };
+  if (mo === null) return { key: 'unknown', label: T('store.noIssued'), cls: 'b-warn', ic: 'warn', months: null };
+  if (mo >= S.settings.staleMonths) return { key: 'stale', label: T('store.check'), cls: 'b-warn', ic: 'clock', months: mo };
+  return { key: 'ok', label: T('store.current'), cls: 'b-ok', ic: 'check', months: mo };
 }
-const verLine = m => (m ? `${m.version || 'Version saknas'}${m.issued ? ', utgiven ' + fmtDate(m.issued) : ''}` : 'Ingen manual');
+function verLine(m) {
+  if (!m) return T('store.none');
+  const version = m.version || T('store.noVersion');
+  return m.issued ? T('store.verIssued', { version, date: fmtDate(m.issued) }) : version;
+}
 const contactsOf = d => {
   const c = (d && d.contacts) || {};
   const mt = { name: S.settings.mtName, phone: S.settings.mtPhone, hours: S.settings.mtHours, ...(c.mt || {}) };
@@ -4229,7 +4360,7 @@ const contactsOf = d => {
 /* ----- Manualtext -----
    Texten ligger i delar (parts) bredvid manualen och läses in först när den behövs. Går den inte att läsa, helt eller
    delvis, blir svaret en tom lista och manualen hamnar i unread. Då får inget säga att något inte står i manualen. */
-const NO_TEXT = 'Manualens text kunde inte läsas in. Försök igen eller ladda om sidan. Hjälper det inte behöver manualen laddas upp igen.';
+const noText = () => T('store.noText');
 const pageCache = new Map(), unread = new Set();
 async function pagesOf(m) {
   if (!m) return [];
@@ -4462,7 +4593,7 @@ function detectLang(text) {
   if (sv + en < 6) return '';
   return sv >= en ? 'sv' : 'en';
 }
-const LANG = { sv: 'svenska', en: 'engelska', '': 'okänt språk' };
+const langName = code => T({ sv: 'text.swedish', en: 'text.english' }[code] || 'text.unknownLang');
 
 /* ----- Citatkontroll: finns AI:ns citat ordagrant i manualtexten? ----- */
 function normMap(text, alnumOnly, keepCase) {
@@ -4607,8 +4738,12 @@ function extractCodes(pages) {
   }
   return [...set];
 }
-const PRIO = { 'hög': { cls: 'p-hog', label: 'Hög prioritet' }, 'medel': { cls: 'p-medel', label: 'Medelhög prioritet' }, 'låg': { cls: 'p-lag', label: 'Låg prioritet' } };
-const prioOf = p => PRIO[String(p || '').toLowerCase().replace('medelhög', 'medel')] || null;
+/* Prioriteten står på svenska i larmregistret, även för en manual på engelska. */
+const PRIO = { 'hög': ['p-hog', 'text.prioHigh'], 'medelhög': ['p-medel', 'text.prioMedium'], 'medel': ['p-medel', 'text.prioMedium'], 'låg': ['p-lag', 'text.prioLow'] };
+function prioOf(p) {
+  const x = PRIO[String(p || '').toLowerCase()];
+  return x ? { cls: x[0], label: T(x[1]) } : null;
+}
 
 /* ----- Spärr för personnummer ----- */
 function findPNR(text) {
@@ -4653,37 +4788,37 @@ const TOP_BUDGET = 34000;  /* annars skickas de sidor som matchar frågan bäst 
 const aiReady = () => !!S.caps.sample && !S.aiOff && !S.sandbox; /* demon använder aldrig AI */
 /* Varför AI:n inte kan användas. Fristående räcker det att lägga in en nyckel, och då står det så, med en knapp. */
 const needsKey = () => !!STANDALONE && !STANDALONE.isLocal() && !STANDALONE.hasKey();
-const aiWhy = () => S.aiNote || (needsKey() ? 'AI-svar är avstängda tills en API-nyckel för Claude läggs in.' : 'AI-svar är inte tillgängliga i den här visningen.');
-const aiWhyBtn = () => html`${aiWhy()}${needsKey() ? html` <button type="button" class="linkbtn" data-act="apiKey">Lägg in nyckel</button>.` : ''}`;
+const aiWhy = () => T(S.aiNote || (needsKey() ? 'ai.needsKey' : 'ai.notInView'));
+const aiWhyBtn = () => html`${aiWhy()}${needsKey() ? html` <button type="button" class="linkbtn" data-act="apiKey">${T('nav.addKey')}</button>.` : ''}`;
 const AI_OFF_CODES = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
 function aiFail(e) {
   const code = e && e.code;
-  if (AI_OFF_CODES.includes(code)) { S.aiOff = true; S.aiNote = code === 'not_granted' ? 'AI-svar är inte tillåtna i den här visningen.' : 'AI-svar är inte tillgängliga här.'; }
+  if (AI_OFF_CODES.includes(code)) { S.aiOff = true; S.aiNote = code === 'not_granted' ? 'ai.notAllowed' : 'ai.notHere'; }
   switch (code) {
     case 'cancelled': return '';
-    case 'not_granted': return 'AI-svar är inte tillåtna i den här visningen. Du kan fortfarande söka i manualen, slå upp larmkoder och läsa snabbkort.';
-    case 'rate_limited': return 'Det ställs för många frågor just nu, eller så är din användningsgräns nådd. Vänta en stund och försök igen.';
-    case 'session_expired': return 'Du behöver logga in i Claude igen för att få AI-svar.';
-    case 'refused': return 'Frågan kunde inte besvaras. Formulera om den och försök igen.';
-    case 'prompt_too_large': return 'Underlaget blev för stort. Välj en enhet eller ställ en snävare fråga.';
-    case 'image_rejected': return 'Bilden kunde inte läsas. Prova en annan fil.';
-    case 'invalid_json': case 'empty_completion': return 'AI:n gav ett svar som inte gick att tolka. Försök igen.';
-    case 'no_key': return 'AI-svar kräver en API-nyckel. Lägg in den under Inställningar eller via rutan högst upp.';
-    case 'bad_key': return 'API-nyckeln godtogs inte. Kontrollera den under Inställningar.';
-    case 'billing': return 'API-kontot saknar krediter. Fyll på i Claude Console och försök igen.';
-    case 'offline': return 'Kunde inte nå AI-tjänsten. Kontrollera internetanslutningen och försök igen.';
-    case 'sdk_load': return 'AI-biblioteket kunde inte laddas. Kontrollera internetanslutningen och ladda om sidan.';
-    case 'local_offline': return 'Den lokala AI:n svarar inte. Starta om ' + BRAND + ' och försök igen.';
-    case 'local_error': return 'Den lokala AI:n gav ett fel. Försök igen eller starta om ' + BRAND + '.';
-    case 'local_unverified': return 'AI:n pekade inte ut rader som finns i manualen, så inget utdrag visas.';
-    case 'local_loading': return 'Den lokala AI:n startar fortfarande. Vänta en halv minut och försök igen.';
-    case 'no_text': return NO_TEXT;
-    case 'images_unavailable': return 'Den här visningen kan inte skicka bilder till AI:n, så skannade sidor kan inte tolkas här.';
+    case 'not_granted': return T('ai.notAllowedLong');
+    case 'rate_limited': return T('ai.rateLimited');
+    case 'session_expired': return T('ai.session');
+    case 'refused': return T('ai.refused');
+    case 'prompt_too_large': return T('ai.tooLarge');
+    case 'image_rejected': return T('ai.badImage');
+    case 'invalid_json': case 'empty_completion': return T('ai.badJson');
+    case 'no_key': return T('ai.noKey');
+    case 'bad_key': return T('ai.badKey');
+    case 'billing': return T('ai.billing');
+    case 'offline': return T('ai.offline');
+    case 'sdk_load': return T('ai.sdk');
+    case 'local_offline': return T('ai.localOffline');
+    case 'local_error': return T('ai.localError');
+    case 'local_unverified': return T('ai.unverified');
+    case 'local_loading': return T('ai.localLoading');
+    case 'no_text': return noText();
+    case 'images_unavailable': return T('ai.noImages');
     default: {
-      if (AI_OFF_CODES.includes(code)) return 'AI-svar är inte tillgängliga här.';
+      if (AI_OFF_CODES.includes(code)) return T('ai.notHere');
       /* Fristående läge: visa tjänstens eget felmeddelande så att felet går att felsöka. */
-      const detail = STANDALONE && e && e.message && e.message !== code ? ' (Fel från tjänsten: ' + trunc(String(e.message), 220) + ')' : '';
-      return 'AI-tjänsten svarade inte. Försök igen om en stund.' + detail;
+      const detail = STANDALONE && e && e.message && e.message !== code ? trunc(String(e.message), 220) : '';
+      return T('ai.noAnswer') + (detail ? ' ' + T('ai.detail', { detail }) : '');
     }
   }
 }
@@ -5113,8 +5248,8 @@ const CLINICAL_RE = /(?:^|[^\p{L}])(?:min patient|mina patienter|patienten i sä
 const isClinicalQuestion = q => CLINICAL_RE.test(String(q || ''));
 /* Fasta texter. De skrivs av Cleamu, aldrig av AI:n. */
 const LOCAL_TEXT = {
-  avvisad: BRAND + ' gör inga kliniska bedömningar. Följ ordinationen, fråga ansvarig läkare och följ lokala rutiner.',
-  saknas: 'Inget utdrag i manualen besvarar frågan.'
+  get avvisad() { return T('ai.noClinical'); },
+  get saknas() { return T('ai.noExcerpt'); }
 };
 /* Båda lägena är ett rent utdragsflöde: modellen väljer rader, koden visar manualens text.
    - besvarad kräver minst ett giltigt id. Styckena med de valda raderna visas ordagrant, med
@@ -5157,7 +5292,7 @@ async function askExcerpt({ question, deviceId, history, signal, t0, tier }) {
   const prev = history.length ? history[history.length - 1] : null;
   yieldWarm(devs);
   const { ctx, r, chosen } = await selectLines({ question, devs, prevQ: prev ? prev.q : '', signal, tier });
-  if (!r) return { status: 'saknas', svar: 'Det finns ingen manual att söka i.', kallor: [], noManual: true, used: [], ms: 0 };
+  if (!r) return { status: 'saknas', svar: T('ui.noManual') + '.', kallor: [], noManual: true, used: [], ms: 0 };
   const shown = [...new Set(chosen.map(u => u.chunk))];
   /* Varningar i samma avsnitt (samma manual och rubrik) som inte redan står i de visade styckena. */
   /* Varningarna hämtas ur hela manualen, inte bara ur det som skickades till modellen: samma avsnitt
@@ -5431,8 +5566,10 @@ async function readDevicePhoto(blob, signal) {
   return S.caps.sample.json(PHOTO_PROMPT, { images: [blob], modelTier: 'quick', cache: false, signal });
 }
 
-/* ----- Röstinmatning ----- */
-const Dict = { target: null, btn: null, base: '', lang: 'sv', wired: false };
+/* ----- Röstinmatning -----
+   Talet tolkas på det språk som visas. no är ett språk som dikteringen inte klarar: då provas webbläsarens eget. */
+const Dict = { target: null, btn: null, base: '', no: '', wired: false };
+const dictLang = () => (Dict.no === I18N.code ? '' : I18N.code);
 function wireDictation() {
   const d = S.caps.dictation;
   if (!d || Dict.wired) return;
@@ -5442,7 +5579,7 @@ function wireDictation() {
     $$('.mic').forEach(b => b.classList.toggle('is-live', live && b === Dict.btn));
     if (!live) {
       if (Dict.target) Dict.target.value = Dict.base.trimEnd();
-      if (reason === 'unavailable') { if (Dict.lang) Dict.lang = ''; else dropDictation(); }
+      if (reason === 'unavailable') { if (dictLang()) Dict.no = I18N.code; else dropDictation(); }
       if (reason === 'not_granted') dropDictation();
     }
   });
@@ -5462,14 +5599,14 @@ ACT.mic = btn => {
   wireDictation();
   Dict.target = target; Dict.btn = btn;
   Dict.base = target.value ? target.value.replace(/\s*$/, ' ') : '';
-  d.start(Dict.lang ? { language: Dict.lang } : undefined).catch(e => {
+  d.start(dictLang() ? { language: dictLang() } : undefined).catch(e => {
     const code = e && e.code;
-    if (code === 'not_granted') { toast('Röstinmatning är inte tillåten här. Skriv i stället.'); dropDictation(); }
-    else if (code === 'unavailable') { if (Dict.lang) { Dict.lang = ''; toast('Svensk diktering stöds inte här. Tryck igen för att prova med webbläsarens språk.'); } else { toast('Röstinmatning är inte tillgänglig här.'); dropDictation(); } }
-    else if (code !== 'stopped' && code !== 'dismissed') toast('Röstinmatningen kunde inte starta. Försök igen.');
+    if (code === 'not_granted') { toast(T('ai.micNotAllowed')); dropDictation(); }
+    else if (code === 'unavailable') { if (dictLang()) { Dict.no = I18N.code; toast(T('ai.micLang')); } else { toast(T('ai.micNone')); dropDictation(); } }
+    else if (code !== 'stopped' && code !== 'dismissed') toast(T('ai.micFailed'));
   });
 };
-const micBtn = (targetId, cls = '') => (S.caps.dictation ? html`<button type="button" class="btn btn-icon mic ${cls}" data-act="mic" data-target="${targetId}" aria-label="Tala in" title="Tala in">${icon('mic')}</button>` : '');
+const micBtn = (targetId, cls = '') => (S.caps.dictation ? html`<button type="button" class="btn btn-icon mic ${cls}" data-act="mic" data-target="${targetId}" aria-label="${T('ai.mic')}" title="${T('ai.mic')}">${icon('mic')}</button>` : '');
 
 /* Utvärdering av den lokala AI:n (local/eval.mjs): med ?eval=1 i adressen kan testskriptet
    anropa samma frågeflöde som appen. Används bara vid mätning. Namnet __lotsaEval behålls eftersom
@@ -5479,8 +5616,8 @@ if (STANDALONE && /[?&]eval=1(&|$)/.test(location.search)) {
 }
 
 /* ===== Cleamu: gemensamma delar i gränssnittet ===== */
-const CATS = { get infusion() { return T('ui.cats.infusion'); }, get monitor() { return T('ui.cats.monitor'); }, get suction() { return T('ui.cats.suction'); }, get diathermy() { return T('ui.cats.diathermy'); }, get ventilator() { return T('ui.cats.ventilator'); }, get ecg() { return T('ui.cats.ecg'); }, get defib() { return T('ui.cats.defib'); }, get other() { return T('ui.cats.other'); } };
-const KINDS = { get start() { return T('ui.kinds.start'); }, get alarm() { return T('ui.kinds.alarm'); }, get clean() { return T('ui.kinds.clean'); }, get other() { return T('ui.cats.other'); } };
+const CATS = textMap('ui.cats', ['infusion', 'monitor', 'suction', 'diathermy', 'ventilator', 'ecg', 'defib', 'other']);
+const KINDS = textMap('ui.kinds', ['start', 'alarm', 'clean', 'other']);
 const devIcon = (d, cls = '') => html`<span class="devic ${cls}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'), cls === 'lg' ? 'ic-l' : '')}</span>`;
 const demoBadge = x => (x && x.demo ? html`<span class="badge b-demo">${T('common.sample')}</span>` : '');
 const statusBadge = m => { const s = manualStatus(m); return html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>`; };
@@ -5501,7 +5638,7 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
   const moved = rev != null && rev !== '' && !sameRev(rev, m);
   if (moved) range = null;
   const pages = await pagesOf(m);
-  if (!pages.length) { toast(NO_TEXT, 'crit'); return; }
+  if (!pages.length) { toast(noText(), 'crit'); return; }
   const st = { n: pages.some(p => p.n === page) ? page : pages[0].n };
   const stt = manualStatus(m);
   const d = drawer(html`
@@ -5598,7 +5735,7 @@ function alarmCard(r, { shown = '', mid = '' } = {}) {
       <div class="grow"><div class="alarm-label">${(b ? b.head : !e.ai && e.label) || T('common.alarm')}</div>
         <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${dev.name}</span></div></div></div>
     ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">${T('ui.fromPage', { page: b.page })}</span>${b.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</div><div class="excerpt-text">${b.text}</div></div>`
-      : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? NO_TEXT : html`${T('ui.noBlock', { page: e.sida || '?' })}`}</div></div>`}
+      : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? noText() : html`${T('ui.noBlock', { page: e.sida || '?' })}`}</div></div>`}
     ${e.mt ? mtCard(dev, { why: T('ui.needsTech'), code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
     ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>${T('ui.notVerified')}</div></div>` : ''}
     <div class="alarm-foot">
@@ -6379,7 +6516,7 @@ function manualPanel(d, m) {
   return html`
     <div class="two">
       <div class="panel"><div class="panel-h"><h2 class="h3">Gällande version</h2>${statusBadge(m)}</div>
-        <dl class="kv"><dt>Dokument</dt><dd>${m.title || m.fileName || 'Bruksanvisning'}</dd><dt>Version</dt><dd>${m.version || 'Saknas'}</dd><dt>Utgiven</dt><dd>${m.issued ? html`${fmtDate(m.issued)} <span class="muted">(${ageLabel(st.months)} sedan)</span>` : 'Saknas'}</dd><dt>Språk</dt><dd>${LANG[m.lang || '']}</dd><dt>Sidor</dt><dd class="num">${m.pageCount || (m.pages ? m.pages.length : '')}</dd><dt>Uppladdad</dt><dd>${fmtDate(m.uploadedAt)}</dd></dl>
+        <dl class="kv"><dt>Dokument</dt><dd>${m.title || m.fileName || 'Bruksanvisning'}</dd><dt>Version</dt><dd>${m.version || 'Saknas'}</dd><dt>Utgiven</dt><dd>${m.issued ? html`${fmtDate(m.issued)} <span class="muted">(${ageLabel(st.months)} sedan)</span>` : 'Saknas'}</dd><dt>Språk</dt><dd>${langName(m.lang)}</dd><dt>Sidor</dt><dd class="num">${m.pageCount || (m.pages ? m.pages.length : '')}</dd><dt>Uppladdad</dt><dd>${fmtDate(m.uploadedAt)}</dd></dl>
         <div class="rowflex mt14"><button class="btn btn-s" data-act="openManual" data-m="${m.id}">${icon('book', 'ic-s')}Läs manualen</button>${isAdmin() ? html`<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}Ladda upp ny version</button>` : ''}</div></div>
       <div class="panel"><div class="panel-h"><h2 class="h3">Versionshistorik</h2></div>
         ${hist.length ? html`<div class="stack">${hist.map(h => html`<div><strong>${h.version || 'Tidigare version'}</strong>${h.issued ? ', utgiven ' + fmtDate(h.issued) : ''}<div class="small muted">Ersatt ${fmtDate(h.replacedAt)}${h.note ? '. ' + h.note : ''}</div></div>`)}</div>` : html`<p class="muted">Ingen tidigare version är registrerad.</p>`}
@@ -6395,7 +6532,7 @@ INPUT.manualSearch = debounce(async el => {
   if (q.length < 2) { setHTML(out, ''); return; }
   const pages = await pagesOf(m), low = q.toLowerCase(), now = () => out.isConnected && el.value.trim() === q;
   if (!now()) return; /* mer är skrivet, och den sökningen är på väg */
-  if (!pages.length) { setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${NO_TEXT}</div></div>`); return; }
+  if (!pages.length) { setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${noText()}</div></div>`); return; }
   let hits = pages.map(p => { const i = p.text.toLowerCase().indexOf(low); return i >= 0 ? { p, range: { start: i, end: i + q.length } } : null; }).filter(Boolean);
   if (!hits.length) {
     const words = terms(q), idx = await pageIndex(m, pages);
@@ -6799,7 +6936,7 @@ function dashTpl(st) {
       <div class="panel w7"><div class="panel-h"><h2 class="h3">Kunskapsluckor: frågor som manualen inte besvarar</h2><a href="#granska" data-act="revTab" data-tab="gaps">Hantera</a></div>
         ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${q.miss} gånger</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">Inga obesvarade frågor under perioden.</p>`}</div>
       <div class="panel w5"><div class="panel-h"><h2 class="h3">Flaggade svar</h2><a href="#granska" data-act="revTab" data-tab="flags">Granska</a></div>
-        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${f.reason.toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">Inga flaggade svar väntar.</p>`}</div>
+        ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(f.q, 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">Inga flaggade svar väntar.</p>`}</div>
     </div>
     <p class="assume">${st.demo ? 'Siffrorna är exempeldata som blandas med de frågor som ställs i den här appen. ' : ''}Sparad tid är en uppskattning: antal besvarade frågor gånger ${S.settings.minutesPerAnswer} minuter, den tid det antas ta att leta i en pärm eller nå en kollega. Antagandet ändras under Inställningar. Lösta ärenden och uppskattad besparing för MT finns i <a href="#rapport">Värderapporten</a>.</p>`;
 }
@@ -6869,7 +7006,7 @@ V.granska = {
           <div class="row-meta"><button class="btn btn-s btn-primary" data-act="tipDecide" data-id="${t.id}" data-v="approved">${icon('check', 'ic-s')}Godkänn</button><button class="btn btn-s" data-act="tipDecide" data-id="${t.id}" data-v="rejected">Avslå</button></div></div>`)}</div>` : html`<div class="empty"><p>Inga tips väntar på godkännande.</p></div>`}
         ${decided.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">Senast avgjorda</h2></div><div class="rows">${decided.map(t => html`<div class="row"><div class="row-main"><span>${t.text}</span><span class="row-sub">${name(t.deviceId)}, ${fmtDate(t.decidedAt)}</span></div><span class="badge ${t.status === 'approved' ? 'b-ok' : ''}">${t.status === 'approved' ? 'Godkänt' : 'Avslaget'}</span></div>`)}</div></section>` : ''}`;
     } else if (UI.revTab === 'flags') {
-      const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? f.reason : 'Åtgärdat'}</span></div>
+      const flagTpl = f => html`<div class="panel stack"><div class="rowflex"><strong class="grow">${name(f.deviceId)}</strong><span class="badge ${f.status === 'open' ? 'b-warn' : 'b-ok'}">${f.status === 'open' ? flagReason(f.reason) : 'Åtgärdat'}</span></div>
         <dl class="kv"><dt>Fråga</dt><dd>${f.q}</dd><dt>Svar</dt><dd>${trunc(plainAnswer(f.a), 420)}</dd>${f.note ? html`<dt>Kommentar</dt><dd>${f.note}</dd>` : ''}<dt>Underlag</dt><dd>${f.version || 'Version okänd'}${f.sida ? ', sida ' + f.sida : ''}, flaggat ${fmtWhen(f.createdAt)}</dd>${f.resolution ? html`<dt>Åtgärd</dt><dd>${f.resolution}</dd>` : ''}</dl>
         ${f.status === 'open' ? html`<div class="rowflex"><button class="btn btn-s btn-primary" data-act="flagResolve" data-id="${f.id}">${icon('check', 'ic-s')}Markera som åtgärdat</button>${f.sida && manualFor(deviceById(f.deviceId)) ? html`<button class="btn btn-s" data-act="openPage" data-m="${manualFor(deviceById(f.deviceId)).id}" data-p="${f.sida}" data-s="">${icon('book', 'ic-s')}Visa sidan i manualen</button>` : ''}<button class="btn btn-s" data-act="gapTip" data-dev="${f.deviceId}" data-q="${f.q}">Svara med lokalt tips</button></div>` : ''}</div>`;
       out = html`${openF.length ? html`<div class="stack">${openF.map(flagTpl)}</div>` : html`<div class="empty"><p>Inga flaggade svar väntar på granskning.</p></div>`}
@@ -6921,7 +7058,7 @@ V.manualer = {
     batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     setHTML(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
-      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? html`${verLine(m)}${s.months !== null ? ', ' + ageLabel(s.months) + ' gammal' : ''}. ${m.pageCount || (m.pages ? m.pages.length : 0)} sidor på ${LANG[m.lang || '']}${m.ocrPages ? ', varav ' + m.ocrPages + ' tolkade med OCR' : ''}.` : 'Ingen manual uppladdad.'}</span></div>
+      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? html`${verLine(m)}${s.months !== null ? ', ' + ageLabel(s.months) + ' gammal' : ''}. ${m.pageCount || (m.pages ? m.pages.length : 0)} sidor på ${langName(m.lang)}${m.ocrPages ? ', varav ' + m.ocrPages + ' tolkade med OCR' : ''}.` : 'Ingen manual uppladdad.'}</span></div>
       <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? 'Ny version' : 'Ladda upp'}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="Redigera ${d.name}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h3 class="h3">Inga enheter än</h3><p>Lägg till den första enheten genom att ladda upp tillverkarens bruksanvisning som PDF. Har du flera manualer kan du ladda upp dem på en gång.</p></div>`);
   }
 };
@@ -7411,7 +7548,7 @@ function openUpload(deviceId) {
         ${st.busy ? html`<div class="stack"><div class="typing">${dots()}<span id="upProgText">${st.progText}</span><span class="sp"></span>${st.ctl ? html`<button class="btn btn-s" data-u="stop">Avbryt</button>` : ''}</div><div class="progress"><i id="upProgBar" style="width:${st.prog}%"></i></div>
           <div class="rowflex"><button type="button" class="btn btn-s" data-u="later">Använd appen under tiden</button><span class="hint">Filen ${st.busy === 'ocr' ? 'tolkas' : 'läses'} klart i bakgrunden. Stäng inte sidan.</span></div></div>` : ''}
         ${st.err ? html`<div class="notice crit">${icon('warn')}<div>${st.err}</div></div>` : ''}
-        ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${st.pages.length} ${st.pages.length === 1 ? 'sida' : 'sidor'}, ${nf(chars)} tecken text, ${LANG[st.meta.lang || '']}</div></div><button class="btn btn-s" data-u="reset">Byt fil</button></div>
+        ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${st.pages.length} ${st.pages.length === 1 ? 'sida' : 'sidor'}, ${nf(chars)} tecken text, ${langName(st.meta.lang)}</div></div><button class="btn btn-s" data-u="reset">Byt fil</button></div>
           ${maskedNote(st.masked)}${badNote(st.bad)}
           ${scannedNote(st.scanned, t => html`<button class="btn btn-s btn-primary" data-u="ocr">${t}</button>`)}
           ${textN ? html`<div class="notice ok">${icon('check')}<div>${st.pages.length === 1 ? 'Sidan' : textN + ' av ' + st.pages.length + ' sidor'} har text som går att söka i${st.pages.some(p => p.ocr) ? ', varav ' + st.pages.filter(p => p.ocr).length + ' tolkade med OCR' : ''}.</div></div>` : html`<div class="notice crit">${icon('warn')}<div>Ingen sökbar text hittades. Kör OCR eller välj en annan fil.</div></div>`}` : ''}
@@ -8680,7 +8817,7 @@ ACT.kStart = async el => {
   if (!c || !m || courseStale(c, m) || (!courseLive(c) && !isAdmin())) return;
   el.disabled = true;
   const pages = await pagesOf(m);
-  if (!pages.length) { toast(NO_TEXT, 'crit'); el.disabled = false; return; }
+  if (!pages.length) { toast(noText(), 'crit'); el.disabled = false; return; }
   Object.assign(PLAY, { c: clone(c), m, d, pages, step: 'mod', i: 0, saved: null, preview: !courseLive(c) });
   Object.assign(PLAY, { order: freshOrder(), picks: PLAY.c.questions.map(() => null) });
   playGo();
@@ -8787,7 +8924,7 @@ V.kompetens = {
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Kompetens</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}</div>
-      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a> ${onlyHere('kurserna och intygen finns bara', 'Intyg')}</p>
+      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a> ${onlyHere('store.onlyHereCourses')}</p>
       <div class="tabs" role="tablist" id="kompTabs"></div><div id="kompBody"></div>`);
     this.update();
   },
@@ -8964,7 +9101,7 @@ function drawEditor(el, d, m) {
   /* Utan manualens text går varken modulerna eller frågorna att kontrollera, och alla skulle se ut att vara fel. */
   if (!stale && !ED.pages.length) {
     ED.sig = '';
-    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${NO_TEXT}<br><button type="button" class="btn btn-s" data-act="kaReload">Försök igen</button></div></div>`);
+    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${noText()}<br><button type="button" class="btn btn-s" data-act="kaReload">Försök igen</button></div></div>`);
     return;
   }
   ED.sig = edSig(c, m);
@@ -9424,7 +9561,7 @@ V.rapport = {
     if (adminGate(el)) return;
     if (!REP.from) { const now = Date.now(); REP.to = dayKey(new Date(now)); REP.from = dayKey(new Date(addDays(dayStart(now), -89))); }
     setHTML(el, html`<div class="page-head"><h1 class="h1">Värderapport</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}Ladda ner PDF</button></div>
-      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen. ${onlyHere('siffrorna gäller bara det som har gjorts', 'Frågor och ärenden')}</p>
+      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen. ${onlyHere('store.onlyHereReport')}</p>
       <div class="rep-period">
         <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
         ${REP.days === 0 ? html`<form class="rep-range" data-form="repRange">
@@ -10214,7 +10351,7 @@ function tkRow(r) {
     <span class="row-meta">${r.outOfService ? html`<span class="badge">Ur drift</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
 }
 /* I fristående läge har varje webbläsare sin egen kö. Det ska synas där MT läser den. */
-const ownQueue = () => onlyHere('kön finns bara', 'Ärenden');
+const ownQueue = () => onlyHere('store.onlyHereQueue');
 const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a> ${ownQueue()}`;
 V.arenden = {
   title: 'Ärenden',
@@ -10753,7 +10890,7 @@ function batchStep(it, k, text) { it.prog = Math.round(k * 100); it.progText = t
 const BATCH_BADGE = { save: ['b-brand', 'clock', 'Sparar'], fail: ['b-crit', 'warn', 'Kunde inte läsas'], todo: ['b-warn', 'edit', 'Saknar uppgifter'], ok: ['b-ok', 'check', 'Klar att spara'], done: ['b-ok', 'check', 'Sparad'] };
 function cardHead(it, st) {
   const [cls, ic, label] = BATCH_BADGE[st] || (st === 'busy' ? ['b-brand', 'clock', JOBS[it.job].badge] : ['', 'clock', 'Väntar']), n = it.pages ? it.pages.length : 0;
-  return html`<div class="bcard-h"><div class="grow"><h2 class="bcard-n" id="b-n-${it.id}">${it.name}</h2>${n ? html`<span class="row-sub">${n} ${n === 1 ? 'sida' : 'sidor'}${it.meta.lang ? ' på ' + LANG[it.meta.lang] : ''}</span>` : ''}</div>
+  return html`<div class="bcard-h"><div class="grow"><h2 class="bcard-n" id="b-n-${it.id}">${it.name}</h2>${n ? html`<span class="row-sub">${n} ${n === 1 ? 'sida' : 'sidor'}${it.meta.lang ? ' på ' + langName(it.meta.lang) : ''}</span>` : ''}</div>
     <span class="badge ${cls}">${icon(ic)}${label}</span>${st === 'save' || st === 'done' ? '' : html`<button type="button" class="btn btn-s btn-icon btn-quiet" data-act="batchDrop" data-id="${it.id}" aria-label="Ta bort ${it.name}" title="Ta bort">${icon('x')}</button>`}</div>`;
 }
 function cardWork(it, st) {

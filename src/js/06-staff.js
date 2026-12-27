@@ -362,7 +362,7 @@ function manualPanel(d, m) {
   return html`
     <div class="two">
       <div class="panel"><div class="panel-h"><h2 class="h3">Gällande version</h2>${statusBadge(m)}</div>
-        <dl class="kv"><dt>Dokument</dt><dd>${m.title || m.fileName || 'Bruksanvisning'}</dd><dt>Version</dt><dd>${m.version || 'Saknas'}</dd><dt>Utgiven</dt><dd>${m.issued ? html`${fmtDate(m.issued)} <span class="muted">(${ageLabel(st.months)} sedan)</span>` : 'Saknas'}</dd><dt>Språk</dt><dd>${LANG[m.lang || '']}</dd><dt>Sidor</dt><dd class="num">${m.pageCount || (m.pages ? m.pages.length : '')}</dd><dt>Uppladdad</dt><dd>${fmtDate(m.uploadedAt)}</dd></dl>
+        <dl class="kv"><dt>Dokument</dt><dd>${m.title || m.fileName || 'Bruksanvisning'}</dd><dt>Version</dt><dd>${m.version || 'Saknas'}</dd><dt>Utgiven</dt><dd>${m.issued ? html`${fmtDate(m.issued)} <span class="muted">(${ageLabel(st.months)} sedan)</span>` : 'Saknas'}</dd><dt>Språk</dt><dd>${langName(m.lang)}</dd><dt>Sidor</dt><dd class="num">${m.pageCount || (m.pages ? m.pages.length : '')}</dd><dt>Uppladdad</dt><dd>${fmtDate(m.uploadedAt)}</dd></dl>
         <div class="rowflex mt14"><button class="btn btn-s" data-act="openManual" data-m="${m.id}">${icon('book', 'ic-s')}Läs manualen</button>${isAdmin() ? html`<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}Ladda upp ny version</button>` : ''}</div></div>
       <div class="panel"><div class="panel-h"><h2 class="h3">Versionshistorik</h2></div>
         ${hist.length ? html`<div class="stack">${hist.map(h => html`<div><strong>${h.version || 'Tidigare version'}</strong>${h.issued ? ', utgiven ' + fmtDate(h.issued) : ''}<div class="small muted">Ersatt ${fmtDate(h.replacedAt)}${h.note ? '. ' + h.note : ''}</div></div>`)}</div>` : html`<p class="muted">Ingen tidigare version är registrerad.</p>`}
@@ -378,7 +378,7 @@ INPUT.manualSearch = debounce(async el => {
   if (q.length < 2) { setHTML(out, ''); return; }
   const pages = await pagesOf(m), low = q.toLowerCase(), now = () => out.isConnected && el.value.trim() === q;
   if (!now()) return; /* mer är skrivet, och den sökningen är på väg */
-  if (!pages.length) { setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${NO_TEXT}</div></div>`); return; }
+  if (!pages.length) { setHTML(out, html`<div class="notice warn">${icon('warn')}<div>${noText()}</div></div>`); return; }
   let hits = pages.map(p => { const i = p.text.toLowerCase().indexOf(low); return i >= 0 ? { p, range: { start: i, end: i + q.length } } : null; }).filter(Boolean);
   if (!hits.length) {
     const words = terms(q), idx = await pageIndex(m, pages);

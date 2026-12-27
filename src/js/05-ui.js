@@ -1,6 +1,6 @@
 /* ===== Cleamu: gemensamma delar i gränssnittet ===== */
-const CATS = { get infusion() { return T('ui.cats.infusion'); }, get monitor() { return T('ui.cats.monitor'); }, get suction() { return T('ui.cats.suction'); }, get diathermy() { return T('ui.cats.diathermy'); }, get ventilator() { return T('ui.cats.ventilator'); }, get ecg() { return T('ui.cats.ecg'); }, get defib() { return T('ui.cats.defib'); }, get other() { return T('ui.cats.other'); } };
-const KINDS = { get start() { return T('ui.kinds.start'); }, get alarm() { return T('ui.kinds.alarm'); }, get clean() { return T('ui.kinds.clean'); }, get other() { return T('ui.cats.other'); } };
+const CATS = textMap('ui.cats', ['infusion', 'monitor', 'suction', 'diathermy', 'ventilator', 'ecg', 'defib', 'other']);
+const KINDS = textMap('ui.kinds', ['start', 'alarm', 'clean', 'other']);
 const devIcon = (d, cls = '') => html`<span class="devic ${cls}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'), cls === 'lg' ? 'ic-l' : '')}</span>`;
 const demoBadge = x => (x && x.demo ? html`<span class="badge b-demo">${T('common.sample')}</span>` : '');
 const statusBadge = m => { const s = manualStatus(m); return html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>`; };
@@ -21,7 +21,7 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
   const moved = rev != null && rev !== '' && !sameRev(rev, m);
   if (moved) range = null;
   const pages = await pagesOf(m);
-  if (!pages.length) { toast(NO_TEXT, 'crit'); return; }
+  if (!pages.length) { toast(noText(), 'crit'); return; }
   const st = { n: pages.some(p => p.n === page) ? page : pages[0].n };
   const stt = manualStatus(m);
   const d = drawer(html`
@@ -118,7 +118,7 @@ function alarmCard(r, { shown = '', mid = '' } = {}) {
       <div class="grow"><div class="alarm-label">${(b ? b.head : !e.ai && e.label) || T('common.alarm')}</div>
         <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${dev.name}</span></div></div></div>
     ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">${T('ui.fromPage', { page: b.page })}</span>${b.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</div><div class="excerpt-text">${b.text}</div></div>`
-      : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? NO_TEXT : html`${T('ui.noBlock', { page: e.sida || '?' })}`}</div></div>`}
+      : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? noText() : html`${T('ui.noBlock', { page: e.sida || '?' })}`}</div></div>`}
     ${e.mt ? mtCard(dev, { why: T('ui.needsTech'), code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
     ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>${T('ui.notVerified')}</div></div>` : ''}
     <div class="alarm-foot">

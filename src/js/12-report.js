@@ -287,7 +287,7 @@ V.rapport = {
     if (adminGate(el)) return;
     if (!REP.from) { const now = Date.now(); REP.to = dayKey(new Date(now)); REP.from = dayKey(new Date(addDays(dayStart(now), -89))); }
     setHTML(el, html`<div class="page-head"><h1 class="h1">Värderapport</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}<button class="btn" data-act="repPdf">${icon('download')}Ladda ner PDF</button></div>
-      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen. ${onlyHere('siffrorna gäller bara det som har gjorts', 'Frågor och ärenden')}</p>
+      <p class="page-sub">Vad ${BRAND} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen. ${onlyHere('store.onlyHereReport')}</p>
       <div class="rep-period">
         <div class="seg" role="group" aria-label="Period">${REP_PRESETS.map(([n, l]) => html`<button class="${REP.days === n ? 'is-on' : ''}" aria-pressed="${String(REP.days === n)}" data-act="repDays" data-n="${n}">${l}</button>`)}</div>
         ${REP.days === 0 ? html`<form class="rep-range" data-form="repRange">

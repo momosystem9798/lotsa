@@ -85,8 +85,8 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnim
    - {namn} i texten byts mot värdet med samma namn. {brand} är alltid appens namn, och {n} skrivs som ett tal.
    - Har texten formerna one och other väljs form efter talet n.
    - Är ett värde en mall, till exempel en länk, blir svaret en mall. Texten runt den är fortfarande ren text.
-   Slå upp texten när den ska visas. En text som sparas i en konstant följer inte med när språket byts. I en tabell med
-   texter går det att skriva get label() { return T('…'); }.
+   Slå upp texten när den ska visas. En text som sparas i en konstant följer inte med när språket byts. Tabeller med
+   texter görs med textMap, eller med get label() { return T('…'); }.
    Manualens text, exempeldatan och prompterna till AI:n ligger inte i språkfilerna. */
 const LANG_CODES = Object.keys(LANGS);
 const TEXTS = Object.fromEntries(LANG_CODES.map(c => [c, flatTexts(LANGS[c])]));
@@ -118,6 +118,8 @@ function T(key, p = {}) {
   });
   return vals.some(v => isRaw(v) || Array.isArray(v)) ? raw(vals.map(part).join('')) : vals.map(v => (v === null || v === false ? '' : v)).join('');
 }
+/* En tabell med texter som följer språket: textMap('ui.cats', ['ecg']).ecg är T('ui.cats.ecg'). */
+const textMap = (pre, keys) => Object.defineProperties({}, Object.fromEntries(keys.map(k => [k, { enumerable: true, get: () => T(`${pre}.${k}`) }])));
 /* Bokstavsordning på det språk som visas. */
 const byText = (a, b) => String(a).localeCompare(String(b), I18N.locale);
 

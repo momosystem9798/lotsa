@@ -225,7 +225,7 @@ function batchStep(it, k, text) { it.prog = Math.round(k * 100); it.progText = t
 const BATCH_BADGE = { save: ['b-brand', 'clock', 'Sparar'], fail: ['b-crit', 'warn', 'Kunde inte läsas'], todo: ['b-warn', 'edit', 'Saknar uppgifter'], ok: ['b-ok', 'check', 'Klar att spara'], done: ['b-ok', 'check', 'Sparad'] };
 function cardHead(it, st) {
   const [cls, ic, label] = BATCH_BADGE[st] || (st === 'busy' ? ['b-brand', 'clock', JOBS[it.job].badge] : ['', 'clock', 'Väntar']), n = it.pages ? it.pages.length : 0;
-  return html`<div class="bcard-h"><div class="grow"><h2 class="bcard-n" id="b-n-${it.id}">${it.name}</h2>${n ? html`<span class="row-sub">${n} ${n === 1 ? 'sida' : 'sidor'}${it.meta.lang ? ' på ' + LANG[it.meta.lang] : ''}</span>` : ''}</div>
+  return html`<div class="bcard-h"><div class="grow"><h2 class="bcard-n" id="b-n-${it.id}">${it.name}</h2>${n ? html`<span class="row-sub">${n} ${n === 1 ? 'sida' : 'sidor'}${it.meta.lang ? ' på ' + langName(it.meta.lang) : ''}</span>` : ''}</div>
     <span class="badge ${cls}">${icon(ic)}${label}</span>${st === 'save' || st === 'done' ? '' : html`<button type="button" class="btn btn-s btn-icon btn-quiet" data-act="batchDrop" data-id="${it.id}" aria-label="Ta bort ${it.name}" title="Ta bort">${icon('x')}</button>`}</div>`;
 }
 function cardWork(it, st) {

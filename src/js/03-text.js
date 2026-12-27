@@ -70,7 +70,7 @@ function detectLang(text) {
   if (sv + en < 6) return '';
   return sv >= en ? 'sv' : 'en';
 }
-const LANG = { sv: 'svenska', en: 'engelska', '': 'okänt språk' };
+const langName = code => T({ sv: 'text.swedish', en: 'text.english' }[code] || 'text.unknownLang');
 
 /* ----- Citatkontroll: finns AI:ns citat ordagrant i manualtexten? ----- */
 function normMap(text, alnumOnly, keepCase) {
@@ -215,8 +215,12 @@ function extractCodes(pages) {
   }
   return [...set];
 }
-const PRIO = { 'hög': { cls: 'p-hog', label: 'Hög prioritet' }, 'medel': { cls: 'p-medel', label: 'Medelhög prioritet' }, 'låg': { cls: 'p-lag', label: 'Låg prioritet' } };
-const prioOf = p => PRIO[String(p || '').toLowerCase().replace('medelhög', 'medel')] || null;
+/* Prioriteten står på svenska i larmregistret, även för en manual på engelska. */
+const PRIO = { 'hög': ['p-hog', 'text.prioHigh'], 'medelhög': ['p-medel', 'text.prioMedium'], 'medel': ['p-medel', 'text.prioMedium'], 'låg': ['p-lag', 'text.prioLow'] };
+function prioOf(p) {
+  const x = PRIO[String(p || '').toLowerCase()];
+  return x ? { cls: x[0], label: T(x[1]) } : null;
+}
 
 /* ----- Spärr för personnummer ----- */
 function findPNR(text) {

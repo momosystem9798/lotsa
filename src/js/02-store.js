@@ -57,12 +57,12 @@ function emit() {
 }
 function demote(e) {
   const code = e && e.code;
-  if (code === 'quota_exceeded') { toast('Lagringen är full. Ta bort äldre manualer eller data och försök igen.', 'crit'); return false; }
+  if (code === 'quota_exceeded') { toast(T('store.full'), 'crit'); return false; }
   const perm = ['not_granted', 'revoked', 'capability_disabled', 'capability_removed'].includes(code) || (code === 'invalid_argument' && S.canWrite !== true);
   if (!perm) return false;
   if (!S.readOnly) {
     S.readOnly = true;
-    toast('Den här visningen kan inte spara. Det du gör finns kvar tills sidan stängs.');
+    toast(T('store.readOnly'));
     emit();
   }
   return true;
@@ -167,7 +167,7 @@ const store = {
    något har sparats: först då syns det om visningen är skrivskyddad. */
 const savedWhere = () => (!store.useLive() ? 'memory' : STANDALONE ? 'browser' : 'shared');
 /* Fristående delas ingen data. Vyer som sammanställer personalens arbete säger det, annars ser de ut att gälla alla. */
-const onlyHere = (what, things) => (STANDALONE && !S.sandbox ? `Appen körs fristående, så ${what} i den här webbläsaren. ${things} från andra datorer syns inte här.` : '');
+const onlyHere = key => (STANDALONE && !S.sandbox ? T(key) : '');
 
 /* ----- Start: hämta funktionerna från värden och börja lyssna ----- */
 /* Bilder kan bara skickas när värden säger det (limits().images). En artefakt måste ha deklarerat det. */
@@ -329,20 +329,24 @@ const flags = () => forDevices('flags');
 const reports = () => forDevices('reports');
 const depts = () => memo('depts', () => [...new Set(devices().map(d => d.dept).filter(Boolean))].sort(byText));
 /* Felanmälningar har status new (Ny), doing (Pågår) eller done (Klar). Äldre anmälningar har open och closed. */
-const TICKET_STATUS = { new: 'Ny', doing: 'Pågår', done: 'Klar' };
+const TICKET_STATUS = textMap('store.ticket', ['new', 'doing', 'done']);
 const ticketStatus = r => (r.status === 'open' ? 'new' : r.status === 'closed' ? 'done' : TICKET_STATUS[r.status] ? r.status : 'new');
 const ticketOpen = r => ticketStatus(r) !== 'done';
 const openReportsFor = id => reports().filter(r => r.deviceId === id && ticketOpen(r));
 const openReportFor = id => openReportsFor(id)[0] || null;
 
 function manualStatus(m) {
-  if (!m) return { key: 'none', label: 'Manual saknas', cls: 'b-crit', ic: 'warn' };
+  if (!m) return { key: 'none', label: T('store.noManual'), cls: 'b-crit', ic: 'warn' };
   const mo = monthsSince(m.issued);
-  if (mo === null) return { key: 'unknown', label: 'Utgivningsdatum saknas', cls: 'b-warn', ic: 'warn', months: null };
-  if (mo >= S.settings.staleMonths) return { key: 'stale', label: 'Bör kontrolleras', cls: 'b-warn', ic: 'clock', months: mo };
-  return { key: 'ok', label: 'Aktuell', cls: 'b-ok', ic: 'check', months: mo };
+  if (mo === null) return { key: 'unknown', label: T('store.noIssued'), cls: 'b-warn', ic: 'warn', months: null };
+  if (mo >= S.settings.staleMonths) return { key: 'stale', label: T('store.check'), cls: 'b-warn', ic: 'clock', months: mo };
+  return { key: 'ok', label: T('store.current'), cls: 'b-ok', ic: 'check', months: mo };
 }
-const verLine = m => (m ? `${m.version || 'Version saknas'}${m.issued ? ', utgiven ' + fmtDate(m.issued) : ''}` : 'Ingen manual');
+function verLine(m) {
+  if (!m) return T('store.none');
+  const version = m.version || T('store.noVersion');
+  return m.issued ? T('store.verIssued', { version, date: fmtDate(m.issued) }) : version;
+}
 const contactsOf = d => {
   const c = (d && d.contacts) || {};
   const mt = { name: S.settings.mtName, phone: S.settings.mtPhone, hours: S.settings.mtHours, ...(c.mt || {}) };
@@ -353,7 +357,7 @@ const contactsOf = d => {
 /* ----- Manualtext -----
    Texten ligger i delar (parts) bredvid manualen och läses in först när den behövs. Går den inte att läsa, helt eller
    delvis, blir svaret en tom lista och manualen hamnar i unread. Då får inget säga att något inte står i manualen. */
-const NO_TEXT = 'Manualens text kunde inte läsas in. Försök igen eller ladda om sidan. Hjälper det inte behöver manualen laddas upp igen.';
+const noText = () => T('store.noText');
 const pageCache = new Map(), unread = new Set();
 async function pagesOf(m) {
   if (!m) return [];

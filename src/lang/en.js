@@ -365,7 +365,8 @@ LANGS.en = {
     kinds: {
       start: 'Start-up',
       alarm: 'Alarms and faults',
-      clean: 'Cleaning'
+      clean: 'Cleaning',
+      other: 'Other'
     },
     notAll: 'Not all manuals are included',
     phi: 'Never enter names, personal identity numbers or other patient information. The answers are based on the manual and do not replace clinical judgement.',
@@ -447,5 +448,65 @@ LANGS.en = {
     commentPnr: 'The comment seems to contain a personal identity number. Remove it.',
     flagNotSaved: 'The flag could not be saved. Try again.',
     flagThanks: 'Thank you. The answer has been flagged for review.'
+  },
+  store: {
+    full: 'The storage is full. Remove older manuals or data and try again.',
+    readOnly: 'This view cannot save. What you do is kept until the page is closed.',
+    onlyHereReport: 'The app is running standalone, so the figures only cover what has been done in this browser. Questions and tickets from other computers are not shown here.',
+    onlyHereQueue: 'The app is running standalone, so the queue exists only in this browser. Tickets from other computers are not shown here.',
+    onlyHereCourses: 'The app is running standalone, so the courses and certificates exist only in this browser. Certificates from other computers are not shown here.',
+    ticket: {
+      new: 'New',
+      doing: 'In progress',
+      done: 'Done'
+    },
+    noManual: 'No manual',
+    noIssued: 'No issue date',
+    check: 'Should be checked',
+    current: 'Current',
+    none: 'No manual',
+    noVersion: 'No version',
+    verIssued: '{version}, issued {date}',
+    noText: 'The text of the manual could not be loaded. Try again or reload the page. If that does not help, the manual needs to be uploaded again.'
+  },
+  text: {
+    swedish: 'Swedish',
+    english: 'English',
+    unknownLang: 'unknown language',
+    prioHigh: 'High priority',
+    prioMedium: 'Medium priority',
+    prioLow: 'Low priority'
+  },
+  ai: {
+    needsKey: 'AI answers are turned off until an API key for Claude is added.',
+    notInView: 'AI answers are not available in this view.',
+    notAllowed: 'AI answers are not allowed in this view.',
+    notHere: 'AI answers are not available here.',
+    noAnswer: 'The AI service did not respond. Try again in a while.',
+    detail: '(Error from the service: {detail})',
+    micNotAllowed: 'Dictation is not allowed here. Type instead.',
+    micLang: "Dictation in English is not supported here. Press again to try the browser's language.",
+    micNone: 'Dictation is not available here.',
+    micFailed: 'Dictation could not start. Try again.',
+    notAllowedLong: 'AI answers are not allowed in this view. You can still search the manual, look up alarm codes and read quick cards.',
+    rateLimited: 'There are too many questions right now, or you have reached your usage limit. Wait a while and try again.',
+    session: 'You need to sign in to Claude again to get AI answers.',
+    refused: 'The question could not be answered. Rephrase it and try again.',
+    tooLarge: 'There was too much text to search. Choose a device or ask a narrower question.',
+    badImage: 'The picture could not be read. Try another file.',
+    badJson: 'The AI gave an answer that could not be interpreted. Try again.',
+    noKey: 'AI answers need an API key. Add it under Settings or in the box at the top.',
+    badKey: 'The API key was not accepted. Check it under Settings.',
+    billing: 'The API account has no credits left. Add credits in the Claude Console and try again.',
+    offline: 'The AI service could not be reached. Check the internet connection and try again.',
+    sdk: 'The AI library could not be loaded. Check the internet connection and reload the page.',
+    localOffline: 'The local AI is not responding. Restart {brand} and try again.',
+    localError: 'The local AI returned an error. Try again or restart {brand}.',
+    unverified: 'The AI did not point to lines that exist in the manual, so no excerpt is shown.',
+    localLoading: 'The local AI is still starting. Wait half a minute and try again.',
+    noImages: 'This view cannot send pictures to the AI, so scanned pages cannot be read here.',
+    noClinical: '{brand} makes no clinical assessments. Follow the prescription, ask the responsible physician and follow local routines.',
+    noExcerpt: 'No excerpt in the manual answers the question.',
+    mic: 'Dictate'
   }
 };

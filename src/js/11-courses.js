@@ -491,7 +491,7 @@ ACT.kStart = async el => {
   if (!c || !m || courseStale(c, m) || (!courseLive(c) && !isAdmin())) return;
   el.disabled = true;
   const pages = await pagesOf(m);
-  if (!pages.length) { toast(NO_TEXT, 'crit'); el.disabled = false; return; }
+  if (!pages.length) { toast(noText(), 'crit'); el.disabled = false; return; }
   Object.assign(PLAY, { c: clone(c), m, d, pages, step: 'mod', i: 0, saved: null, preview: !courseLive(c) });
   Object.assign(PLAY, { order: freshOrder(), picks: PLAY.c.questions.map(() => null) });
   playGo();
@@ -598,7 +598,7 @@ V.kompetens = {
   render(el) {
     if (adminGate(el)) return;
     setHTML(el, html`<div class="page-head"><h1 class="h1">Kompetens</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}</div>
-      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a> ${onlyHere('kurserna och intygen finns bara', 'Intyg')}</p>
+      <p class="page-sub">Apparatkörkort per person och utrustning. Ett kompetensintyg slutar gälla när en ny version av manualen laddas upp eller när giltighetstiden har gått ut, ${S.settings.certMonths || 12} månader om inget annat anges för kursen. <a href="#installningar">Ändra giltighetstiden</a> ${onlyHere('store.onlyHereCourses')}</p>
       <div class="tabs" role="tablist" id="kompTabs"></div><div id="kompBody"></div>`);
     this.update();
   },
@@ -775,7 +775,7 @@ function drawEditor(el, d, m) {
   /* Utan manualens text går varken modulerna eller frågorna att kontrollera, och alla skulle se ut att vara fel. */
   if (!stale && !ED.pages.length) {
     ED.sig = '';
-    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${NO_TEXT}<br><button type="button" class="btn btn-s" data-act="kaReload">Försök igen</button></div></div>`);
+    setHTML(el, html`${head}<div class="notice crit">${icon('warn')}<div>${noText()}<br><button type="button" class="btn btn-s" data-act="kaReload">Försök igen</button></div></div>`);
     return;
   }
   ED.sig = edSig(c, m);

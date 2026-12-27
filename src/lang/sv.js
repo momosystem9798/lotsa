@@ -373,7 +373,8 @@ LANGS.sv = {
     kinds: {
       start: 'Uppstart',
       alarm: 'Larm och fel',
-      clean: 'Rengöring'
+      clean: 'Rengöring',
+      other: 'Övrigt'
     },
     notAll: 'Alla manualer är inte med',
     phi: 'Skriv aldrig namn, personnummer eller andra patientuppgifter. Svaren bygger på manualen och ersätter inte klinisk bedömning.',
@@ -455,5 +456,68 @@ LANGS.sv = {
     commentPnr: 'Kommentaren ser ut att innehålla ett personnummer. Ta bort det.',
     flagNotSaved: 'Flaggningen kunde inte sparas. Försök igen.',
     flagThanks: 'Tack. Svaret är flaggat för granskning.'
+  },
+  /* Lagringen (02-store.js) */
+  store: {
+    full: 'Lagringen är full. Ta bort äldre manualer eller data och försök igen.',
+    readOnly: 'Den här visningen kan inte spara. Det du gör finns kvar tills sidan stängs.',
+    onlyHereReport: 'Appen körs fristående, så siffrorna gäller bara det som har gjorts i den här webbläsaren. Frågor och ärenden från andra datorer syns inte här.',
+    onlyHereQueue: 'Appen körs fristående, så kön finns bara i den här webbläsaren. Ärenden från andra datorer syns inte här.',
+    onlyHereCourses: 'Appen körs fristående, så kurserna och intygen finns bara i den här webbläsaren. Intyg från andra datorer syns inte här.',
+    ticket: {
+      new: 'Ny',
+      doing: 'Pågår',
+      done: 'Klar'
+    },
+    noManual: 'Manual saknas',
+    noIssued: 'Utgivningsdatum saknas',
+    check: 'Bör kontrolleras',
+    current: 'Aktuell',
+    none: 'Ingen manual',
+    noVersion: 'Version saknas',
+    verIssued: '{version}, utgiven {date}',
+    noText: 'Manualens text kunde inte läsas in. Försök igen eller ladda om sidan. Hjälper det inte behöver manualen laddas upp igen.'
+  },
+  /* Manualtexten (03-text.js) */
+  text: {
+    swedish: 'svenska',
+    english: 'engelska',
+    unknownLang: 'okänt språk',
+    prioHigh: 'Hög prioritet',
+    prioMedium: 'Medelhög prioritet',
+    prioLow: 'Låg prioritet'
+  },
+  /* AI:n: fel och röstinmatning (04-ai.js) */
+  ai: {
+    needsKey: 'AI-svar är avstängda tills en API-nyckel för Claude läggs in.',
+    notInView: 'AI-svar är inte tillgängliga i den här visningen.',
+    notAllowed: 'AI-svar är inte tillåtna i den här visningen.',
+    notHere: 'AI-svar är inte tillgängliga här.',
+    noAnswer: 'AI-tjänsten svarade inte. Försök igen om en stund.',
+    detail: '(Fel från tjänsten: {detail})',
+    micNotAllowed: 'Röstinmatning är inte tillåten här. Skriv i stället.',
+    micLang: 'Diktering på svenska stöds inte här. Tryck igen för att prova med webbläsarens språk.',
+    micNone: 'Röstinmatning är inte tillgänglig här.',
+    micFailed: 'Röstinmatningen kunde inte starta. Försök igen.',
+    notAllowedLong: 'AI-svar är inte tillåtna i den här visningen. Du kan fortfarande söka i manualen, slå upp larmkoder och läsa snabbkort.',
+    rateLimited: 'Det ställs för många frågor just nu, eller så är din användningsgräns nådd. Vänta en stund och försök igen.',
+    session: 'Du behöver logga in i Claude igen för att få AI-svar.',
+    refused: 'Frågan kunde inte besvaras. Formulera om den och försök igen.',
+    tooLarge: 'Underlaget blev för stort. Välj en enhet eller ställ en snävare fråga.',
+    badImage: 'Bilden kunde inte läsas. Prova en annan fil.',
+    badJson: 'AI:n gav ett svar som inte gick att tolka. Försök igen.',
+    noKey: 'AI-svar kräver en API-nyckel. Lägg in den under Inställningar eller via rutan högst upp.',
+    badKey: 'API-nyckeln godtogs inte. Kontrollera den under Inställningar.',
+    billing: 'API-kontot saknar krediter. Fyll på i Claude Console och försök igen.',
+    offline: 'Kunde inte nå AI-tjänsten. Kontrollera internetanslutningen och försök igen.',
+    sdk: 'AI-biblioteket kunde inte laddas. Kontrollera internetanslutningen och ladda om sidan.',
+    localOffline: 'Den lokala AI:n svarar inte. Starta om {brand} och försök igen.',
+    localError: 'Den lokala AI:n gav ett fel. Försök igen eller starta om {brand}.',
+    unverified: 'AI:n pekade inte ut rader som finns i manualen, så inget utdrag visas.',
+    localLoading: 'Den lokala AI:n startar fortfarande. Vänta en halv minut och försök igen.',
+    noImages: 'Den här visningen kan inte skicka bilder till AI:n, så skannade sidor kan inte tolkas här.',
+    noClinical: '{brand} gör inga kliniska bedömningar. Följ ordinationen, fråga ansvarig läkare och följ lokala rutiner.',
+    noExcerpt: 'Inget utdrag i manualen besvarar frågan.',
+    mic: 'Tala in'
   }
 };
