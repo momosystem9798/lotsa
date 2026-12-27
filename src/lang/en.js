@@ -82,7 +82,7 @@ LANGS.en = {
     menu: 'Menu',
     mainMenu: 'Main menu',
     quickMenu: 'Quick menu',
-    toHome: '{brand}, go to the start page',
+    toHome: 'go to the start page',
     tagline: 'The manual that answers',
     role: 'Role',
     staff: 'Staff',
@@ -90,7 +90,6 @@ LANGS.en = {
     demo: 'Demo, 3 minutes',
     viewAs: 'View the app as',
     tour: 'Tour',
-    startTour: 'Start the tour',
     inDemo: 'Demo with an invented ward and invented data. Nothing is saved.',
     slow: 'The storage is not responding yet. Sample data is shown, but saved manuals and tips may be missing until it responds.',
     noStore: 'This view has no storage. What you add stays until the page is closed.',
@@ -129,7 +128,8 @@ LANGS.en = {
     alarm: 'Alarm',
     gateTitle: 'This page is for managers',
     gateText: 'The overview, reviews, manual versions and logs are handled by biomed or the ward manager. In the prototype you switch role yourself.',
-    gateBtn: 'View as manager'
+    gateBtn: 'View as manager',
+    skip: 'Skip to the content'
   },
   about: {
     exQuote: '“{alarm} (high priority)”',

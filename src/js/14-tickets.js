@@ -360,7 +360,7 @@ ACT.ticketOpen = el => {
   if (!r) return;
   Object.assign(TK, { id: r.id, sig: JSON.stringify(r) });
   /* Har ärendet lämnat listan, till exempel när det blev klart, går fokus till fliken i stället för att försvinna. */
-  const back = () => { const tab = document.activeElement === document.body && $('#tkTabs .is-on'); if (tab) tab.focus(); };
+  const back = () => { const tab = focusFree() && $('#tkTabs .is-on'); if (tab) tab.focus(); };
   TK.o = modal(ticketTpl(r), { wide: true, onClose: () => { TK.o = null; TK.id = ''; queueMicrotask(back); } });
 };
 /* Ritar om det öppna ärendet när det har ändrats, här eller av någon annan. Påbörjad kommentar och fokus behålls. */

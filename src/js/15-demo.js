@@ -127,7 +127,7 @@ function showStop() {
   /* Knappen som startade demon har ritats om. Fokus läggs på den nya, i första hand den på sidan. */
   const back = () => {
     const b = [...$$('#view [data-act="demo"]'), ...$$('[data-act="demo"]')].find(x => x.getClientRects().length);
-    if (b && document.activeElement === document.body) b.focus({ preventScroll: true });
+    if (b && focusFree()) b.focus({ preventScroll: true });
   };
   if (location.hash === k.hash) { render(); back(); }
   else { waitRoute().then(back); location.hash = k.hash; }

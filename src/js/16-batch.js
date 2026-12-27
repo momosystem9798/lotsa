@@ -199,15 +199,6 @@ function batchDiff(it) {
 /* ----- Sidan -----
    Korten ritas om del för del, och bara delar som har ändrats. Fälten ritas aldrig om medan man skriver, och en knapp
    byts inte ut under fingret varje gång ett förlopp går framåt. */
-const painted = new WeakMap();
-function repaint(el, tpl, key = part(tpl)) {
-  if (!el || painted.get(el) === key) return;
-  const a = el.contains(document.activeElement) ? focusSel(document.activeElement) : '';
-  painted.set(el, key);
-  setHTML(el, tpl);
-  const f = a && $(a, el);
-  if (f) f.focus({ preventScroll: true });
-}
 let batchQueued = false;
 function batchSoon() {
   if (batchQueued) return;
@@ -420,7 +411,7 @@ ACT.batchSave = async () => {
     if (c) c.scrollIntoView({ block: 'start' });
   }
   const s = $('#bBar') && !$('#bBar').hidden ? $('#bStat') : $('#bFile');
-  if (s && document.activeElement === document.body) s.focus();
+  if (s && focusFree()) s.focus();
 };
 
 /* Filer kan släppas var som helst på sidan. Annars öppnar webbläsaren en PDF som hamnar bredvid rutan, och då försvinner

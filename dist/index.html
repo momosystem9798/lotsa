@@ -24,17 +24,19 @@
   --font-code:"Atkinson Hyperlegible Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   color-scheme:light;
   --bg:var(--mist); --surface:#fff; --surface-2:#e8eeee; --surface-3:#dbe5e5;
-  --ink:var(--sea); --ink-2:#3e5962; --ink-3:#5a747c;
-  --line:#d3dddd; --line-2:#b4c3c4;
+  /* Text i --ink-3 och starkare har minst 4,5:1 mot alla ytor, också de färgade. --field är kanten runt fält och
+     reglage, och har minst 3:1 mot ytorna runt om. --line och --line-2 är bara dekoration. */
+  --ink:var(--sea); --ink-2:#3e5962; --ink-3:#4e676f;
+  --line:#d3dddd; --line-2:#b4c3c4; --field:#6f8488;
   --brand:var(--petrol); --brand-strong:#0b5560; --brand-ink:#fff; --brand-soft:#dcedee;
   --focus:#0b5560;
   --paper-ink:#2b2a22; --paper-line:#e6dcc0; --marker-ink:#2b2a22;
-  --good:#1c7a4a; --good-soft:#def1e6; --warn:#9a4a06; --warn-soft:#fcecd9; --crit:#b3261e; --crit-soft:#fbe4e1; --crit-ink:#fff; --info-soft:#e3eef7;
+  --good:#1a7245; --good-soft:#def1e6; --warn:#9a4a06; --warn-soft:#fcecd9; --crit:#b3261e; --crit-soft:#fbe4e1; --crit-ink:#fff; --info-soft:#e3eef7;
   --tip-bg:#fff6d6; --tip-line:#dcc05f; --tip-ink:#3b3211;
   --prio-high:#c62828; --prio-med:#f2c200; --prio-low:#17a2bd;
   --shadow:0 12px 32px rgba(13,43,51,.16),0 2px 6px rgba(13,43,51,.08);
   --scrim:rgba(13,43,51,.45);
-  --viz-1:#008fa1; --viz-2:#e8703a; --viz-3:#6250d6; --viz-4:#b5407f; --viz-mute:#c5d0d2; --viz-grid:#e3eaea; --viz-axis:#b4c3c4;
+  --viz-1:#008fa1; --viz-2:#e8703a; --viz-3:#6250d6; --viz-4:#b5407f; --viz-mute:#80939a; --viz-grid:#e3eaea; --viz-axis:#b4c3c4;
   --seq-1:#dcf0f2; --seq-2:#a9d9df; --seq-3:#6cbcc7; --seq-4:#1c8594; --seq-5:#0a5e6b; --seq-ink-a:#0d2b33; --seq-ink-b:#fff;
   --r-s:6px; --r-m:10px; --r-l:14px;
 }
@@ -43,7 +45,7 @@
     color-scheme:dark;
     --bg:#0b1719; --surface:#122226; --surface-2:#192d32; --surface-3:#21383e;
     --ink:#e4eeee; --ink-2:#a9bdc1; --ink-3:#8ba2a7;
-    --line:#273d42; --line-2:#3a5258;
+    --line:#273d42; --line-2:#3a5258; --field:#6b868d;
     --brand:#58c0ca; --brand-strong:#7fd3dc; --brand-ink:#05292e; --brand-soft:#173a40;
     --focus:#7fd3dc;
     --paper:#231f14; --paper-ink:#ebe3cc; --paper-line:#3a3423; --marker:#7a5f0c; --marker-ink:#fff6d6;
@@ -52,7 +54,7 @@
     --prio-high:#ef5350; --prio-med:#f2c200; --prio-low:#35bcd4;
     --shadow:0 12px 32px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.35);
     --scrim:rgba(0,0,0,.6);
-    --viz-1:#29a3b3; --viz-2:#d95926; --viz-3:#9085e9; --viz-4:#d55181; --viz-mute:#3a4c50; --viz-grid:#22363b; --viz-axis:#3a5258;
+    --viz-1:#29a3b3; --viz-2:#d95926; --viz-3:#9085e9; --viz-4:#d55181; --viz-mute:#5f757a; --viz-grid:#22363b; --viz-axis:#3a5258;
     --seq-1:#17393f; --seq-2:#1c525b; --seq-3:#23717d; --seq-4:#3fa3b1; --seq-5:#7fcdd7; --seq-ink-a:#e4eeee; --seq-ink-b:#05292e;
   }
 }
@@ -60,7 +62,7 @@
   color-scheme:dark;
   --bg:#0b1719; --surface:#122226; --surface-2:#192d32; --surface-3:#21383e;
   --ink:#e4eeee; --ink-2:#a9bdc1; --ink-3:#8ba2a7;
-  --line:#273d42; --line-2:#3a5258;
+  --line:#273d42; --line-2:#3a5258; --field:#6b868d;
   --brand:#58c0ca; --brand-strong:#7fd3dc; --brand-ink:#05292e; --brand-soft:#173a40;
   --focus:#7fd3dc;
   --paper:#231f14; --paper-ink:#ebe3cc; --paper-line:#3a3423; --marker:#7a5f0c; --marker-ink:#fff6d6;
@@ -69,15 +71,15 @@
   --prio-high:#ef5350; --prio-med:#f2c200; --prio-low:#35bcd4;
   --shadow:0 12px 32px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.35);
   --scrim:rgba(0,0,0,.6);
-  --viz-1:#29a3b3; --viz-2:#d95926; --viz-3:#9085e9; --viz-4:#d55181; --viz-mute:#3a4c50; --viz-grid:#22363b; --viz-axis:#3a5258;
+  --viz-1:#29a3b3; --viz-2:#d95926; --viz-3:#9085e9; --viz-4:#d55181; --viz-mute:#5f757a; --viz-grid:#22363b; --viz-axis:#3a5258;
   --seq-1:#17393f; --seq-2:#1c525b; --seq-3:#23717d; --seq-4:#3fa3b1; --seq-5:#7fcdd7; --seq-ink-a:#e4eeee; --seq-ink-b:#05292e;
 }
 /* Nattläge: dämpat, varmt och med lite blått ljus. Väljs i appen och gäller oavsett tema. */
 :root.night,:root.night[data-theme]{
   color-scheme:dark;
   --bg:#08090a; --surface:#111314; --surface-2:#191c1d; --surface-3:#232728;
-  --ink:#ecdfc6; --ink-2:#b8ab92; --ink-3:#93886f;
-  --line:#2a2824; --line-2:#3d3a33;
+  --ink:#ecdfc6; --ink-2:#b8ab92; --ink-3:#9a8f76;
+  --line:#2a2824; --line-2:#3d3a33; --field:#756d5c;
   --brand:#eaae45; --brand-strong:#f4c66f; --brand-ink:#1b1203; --brand-soft:#2b210d;
   --focus:#f4c66f;
   --paper:#1c1a13; --paper-ink:#e8dcc0; --paper-line:#34301f; --marker:#6b540b; --marker-ink:#fff3cf;
@@ -85,7 +87,7 @@
   --tip-bg:#2a240f; --tip-line:#5e521c; --tip-ink:#efe2b0;
   --prio-high:#ef5350; --prio-med:#f2c200; --prio-low:#35bcd4;
   /* Diagram: samma seriefärger som i mörkt läge (kontrollerade mot nattytan), varma neutrala toner för rutnät och skala. */
-  --viz-1:#29a3b3; --viz-2:#d95926; --viz-3:#9085e9; --viz-4:#d55181; --viz-mute:#3d3a33; --viz-grid:#24221e; --viz-axis:#4a463c;
+  --viz-1:#29a3b3; --viz-2:#d95926; --viz-3:#9085e9; --viz-4:#d55181; --viz-mute:#6b6454; --viz-grid:#24221e; --viz-axis:#4a463c;
   --seq-1:#2a2412; --seq-2:#4a3b16; --seq-3:#7a5f1d; --seq-4:#b88a2c; --seq-5:#eaae45; --seq-ink-a:#ecdfc6; --seq-ink-b:#1b1203;
   --shadow:0 12px 32px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.4);
   --scrim:rgba(0,0,0,.72);
@@ -104,12 +106,18 @@ ol,ul{margin:0;padding-left:1.4em}
 img,svg{max-width:100%}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+/* På mörka ytor syns inte den vanliga fokusfärgen. */
+.intro :focus-visible,.toast :focus-visible{outline-color:currentColor}
+.intro .btn-primary:focus-visible{outline-color:var(--bg)}
+/* Där behållaren klipper det som sticker ut ligger ramen innanför kanten. */
+.rows .stretch:focus-visible,.omni-sug :focus-visible,.todo a:focus-visible,a.kpi:focus-visible,.tabs button:focus-visible,.tabbar :focus-visible{outline-offset:-3px}
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
 .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ic-s{width:16px;height:16px}
 .ic-l{width:28px;height:28px}
 .ic-xl{width:40px;height:40px;stroke-width:1.6}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#live{top:0}
 .num{font-variant-numeric:tabular-nums}
 .code{font-family:var(--font-code);font-weight:700;letter-spacing:.01em}
 .muted{color:var(--ink-3)}
@@ -140,6 +148,9 @@ img,svg{max-width:100%}
 #topbarRight{display:flex;align-items:center;gap:2px}
 /* position håller kvar dold text (.sr) i den rullande ytan. Utan den går hela sidan att rulla förbi slutet. */
 .main{position:relative;overflow:auto;min-width:0;outline:none;scroll-padding-top:16px}
+/* Knappen som hoppar förbi menyn syns bara när man har tabbat till den. */
+.skip{position:fixed;top:8px;left:8px;z-index:95;min-height:44px;padding:10px 18px;border:0;border-radius:var(--r-m);background:var(--ink);color:var(--bg);font-weight:700}
+.skip:not(:focus){opacity:0;pointer-events:none}
 .view{max-width:1120px;padding:28px 32px 72px}
 .view.narrow{max-width:820px}
 .tabbar{display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);border-top:1px solid var(--line);padding:4px 4px 6px}
@@ -183,7 +194,8 @@ img,svg{max-width:100%}
 .btn-quiet:hover{background:var(--brand-soft)}
 .btn-danger{border-color:var(--crit);color:var(--crit)}
 .btn-danger:hover{background:var(--crit-soft)}
-.btn-crit{background:var(--crit);border-color:var(--crit);color:var(--crit-ink)}
+.btn-crit,.btn-crit:hover{background:var(--crit);border-color:var(--crit);color:var(--crit-ink)}
+.btn-crit:hover{filter:brightness(.92)}
 .btn-s{min-height:36px;padding:6px 12px;font-size:14.5px;border-radius:8px}
 .btn-lg{min-height:54px;padding:12px 22px;font-size:17.5px}
 .btn-icon{width:44px;padding:0}
@@ -197,20 +209,22 @@ img,svg{max-width:100%}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px;border:1px solid var(--line-2);border-radius:99px;background:var(--surface);color:var(--ink-2);font-weight:600;font-size:15px}
 .chip:hover{border-color:var(--brand)}
 .chip.is-on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.chip .n{font-weight:400;opacity:.75}
+.chip .n{font-weight:400}
 .star{display:inline-grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--ink-3)}
 .star:hover{background:var(--surface-2)}
-.star.is-on{color:var(--beacon)}
-.star.is-on .ic{fill:currentColor}
+.star.is-on{color:var(--warn)}
+.star.is-on .ic{fill:var(--beacon)}
 .linkbtn{border:0;background:none;padding:0;color:var(--brand);text-decoration:underline;text-underline-offset:3px;font-weight:600}
 
 /* ---------- Formulär ---------- */
 .field{display:grid;gap:5px}
 .field>label,.label{font-weight:600;font-size:15px}
 .hint{font-size:14px;color:var(--ink-3)}
-.input,.select,.textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line-2);border-radius:var(--r-m);background:var(--surface);color:var(--ink)}
+.field-err{font-size:14.5px;font-weight:600;color:var(--crit)}
+.input,.select,.textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--field);border-radius:var(--r-m);background:var(--surface);color:var(--ink)}
 .textarea{min-height:88px;resize:vertical;line-height:1.45}
 .input:focus,.select:focus,.textarea:focus{outline:3px solid var(--focus);outline-offset:1px}
+[aria-invalid="true"]{border-color:var(--crit)}
 .input::placeholder,.textarea::placeholder{color:var(--ink-3);opacity:1}
 .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .formgrid .full{grid-column:1/-1}
@@ -222,7 +236,7 @@ img,svg{max-width:100%}
 .check{display:flex;align-items:flex-start;gap:10px;padding:8px 0}
 .check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--brand);flex:none}
 .switch{display:flex;align-items:center;gap:12px}
-.switch input{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--line-2);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
+.switch input{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--field);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .15s}
 .switch input:checked{background:var(--brand)}
 .switch input:checked::after{transform:translateX(18px)}
@@ -245,6 +259,7 @@ img,svg{max-width:100%}
 .notice.ok .ic{color:var(--good)}
 .notice strong{display:block}
 .notice .btn{margin-top:8px}
+.notice .muted,.notice .hint,.mtcard .muted{color:var(--ink-2)}
 .empty{padding:28px 20px;border:1px dashed var(--line-2);border-radius:var(--r-l);text-align:left;color:var(--ink-2);display:grid;gap:10px;justify-items:start}
 .empty .h3{color:var(--ink)}
 .phi{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink-3)}
@@ -400,8 +415,8 @@ img,svg{max-width:100%}
 .mtcard-rows{display:grid;gap:6px}
 .mtcard-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 .composer-wrap{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 0 12px;background:linear-gradient(to bottom,transparent,var(--bg) 14px);z-index:2}
-.composer{display:flex;align-items:flex-end;gap:6px;padding:6px;background:var(--surface);border:1.5px solid var(--line-2);border-radius:16px}
-.composer:focus-within{border-color:var(--brand)}
+.composer{display:flex;align-items:flex-end;gap:6px;padding:6px;background:var(--surface);border:1.5px solid var(--field);border-radius:16px}
+.composer:has(textarea:focus),.omni-box:has(input:focus){outline:3px solid var(--focus);outline-offset:1px}
 .composer textarea{flex:1;min-width:0;min-height:44px;max-height:160px;padding:10px 10px;border:0;background:none;resize:none;outline:none;line-height:1.4}
 .composer textarea::placeholder{color:var(--ink-3);opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mic.is-live{background:var(--crit);border-color:var(--crit);color:var(--crit-ink);animation:pulse 1.2s infinite}
@@ -561,7 +576,8 @@ img,svg{max-width:100%}
 .nbtn{display:grid;justify-items:start;align-content:space-between;gap:16px;min-height:150px;padding:20px;border:0;border-radius:20px;background:var(--brand);color:var(--brand-ink);font:800 24px/1.15 var(--font-display);text-align:left;letter-spacing:-.01em}
 .nbtn:active{transform:scale(.985)}
 .nbtn.alt{background:var(--surface-2);color:var(--ink);border:1.5px solid var(--line-2)}
-.nbtn.is-on{outline:4px solid var(--ink);outline-offset:2px}
+.nbtn.is-on{box-shadow:0 0 0 2px var(--bg),0 0 0 6px var(--ink)}
+.nbtn.is-on:focus-visible{outline-offset:7px}
 @media (max-width:640px){.ngrid{grid-template-columns:minmax(0,1fr)}.nbtn{min-height:92px;grid-auto-flow:column;align-content:center;align-items:center;justify-content:start;font-size:23px}}
 .npick{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .npick button{display:flex;align-items:center;gap:14px;min-height:84px;padding:14px 18px;border:1.5px solid var(--line-2);border-radius:18px;background:var(--surface);text-align:left;font-size:19px;font-weight:700;line-height:1.2}
@@ -621,8 +637,9 @@ a.kpi:hover{background:var(--brand-soft)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink-2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:12px;height:12px;border-radius:3px;flex:none}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums}
 .segbar{display:flex;gap:2px;height:28px}
-.segbar>div{display:flex;align-items:center;padding:0 8px;border-radius:4px;font:700 13.5px/1 var(--font-body);color:#fff;min-width:0;overflow:hidden;white-space:nowrap}
+.segbar>div{min-width:0;border-radius:4px}
 .meters{display:grid;gap:10px}
 .meter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
 .meter-name{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
@@ -895,8 +912,10 @@ a.kpi:hover{background:var(--brand-soft)}
 @media (max-width:640px){.tour-on .drawer{max-height:calc(94% - var(--tour-h) - 36px);border-radius:18px}.tour-on .modal{border-radius:18px}.tour-on .modal-f,.tour-on .drawer-f{display:none}}
 .tour-prog{font-size:13.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
+/* Den som har valt mindre rörelse i sitt system får ingen alls. Övergångarna stängs av helt. En mycket kort övergång ger
+   varje element en egen, och då kommer en ny färg fram en nivå i taget när nattläget lämnas. */
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
 }
 
 /* ---------- Hjälpklasser ---------- */
@@ -1020,7 +1039,6 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
   .kmatrix .kcell::before{content:attr(data-l);flex:1 1 130px}
   .kmatrix .kcell.is-none{display:none}
   .kmatrix .kdate{margin:0}
-  .segbar>div{justify-content:center;padding:0}
   .rep-table{font-size:13px}
   .rep-table th,.rep-table td{padding:8px 5px;font-size:13px;white-space:normal;vertical-align:bottom}
   .heat,.heat tbody{display:block}
@@ -1096,31 +1114,33 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
 <symbol id="i-cat-other" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M14 10.500h3M14 13.500h3"/></symbol>
 </defs></svg>
 <div class="app" id="app">
+  <button type="button" class="skip" data-act="skip" data-text="nav.skip">Hoppa till innehållet</button>
   <aside class="rail" id="rail" data-label="nav.menu" aria-label="Meny">
-    <a class="brand" href="#hem" data-label="nav.toHome" aria-label="Cleamu, till startsidan">
+    <a class="brand" href="#hem">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--brand)"/><path d="M19.450 11.050a7 7 0 1 0 0 9.900" fill="none" stroke="var(--brand-ink)" stroke-width="3.200" stroke-linecap="round"/><circle cx="22.600" cy="16" r="2.600" fill="var(--beacon)"/></svg>
-      <span><span class="brand-name">Cleamu</span><span class="brand-tag" data-text="nav.tagline">Manualen som svarar</span></span>
+      <span><span class="brand-name">Cleamu</span><span class="brand-tag" data-text="nav.tagline">Manualen som svarar</span><span class="sr">, <span data-text="nav.toHome">till startsidan</span></span></span>
     </a>
     <nav class="nav" id="nav" data-label="nav.mainMenu" aria-label="Huvudmeny"></nav>
     <div class="rail-foot" id="railFoot"></div>
   </aside>
   <header class="topbar" id="topbar">
-    <a class="brand" href="#hem" data-label="nav.toHome" aria-label="Cleamu, till startsidan">
+    <a class="brand" href="#hem">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--brand)"/><path d="M19.450 11.050a7 7 0 1 0 0 9.900" fill="none" stroke="var(--brand-ink)" stroke-width="3.200" stroke-linecap="round"/><circle cx="22.600" cy="16" r="2.600" fill="var(--beacon)"/></svg>
-      <span class="brand-name">Cleamu</span>
+      <span class="brand-name">Cleamu</span><span class="sr">, <span data-text="nav.toHome">till startsidan</span></span>
     </a>
     <span class="sp"></span>
     <div id="topbarRight"></div>
   </header>
   <main class="main" id="main" tabindex="-1">
-    <div id="banner"></div>
+    <div id="banner" role="status"></div>
     <div class="view" id="view"></div>
   </main>
   <nav class="tabbar" id="tabbar" data-label="nav.quickMenu" aria-label="Snabbmeny"></nav>
 </div>
 <div id="overlays"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<div class="viz-tip" id="vizTip" hidden></div>
+<div class="sr" id="live" role="status"></div>
+<div class="viz-tip" id="vizTip" aria-hidden="true" hidden></div>
 <script>
 /* Cleamu – inbyggd exempeldata.
    Allt här är fiktivt: tillverkare, produkter, telefonnummer och siffror.
@@ -2819,7 +2839,7 @@ LANGS.sv = {
     menu: 'Meny',
     mainMenu: 'Huvudmeny',
     quickMenu: 'Snabbmeny',
-    toHome: '{brand}, till startsidan',
+    toHome: 'till startsidan',
     tagline: 'Manualen som svarar',
     role: 'Roll',
     staff: 'Personal',
@@ -2827,7 +2847,6 @@ LANGS.sv = {
     demo: 'Demo, 3 minuter',
     viewAs: 'Visa appen som',
     tour: 'Rundtur',
-    startTour: 'Starta rundturen',
     inDemo: 'Demo med påhittad avdelning och påhittade uppgifter. Inget sparas.',
     slow: 'Lagringen svarar inte ännu. Exempeldatan visas, men sparade manualer och tips kan saknas tills den svarar.',
     noStore: 'Den här visningen har ingen lagring. Det du lägger till finns kvar tills sidan stängs.',
@@ -2866,7 +2885,8 @@ LANGS.sv = {
     alarm: 'Larmkod',
     gateTitle: 'Den här vyn är för ansvariga',
     gateText: 'Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I prototypen byter du roll själv.',
-    gateBtn: 'Visa som ansvarig'
+    gateBtn: 'Visa som ansvarig',
+    skip: 'Hoppa till innehållet'
   },
   /* Om-sidan (09-about-tour.js) */
   about: {
@@ -4657,7 +4677,7 @@ LANGS.en = {
     menu: 'Menu',
     mainMenu: 'Main menu',
     quickMenu: 'Quick menu',
-    toHome: '{brand}, go to the start page',
+    toHome: 'go to the start page',
     tagline: 'The manual that answers',
     role: 'Role',
     staff: 'Staff',
@@ -4665,7 +4685,6 @@ LANGS.en = {
     demo: 'Demo, 3 minutes',
     viewAs: 'View the app as',
     tour: 'Tour',
-    startTour: 'Start the tour',
     inDemo: 'Demo with an invented ward and invented data. Nothing is saved.',
     slow: 'The storage is not responding yet. Sample data is shown, but saved manuals and tips may be missing until it responds.',
     noStore: 'This view has no storage. What you add stays until the page is closed.',
@@ -4704,7 +4723,8 @@ LANGS.en = {
     alarm: 'Alarm',
     gateTitle: 'This page is for managers',
     gateText: 'The overview, reviews, manual versions and logs are handled by biomed or the ward manager. In the prototype you switch role yourself.',
-    gateBtn: 'View as manager'
+    gateBtn: 'View as manager',
+    skip: 'Skip to the content'
   },
   about: {
     exQuote: '“{alarm} (high priority)”',
@@ -6835,7 +6855,29 @@ function html(strings, ...vals) {
   strings.forEach((s, i) => { out += s; if (i < vals.length) out += part(vals[i]); });
   return raw(out);
 }
-const setHTML = (el, tpl) => { if (el) el.innerHTML = part(tpl); };
+/* Ritar en mall i ett element. Fokus stannar på samma knapp eller fält när det ritas om, se keepFocus. */
+function setHTML(el, tpl) {
+  if (!el) return;
+  if (el !== document.activeElement) keepFocus(el);
+  el.innerHTML = part(tpl);
+  tieNames(el);
+}
+/* Ritar bara om mallen har ändrats sedan sist. key är det som avgör. Utan den byts en knapp ut under fingret, och
+   skärmläsaren läser om raden, varje gång något annat på sidan ändras. */
+const painted = new WeakMap();
+function repaint(el, tpl, key = part(tpl)) {
+  if (!el || painted.get(el) === key) return;
+  painted.set(el, key);
+  setHTML(el, tpl);
+}
+/* Byter ut hela elementet mot en mall. */
+function swapHTML(el, tpl) {
+  if (!el) return;
+  const box = el.parentElement;
+  keepFocus(el);
+  el.outerHTML = part(tpl);
+  if (box) tieNames(box);
+}
 const icon = (name, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"/></svg>`);
 
 const pad = n => String(n).padStart(2, '0');
@@ -7022,19 +7064,166 @@ function loadScript(src) {
   return scripts.get(src);
 }
 
+/* ----- Fokus -----
+   Vyerna ritas om med innerHTML, och då försvinner knappen eller fältet som har fokus. Den som använder tangentbord eller
+   skärmläsare hamnar annars överst på sidan. Därför minns setHTML vad som hade fokus och ger tillbaka det när allt är
+   ritat: till samma knapp eller fält om det finns kvar, annars till raden som tog platsen i listan, annars till närmaste
+   rubrik ovanför. Fokus går aldrig vidare till en annan likadan knapp, för då kan nästa tryck på Enter träffa fel rad.
+   Koden som ritar om kan flytta fokus själv. Då rör setHTML det inte. */
+const HEADS = 'h1,h2,h3', ITEMS = '.rows > *,.stack > *,.tiles > *,tbody > tr,ul > li,ol > li';
+const shown = el => el.getClientRects().length > 0;
+/* Väljaren som hittar samma sak igen. data-ctx är nytt varje gång och räknas därför inte. */
+function focusKey(el) {
+  if (el.id) return '#' + CSS.escape(el.id);
+  const use = a => (a.name.startsWith('data-') && a.name !== 'data-ctx') || /^(?:href|name|type|role)$/.test(a.name) || (a.name === 'value' && /^(?:radio|checkbox)$/.test(el.type));
+  return el.tagName.toLowerCase() + [...el.attributes].filter(use).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+}
+const headsOver = (el, area) => $$(HEADS, area).filter(h => shown(h) && h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).reverse();
+const headName = h => (h ? h.tagName + h.textContent : '');
+function focusTrace(el) {
+  const area = el.closest('[role="dialog"],#view') || document.body, key = focusKey(el), same = $$(key, area), item = el.closest(ITEMS);
+  const row = item && area.contains(item.parentElement) ? item.parentElement : null;
+  let caret = null;
+  if (/^(?:INPUT|TEXTAREA)$/.test(el.tagName)) try { caret = el.selectionStart === null ? null : [el.selectionStart, el.selectionEnd]; } catch (e) { /* fältet har ingen markör */ }
+  return { area, key, n: same.length, at: same.indexOf(el), heads: headsOver(el, area).map(headName), caret, parked: el === parked,
+    row: row && { cls: row.tagName.toLowerCase() + [...row.classList].map(c => '.' + CSS.escape(c)).join(''), at: [...row.children].indexOf(item), under: headName(headsOver(row, area)[0]) } };
+}
+/* Samma knapp eller fält som förut. Finns flera likadana ska de vara lika många som förut, eller bara en under samma rubrik. */
+function sameAgain(t) {
+  if (!t.area.isConnected) return null;
+  const all = $$(t.key, t.area);
+  if (all.length === t.n) return all[t.at] || null;
+  const near = all.filter(el => headName(headsOver(el, t.area)[0]) === t.heads[0]);
+  return near.length === 1 ? near[0] : null;
+}
+/* Det som hade fokus är borta. parked är raden eller rubriken där fokus väntar på att personen går vidare. */
+let parked = null;
+function park(el) {
+  if (!el) return;
+  parked = el;
+  if (el.tabIndex < 0) el.tabIndex = -1;
+  const name = el.tagName === 'DIV' && !el.hasAttribute('role') && $('strong,a,h2,h3', el);
+  if (name) { el.setAttribute('role', 'group'); el.setAttribute('aria-label', name.textContent.trim()); }
+  el.focus({ preventScroll: true });
+}
+function focusNear(t) {
+  const area = t && t.area.isConnected && t.area !== document.body ? t.area : $('#view');
+  const list = t && t.row && $$(t.row.cls, area).find(l => l.children.length && headName(headsOver(l, area)[0]) === t.row.under);
+  const heads = $$(HEADS, area).filter(shown);
+  park((list && list.children[Math.min(t.row.at, list.children.length - 1)]) || (t && t.heads.map(x => heads.find(h => headName(h) === x)).find(Boolean)) || heads[0] || $('#main'));
+}
+/* Ingen knapp och inget fält har fokus: sidan är nyss ritad, eller så är det som hade fokus borta. */
+const focusFree = () => { const a = document.activeElement; return !a || a === document.body || a === parked; };
+let lost = null;
+/* Anropas innan innehållet i box försvinner. */
+function keepFocus(box) {
+  const a = document.activeElement;
+  if (!a || a === document.body || !box.contains(a)) return;
+  if (!lost) queueMicrotask(giveFocus);
+  lost = focusTrace(a);
+}
+function giveFocus() {
+  const t = lost; lost = null;
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const el = sameAgain(t);
+  if (el && t.parked) { park(el); return; }
+  if (el) el.focus({ preventScroll: true });
+  if (!el || document.activeElement !== el) focusNear(t);
+  else if (t.caret) el.setSelectionRange(...t.caret);
+}
+/* Sidans rubrik, när personen har gått till en ny sida eller hoppat förbi menyn. */
+const focusHead = () => park($$('#view h1').find(shown) || $('#main'));
+
+/* ----- Namn och beskrivningar för skärmläsare -----
+   En dialog heter som sin rubrik, och hjälptexten under ett fält hör till fältet. */
+function tieNames(el) {
+  for (const h of $$('.field > .hint', el)) {
+    const f = $('input,select,textarea', h.parentElement);
+    if (!f || !f.id || f.hasAttribute('aria-describedby')) continue;
+    if (!h.id) h.id = f.id + '-h';
+    f.setAttribute('aria-describedby', h.id);
+  }
+  const d = el.closest('[role="dialog"]') || $('[role="dialog"]', el), h = d && !d.hasAttribute('aria-label') && $(HEADS, d);
+  if (!h) return;
+  if (!h.id) h.id = 'dlg-' + uid();
+  d.setAttribute('aria-labelledby', h.id);
+}
+/* Flikar: namn på raden, och kopplingen mellan den valda fliken och innehållet. Anropas när flikarna är ritade. */
+function linkTabs(list, panel) {
+  const h = $('#view h1');
+  if (!list || !panel) return;
+  if (h) { if (!h.id) h.id = 'pageHead'; list.setAttribute('aria-labelledby', h.id); }
+  for (const t of $$('[role="tab"]', list)) {
+    t.id = `${list.id}-${t.dataset.tab}`;
+    t.setAttribute('aria-controls', panel.id);
+    if (t.getAttribute('aria-selected') === 'true') { panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', t.id); }
+  }
+}
+/* Pilarna, Home och End går mellan flikarna. Enter eller mellanslag väljer. */
+document.addEventListener('keydown', e => {
+  const tab = e.target.closest && e.target.closest('[role="tab"]'), list = tab && tab.closest('[role="tablist"]');
+  if (!list || TOUR.on || e.ctrlKey || e.altKey || e.metaKey) return;
+  const all = $$('[role="tab"]', list), i = all.indexOf(tab), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  all[(to + all.length) % all.length].focus();
+});
+/* Säger något för den som använder skärmläsare. Används när något ändras på sidan utan att fokus flyttas dit, till exempel
+   antalet träffar. wait är längre medan man skriver, så att bara det sista sägs. */
+let sayT = 0;
+function say(msg, wait = 80) {
+  clearTimeout(sayT);
+  sayT = setTimeout(() => {
+    const el = $('#live');
+    if (!el) return;
+    el.textContent = '';
+    if (msg) setTimeout(() => { el.textContent = msg; }, 40);
+  }, wait);
+}
+
 /* ----- Aviseringar och överlägg ----- */
-/* msg är text eller en mall med en länk. En länk ska hinna läsas och tryckas på, så den visas längre. I en telefon ligger
-   aviseringen över sidans överkant. Därför visas bara den senaste med länk, och den försvinner när man har följt länken. */
-function toast(msg, kind = '') {
+/* msg är text eller en mall med en länk. Aviseringen ligger kvar så länge att den hinner läsas, och så länge man pekar på
+   den eller har fokus i den. En länk ska också hinna tryckas på, så den visas längre. I en telefon ligger aviseringen över
+   sidans överkant. Därför visas bara den senaste med länk, och den försvinner när man har följt länken. Behållaren har
+   aria-live. mute: skärmläsaren har redan läst samma text någon annanstans, till exempel vid ett fält. */
+function toast(msg, kind = '', { mute = false } = {}) {
   const el = document.createElement('div'), link = isRaw(msg);
   if (link) $$('#toasts .has-link').forEach(x => x.remove());
   el.className = `toast ${kind} ${link ? 'has-link' : ''}`;
-  el.setAttribute('role', kind === 'crit' ? 'alert' : 'status');
+  if (mute) el.setAttribute('aria-hidden', 'true');
   setHTML(el, html`${icon(kind === 'crit' ? 'warn' : 'check')}<span>${msg}</span>`);
   if (link) el.addEventListener('click', e => { if (e.target.closest('a')) setTimeout(() => el.remove(), 0); });
   $('#toasts').append(el);
-  setTimeout(() => el.remove(), link ? 9000 : kind === 'crit' ? 6500 : 3800);
+  const ms = Math.min(15000, Math.max(link ? 9000 : kind === 'crit' ? 6500 : 3800, 1500 + 70 * el.textContent.length));
+  let t = 0;
+  const stay = () => clearTimeout(t), go = () => { stay(); t = setTimeout(() => el.remove(), ms); };
+  for (const ev of ['pointerenter', 'focusin']) el.addEventListener(ev, stay);
+  for (const ev of ['pointerleave', 'focusout']) el.addEventListener(ev, go);
+  go();
 }
+/* Fel i ett fält. Texten visas som avisering och står kvar vid fältet, som får fokus. Märkningen försvinner när fältet
+   ändras. */
+function badField(el, msg) {
+  toast(msg, 'crit', { mute: true });
+  okField(el);
+  const p = document.createElement('p'), box = el.closest('.field');
+  p.className = box ? 'field-err' : 'sr'; p.id = 'err-' + uid(); p.textContent = msg;
+  (box || el.parentElement).append(p);
+  el.setAttribute('aria-invalid', 'true');
+  el.dataset.err = p.id;
+  el.setAttribute('aria-describedby', [p.id, el.getAttribute('aria-describedby')].filter(Boolean).join(' '));
+  el.focus();
+}
+function okField(el) {
+  const id = el.dataset.err, p = id && document.getElementById(id);
+  if (!id) return;
+  delete el.dataset.err;
+  if (p) p.remove();
+  el.removeAttribute('aria-invalid');
+  const rest = (el.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== id).join(' ');
+  if (rest) el.setAttribute('aria-describedby', rest); else el.removeAttribute('aria-describedby');
+}
+for (const ev of ['input', 'change']) document.addEventListener(ev, e => { if (e.target.dataset && e.target.dataset.err) okField(e.target); });
 const overlays = [];
 function overlayTabStops(node) {
   return [...node.querySelectorAll('button,[href],input,textarea,select,[tabindex],[contenteditable],summary')]
@@ -7042,15 +7231,10 @@ function overlayTabStops(node) {
       el.getClientRects().length && getComputedStyle(el).visibility === 'visible')
     .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
 }
-/* Väljare som hittar samma knapp eller fält igen när listan runt det har ritats om. */
-function focusSel(el) {
-  if (!el || !el.dataset) return '';
-  if (el.id) return '#' + CSS.escape(el.id);
-  if (!el.dataset.act) return '';
-  return Object.entries(el.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(v)}"]`).join('');
-}
+/* Det som ligger under en öppen ruta går varken att nå med tangentbord eller skärmläsare. I guiden är sidan kvar. */
+const shade = () => { const app = $('#app'); if (app) app.inert = overlays.length > 0 && !TOUR.on; };
 function openOverlay(node, { onClose } = {}) {
-  const prev = document.activeElement, sel = focusSel(prev);
+  const prev = document.activeElement, was = prev && prev !== document.body ? focusTrace(prev) : null;
   let back = null;
   $('#overlays').append(node);
   const o = {
@@ -7061,13 +7245,16 @@ function openOverlay(node, { onClose } = {}) {
       if (back) back.destroy();
       const i = overlays.indexOf(o);
       if (i >= 0) overlays.splice(i, 1);
+      shade();
       if (onClose) onClose();
       /* Fokus går tillbaka dit personen var, även om listan har ritats om medan rutan var öppen. */
-      const from = prev && prev.isConnected ? prev : sel && $(sel);
+      const from = prev && prev.isConnected ? prev : was && sameAgain(was);
       if (from && from.focus) from.focus();
+      if (was && !TOUR.on && document.activeElement === document.body) focusNear(was);
     }
   };
   overlays.push(o);
+  shade();
   /* Bakåt i en Android-telefon stänger rutan i stället för att byta sida. I guiden går Bakåt till förra steget. */
   if (window.CloseWatcher && !TOUR.on) { back = new CloseWatcher(); back.onclose = () => o.close(); }
   node.tabIndex = -1;
@@ -7099,13 +7286,16 @@ function modal(tpl, { wide = false, onClose } = {}) {
   s.className = 'scrim';
   setHTML(s, html`<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${tpl}</div>`);
   const o = openOverlay(s, { onClose });
-  s.addEventListener('mousedown', e => { if (e.target === s) o.close(); });
+  /* Ett klick bredvid stänger, men bara om det både började och slutade bredvid. Den som ångrar sig kan dra tillbaka. */
+  let down = null;
+  s.addEventListener('pointerdown', e => { down = e.target; });
+  s.addEventListener('click', e => { if (e.target === s && down === s) o.close(); });
   o.body = s.firstElementChild;
   return o;
 }
 function drawer(tpl, { onClose } = {}) {
   const w = document.createElement('div');
-  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><aside class="drawer" role="dialog" aria-modal="true">${tpl}</aside>`);
+  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="drawer" role="dialog" aria-modal="true">${tpl}</div>`);
   const o = openOverlay(w, { onClose });
   o.body = w.querySelector('.drawer');
   return o;
@@ -7114,11 +7304,13 @@ function drawer(tpl, { onClose } = {}) {
 function confirmBox({ title, text, ok = 'OK', danger = false }) {
   return new Promise(resolve => {
     let done = false;
+    const id = 'say-' + uid();
     const m = modal(html`
       <div class="modal-h"><h2 class="h2">${title}</h2></div>
-      <div class="modal-b">${isRaw(text) ? text : html`<p>${text}</p>`}</div>
+      <div class="modal-b" id="${id}">${isRaw(text) ? text : html`<p>${text}</p>`}</div>
       <div class="modal-f"><button class="btn" data-x="no">${T('common.cancel')}</button><button class="btn ${danger ? 'btn-crit' : 'btn-primary'}" data-x="yes" autofocus>${ok}</button></div>`,
       { onClose: () => { if (!done) resolve(false); } });
+    m.body.setAttribute('aria-describedby', id);
     m.body.addEventListener('click', e => {
       const b = e.target.closest('[data-x]');
       if (!b) return;
@@ -7130,7 +7322,7 @@ async function copyText(text, okMsg = T('common.copied')) {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch (e) {
     modal(html`<div class="modal-h"><h2 class="h2">${T('common.copyTitle')}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
-      <div class="modal-b"><p class="hint">${T('common.copyHelp')}</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>
+      <div class="modal-b"><p class="hint">${T('common.copyHelp')}</p><textarea class="textarea" rows="10" readonly autofocus aria-label="${T('common.copyTitle')}">${text}</textarea></div>
       <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">${T('common.close')}</button></div>`);
   }
 }
@@ -7143,6 +7335,8 @@ document.addEventListener('click', e => {
   const fn = ACT[el.dataset.act];
   if (!fn) return;
   if (el.tagName === 'A' && (el.getAttribute('href') || '#') === '#') e.preventDefault();
+  /* Safari ger inte en knapp fokus när man klickar på den. Då finns inget att gå tillbaka till när en dialog stängs. */
+  if (document.activeElement === document.body && el.tabIndex >= 0) el.focus({ preventScroll: true });
   fn(el, e);
 });
 document.addEventListener('submit', e => {
@@ -11447,22 +11641,24 @@ const todoCount = () => tips().filter(t => t.status === 'pending').length + flag
 /* Menyn räknar nya ärenden, alltså felanmälningar som MT inte har börjat med. */
 const newTickets = () => reports().filter(r => ticketStatus(r) === 'new').length;
 const adminCounts = () => ({ granska: todoCount(), arenden: newTickets(), kompetens: courseTodo() });
-const navLinks = (list, cur, counts = {}) => list.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}" data-tour="nav-${k}">${icon(ic)}${T('nav.pages.' + k)}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
-const roleSeg = admin => html`<div class="seg" role="group" aria-label="${T('nav.role')}"><button class="${!admin ? 'is-on' : ''}" data-act="role" data-role="staff">${T('nav.staff')}</button><button class="${admin ? 'is-on' : ''}" data-act="role" data-role="admin">${T('nav.admin')}</button></div>`;
+/* Markerar platsen i menyn, även för skärmläsare. En undersida markerar sidan den hör till med "true". */
+const hereAt = (k, cur) => (cur === k ? raw(` class="is-on" aria-current="${ROUTE.name === k ? 'page' : 'true'}"`) : '');
+const navLinks = (list, cur, counts = {}) => list.map(([k, ic]) => html`<a href="#${k}"${hereAt(k, cur)} data-tour="nav-${k}">${icon(ic)}${T('nav.pages.' + k)}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
+const roleSeg = admin => html`<div class="seg" role="group" aria-label="${T('nav.role')}"><button class="${!admin ? 'is-on' : ''}" aria-pressed="${!admin}" data-act="role" data-role="staff">${T('nav.staff')}</button><button class="${admin ? 'is-on' : ''}" aria-pressed="${!!admin}" data-act="role" data-role="admin">${T('nav.admin')}</button></div>`;
 /* Språken står alltid på sitt eget språk, så att den som har hamnat fel hittar tillbaka. I sidomenyn är det en växel,
    i menyn Mer en rad per språk som går att byta till, och i mobilens överkant en knapp till nästa språk i listan. */
-const langSeg = () => html`<div class="seg" role="group" aria-label="${T('nav.language')}">${LANG_CODES.map(c => html`<button class="${I18N.code === c ? 'is-on' : ''}" data-act="lang" data-lang="${c}" lang="${c}">${LANGS[c].name}</button>`)}</div>`;
+const langSeg = () => html`<div class="seg" role="group" aria-label="${T('nav.language')}">${LANG_CODES.map(c => html`<button class="${I18N.code === c ? 'is-on' : ''}" aria-pressed="${I18N.code === c}" data-act="lang" data-lang="${c}" lang="${c}">${LANGS[c].name}</button>`)}</div>`;
 const langRows = () => LANG_CODES.filter(c => c !== I18N.code).map(c => html`<button data-act="lang" data-lang="${c}" lang="${c}" aria-label="${LANGS[c].switchTo}">${icon('globe')}${LANGS[c].name}</button>`);
-const langBtn = () => { const c = LANG_CODES[(LANG_CODES.indexOf(I18N.code) + 1) % LANG_CODES.length]; return html`<button class="btn btn-s btn-quiet" data-act="lang" data-lang="${c}" lang="${c}" aria-label="${LANGS[c].switchTo}">${c.toUpperCase()}</button>`; };
+const langBtn = () => { const c = LANG_CODES[(LANG_CODES.indexOf(I18N.code) + 1) % LANG_CODES.length]; return html`<button class="btn btn-s btn-quiet" data-act="lang" data-lang="${c}" lang="${c}">${c.toUpperCase()}<span class="sr">, ${LANGS[c].switchTo}</span></button>`; };
 const demoLink = () => (S.settings.demoMode ? html`<button data-act="demo">${icon('play')}${T('nav.demo')}</button>` : '');
 function drawShell() {
   const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready && admin ? adminCounts() : {};
-  setHTML($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
-  setHTML($('#railFoot'), html`<div class="role"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}<span class="role-label">${T('nav.language')}</span>${langSeg()}</div>
-    <nav class="nav" aria-label="${T('common.more')}">${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}${T('nav.pages.om')}</a></nav>`);
-  setHTML($('#topbarRight'), html`${langBtn()}<button class="btn btn-s" data-act="tour" aria-label="${T('nav.startTour')}">${icon('steps', 'ic-s')}${T('nav.tour')}</button>`);
+  repaint($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
+  repaint($('#railFoot'), html`<div class="role"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}<span class="role-label">${T('nav.language')}</span>${langSeg()}</div>
+    <nav class="nav" aria-label="${T('common.more')}">${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om"${hereAt('om', cur)}>${icon('info')}${T('nav.pages.om')}</a></nav>`);
+  repaint($('#topbarRight'), html`${langBtn()}<button class="btn btn-s" data-act="tour">${icon('steps', 'ic-s')}${T('nav.tour')}</button>`);
   const tabs = NAV_STAFF.slice(0, 4);
-  setHTML($('#tabbar'), html`${tabs.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${T({ fraga: 'nav.ask', larm: 'nav.alarm' }[k] || 'nav.pages.' + k)}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}${T('common.more')}</button>`);
+  repaint($('#tabbar'), html`${tabs.map(([k, ic]) => html`<a href="#${k}"${hereAt(k, cur)}>${icon(ic)}${T({ fraga: 'nav.ask', larm: 'nav.alarm' }[k] || 'nav.pages.' + k)}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}${T('common.more')}</button>`);
   let b = '';
   if (S.ready) {
     if (S.sandbox) b = T('nav.inDemo');
@@ -11472,8 +11668,15 @@ function drawShell() {
   }
   const keyBtn = S.ready && !b && needsKey() && !S.prefs.keyBannerHidden;
   if (keyBtn) b = aiWhy() + ' ' + T('nav.worksAnyway');
-  setHTML($('#banner'), b ? html`<div class="banner" role="status">${icon('info')}<span>${b}</span>${keyBtn ? html`<button class="btn btn-s" data-act="apiKey">${T('nav.addKey')}</button><button class="btn btn-s btn-quiet" data-act="hideKeyBanner">${T('nav.notNow')}</button>` : ''}</div>` : '');
+  repaint($('#banner'), b ? html`<div class="banner">${icon('info')}<span>${b}</span>${keyBtn ? html`<button class="btn btn-s" data-act="apiKey">${T('nav.addKey')}</button><button class="btn btn-s btn-quiet" data-act="hideKeyBanner">${T('nav.notNow')}</button>` : ''}</div>` : '');
 }
+/* Sidans titel är dess rubrik, så att flikar och historik går att skilja åt. Startsidan har appens egen titel. */
+function setTitle() {
+  const h = $('#view h1');
+  document.title = h && ROUTE.name !== 'hem' ? `${h.dataset.title || h.textContent.trim()} – ${BRAND}` : T('nav.title');
+}
+/* Knappen som hoppar förbi menyn. */
+ACT.skip = () => { $('#main').scrollTop = 0; focusHead(); };
 
 /* ----- Fristående läge: API-nyckel för AI-svar ----- */
 ACT.apiKey = () => {
@@ -11496,10 +11699,10 @@ async function applyKey() {
   closeAllOverlays(); render();
 }
 FORM.apiKey = f => {
-  const key = String(formData(f).key || '').trim();
-  if (!key) { toast(T('nav.keyEmpty'), 'crit'); return; }
-  if (!/^sk-ant-/.test(key)) { toast(T('nav.keyWrong'), 'crit'); return; }
-  if (!STANDALONE.setKey(key)) { toast(T('nav.keyNotSaved'), 'crit'); return; }
+  const key = String(formData(f).key || '').trim(), box = f.elements.key;
+  if (!key) { badField(box, T('nav.keyEmpty')); return; }
+  if (!/^sk-ant-/.test(key)) { badField(box, T('nav.keyWrong')); return; }
+  if (!STANDALONE.setKey(key)) { badField(box, T('nav.keyNotSaved')); return; }
   applyKey(); toast(T('nav.keySaved'));
 };
 ACT.apiKeyClear = () => { STANDALONE.setKey(''); applyKey(); toast(T('nav.keyGone')); };
@@ -11509,6 +11712,8 @@ function render() {
   const el = $('#view');
   if (!S.ready) setHTML(el, html`<div class="skel" style="height:54px;max-width:420px"></div><div class="skel mt20" style="height:66px"></div><div class="skel mt14" style="height:180px"></div>`);
   const drawn = S.ready && curView.render(el, ROUTE); /* ett löfte när sidan först läser in något */
+  setTitle();
+  if (drawn && drawn.then) drawn.then(setTitle);
   document.dispatchEvent(new CustomEvent('lotsa:route')); /* internt namn, se 09-about-tour.js */
   return drawn;
 }
@@ -11520,11 +11725,21 @@ function route() {
   vizTip.hide();
   curView = V[r.name];
   if (curView.enter && entered !== r.name) { curView.enter(); entered = r.name; }
-  render();
-  const main = $('#main');
+  const drawn = render(), main = $('#main');
   if (main) main.scrollTop = 0;
+  return drawn;
 }
-window.addEventListener('hashchange', () => { const demo = takeDemoLink(); route(); tourNav(); if (demo) startDemo(demo.lang); });
+/* På en ny sida går fokus till rubriken. Skärmläsaren läser då vilken sida det är, och Tab fortsätter i innehållet. */
+function focusPage() { if (!TOUR.on && focusFree()) focusHead(); }
+window.addEventListener('hashchange', () => {
+  const demo = takeDemoLink(), a = document.activeElement;
+  if (a && !$('#view').contains(a)) a.blur(); /* länken i menyn */
+  const drawn = route();
+  tourNav();
+  if (demo) { startDemo(demo.lang); return; }
+  focusPage();
+  if (drawn && drawn.then) drawn.then(focusPage);
+});
 
 ACT.role = el => {
   const role = el.dataset.role === 'admin' ? 'admin' : 'staff';
@@ -11554,7 +11769,7 @@ ACT.lang = async el => {
   const code = el.dataset.lang;
   if (code === I18N.code) return;
   /* Knappen ritas om. Fokus går till samma knapp igen, eller till menyknappen om valet gjordes i menyn Mer. */
-  const back = el.closest('#overlays') ? '#tabbar [data-act="more"]' : el.closest('.topbar') ? '.topbar [data-act="lang"]' : focusSel(el);
+  const back = el.closest('#overlays') ? '#tabbar [data-act="more"]' : el.closest('.topbar') ? '.topbar [data-act="lang"]' : focusKey(el);
   S.prefs.lang = code; savePrefs();
   closeAllOverlays();
   useLang(code);
@@ -11591,9 +11806,9 @@ function myLang() {
 ACT.more = () => {
   const admin = isAdmin(), counts = admin ? adminCounts() : {}, cur = NAV_PARENT[ROUTE.name] || ROUTE.name;
   const w = document.createElement('div');
-  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-label="${T('common.more')}">
+  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${T('common.more')}">
     <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
-      <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om">${icon('info')}${T('nav.pages.om')}</a>${langRows()}</nav>
+      <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om"${hereAt('om', cur)}>${icon('info')}${T('nav.pages.om')}</a>${langRows()}</nav>
     <div class="role" style="margin-top:12px"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}</div>
     <button class="btn btn-block sheet-x" data-act="closeOverlay">${T('common.close')}</button></div>`);
   openOverlay(w);
@@ -13736,7 +13951,7 @@ ACT.ticketOpen = el => {
   if (!r) return;
   Object.assign(TK, { id: r.id, sig: JSON.stringify(r) });
   /* Har ärendet lämnat listan, till exempel när det blev klart, går fokus till fliken i stället för att försvinna. */
-  const back = () => { const tab = document.activeElement === document.body && $('#tkTabs .is-on'); if (tab) tab.focus(); };
+  const back = () => { const tab = focusFree() && $('#tkTabs .is-on'); if (tab) tab.focus(); };
   TK.o = modal(ticketTpl(r), { wide: true, onClose: () => { TK.o = null; TK.id = ''; queueMicrotask(back); } });
 };
 /* Ritar om det öppna ärendet när det har ändrats, här eller av någon annan. Påbörjad kommentar och fokus behålls. */
@@ -13949,7 +14164,7 @@ function showStop() {
   /* Knappen som startade demon har ritats om. Fokus läggs på den nya, i första hand den på sidan. */
   const back = () => {
     const b = [...$$('#view [data-act="demo"]'), ...$$('[data-act="demo"]')].find(x => x.getClientRects().length);
-    if (b && document.activeElement === document.body) b.focus({ preventScroll: true });
+    if (b && focusFree()) b.focus({ preventScroll: true });
   };
   if (location.hash === k.hash) { render(); back(); }
   else { waitRoute().then(back); location.hash = k.hash; }
@@ -14156,15 +14371,6 @@ function batchDiff(it) {
 /* ----- Sidan -----
    Korten ritas om del för del, och bara delar som har ändrats. Fälten ritas aldrig om medan man skriver, och en knapp
    byts inte ut under fingret varje gång ett förlopp går framåt. */
-const painted = new WeakMap();
-function repaint(el, tpl, key = part(tpl)) {
-  if (!el || painted.get(el) === key) return;
-  const a = el.contains(document.activeElement) ? focusSel(document.activeElement) : '';
-  painted.set(el, key);
-  setHTML(el, tpl);
-  const f = a && $(a, el);
-  if (f) f.focus({ preventScroll: true });
-}
 let batchQueued = false;
 function batchSoon() {
   if (batchQueued) return;
@@ -14377,7 +14583,7 @@ ACT.batchSave = async () => {
     if (c) c.scrollIntoView({ block: 'start' });
   }
   const s = $('#bBar') && !$('#bBar').hidden ? $('#bStat') : $('#bFile');
-  if (s && document.activeElement === document.body) s.focus();
+  if (s && focusFree()) s.focus();
 };
 
 /* Filer kan släppas var som helst på sidan. Annars öppnar webbläsaren en PDF som hamnar bredvid rutan, och då försvinner

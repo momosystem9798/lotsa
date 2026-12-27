@@ -22,22 +22,24 @@ const todoCount = () => tips().filter(t => t.status === 'pending').length + flag
 /* Menyn räknar nya ärenden, alltså felanmälningar som MT inte har börjat med. */
 const newTickets = () => reports().filter(r => ticketStatus(r) === 'new').length;
 const adminCounts = () => ({ granska: todoCount(), arenden: newTickets(), kompetens: courseTodo() });
-const navLinks = (list, cur, counts = {}) => list.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}" data-tour="nav-${k}">${icon(ic)}${T('nav.pages.' + k)}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
-const roleSeg = admin => html`<div class="seg" role="group" aria-label="${T('nav.role')}"><button class="${!admin ? 'is-on' : ''}" data-act="role" data-role="staff">${T('nav.staff')}</button><button class="${admin ? 'is-on' : ''}" data-act="role" data-role="admin">${T('nav.admin')}</button></div>`;
+/* Markerar platsen i menyn, även för skärmläsare. En undersida markerar sidan den hör till med "true". */
+const hereAt = (k, cur) => (cur === k ? raw(` class="is-on" aria-current="${ROUTE.name === k ? 'page' : 'true'}"`) : '');
+const navLinks = (list, cur, counts = {}) => list.map(([k, ic]) => html`<a href="#${k}"${hereAt(k, cur)} data-tour="nav-${k}">${icon(ic)}${T('nav.pages.' + k)}${counts[k] ? html`<span class="count num">${counts[k]}</span>` : ''}</a>`);
+const roleSeg = admin => html`<div class="seg" role="group" aria-label="${T('nav.role')}"><button class="${!admin ? 'is-on' : ''}" aria-pressed="${!admin}" data-act="role" data-role="staff">${T('nav.staff')}</button><button class="${admin ? 'is-on' : ''}" aria-pressed="${!!admin}" data-act="role" data-role="admin">${T('nav.admin')}</button></div>`;
 /* Språken står alltid på sitt eget språk, så att den som har hamnat fel hittar tillbaka. I sidomenyn är det en växel,
    i menyn Mer en rad per språk som går att byta till, och i mobilens överkant en knapp till nästa språk i listan. */
-const langSeg = () => html`<div class="seg" role="group" aria-label="${T('nav.language')}">${LANG_CODES.map(c => html`<button class="${I18N.code === c ? 'is-on' : ''}" data-act="lang" data-lang="${c}" lang="${c}">${LANGS[c].name}</button>`)}</div>`;
+const langSeg = () => html`<div class="seg" role="group" aria-label="${T('nav.language')}">${LANG_CODES.map(c => html`<button class="${I18N.code === c ? 'is-on' : ''}" aria-pressed="${I18N.code === c}" data-act="lang" data-lang="${c}" lang="${c}">${LANGS[c].name}</button>`)}</div>`;
 const langRows = () => LANG_CODES.filter(c => c !== I18N.code).map(c => html`<button data-act="lang" data-lang="${c}" lang="${c}" aria-label="${LANGS[c].switchTo}">${icon('globe')}${LANGS[c].name}</button>`);
-const langBtn = () => { const c = LANG_CODES[(LANG_CODES.indexOf(I18N.code) + 1) % LANG_CODES.length]; return html`<button class="btn btn-s btn-quiet" data-act="lang" data-lang="${c}" lang="${c}" aria-label="${LANGS[c].switchTo}">${c.toUpperCase()}</button>`; };
+const langBtn = () => { const c = LANG_CODES[(LANG_CODES.indexOf(I18N.code) + 1) % LANG_CODES.length]; return html`<button class="btn btn-s btn-quiet" data-act="lang" data-lang="${c}" lang="${c}">${c.toUpperCase()}<span class="sr">, ${LANGS[c].switchTo}</span></button>`; };
 const demoLink = () => (S.settings.demoMode ? html`<button data-act="demo">${icon('play')}${T('nav.demo')}</button>` : '');
 function drawShell() {
   const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready && admin ? adminCounts() : {};
-  setHTML($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
-  setHTML($('#railFoot'), html`<div class="role"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}<span class="role-label">${T('nav.language')}</span>${langSeg()}</div>
-    <nav class="nav" aria-label="${T('common.more')}">${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}${T('nav.pages.om')}</a></nav>`);
-  setHTML($('#topbarRight'), html`${langBtn()}<button class="btn btn-s" data-act="tour" aria-label="${T('nav.startTour')}">${icon('steps', 'ic-s')}${T('nav.tour')}</button>`);
+  repaint($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
+  repaint($('#railFoot'), html`<div class="role"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}<span class="role-label">${T('nav.language')}</span>${langSeg()}</div>
+    <nav class="nav" aria-label="${T('common.more')}">${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om"${hereAt('om', cur)}>${icon('info')}${T('nav.pages.om')}</a></nav>`);
+  repaint($('#topbarRight'), html`${langBtn()}<button class="btn btn-s" data-act="tour">${icon('steps', 'ic-s')}${T('nav.tour')}</button>`);
   const tabs = NAV_STAFF.slice(0, 4);
-  setHTML($('#tabbar'), html`${tabs.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${T({ fraga: 'nav.ask', larm: 'nav.alarm' }[k] || 'nav.pages.' + k)}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}${T('common.more')}</button>`);
+  repaint($('#tabbar'), html`${tabs.map(([k, ic]) => html`<a href="#${k}"${hereAt(k, cur)}>${icon(ic)}${T({ fraga: 'nav.ask', larm: 'nav.alarm' }[k] || 'nav.pages.' + k)}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}${T('common.more')}</button>`);
   let b = '';
   if (S.ready) {
     if (S.sandbox) b = T('nav.inDemo');
@@ -47,8 +49,15 @@ function drawShell() {
   }
   const keyBtn = S.ready && !b && needsKey() && !S.prefs.keyBannerHidden;
   if (keyBtn) b = aiWhy() + ' ' + T('nav.worksAnyway');
-  setHTML($('#banner'), b ? html`<div class="banner" role="status">${icon('info')}<span>${b}</span>${keyBtn ? html`<button class="btn btn-s" data-act="apiKey">${T('nav.addKey')}</button><button class="btn btn-s btn-quiet" data-act="hideKeyBanner">${T('nav.notNow')}</button>` : ''}</div>` : '');
+  repaint($('#banner'), b ? html`<div class="banner">${icon('info')}<span>${b}</span>${keyBtn ? html`<button class="btn btn-s" data-act="apiKey">${T('nav.addKey')}</button><button class="btn btn-s btn-quiet" data-act="hideKeyBanner">${T('nav.notNow')}</button>` : ''}</div>` : '');
 }
+/* Sidans titel är dess rubrik, så att flikar och historik går att skilja åt. Startsidan har appens egen titel. */
+function setTitle() {
+  const h = $('#view h1');
+  document.title = h && ROUTE.name !== 'hem' ? `${h.dataset.title || h.textContent.trim()} – ${BRAND}` : T('nav.title');
+}
+/* Knappen som hoppar förbi menyn. */
+ACT.skip = () => { $('#main').scrollTop = 0; focusHead(); };
 
 /* ----- Fristående läge: API-nyckel för AI-svar ----- */
 ACT.apiKey = () => {
@@ -71,10 +80,10 @@ async function applyKey() {
   closeAllOverlays(); render();
 }
 FORM.apiKey = f => {
-  const key = String(formData(f).key || '').trim();
-  if (!key) { toast(T('nav.keyEmpty'), 'crit'); return; }
-  if (!/^sk-ant-/.test(key)) { toast(T('nav.keyWrong'), 'crit'); return; }
-  if (!STANDALONE.setKey(key)) { toast(T('nav.keyNotSaved'), 'crit'); return; }
+  const key = String(formData(f).key || '').trim(), box = f.elements.key;
+  if (!key) { badField(box, T('nav.keyEmpty')); return; }
+  if (!/^sk-ant-/.test(key)) { badField(box, T('nav.keyWrong')); return; }
+  if (!STANDALONE.setKey(key)) { badField(box, T('nav.keyNotSaved')); return; }
   applyKey(); toast(T('nav.keySaved'));
 };
 ACT.apiKeyClear = () => { STANDALONE.setKey(''); applyKey(); toast(T('nav.keyGone')); };
@@ -84,6 +93,8 @@ function render() {
   const el = $('#view');
   if (!S.ready) setHTML(el, html`<div class="skel" style="height:54px;max-width:420px"></div><div class="skel mt20" style="height:66px"></div><div class="skel mt14" style="height:180px"></div>`);
   const drawn = S.ready && curView.render(el, ROUTE); /* ett löfte när sidan först läser in något */
+  setTitle();
+  if (drawn && drawn.then) drawn.then(setTitle);
   document.dispatchEvent(new CustomEvent('lotsa:route')); /* internt namn, se 09-about-tour.js */
   return drawn;
 }
@@ -95,11 +106,21 @@ function route() {
   vizTip.hide();
   curView = V[r.name];
   if (curView.enter && entered !== r.name) { curView.enter(); entered = r.name; }
-  render();
-  const main = $('#main');
+  const drawn = render(), main = $('#main');
   if (main) main.scrollTop = 0;
+  return drawn;
 }
-window.addEventListener('hashchange', () => { const demo = takeDemoLink(); route(); tourNav(); if (demo) startDemo(demo.lang); });
+/* På en ny sida går fokus till rubriken. Skärmläsaren läser då vilken sida det är, och Tab fortsätter i innehållet. */
+function focusPage() { if (!TOUR.on && focusFree()) focusHead(); }
+window.addEventListener('hashchange', () => {
+  const demo = takeDemoLink(), a = document.activeElement;
+  if (a && !$('#view').contains(a)) a.blur(); /* länken i menyn */
+  const drawn = route();
+  tourNav();
+  if (demo) { startDemo(demo.lang); return; }
+  focusPage();
+  if (drawn && drawn.then) drawn.then(focusPage);
+});
 
 ACT.role = el => {
   const role = el.dataset.role === 'admin' ? 'admin' : 'staff';
@@ -129,7 +150,7 @@ ACT.lang = async el => {
   const code = el.dataset.lang;
   if (code === I18N.code) return;
   /* Knappen ritas om. Fokus går till samma knapp igen, eller till menyknappen om valet gjordes i menyn Mer. */
-  const back = el.closest('#overlays') ? '#tabbar [data-act="more"]' : el.closest('.topbar') ? '.topbar [data-act="lang"]' : focusSel(el);
+  const back = el.closest('#overlays') ? '#tabbar [data-act="more"]' : el.closest('.topbar') ? '.topbar [data-act="lang"]' : focusKey(el);
   S.prefs.lang = code; savePrefs();
   closeAllOverlays();
   useLang(code);
@@ -166,9 +187,9 @@ function myLang() {
 ACT.more = () => {
   const admin = isAdmin(), counts = admin ? adminCounts() : {}, cur = NAV_PARENT[ROUTE.name] || ROUTE.name;
   const w = document.createElement('div');
-  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-label="${T('common.more')}">
+  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${T('common.more')}">
     <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
-      <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om">${icon('info')}${T('nav.pages.om')}</a>${langRows()}</nav>
+      <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om"${hereAt('om', cur)}>${icon('info')}${T('nav.pages.om')}</a>${langRows()}</nav>
     <div class="role" style="margin-top:12px"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}</div>
     <button class="btn btn-block sheet-x" data-act="closeOverlay">${T('common.close')}</button></div>`);
   openOverlay(w);

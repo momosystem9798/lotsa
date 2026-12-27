@@ -85,7 +85,7 @@ LANGS.sv = {
     menu: 'Meny',
     mainMenu: 'Huvudmeny',
     quickMenu: 'Snabbmeny',
-    toHome: '{brand}, till startsidan',
+    toHome: 'till startsidan',
     tagline: 'Manualen som svarar',
     role: 'Roll',
     staff: 'Personal',
@@ -93,7 +93,6 @@ LANGS.sv = {
     demo: 'Demo, 3 minuter',
     viewAs: 'Visa appen som',
     tour: 'Rundtur',
-    startTour: 'Starta rundturen',
     inDemo: 'Demo med påhittad avdelning och påhittade uppgifter. Inget sparas.',
     slow: 'Lagringen svarar inte ännu. Exempeldatan visas, men sparade manualer och tips kan saknas tills den svarar.',
     noStore: 'Den här visningen har ingen lagring. Det du lägger till finns kvar tills sidan stängs.',
@@ -132,7 +131,8 @@ LANGS.sv = {
     alarm: 'Larmkod',
     gateTitle: 'Den här vyn är för ansvariga',
     gateText: 'Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I prototypen byter du roll själv.',
-    gateBtn: 'Visa som ansvarig'
+    gateBtn: 'Visa som ansvarig',
+    skip: 'Hoppa till innehållet'
   },
   /* Om-sidan (09-about-tour.js) */
   about: {

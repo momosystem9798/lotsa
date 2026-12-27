@@ -26,7 +26,29 @@ function html(strings, ...vals) {
   strings.forEach((s, i) => { out += s; if (i < vals.length) out += part(vals[i]); });
   return raw(out);
 }
-const setHTML = (el, tpl) => { if (el) el.innerHTML = part(tpl); };
+/* Ritar en mall i ett element. Fokus stannar på samma knapp eller fält när det ritas om, se keepFocus. */
+function setHTML(el, tpl) {
+  if (!el) return;
+  if (el !== document.activeElement) keepFocus(el);
+  el.innerHTML = part(tpl);
+  tieNames(el);
+}
+/* Ritar bara om mallen har ändrats sedan sist. key är det som avgör. Utan den byts en knapp ut under fingret, och
+   skärmläsaren läser om raden, varje gång något annat på sidan ändras. */
+const painted = new WeakMap();
+function repaint(el, tpl, key = part(tpl)) {
+  if (!el || painted.get(el) === key) return;
+  painted.set(el, key);
+  setHTML(el, tpl);
+}
+/* Byter ut hela elementet mot en mall. */
+function swapHTML(el, tpl) {
+  if (!el) return;
+  const box = el.parentElement;
+  keepFocus(el);
+  el.outerHTML = part(tpl);
+  if (box) tieNames(box);
+}
 const icon = (name, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"/></svg>`);
 
 const pad = n => String(n).padStart(2, '0');
@@ -213,19 +235,166 @@ function loadScript(src) {
   return scripts.get(src);
 }
 
+/* ----- Fokus -----
+   Vyerna ritas om med innerHTML, och då försvinner knappen eller fältet som har fokus. Den som använder tangentbord eller
+   skärmläsare hamnar annars överst på sidan. Därför minns setHTML vad som hade fokus och ger tillbaka det när allt är
+   ritat: till samma knapp eller fält om det finns kvar, annars till raden som tog platsen i listan, annars till närmaste
+   rubrik ovanför. Fokus går aldrig vidare till en annan likadan knapp, för då kan nästa tryck på Enter träffa fel rad.
+   Koden som ritar om kan flytta fokus själv. Då rör setHTML det inte. */
+const HEADS = 'h1,h2,h3', ITEMS = '.rows > *,.stack > *,.tiles > *,tbody > tr,ul > li,ol > li';
+const shown = el => el.getClientRects().length > 0;
+/* Väljaren som hittar samma sak igen. data-ctx är nytt varje gång och räknas därför inte. */
+function focusKey(el) {
+  if (el.id) return '#' + CSS.escape(el.id);
+  const use = a => (a.name.startsWith('data-') && a.name !== 'data-ctx') || /^(?:href|name|type|role)$/.test(a.name) || (a.name === 'value' && /^(?:radio|checkbox)$/.test(el.type));
+  return el.tagName.toLowerCase() + [...el.attributes].filter(use).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+}
+const headsOver = (el, area) => $$(HEADS, area).filter(h => shown(h) && h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).reverse();
+const headName = h => (h ? h.tagName + h.textContent : '');
+function focusTrace(el) {
+  const area = el.closest('[role="dialog"],#view') || document.body, key = focusKey(el), same = $$(key, area), item = el.closest(ITEMS);
+  const row = item && area.contains(item.parentElement) ? item.parentElement : null;
+  let caret = null;
+  if (/^(?:INPUT|TEXTAREA)$/.test(el.tagName)) try { caret = el.selectionStart === null ? null : [el.selectionStart, el.selectionEnd]; } catch (e) { /* fältet har ingen markör */ }
+  return { area, key, n: same.length, at: same.indexOf(el), heads: headsOver(el, area).map(headName), caret, parked: el === parked,
+    row: row && { cls: row.tagName.toLowerCase() + [...row.classList].map(c => '.' + CSS.escape(c)).join(''), at: [...row.children].indexOf(item), under: headName(headsOver(row, area)[0]) } };
+}
+/* Samma knapp eller fält som förut. Finns flera likadana ska de vara lika många som förut, eller bara en under samma rubrik. */
+function sameAgain(t) {
+  if (!t.area.isConnected) return null;
+  const all = $$(t.key, t.area);
+  if (all.length === t.n) return all[t.at] || null;
+  const near = all.filter(el => headName(headsOver(el, t.area)[0]) === t.heads[0]);
+  return near.length === 1 ? near[0] : null;
+}
+/* Det som hade fokus är borta. parked är raden eller rubriken där fokus väntar på att personen går vidare. */
+let parked = null;
+function park(el) {
+  if (!el) return;
+  parked = el;
+  if (el.tabIndex < 0) el.tabIndex = -1;
+  const name = el.tagName === 'DIV' && !el.hasAttribute('role') && $('strong,a,h2,h3', el);
+  if (name) { el.setAttribute('role', 'group'); el.setAttribute('aria-label', name.textContent.trim()); }
+  el.focus({ preventScroll: true });
+}
+function focusNear(t) {
+  const area = t && t.area.isConnected && t.area !== document.body ? t.area : $('#view');
+  const list = t && t.row && $$(t.row.cls, area).find(l => l.children.length && headName(headsOver(l, area)[0]) === t.row.under);
+  const heads = $$(HEADS, area).filter(shown);
+  park((list && list.children[Math.min(t.row.at, list.children.length - 1)]) || (t && t.heads.map(x => heads.find(h => headName(h) === x)).find(Boolean)) || heads[0] || $('#main'));
+}
+/* Ingen knapp och inget fält har fokus: sidan är nyss ritad, eller så är det som hade fokus borta. */
+const focusFree = () => { const a = document.activeElement; return !a || a === document.body || a === parked; };
+let lost = null;
+/* Anropas innan innehållet i box försvinner. */
+function keepFocus(box) {
+  const a = document.activeElement;
+  if (!a || a === document.body || !box.contains(a)) return;
+  if (!lost) queueMicrotask(giveFocus);
+  lost = focusTrace(a);
+}
+function giveFocus() {
+  const t = lost; lost = null;
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const el = sameAgain(t);
+  if (el && t.parked) { park(el); return; }
+  if (el) el.focus({ preventScroll: true });
+  if (!el || document.activeElement !== el) focusNear(t);
+  else if (t.caret) el.setSelectionRange(...t.caret);
+}
+/* Sidans rubrik, när personen har gått till en ny sida eller hoppat förbi menyn. */
+const focusHead = () => park($$('#view h1').find(shown) || $('#main'));
+
+/* ----- Namn och beskrivningar för skärmläsare -----
+   En dialog heter som sin rubrik, och hjälptexten under ett fält hör till fältet. */
+function tieNames(el) {
+  for (const h of $$('.field > .hint', el)) {
+    const f = $('input,select,textarea', h.parentElement);
+    if (!f || !f.id || f.hasAttribute('aria-describedby')) continue;
+    if (!h.id) h.id = f.id + '-h';
+    f.setAttribute('aria-describedby', h.id);
+  }
+  const d = el.closest('[role="dialog"]') || $('[role="dialog"]', el), h = d && !d.hasAttribute('aria-label') && $(HEADS, d);
+  if (!h) return;
+  if (!h.id) h.id = 'dlg-' + uid();
+  d.setAttribute('aria-labelledby', h.id);
+}
+/* Flikar: namn på raden, och kopplingen mellan den valda fliken och innehållet. Anropas när flikarna är ritade. */
+function linkTabs(list, panel) {
+  const h = $('#view h1');
+  if (!list || !panel) return;
+  if (h) { if (!h.id) h.id = 'pageHead'; list.setAttribute('aria-labelledby', h.id); }
+  for (const t of $$('[role="tab"]', list)) {
+    t.id = `${list.id}-${t.dataset.tab}`;
+    t.setAttribute('aria-controls', panel.id);
+    if (t.getAttribute('aria-selected') === 'true') { panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', t.id); }
+  }
+}
+/* Pilarna, Home och End går mellan flikarna. Enter eller mellanslag väljer. */
+document.addEventListener('keydown', e => {
+  const tab = e.target.closest && e.target.closest('[role="tab"]'), list = tab && tab.closest('[role="tablist"]');
+  if (!list || TOUR.on || e.ctrlKey || e.altKey || e.metaKey) return;
+  const all = $$('[role="tab"]', list), i = all.indexOf(tab), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  all[(to + all.length) % all.length].focus();
+});
+/* Säger något för den som använder skärmläsare. Används när något ändras på sidan utan att fokus flyttas dit, till exempel
+   antalet träffar. wait är längre medan man skriver, så att bara det sista sägs. */
+let sayT = 0;
+function say(msg, wait = 80) {
+  clearTimeout(sayT);
+  sayT = setTimeout(() => {
+    const el = $('#live');
+    if (!el) return;
+    el.textContent = '';
+    if (msg) setTimeout(() => { el.textContent = msg; }, 40);
+  }, wait);
+}
+
 /* ----- Aviseringar och överlägg ----- */
-/* msg är text eller en mall med en länk. En länk ska hinna läsas och tryckas på, så den visas längre. I en telefon ligger
-   aviseringen över sidans överkant. Därför visas bara den senaste med länk, och den försvinner när man har följt länken. */
-function toast(msg, kind = '') {
+/* msg är text eller en mall med en länk. Aviseringen ligger kvar så länge att den hinner läsas, och så länge man pekar på
+   den eller har fokus i den. En länk ska också hinna tryckas på, så den visas längre. I en telefon ligger aviseringen över
+   sidans överkant. Därför visas bara den senaste med länk, och den försvinner när man har följt länken. Behållaren har
+   aria-live. mute: skärmläsaren har redan läst samma text någon annanstans, till exempel vid ett fält. */
+function toast(msg, kind = '', { mute = false } = {}) {
   const el = document.createElement('div'), link = isRaw(msg);
   if (link) $$('#toasts .has-link').forEach(x => x.remove());
   el.className = `toast ${kind} ${link ? 'has-link' : ''}`;
-  el.setAttribute('role', kind === 'crit' ? 'alert' : 'status');
+  if (mute) el.setAttribute('aria-hidden', 'true');
   setHTML(el, html`${icon(kind === 'crit' ? 'warn' : 'check')}<span>${msg}</span>`);
   if (link) el.addEventListener('click', e => { if (e.target.closest('a')) setTimeout(() => el.remove(), 0); });
   $('#toasts').append(el);
-  setTimeout(() => el.remove(), link ? 9000 : kind === 'crit' ? 6500 : 3800);
+  const ms = Math.min(15000, Math.max(link ? 9000 : kind === 'crit' ? 6500 : 3800, 1500 + 70 * el.textContent.length));
+  let t = 0;
+  const stay = () => clearTimeout(t), go = () => { stay(); t = setTimeout(() => el.remove(), ms); };
+  for (const ev of ['pointerenter', 'focusin']) el.addEventListener(ev, stay);
+  for (const ev of ['pointerleave', 'focusout']) el.addEventListener(ev, go);
+  go();
 }
+/* Fel i ett fält. Texten visas som avisering och står kvar vid fältet, som får fokus. Märkningen försvinner när fältet
+   ändras. */
+function badField(el, msg) {
+  toast(msg, 'crit', { mute: true });
+  okField(el);
+  const p = document.createElement('p'), box = el.closest('.field');
+  p.className = box ? 'field-err' : 'sr'; p.id = 'err-' + uid(); p.textContent = msg;
+  (box || el.parentElement).append(p);
+  el.setAttribute('aria-invalid', 'true');
+  el.dataset.err = p.id;
+  el.setAttribute('aria-describedby', [p.id, el.getAttribute('aria-describedby')].filter(Boolean).join(' '));
+  el.focus();
+}
+function okField(el) {
+  const id = el.dataset.err, p = id && document.getElementById(id);
+  if (!id) return;
+  delete el.dataset.err;
+  if (p) p.remove();
+  el.removeAttribute('aria-invalid');
+  const rest = (el.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== id).join(' ');
+  if (rest) el.setAttribute('aria-describedby', rest); else el.removeAttribute('aria-describedby');
+}
+for (const ev of ['input', 'change']) document.addEventListener(ev, e => { if (e.target.dataset && e.target.dataset.err) okField(e.target); });
 const overlays = [];
 function overlayTabStops(node) {
   return [...node.querySelectorAll('button,[href],input,textarea,select,[tabindex],[contenteditable],summary')]
@@ -233,15 +402,10 @@ function overlayTabStops(node) {
       el.getClientRects().length && getComputedStyle(el).visibility === 'visible')
     .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
 }
-/* Väljare som hittar samma knapp eller fält igen när listan runt det har ritats om. */
-function focusSel(el) {
-  if (!el || !el.dataset) return '';
-  if (el.id) return '#' + CSS.escape(el.id);
-  if (!el.dataset.act) return '';
-  return Object.entries(el.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(v)}"]`).join('');
-}
+/* Det som ligger under en öppen ruta går varken att nå med tangentbord eller skärmläsare. I guiden är sidan kvar. */
+const shade = () => { const app = $('#app'); if (app) app.inert = overlays.length > 0 && !TOUR.on; };
 function openOverlay(node, { onClose } = {}) {
-  const prev = document.activeElement, sel = focusSel(prev);
+  const prev = document.activeElement, was = prev && prev !== document.body ? focusTrace(prev) : null;
   let back = null;
   $('#overlays').append(node);
   const o = {
@@ -252,13 +416,16 @@ function openOverlay(node, { onClose } = {}) {
       if (back) back.destroy();
       const i = overlays.indexOf(o);
       if (i >= 0) overlays.splice(i, 1);
+      shade();
       if (onClose) onClose();
       /* Fokus går tillbaka dit personen var, även om listan har ritats om medan rutan var öppen. */
-      const from = prev && prev.isConnected ? prev : sel && $(sel);
+      const from = prev && prev.isConnected ? prev : was && sameAgain(was);
       if (from && from.focus) from.focus();
+      if (was && !TOUR.on && document.activeElement === document.body) focusNear(was);
     }
   };
   overlays.push(o);
+  shade();
   /* Bakåt i en Android-telefon stänger rutan i stället för att byta sida. I guiden går Bakåt till förra steget. */
   if (window.CloseWatcher && !TOUR.on) { back = new CloseWatcher(); back.onclose = () => o.close(); }
   node.tabIndex = -1;
@@ -290,13 +457,16 @@ function modal(tpl, { wide = false, onClose } = {}) {
   s.className = 'scrim';
   setHTML(s, html`<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${tpl}</div>`);
   const o = openOverlay(s, { onClose });
-  s.addEventListener('mousedown', e => { if (e.target === s) o.close(); });
+  /* Ett klick bredvid stänger, men bara om det både började och slutade bredvid. Den som ångrar sig kan dra tillbaka. */
+  let down = null;
+  s.addEventListener('pointerdown', e => { down = e.target; });
+  s.addEventListener('click', e => { if (e.target === s && down === s) o.close(); });
   o.body = s.firstElementChild;
   return o;
 }
 function drawer(tpl, { onClose } = {}) {
   const w = document.createElement('div');
-  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><aside class="drawer" role="dialog" aria-modal="true">${tpl}</aside>`);
+  setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="drawer" role="dialog" aria-modal="true">${tpl}</div>`);
   const o = openOverlay(w, { onClose });
   o.body = w.querySelector('.drawer');
   return o;
@@ -305,11 +475,13 @@ function drawer(tpl, { onClose } = {}) {
 function confirmBox({ title, text, ok = 'OK', danger = false }) {
   return new Promise(resolve => {
     let done = false;
+    const id = 'say-' + uid();
     const m = modal(html`
       <div class="modal-h"><h2 class="h2">${title}</h2></div>
-      <div class="modal-b">${isRaw(text) ? text : html`<p>${text}</p>`}</div>
+      <div class="modal-b" id="${id}">${isRaw(text) ? text : html`<p>${text}</p>`}</div>
       <div class="modal-f"><button class="btn" data-x="no">${T('common.cancel')}</button><button class="btn ${danger ? 'btn-crit' : 'btn-primary'}" data-x="yes" autofocus>${ok}</button></div>`,
       { onClose: () => { if (!done) resolve(false); } });
+    m.body.setAttribute('aria-describedby', id);
     m.body.addEventListener('click', e => {
       const b = e.target.closest('[data-x]');
       if (!b) return;
@@ -321,7 +493,7 @@ async function copyText(text, okMsg = T('common.copied')) {
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch (e) {
     modal(html`<div class="modal-h"><h2 class="h2">${T('common.copyTitle')}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
-      <div class="modal-b"><p class="hint">${T('common.copyHelp')}</p><textarea class="textarea" rows="10" readonly autofocus>${text}</textarea></div>
+      <div class="modal-b"><p class="hint">${T('common.copyHelp')}</p><textarea class="textarea" rows="10" readonly autofocus aria-label="${T('common.copyTitle')}">${text}</textarea></div>
       <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">${T('common.close')}</button></div>`);
   }
 }
@@ -334,6 +506,8 @@ document.addEventListener('click', e => {
   const fn = ACT[el.dataset.act];
   if (!fn) return;
   if (el.tagName === 'A' && (el.getAttribute('href') || '#') === '#') e.preventDefault();
+  /* Safari ger inte en knapp fokus när man klickar på den. Då finns inget att gå tillbaka till när en dialog stängs. */
+  if (document.activeElement === document.body && el.tabIndex >= 0) el.focus({ preventScroll: true });
   fn(el, e);
 });
 document.addEventListener('submit', e => {
