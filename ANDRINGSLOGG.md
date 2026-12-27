@@ -26,7 +26,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 ---
 
 ## 2026-12-27 – Prestanda med stora manualer
-**Gren:** `auto/2026-12-27-prestanda` (från `auto/2026-12-27-flera-manualer`, pull request 11) · **Av:** Claude, nattlig byggkörning
+**Gren:** `auto/2026-12-27-prestanda` (från `auto/2026-12-27-flera-manualer`, pull request 11), [pull request 12](https://github.com/momosystem9798/lotsa/pull/12) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Prestanda med stora manualer" i `BACKLOG.md`.
 - **Mätskript:** `test/matning.mjs` mäter appen med manualer på 300 och 500 sidor och med 40 manualer på 300 sidor, i en simulerad telefon. Värdena före och efter står i tabellen nedan.
 - **Appen går att använda medan en manual läses in.** Guiden har knappen "Använd appen under tiden". Filen läses eller tolkas då klart på sidan `#uppladdning`, och en avisering med en länk kommer när den är klar (`later` i `src/js/08-files.js`, `batchTake` i `src/js/16-batch.js`). Förut stängde guiden av läsningen om man lämnade den.
