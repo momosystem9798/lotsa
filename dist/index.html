@@ -7283,7 +7283,7 @@ function toast(msg, kind = '', { mute = false } = {}) {
   go();
 }
 /* Fel i ett fält. Texten visas som avisering och står kvar vid fältet, som får fokus. Märkningen försvinner när fältet
-   ändras. */
+   ändras. Skärmläsaren läser texten när fältet får fokus. Den som redan står i det skulle inte höra något, så då sägs den. */
 function badField(el, msg) {
   toast(msg, 'crit', { mute: true });
   okField(el);
@@ -7293,7 +7293,7 @@ function badField(el, msg) {
   el.setAttribute('aria-invalid', 'true');
   el.dataset.err = p.id;
   el.setAttribute('aria-describedby', [p.id, el.getAttribute('aria-describedby')].filter(Boolean).join(' '));
-  el.focus();
+  if (document.activeElement === el) announce(msg); else el.focus();
 }
 function okField(el) {
   const id = el.dataset.err, p = id && document.getElementById(id);
@@ -10245,6 +10245,7 @@ function drawNightOut() {
   const out = $('#nOut'), d = deviceById(NIGHT.deviceId);
   if (!out || !d) return;
   const m = manualFor(d), k = NIGHT.mode;
+  out.setAttribute('aria-live', k === 'alarm' ? 'off' : 'polite'); /* fältet för larmkoden får fokus och läses då */
   if (!k || !m) { setHTML(out, ''); return; }
   if (k === 'alarm') {
     const keys = Object.keys(alarmsOf(m));
@@ -10252,7 +10253,7 @@ function drawNightOut() {
         <div class="field"><label for="nCode">${T('night.field')}</label><input class="input alarm-input" id="nCode" name="code" placeholder="${T('alarm.eg', { code: keys[0] || 'E-23' })}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
         <button class="btn btn-primary btn-lg" style="min-height:84px">${T('alarm.lookUp')}</button></form>
       ${keys.length ? html`<div class="codechips">${keys.map(x => html`<button class="codechip" data-act="codechip" data-code="${x.split('–')[0]}">${x}</button>`)}</div>` : ''}
-      <div id="nAl" class="stack" style="margin-top:16px"></div></div>`);
+      <div id="nAl" class="stack" style="margin-top:16px" aria-live="polite"></div></div>`);
     return;
   }
   if (k === 'ask') { setHTML(out, logTpl(d.id)); renderLog(d.id); return; }
@@ -12771,7 +12772,7 @@ V.kursadmin = {
   }
 };
 function drawEditor(el, d, m) {
-  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="page-head"><h1 class="h1">${T('course.titleFor', { device: d.name })}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? T('course.unsaved') : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
+  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="page-head"><h1 class="h1" data-title="${T('nav.pages.kompetens')}: ${d.name}">${T('course.titleFor', { device: d.name })}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? T('course.unsaved') : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
   if (GEN.busy && GEN.id === d.id) { setHTML(el, html`${head}<div id="kaGen"></div>`); drawGen(); return; }
   if (!c) {
     setHTML(el, html`${head}<div class="empty"><h2 class="h3">${T('course.noneYet')}</h2><p>${T('course.canMake', { min: COURSE.minMod, max: COURSE.maxMod, qmin: COURSE.minQ, qmax: COURSE.maxQ })}</p>

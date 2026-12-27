@@ -401,7 +401,7 @@ function toast(msg, kind = '', { mute = false } = {}) {
   go();
 }
 /* Fel i ett fält. Texten visas som avisering och står kvar vid fältet, som får fokus. Märkningen försvinner när fältet
-   ändras. */
+   ändras. Skärmläsaren läser texten när fältet får fokus. Den som redan står i det skulle inte höra något, så då sägs den. */
 function badField(el, msg) {
   toast(msg, 'crit', { mute: true });
   okField(el);
@@ -411,7 +411,7 @@ function badField(el, msg) {
   el.setAttribute('aria-invalid', 'true');
   el.dataset.err = p.id;
   el.setAttribute('aria-describedby', [p.id, el.getAttribute('aria-describedby')].filter(Boolean).join(' '));
-  el.focus();
+  if (document.activeElement === el) announce(msg); else el.focus();
 }
 function okField(el) {
   const id = el.dataset.err, p = id && document.getElementById(id);

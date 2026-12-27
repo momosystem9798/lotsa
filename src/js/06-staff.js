@@ -506,6 +506,7 @@ function drawNightOut() {
   const out = $('#nOut'), d = deviceById(NIGHT.deviceId);
   if (!out || !d) return;
   const m = manualFor(d), k = NIGHT.mode;
+  out.setAttribute('aria-live', k === 'alarm' ? 'off' : 'polite'); /* fältet för larmkoden får fokus och läses då */
   if (!k || !m) { setHTML(out, ''); return; }
   if (k === 'alarm') {
     const keys = Object.keys(alarmsOf(m));
@@ -513,7 +514,7 @@ function drawNightOut() {
         <div class="field"><label for="nCode">${T('night.field')}</label><input class="input alarm-input" id="nCode" name="code" placeholder="${T('alarm.eg', { code: keys[0] || 'E-23' })}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
         <button class="btn btn-primary btn-lg" style="min-height:84px">${T('alarm.lookUp')}</button></form>
       ${keys.length ? html`<div class="codechips">${keys.map(x => html`<button class="codechip" data-act="codechip" data-code="${x.split('–')[0]}">${x}</button>`)}</div>` : ''}
-      <div id="nAl" class="stack" style="margin-top:16px"></div></div>`);
+      <div id="nAl" class="stack" style="margin-top:16px" aria-live="polite"></div></div>`);
     return;
   }
   if (k === 'ask') { setHTML(out, logTpl(d.id)); renderLog(d.id); return; }

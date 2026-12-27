@@ -96,3 +96,20 @@ function look() {
   main.scrollTop = at;
   return [...new Set(bad)];
 }
+
+/* Det en skärmläsare läser upp utan att fokus flyttas: text som kommer in i en yta med aria-live, role=status eller
+   role=alert. Svarar med en funktion som ger det som har sagts sedan sist, en rad för varje gång. */
+export async function listen(page) {
+  await page.evaluate(() => {
+    const said = window.__said = [];
+    const read = n => {
+      const el = n.nodeType === 1 ? n : n.parentElement, area = el && el.closest('[aria-live],[role="status"],[role="alert"]');
+      if (el && n.nodeType === 1) el.querySelectorAll('[role="alert"]').forEach(read);
+      if (!area || area.getAttribute('aria-live') === 'off' || el.closest('[aria-hidden="true"],[inert],[hidden]')) return;
+      const text = (n.nodeType === 1 ? n.innerText || n.textContent : n.data).replace(/\s+/g, ' ').trim();
+      if (text) said.push(text);
+    };
+    new MutationObserver(list => list.forEach(m => (m.type === 'characterData' ? read(m.target) : m.addedNodes.forEach(read)))).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  return async (ms = 300) => { await page.waitForTimeout(ms); return page.evaluate(() => window.__said.splice(0)); };
+}

@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
-import { accessible } from './a11y.mjs';
+import { accessible, listen } from './a11y.mjs';
 import { pdfFile, textFile, broken, locked, batchFiles, bigManual, holdPdf, UNIK } from './filer.mjs';
 import { LANG_CODES, SAVED, appBox, langTexts, formsOf, namesIn, codeUse, wordsOf, shownText, strange, swedishInCode } from './sprak.mjs';
 
@@ -4322,6 +4322,225 @@ await test('mobil-en-hand', async () => {
   expect(!holes, `hela skärmen är målad, även dialogens hörn: ${holes} omålade bildpunkter`);
   await small.ctx.close();
 });
+
+/* ----- Tangentbord och skärmläsare -----
+   Det som går att mäta på en stillastående sida ligger i a11y.mjs och körs i varje scen. Här prövas det som händer när någon
+   trycker, tabbar och skriver. */
+const press = async (page, sel, key = 'Enter') => { await page.locator(sel).first().focus(); await page.keyboard.press(key); await page.waitForTimeout(120); };
+const holder = page => page.evaluate(() => { const a = document.activeElement; return `${a.tagName} ${(a.getAttribute('aria-label') || a.textContent).replace(/\s+/g, ' ').trim()}`.slice(0, 70); });
+
+/* Den första tabben visar knappen som hoppar förbi menyn. På en ny sida får rubriken fokus, så att skärmläsaren säger
+   vilken sida det är, och webbläsarens flik heter som sidan. */
+await test('tangentbord-sidor', async () => {
+  const { ctx, page } = await open(browser);
+  await page.keyboard.press('Tab');
+  const skip = await page.evaluate(() => { const a = document.activeElement, b = a.getBoundingClientRect(); return { act: a.dataset.act, seen: a.checkVisibility({ opacityProperty: true }) && b.top >= 0 && b.left >= 0, h: b.height }; });
+  expect(skip.act === 'skip' && skip.seen && skip.h >= 44, 'den första tabben visar Hoppa till innehållet: ' + JSON.stringify(skip));
+  await page.keyboard.press('Enter');
+  expect(await holder(page) === 'H1 Vad behöver du hjälp med?', 'knappen går till rubriken: ' + await holder(page));
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.querySelector('#view').contains(document.activeElement)), 'nästa tabb går vidare i innehållet: ' + await holder(page));
+  await press(page, '#nav [href="#larm"]');
+  expect(await holder(page) === 'H1 Larmkod' && await page.title() === 'Larmkod – Cleamu', `Enter i menyn går till sidans rubrik: ${await holder(page)}, ${await page.title()}`);
+  await asAdmin(page);
+  const titles = [], bad = [];
+  for (const r of ALL_ROUTES) {
+    await go(page, '#' + r);
+    const s = await page.evaluate(() => {
+      const h = [...document.querySelectorAll('#view h1')].filter(x => x.getClientRects().length), name = h[0] && (h[0].dataset.title || h[0].textContent.trim());
+      return { n: h.length, name, focus: document.activeElement === h[0], title: document.title, here: [...document.querySelectorAll('.rail [aria-current]')].map(x => x.getAttribute('aria-current') + ' ' + x.hash) };
+    });
+    titles.push(s.title);
+    if (s.n !== 1 || !s.focus) bad.push(`#${r}: ${s.n} rubriker, fokus på ${await holder(page)}`);
+    if (r === 'hem' ? !s.title.startsWith('Cleamu – ') : s.title !== s.name + ' – Cleamu') bad.push(`#${r}: titeln är ${s.title}`);
+    if (s.here.length !== 1 || (s.here[0] !== 'page #' + r && !s.here[0].startsWith('true '))) bad.push(`#${r}: platsen i menyn är ${s.here.join(', ') || 'inte markerad'}`);
+  }
+  expect(!bad.length, bad.join('\n'));
+  expect(new Set(titles).size === titles.length, 'alla sidor har olika titlar: ' + titles.join(' | '));
+  await ctx.close();
+});
+
+/* Varje sorts dialog öppnas med Enter. Den har ett namn, sidan under går inte att nå, Tab stannar i dialogen och når allt som
+   går att trycka på, och Esc stänger. Fokus går tillbaka till knappen som öppnade den. */
+const DIALOGS = [
+  ['larm', '#view [data-act="photo"]'],
+  ['enhet-flow300', '#devHead [data-act="ticketNew"]'],
+  ['enhet-flow300', '#devHead [data-act="editDevice"]'],
+  ['enhet-flow300', '#devTabs [data-tab="kort"]', '#devPanel [data-act="cardSteps"]'],
+  ['enhet-flow300', '#devTabs [data-tab="kort"]', '#devPanel [data-act="cardSrc"]'],
+  ['arenden', '#tkList [data-act="ticketOpen"]'],
+  ['granska', '#revTabs [data-tab="gaps"]', '#revBody [data-act="gapTip"]'],
+  ['kompetens', '[data-act="kompAdd"]'],
+  ['kompetens', '[data-act="kompRemove"]'],
+  ['manualer', '#view .page-head [data-act="upload"]'],
+  ['installningar', '[data-act="resetDemo"]']
+];
+await test('tangentbord-dialoger', async () => {
+  const { ctx, page } = await open(browser), bad = [];
+  await asAdmin(page);
+  for (const [route, ...way] of DIALOGS) {
+    const opener = way.at(-1), say = s => bad.push(`#${route} ${opener}: ${s}`);
+    await go(page, '#' + route);
+    for (const sel of way) await press(page, sel);
+    await page.waitForSelector('#overlays [role="dialog"]');
+    await page.waitForTimeout(150);
+    const d = await page.evaluate(() => {
+      const box = document.querySelector('#overlays [role="dialog"]'), name = box.getAttribute('aria-label') || (document.getElementById(box.getAttribute('aria-labelledby')) || { textContent: '' }).textContent;
+      window.__stops = [...box.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]')].filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.checkVisibility({ visibilityProperty: true }));
+      /* Bara den valda knappen i en grupp nås med Tab. Pilarna går mellan de andra. */
+      const group = el => el.type === 'radio' && window.__stops.filter(x => x.type === 'radio' && x.name === el.name);
+      window.__stops = window.__stops.filter(el => !group(el) || el === (group(el).find(x => x.checked) || group(el)[0]));
+      return { name: name.trim(), modal: box.getAttribute('aria-modal'), inert: document.querySelector('#app').inert, inside: box.contains(document.activeElement), n: window.__stops.length + 4 * box.querySelectorAll('[type="date"]').length }; /* i ett datumfält stannar Tab på dag, månad och år */
+    });
+    if (!d.name || d.modal !== 'true' || !d.inert || !d.inside) say('namn, modal, spärrad sida och fokus: ' + JSON.stringify(d));
+    for (const key of ['Tab', 'Shift+Tab']) {
+      await page.evaluate(() => { window.__met = new Set(); });
+      let out = 0;
+      for (let i = 0; i < d.n + 1; i++) {
+        await page.keyboard.press(key);
+        if (!await page.evaluate(() => { window.__met.add(document.activeElement); return document.querySelector('#overlays [role="dialog"]').contains(document.activeElement); })) out++;
+      }
+      const missed = await page.evaluate(() => window.__stops.filter(x => !window.__met.has(x)).map(x => x.outerHTML.slice(0, 80)));
+      if (out || missed.length) say(`${key} lämnar dialogen ${out} gånger och missar ${missed.join(', ') || 'inget'}`);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(60);
+    const back = await page.evaluate(sel => ({ open: document.querySelector('#overlays').children.length, inert: document.querySelector('#app').inert, back: document.activeElement === document.querySelector(sel) }), opener);
+    if (back.open || back.inert || !back.back) say(`Esc stänger och fokus går tillbaka: ${JSON.stringify(back)}, ${await holder(page)}`);
+  }
+  expect(!bad.length, bad.join('\n'));
+  await ctx.close();
+});
+
+/* Pilarna, Home och End går mellan flikarna utan att välja. Enter väljer, fokus är kvar på fliken och innehållet heter som
+   den valda fliken. */
+await test('tangentbord-flikar', async () => {
+  const { ctx, page } = await open(browser), bad = [];
+  await asAdmin(page);
+  for (const [route, list] of [['enhet-flow300', 'devTabs'], ['granska', 'revTabs'], ['kompetens', 'kompTabs'], ['arenden', 'tkTabs'], ['logg', 'logTabs']]) {
+    await go(page, '#' + route);
+    const look = () => page.evaluate(id => {
+      const box = document.getElementById(id), tabs = [...box.querySelectorAll('[role="tab"]')], a = document.activeElement, name = document.getElementById(box.getAttribute('aria-labelledby')), panel = document.querySelector('#view [role="tabpanel"]');
+      return { n: tabs.length, at: tabs.indexOf(a), on: tabs.map((t, i) => (t.getAttribute('aria-selected') === 'true' ? i : -1)).filter(i => i >= 0).join(), list: name && name.textContent.trim(), panel: panel && tabs.findIndex(t => t.id === panel.getAttribute('aria-labelledby') && t.getAttribute('aria-controls') === panel.id) };
+    }, list);
+    const step = async key => { await page.keyboard.press(key); await page.waitForTimeout(80); return look(); };
+    await page.locator(`#${list} [role="tab"]`).first().focus();
+    const s0 = await look(), last = s0.n - 1;
+    const s1 = await step('ArrowRight'), s2 = await step('End'), s3 = await step('ArrowRight'), s4 = await step('ArrowLeft'), s5 = await step('Home'), s6 = await step('ArrowRight'), s7 = await step('Enter');
+    if ([s1, s2, s3, s4, s5, s6].map(s => s.at).join() !== [1, last, 0, last, 0, 1].join()) bad.push(`#${list}: pilarna går till ${[s1, s2, s3, s4, s5, s6].map(s => s.at).join()}`);
+    if (s0.on !== '0' || s6.on !== '0' || s7.on !== '1' || s7.at !== 1) bad.push(`#${list}: vald flik är ${s0.on}, ${s6.on} efter pilarna och ${s7.on} efter Enter, fokus på ${s7.at}`);
+    if (!s0.list || s0.panel !== 0 || s7.panel !== 1) bad.push(`#${list}: heter ${s0.list}, och innehållet hör till flik ${s0.panel} och sedan ${s7.panel}`);
+  }
+  expect(!bad.length, bad.join('\n'));
+  await ctx.close();
+});
+
+/* När sidan ritas om efter ett tryck är fokus kvar på samma sak. Försvinner den går fokus till raden som tog platsen, men
+   aldrig till en knapp i den: den som trycker Enter två gånger ska inte godkänna eller ta bort nästa rad av misstag. */
+await test('tangentbord-rader', async () => {
+  const { ctx, page } = await open(browser, { hash: '#enheter' });
+  const row = () => page.evaluate(() => { const a = document.activeElement; return { act: a.dataset.act || '', id: a.dataset.id || '', name: a.getAttribute('aria-label') || a.textContent.trim(), tag: a.tagName, group: a.getAttribute('role') === 'group' }; });
+  /* Favoriterna ligger först i listan, så enheten flyttar sig. */
+  const star = page.locator('#devList [data-act="fav"][aria-pressed="false"]').last(), id = await star.getAttribute('data-id');
+  await star.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(x => document.querySelector(`#devList [data-act="fav"][data-id="${x}"]`).getAttribute('aria-pressed') === 'true', id);
+  let at = await row();
+  expect(at.act === 'fav' && at.id === id, 'stjärnan på samma enhet har fokus: ' + JSON.stringify(at));
+
+  await asAdmin(page);
+  await go(page, '#granska');
+  const tips = () => page.locator('#revBody [data-act="tipDecide"][data-v="approved"]').count();
+  const n = await tips(), next = await page.locator('#revBody .row').nth(1).locator('strong').first().innerText();
+  await press(page, '#revBody [data-act="tipDecide"][data-v="approved"]');
+  await page.waitForFunction(k => document.querySelectorAll('#revBody [data-act="tipDecide"][data-v="approved"]').length === k, n - 1);
+  at = await row();
+  expect(!at.act && at.group && at.name === next, `nästa tips (${next}) har fokus, men inte dess knappar: ${JSON.stringify(at)}`);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  expect(await tips() === n - 1, 'ett tryck till på Enter godkänner inte nästa tips');
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(name => document.activeElement.closest('.row').textContent.includes(name), next), 'nästa tabb går till knapparna i samma rad: ' + await holder(page));
+
+  await go(page, '#kompetens');
+  const people = () => page.$$eval('[data-act="kompRemove"]', l => l.map(b => b.getAttribute('aria-label')));
+  const before = await people();
+  await press(page, '[data-act="kompRemove"]');
+  await page.waitForSelector('.modal [data-x="yes"]');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(k => document.querySelectorAll('[data-act="kompRemove"]').length === k, before.length - 1);
+  await page.waitForTimeout(100);
+  at = await row();
+  expect(at.act !== 'kompRemove' && at.tag !== 'BODY', 'fokus går till raden som tog platsen, inte till dess knapp: ' + JSON.stringify(at));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  expect((await people()).length === before.length - 1 && !(await page.locator('.modal').count()), 'ett tryck till på Enter tar inte bort någon');
+  await ctx.close();
+});
+
+/* Varje sorts knapp och länk på varje sida trycks med Enter, och varje sorts knapp i dialogen som öppnas. Efteråt har något
+   fokus, och det syns. Annars får den som använder tangentbord börja om överst på sidan. */
+for (const [name, role] of [['tangentbord-knappar-personal', 'staff'], ['tangentbord-knappar-ansvarig', 'admin']]) {
+  await test(name, async () => {
+    const { ctx, page } = await open(browser), bad = [];
+    let n = 0;
+    page.on('filechooser', () => {}); /* annars öppnas webbläsarens egen ruta */
+    await (role === 'admin' ? asAdmin : asStaff)(page);
+    await page.evaluate(() => {
+      window.__kinds = area => {
+        const root = area ? document.querySelector(area) : [...document.querySelectorAll('#overlays > *')].at(-1), out = new Map();
+        for (const el of root ? root.querySelectorAll('button,a[href],summary') : []) {
+          const href = el.getAttribute('href') || '', kind = el.dataset.act || Object.entries(el.dataset).map(x => x.join('=')).join() || href.replace(/-.*/, '') || el.textContent.trim();
+          if (!out.has(kind) && !el.disabled && el.tabIndex >= 0 && el.checkVisibility({ visibilityProperty: true }) && !/^(?:tel|mailto|http)/.test(href)) out.set(kind, el);
+        }
+        return out;
+      };
+      /* Klart när inget har ändrats på 90 ms. */
+      window.__calm = () => new Promise(done => {
+        let t = 0;
+        const end = () => { o.disconnect(); clearTimeout(t); clearTimeout(max); done(); }, wait = () => { clearTimeout(t); t = setTimeout(end, 90); }, o = new MutationObserver(wait), max = setTimeout(end, 900);
+        o.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true }); wait();
+      });
+    });
+    const calm = () => page.evaluate(() => window.__calm());
+    const visitAgain = async route => {
+      for (let i = 0; i < 6 && await page.evaluate(() => document.querySelector('#overlays').children.length || document.querySelector('.tour-pop')); i++) { await page.keyboard.press('Escape'); await calm(); }
+      await page.evaluate(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); location.hash = '#om'; });
+      await page.waitForTimeout(30);
+      await page.evaluate(h => { location.hash = h; }, '#' + route);
+      await calm();
+    };
+    const hit = async (area, kind) => {
+      const ok = await page.evaluate(([a, k]) => { const el = window.__kinds(a).get(k); if (el) el.focus(); return !!el; }, [area, kind]);
+      if (ok) { await page.keyboard.press('Enter'); await calm(); }
+      return ok;
+    };
+    const check = async what => {
+      n++;
+      const s = await page.evaluate(() => {
+        const a = document.activeElement, b = a.getBoundingClientRect(), top = document.querySelector('.tour-pop') || [...document.querySelectorAll('#overlays > *')].at(-1);
+        return a === document.body ? 'inget har fokus' : top && !top.contains(a) ? 'fokus ligger utanför dialogen' : b.bottom < 0 || b.top > innerHeight ? 'det som har fokus syns inte' : '';
+      });
+      if (s) bad.push(`${what}: ${s}`);
+    };
+    for (const route of ALL_ROUTES.filter(r => role === 'admin' || !/^(?:oversikt|rapport|arenden|granska|kompetens|kursadmin.*|manualer|uppladdning|logg|installningar)$/.test(r))) {
+      await visitAgain(route);
+      for (const kind of await page.evaluate(() => [...window.__kinds('#view').keys()])) {
+        await visitAgain(route);
+        if (!await hit('#view', kind)) continue;
+        await check(`#${route}, ${kind}`);
+        if (/^(?:tour|demo)$/.test(kind)) continue; /* har egna tester */
+        for (const k of await page.evaluate(() => [...window.__kinds('').keys()])) {
+          await visitAgain(route);
+          if (await hit('#view', kind) && await hit('', k)) await check(`#${route}, ${kind} och sedan ${k}`);
+        }
+      }
+    }
+    expect(!bad.length, `${bad.length} av ${n} tryck:\n${bad.join('\n')}`);
+    expect(n > (role === 'admin' ? 100 : 35), 'alla knappar provas: ' + n);
+    await ctx.close();
+  });
+}
 
 await test('om-ljust', async () => {
   const { ctx, page } = await open(browser, { hash: '#om' });
