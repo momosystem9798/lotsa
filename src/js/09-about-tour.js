@@ -38,8 +38,8 @@ V.om = {
       <section class="sect"><div class="sect-head"><h2 class="h2">${T('about.benefit')}</h2><span class="badge b-demo">${T('common.sampleData')}</span></div>
         <div class="proof">
           <div><b>${T('about.hours', { n: Math.round(ans * DEFAULT_SETTINGS.minutesPerAnswer / 60) })}</b><span>${T('about.b1Text', { min: DEFAULT_SETTINGS.minutesPerAnswer })}</span></div>
-          <div><b>${tot ? Math.round(ans / tot * 100) : 0} %</b><span>${T('about.b2Text')}</span></div>
-          <div><b>${Math.round(night * 100)} %</b><span>${T('about.b3Text')}</span></div>
+          <div><b>${T('common.pct', { n: tot ? Math.round(ans / tot * 100) : 0 })}</b><span>${T('about.b2Text')}</span></div>
+          <div><b>${T('common.pct', { n: Math.round(night * 100) })}</b><span>${T('about.b3Text')}</span></div>
         </div>
         <p class="assume">${T('about.b4Text')}</p></section>
 
@@ -188,9 +188,11 @@ async function tourGo(i) {
   const next = $('[data-t="next"]', TOUR.pop);
   if (next) next.focus({ preventScroll: true });
 }
+/* Webbläsaren får bryta en rad efter bindestrecket i E-23. Här hålls koden ihop. */
+const keepCodes = text => String(text).split(/([A-Z]{1,3}-\d+)/).map((x, i) => (i % 2 ? html`<span class="nowrap">${x}</span>` : x));
 function tourDraw() {
   const { i, steps, badge, again, pop } = TOUR, s = steps[i], last = i === steps.length - 1;
-  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h3 class="h3">${s.title}</h3><p>${s.text}</p>`);
+  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h3 class="h3">${s.title}</h3><p>${keepCodes(s.text)}</p>`);
   setHTML($('.tour-foot', pop), html`<span class="tour-prog">${T('tour.progress', { i: i + 1, of: steps.length })}</span><span class="sp"></span>
     ${last && again ? '' : html`<button class="btn btn-s btn-quiet" data-t="end">${T('tour.stop')}</button>`}
     ${i > 0 ? html`<button class="btn btn-s" data-t="prev">${T('common.back')}</button>` : ''}

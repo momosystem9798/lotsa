@@ -37,7 +37,7 @@ function drawShell() {
     <nav class="nav" aria-label="${T('common.more')}">${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}${T('nav.pages.om')}</a></nav>`);
   setHTML($('#topbarRight'), html`${langBtn()}<button class="btn btn-s" data-act="tour" aria-label="${T('nav.startTour')}">${icon('steps', 'ic-s')}${T('nav.tour')}</button>`);
   const tabs = NAV_STAFF.slice(0, 4);
-  setHTML($('#tabbar'), html`${tabs.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${T(k === 'fraga' ? 'nav.ask' : 'nav.pages.' + k)}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}${T('common.more')}</button>`);
+  setHTML($('#tabbar'), html`${tabs.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${T({ fraga: 'nav.ask', larm: 'nav.alarm' }[k] || 'nav.pages.' + k)}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}${T('common.more')}</button>`);
   let b = '';
   if (S.ready) {
     if (S.sandbox) b = T('nav.inDemo');

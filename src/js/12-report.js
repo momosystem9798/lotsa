@@ -170,7 +170,7 @@ function reportStats(rows, from, to, withBuckets = true) {
   return st;
 }
 const money = v => T('rep.money', { n: Math.round(v) });
-const pctText = n => T('rep.pct', { n });
+const pctText = n => T('common.pct', { n });
 /* Ett tal med en decimal, från tio och uppåt utan. */
 const hoursText = h => T('rep.hours', { n: h >= 10 ? Math.round(h) : Math.round(h * 10) / 10 });
 const avgSaving = st => money(Math.round(st.saving / st.per.days * 30 / 100) * 100);

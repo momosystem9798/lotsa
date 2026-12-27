@@ -127,7 +127,7 @@ Clean the pump between patients and whenever it is visibly soiled.
 
 1. Switch off the pump and disconnect the mains cable.
 2. Wipe all surfaces with a soft cloth dampened with mild detergent.
-3. Disinfect with an alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol.
+3. Disinfect with an alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol.
 4. Wipe the inside of the door and the channel with a dampened cotton swab.
 5. Let the pump dry for at least 10 minutes with the door open before it is used again.
 
@@ -138,7 +138,7 @@ A safety inspection must be performed every 24 months by a qualified engineer. T
 
 Technical data
 Rate: 0.1 to 1200 ml/h
-Accuracy: ± 5 %
+Accuracy: ±5%
 Occlusion pressure: three levels, set in the service menu
 Weight: 2.1 kg
 Ingress protection: IP33
@@ -226,7 +226,7 @@ Action: Switch off the unit immediately, use the backup suction unit, label the 
 1. Switch off the unit and disconnect the charger.
 2. Discard the single-use canister, the patient tubing and the suction catheter.
 3. Replace the bacterial filter after every patient and always if it has become damp.
-4. Wipe the housing with surface disinfectant, 70 % alcohol or an oxidising agent.
+4. Wipe the housing with surface disinfectant, 70% alcohol or an oxidising agent.
 5. Empty reusable canisters and run them in a washer-disinfector at 90 °C.
 6. Let all parts dry and perform the function check according to section 3.
 
@@ -355,7 +355,7 @@ Check tubing and connections and repeat the test once. If the test still fails: 
 2. Discard single-use tubing, bacterial filters and heat and moisture exchangers.
 3. Wipe the surfaces of the ventilator with a surface disinfectant containing detergent. Wipe the screen with a damp cloth, do not spray.
 4. Remove the expiratory cassette and run it in a washer-disinfector at 90 °C.
-5. Place reusable flow sensors in 70 % ethanol for 60 minutes and let them air-dry for 30 minutes. Do not blow them dry with compressed air.
+5. Place reusable flow sensors in 70% ethanol for 60 minutes and let them air-dry for 30 minutes. Do not blow them dry with compressed air.
 6. Fit clean parts and perform the pre-use check according to section 3.
 
 The expiratory cassette can be autoclaved at 134 °C, no more than 50 times.`, `
@@ -384,7 +384,7 @@ Support: support@testura.example`]);
       card: {
         uppstart: { avsnitt: '3.2 Starting the pump', citat: 'Open the door, place the line in the channel from top to bottom and close the door until it clicks.' },
         larm: { 3: { kod: 'E-90 to E-99' } },
-        rengoring: { avsnitt: '6 Cleaning and disinfection', citat: 'Disinfect with an alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol.' }
+        rengoring: { avsnitt: '6 Cleaning and disinfection', citat: 'Disinfect with an alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol.' }
       }
     },
     'm-vac20': {
@@ -444,7 +444,7 @@ Support: support@testura.example`]);
   };
 
   const flags = {
-    'f-vista-1': { q: 'Can I wipe the screen with bleach?', a: 'The manual says that bleach stronger than 0.5 % must not be used on the monitor. [1]', note: 'It is unclear whether our bleach solution is stronger than 0.5 %. A local clarification is needed.' },
+    'f-vista-1': { q: 'Can I wipe the screen with bleach?', a: 'The manual says that bleach stronger than 0.5% must not be used on the monitor. [1]', note: 'It is unclear whether our bleach solution is stronger than 0.5%. A local clarification is needed.' },
     'f-arc-1': { q: 'How do I change a fuse?', a: 'It is not in the manual.', note: 'The answer should refer more clearly to biomed.', resolution: 'Fuses are changed only by biomed. The answer is correct, the manual has no section on this.' }
   };
 
@@ -485,7 +485,7 @@ Support: support@testura.example`]);
         ['Check that the pump has been cleaned, that the mains cable is undamaged and that the date on the safety inspection label has not passed.', 'Press ON/OFF for one second.'],
         ['Press an arrow key, enter the new rate and confirm with OK within 10 seconds.', 'A full charge takes 4 hours.'],
         'Press SILENCE ALARM if the sound needs to be silenced.',
-        'Disinfect with an alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol.'),
+        'Disinfect with an alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol.'),
       questions: [
         { q: 'Which infusion sets may be used with the Flow 300?', options: ['All sets with a Luer lock connection', 'Only infusion sets of type DF', 'Sets of type DF or equivalent sets from other manufacturers', 'Any set if the pump is primed twice'], citat: 'WARNING: Use only infusion sets of type DF.' },
         { q: 'How long do you press ON/OFF to start the pump?', options: ['For one second', 'For five seconds', 'Until the display shows READY', 'Two short presses in a row'], citat: 'Press ON/OFF for one second.' },
@@ -493,7 +493,7 @@ Support: support@testura.example`]);
         { q: 'How long does a fully charged battery last at 125 ml/h?', options: ['About 4 hours', 'About 12 hours', 'About 45 minutes', 'About 6 hours'], citat: 'A fully charged battery lasts about 6 hours at 125 ml/h.' },
         { q: 'You have pressed SILENCE ALARM but the cause of the alarm remains. What happens?', options: ['The sound returns after 2 minutes', 'The alarm disappears until the pump is restarted', 'The pump switches off after 10 minutes', 'The sound returns only at the next alarm'], citat: 'The sound returns after 2 minutes if the cause remains.' },
         { q: 'How does the pump show an alarm with high priority?', options: ['A yellow flashing lamp while the infusion continues', 'A red lamp and repeated tone, and the infusion is stopped', 'A yellow steady lamp with no sound', 'A green flashing lamp and a short tone'], citat: 'High priority: red lamp and repeated tone. The infusion is stopped.' },
-        { q: 'Which disinfectant does the manual specify for the surfaces of the pump?', options: ['A chlorine-based product, also on the display', 'Acetone for stubborn stains', 'An alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol', 'Any product that is sprayed directly on the pump'], citat: 'Disinfect with an alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol.' },
+        { q: 'Which disinfectant does the manual specify for the surfaces of the pump?', options: ['A chlorine-based product, also on the display', 'Acetone for stubborn stains', 'An alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol', 'Any product that is sprayed directly on the pump'], citat: 'Disinfect with an alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol.' },
         { q: 'How long must the pump dry after cleaning before it is used again?', options: ['It can be used straight after wiping', 'At least 2 minutes with the door closed', 'At least 1 hour in the charging station', 'At least 10 minutes with the door open'], citat: 'Let the pump dry for at least 10 minutes with the door open before it is used again.' }
       ]
     },
@@ -504,7 +504,7 @@ Support: support@testura.example`]);
         { q: 'What does the manual say about the SpO2 sensor and the blood pressure cuff?', options: ['The sensor should be on the same limb as the cuff', 'The sensor should not be on the same limb as the cuff', 'The cuff should be placed over the sensor', 'The sensor and the cuff share the same connector'] },
         { q: 'What applies to the alarms in Standby?', options: ['The alarms are active as usual', 'Only technical alarms are active', 'The alarms are off', 'The alarms are silenced for 2 minutes at a time'] },
         { q: 'How long does a fully charged battery last?', options: ['About 90 minutes', 'About 5 hours', 'About 12 hours', 'About 3 hours'] },
-        { q: 'What may be used to disinfect the monitor?', options: ['70 % isopropyl alcohol or approved quaternary ammonium wipes', 'Acetone', 'Bleach stronger than 0.5 %', 'Any product, if the monitor is immersed in it'] },
+        { q: 'What may be used to disinfect the monitor?', options: ['70% isopropyl alcohol or approved quaternary ammonium wipes', 'Acetone', 'Bleach stronger than 0.5%', 'Any product, if the monitor is immersed in it'] },
         { q: 'In which direction do you wipe the cables when cleaning?', options: ['From the patient end towards the monitor', 'From the monitor end towards the patient end', 'It does not matter', 'The cables are immersed in disinfectant instead'] }
       ]
     },
@@ -522,7 +522,7 @@ Support: support@testura.example`]);
         { q: 'What does fault code F3 mean?', options: ['The canister is full and the float has shut off the suction', 'Low vacuum because of a leak', 'The bacterial filter is blocked', 'The motor has overheated'], citat: 'F3 CANISTER FULL (yellow lamp)' },
         { q: 'What do you do at fault code F5, motor fault?', options: ['Restart the unit and continue', 'Switch off the unit immediately, use the backup suction unit and contact biomedical engineering', 'Replace the bacterial filter and perform the function check', 'Connect the charger'], citat: 'Action: Switch off the unit immediately, use the backup suction unit, label the unit and contact biomedical engineering.' },
         { q: 'How long does a fully charged battery last?', options: ['About 6 hours', 'About 10 minutes', 'About 45 minutes', 'About 2 hours'], citat: 'A fully charged battery lasts about 45 minutes.' },
-        { q: 'How are reusable canisters cleaned?', options: ['They are wiped with 70 % alcohol', 'They are immersed in disinfectant overnight', 'They are autoclaved at 134 °C', 'They are emptied and run in a washer-disinfector at 90 °C'], citat: 'Empty reusable canisters and run them in a washer-disinfector at 90 °C.' }
+        { q: 'How are reusable canisters cleaned?', options: ['They are wiped with 70% alcohol', 'They are immersed in disinfectant overnight', 'They are autoclaved at 134 °C', 'They are emptied and run in a washer-disinfector at 90 °C'], citat: 'Empty reusable canisters and run them in a washer-disinfector at 90 °C.' }
       ]
     },
     'c-aer5': {
@@ -540,7 +540,7 @@ Support: support@testura.example`]);
         { q: 'What do you do first at all alarms?', options: ['Check the patient', 'Press SILENCE ALARM', 'Put the ventilator in standby', 'Replace the tubing set'], citat: 'For all alarms: check the patient first.' },
         { q: 'What applies in standby?', options: ['Ventilation continues at a low rate', 'No ventilation is given and the alarms are off', 'The alarms are active but silenced', 'Only technical alarms are on'], citat: 'In standby no ventilation is given and the alarms are off.' },
         { q: 'How long does the built-in battery last?', options: ['About 3 hours', 'About 15 minutes', 'About 90 minutes', 'About 45 minutes'], citat: 'The built-in battery lasts about 90 minutes.' },
-        { q: 'How is the expiratory cassette cleaned?', options: ['With 70 % ethanol for 60 minutes', 'It is discarded after every patient', 'It is wiped with surface disinfectant', 'In a washer-disinfector at 90 °C'], citat: 'Remove the expiratory cassette and run it in a washer-disinfector at 90 °C.' }
+        { q: 'How is the expiratory cassette cleaned?', options: ['With 70% ethanol for 60 minutes', 'It is discarded after every patient', 'It is wiped with surface disinfectant', 'In a washer-disinfector at 90 °C'], citat: 'Remove the expiratory cassette and run it in a washer-disinfector at 90 °C.' }
       ]
     },
     'c-arc200': {

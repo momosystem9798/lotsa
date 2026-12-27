@@ -311,7 +311,7 @@ function alarmPanel(d, m) {
   </div>
   ${entries.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('alarm.register')}</h2></div>
     <div class="table-wrap"><table class="table regtable"><thead><tr><th>${T('alarm.code')}</th><th>${T('alarm.text')}</th><th>${T('alarm.prio')}</th><th class="r">${T('common.page')}</th></tr></thead><tbody>
-    ${entries.map(([k, e]) => { const pr = prioOf(e.prio); return html`<tr><td>${k}</td><td>${e.ai ? html`<span class="muted">${T('alarm.notReviewed', { page: e.sida || '?' })}</span>` : (e.label || html`<span class="muted">${T('alarm.seePage', { page: e.sida || '?' })}</span>`)}${e.mt ? html` <span class="badge b-crit">${T('alarm.contactMt')}</span>` : ''}${e.ai ? html` <span class="badge">${T('alarm.byAi')}</span>` : ''}</td><td>${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.short}</span>` : ''}</td><td class="r num">${e.sida || ''}</td></tr>`; })}
+    ${entries.map(([k, e]) => { const pr = prioOf(e.prio); return html`<tr><td>${k}</td><td>${e.ai ? html`<span class="muted">${T('alarm.notReviewed', { page: e.sida || '?' })}</span>` : (e.label || html`<span class="muted">${T('alarm.seePage', { page: e.sida || '?' })}</span>`)}${e.mt ? html` <span class="badge b-crit">${T('alarm.contactMt')}</span>` : ''}${e.ai ? html` <span class="badge">${T('alarm.byAi')}</span>` : ''}</td><td>${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.short}</span>` : ''}</td><td class="r num" data-l="${T('common.pageLow')}">${e.sida || ''}</td></tr>`; })}
     </tbody></table></div><p class="hint mt8">${T('alarm.registerInfo')}</p></section>` : ''}`;
 }
 

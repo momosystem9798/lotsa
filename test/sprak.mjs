@@ -1,0 +1,103 @@
+/* Språken: det som testerna sprak-*, demo-engelska och mobil-engelska i run.mjs har gemensamt.
+   - langTexts() och codeUse() läser språkfilerna och hur koden i src/js använder dem.
+   - wordsOf(kod) är alla ord som får synas på ett språk: språkfilens och exempeldatans.
+   - shownText() körs i webbläsaren och samlar allt som syns eller läses upp. strange() plockar ut orden som inte hör
+     till språket. Då hittas också text som ligger kvar i koden eller i stilmallen, på vilket språk den än är skriven. */
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { parse } from 'acorn';
+
+const SRC = join(dirname(dirname(fileURLToPath(import.meta.url))), 'src');
+const read = file => readFileSync(join(SRC, file), 'utf8');
+/* Svenskan är grunden och läses in först, precis som i bygget. */
+export const LANG_CODES = readdirSync(join(SRC, 'lang')).map(f => f.replace('.js', '')).sort((a, b) => (b === 'sv') - (a === 'sv') || a.localeCompare(b));
+
+/* ----- Appens kod utan webbläsare: språk, exempeldata och lagring ----- */
+export function appBox(files = ['01-util', '02-store', '03-text', '04-ai', '05-ui', '11-courses'], extra = {}) {
+  const box = { V: {}, UI: {}, STANDALONE: null, console, setTimeout, clearTimeout, requestAnimationFrame: () => 0, addEventListener() {}, navigator: {},
+    document: { addEventListener() {}, querySelector: () => null, documentElement: { classList: { toggle() {}, add() {}, remove() {} } } },
+    location: { hash: '', protocol: 'file:', href: 'file:///index.html' }, localStorage: { getItem: () => null, setItem() {} }, ...extra };
+  box.window = box;
+  vm.createContext(box);
+  for (const f of ['demo', ...LANG_CODES.slice(1).map(c => 'demo-' + c), ...LANG_CODES.map(c => 'lang/' + c), ...files.map(f => 'js/' + f)]) vm.runInContext(read(f + '.js'), box);
+  return code => vm.runInContext(code, box);
+}
+
+/* ----- Språkfilerna ----- */
+/* { sv: Map(nyckel → text), en: … }. En text som böjs efter talet n är ett objekt med formerna. */
+export function langTexts() {
+  const run = appBox(['01-util']), texts = run('TEXTS');
+  return Object.fromEntries(LANG_CODES.map(c => [c, new Map(Object.entries(texts[c]))]));
+}
+export const formsOf = t => (typeof t === 'string' ? [t] : Object.values(t));
+export const namesIn = t => new Set(formsOf(t).flatMap(s => [...String(s).matchAll(/\{(\w+)\}/g)].map(m => m[1])));
+
+/* ----- Koden -----
+   exact: nycklar som står hela i koden. prefix: början av nycklar som sätts ihop, till exempel 'nav.pages.' + k.
+   calls: anrop av T med hela nyckeln och värdena uppräknade. shadow: variabler som heter T. early: texter som slås upp
+   när filen läses in och därför inte följer med när språket byts. */
+export function codeUse(sections) {
+  const use = { exact: new Map(), prefix: new Map(), calls: [], shadow: [], early: [] };
+  const like = new RegExp(`^(?:${sections.join('|')})\\.[\\w.]*$`);
+  const add = (map, key, at) => { if (!map.has(key)) map.set(key, at); };
+  for (const [, key] of read('index.html').matchAll(/data-(?:text|label)="([^"]+)"/g)) add(use.exact, key, 'index.html');
+  for (const file of readdirSync(join(SRC, 'js')).filter(f => f.endsWith('.js'))) {
+    const ast = parse(read('js/' + file), { ecmaVersion: 'latest', sourceType: 'script', locations: true, allowAwaitOutsideFunction: true, allowReturnOutsideFunction: true });
+    const at = n => `${file}:${n.loc.start.line}`;
+    const strings = n => (!n ? [] : n.type === 'Literal' && typeof n.value === 'string' ? [n.value] : n.type === 'ConditionalExpression' ? [...strings(n.consequent), ...strings(n.alternate)] : n.type === 'LogicalExpression' ? [...strings(n.left), ...strings(n.right)] : []);
+    const names = p => (!p ? [] : p.type === 'Identifier' ? [p] : p.type === 'ObjectPattern' ? p.properties.flatMap(x => names(x.value || x.argument)) : p.type === 'ArrayPattern' ? p.elements.flatMap(names) : names(p.left || p.argument));
+    const visit = (n, parent, inside) => {
+      if (!n || typeof n.type !== 'string') return;
+      const fn = /Function/.test(n.type);
+      const bound = fn ? [...n.params.flatMap(names), ...names(n.id)] : n.type === 'VariableDeclarator' ? names(n.id) : n.type === 'CatchClause' ? names(n.param) : [];
+      for (const b of bound) if (b.name === 'T' && !(file === '01-util.js' && n.type === 'FunctionDeclaration' && n.id === b)) use.shadow.push(at(b));
+      if (n.type === 'CallExpression' && n.callee.type === 'Identifier') {
+        const [a, b] = n.arguments;
+        if (n.callee.name === 'T') {
+          if (!inside) use.early.push(at(n));
+          const keys = strings(a), given = !b ? [] : b.type === 'ObjectExpression' && b.properties.every(p => p.type === 'Property' && !p.computed) ? b.properties.map(p => p.key.name ?? p.key.value) : null;
+          if (keys.length && given) use.calls.push({ keys, given, at: at(n) });
+        }
+        if (n.callee.name === 'textMap' && a.type === 'Literal') {
+          if (b && b.type === 'ArrayExpression') b.elements.forEach(x => add(use.exact, `${a.value}.${x.value}`, at(n))); else add(use.prefix, a.value + '.', at(n));
+          return;
+        }
+      }
+      const s = n.type === 'Literal' && typeof n.value === 'string' ? n.value : n.type === 'TemplateLiteral' && n.quasis.length > 1 ? n.quasis[0].value.cooked : '';
+      if (like.test(s)) add(n.type === 'TemplateLiteral' || (parent.type === 'BinaryExpression' && parent.left === n) ? use.prefix : use.exact, s, at(n));
+      for (const v of Object.values(n)) for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c === 'object') visit(c, n, inside || fn);
+    };
+    visit(ast, null, false);
+  }
+  return use;
+}
+
+/* ----- Orden på skärmen ----- */
+/* Koder, serienummer, adresser och ensamma bokstäver är inte ord. Annars skulle inventarienumret MT-10482 göra att MT
+   godtogs på engelska. */
+const tokens = s => String(s).replace(/https?:\/\/\S+|\S+@\S+|#[\w-]+|\p{Lu}{1,4}-?\d[\w-]*/gu, ' ').toLowerCase().match(/[\p{L}\p{M}]{2,}/gu) || [];
+export function wordsOf(code, more = '') {
+  const run = appBox(), out = new Set(tokens(more));
+  run(`setLang('${code}'); useDemo('${code}')`);
+  const collect = v => { if (typeof v === 'string') tokens(v).forEach(w => out.add(w)); else if (v && typeof v === 'object') Object.values(v).forEach(collect); };
+  collect(run('BRAND')); collect(run(`LANGS['${code}']`)); collect(run('DEMO'));
+  return out;
+}
+/* Körs i webbläsaren. Text med ett annat lang än sidans räknas inte: den är med avsikt på ett annat språk. */
+export function shownText() {
+  const own = document.documentElement.lang, out = [];
+  const add = (el, what, s) => { if (s && /\p{L}/u.test(s) && el.closest('[lang]').lang === own) out.push([what, s.replace(/\s+/g, ' ').trim()]); };
+  const it = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (it.nextNode()) if (!it.currentNode.parentElement.closest('script,style')) add(it.currentNode.parentElement, 'text', it.currentNode.data);
+  for (const el of document.body.querySelectorAll('*:not(script,style,symbol,symbol *)')) {
+    for (const a of ['aria-label', 'aria-description', 'aria-valuetext', 'title', 'placeholder', 'alt', 'data-tip']) add(el, a, el.getAttribute(a));
+    if (el.matches('input:not([type=password],[type=checkbox],[type=radio]),textarea')) add(el, 'value', el.value);
+    for (const p of ['::before', '::after']) for (const [, s] of getComputedStyle(el, p).content.matchAll(/"((?:[^"\\]|\\.)*)"/g)) add(el, p, s);
+  }
+  out.push(['title', document.title], ['description', document.querySelector('meta[name="description"]').content]);
+  return out;
+}
+/* Texterna som har ett ord utanför ordlistan, med orden först. */
+export const strange = (texts, words) => [...new Set(texts.flatMap(([what, s]) => { const odd = [...new Set(tokens(s).filter(w => !words.has(w)))]; return odd.length ? [`${odd.join(', ')} (${what}: ${s.slice(0, 90)})`] : []; }))];

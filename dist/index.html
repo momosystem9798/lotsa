@@ -715,13 +715,13 @@ a.kpi:hover{background:var(--brand-soft)}
 @media (max-width:860px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.flow{grid-template-columns:minmax(0,1fr)}}
 .checks{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
-.checks li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.checks li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-content:start}
 .checks .ic{color:var(--good);margin-top:3px;stroke-width:2.4}
 .checks strong{display:block}
 .checks span{color:var(--ink-2);font-size:15px;grid-column:2}
 @media (max-width:760px){.checks{grid-template-columns:minmax(0,1fr)}}
 .featlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px 24px}
-.feat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px}
+.feat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-content:start}
 .feat .ic{color:var(--brand-strong);margin-top:2px}
 .feat span{grid-column:2;color:var(--ink-2);font-size:15px}
 
@@ -760,9 +760,11 @@ a.kpi:hover{background:var(--brand-soft)}
 .kwrong .kw{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
 .ktools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:14px 0 10px}
 .kstats{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:12px}
-.kmatrix tbody th{font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap;text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+/* Smalare luft i sidled än i andra tabeller: med fyra kurser ryms en avdelning på en 1280 px bred skärm utan att rullas. */
+.kmatrix tbody th{font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap;text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid var(--line)}
 .kmatrix tbody tr:last-child th{border-bottom:0}
 .kmatrix td{white-space:nowrap}
+.kmatrix td,.kmatrix thead th{padding-inline:10px}
 .kdate{display:block;margin-top:3px;font-size:12.5px;color:var(--ink-3)}
 .kver{display:block;font-weight:400;font-size:12px;color:var(--ink-3)}
 .kdepts{display:flex;flex-wrap:wrap;gap:0 18px;border:0;padding:0;margin:0;min-width:0}
@@ -1009,7 +1011,7 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
   .regtable td:first-child{white-space:normal;overflow-wrap:anywhere}
   .regtable td:nth-child(3){grid-area:2/2}
   .regtable td:nth-child(4){grid-area:1/3}
-  .regtable td:nth-child(4)::before{content:"sida ";color:var(--ink-3)}
+  .regtable td:nth-child(4)::before{content:attr(data-l) " ";color:var(--ink-3)}
   .kmatrix tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 10px}
   .kmatrix tbody th,.kmatrix td{white-space:normal}
   .kmatrix td:nth-child(2){color:var(--ink-2)}
@@ -2279,7 +2281,7 @@ Clean the pump between patients and whenever it is visibly soiled.
 
 1. Switch off the pump and disconnect the mains cable.
 2. Wipe all surfaces with a soft cloth dampened with mild detergent.
-3. Disinfect with an alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol.
+3. Disinfect with an alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol.
 4. Wipe the inside of the door and the channel with a dampened cotton swab.
 5. Let the pump dry for at least 10 minutes with the door open before it is used again.
 
@@ -2290,7 +2292,7 @@ A safety inspection must be performed every 24 months by a qualified engineer. T
 
 Technical data
 Rate: 0.1 to 1200 ml/h
-Accuracy: ± 5 %
+Accuracy: ±5%
 Occlusion pressure: three levels, set in the service menu
 Weight: 2.1 kg
 Ingress protection: IP33
@@ -2378,7 +2380,7 @@ Action: Switch off the unit immediately, use the backup suction unit, label the 
 1. Switch off the unit and disconnect the charger.
 2. Discard the single-use canister, the patient tubing and the suction catheter.
 3. Replace the bacterial filter after every patient and always if it has become damp.
-4. Wipe the housing with surface disinfectant, 70 % alcohol or an oxidising agent.
+4. Wipe the housing with surface disinfectant, 70% alcohol or an oxidising agent.
 5. Empty reusable canisters and run them in a washer-disinfector at 90 °C.
 6. Let all parts dry and perform the function check according to section 3.
 
@@ -2507,7 +2509,7 @@ Check tubing and connections and repeat the test once. If the test still fails: 
 2. Discard single-use tubing, bacterial filters and heat and moisture exchangers.
 3. Wipe the surfaces of the ventilator with a surface disinfectant containing detergent. Wipe the screen with a damp cloth, do not spray.
 4. Remove the expiratory cassette and run it in a washer-disinfector at 90 °C.
-5. Place reusable flow sensors in 70 % ethanol for 60 minutes and let them air-dry for 30 minutes. Do not blow them dry with compressed air.
+5. Place reusable flow sensors in 70% ethanol for 60 minutes and let them air-dry for 30 minutes. Do not blow them dry with compressed air.
 6. Fit clean parts and perform the pre-use check according to section 3.
 
 The expiratory cassette can be autoclaved at 134 °C, no more than 50 times.`, `
@@ -2536,7 +2538,7 @@ Support: support@testura.example`]);
       card: {
         uppstart: { avsnitt: '3.2 Starting the pump', citat: 'Open the door, place the line in the channel from top to bottom and close the door until it clicks.' },
         larm: { 3: { kod: 'E-90 to E-99' } },
-        rengoring: { avsnitt: '6 Cleaning and disinfection', citat: 'Disinfect with an alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol.' }
+        rengoring: { avsnitt: '6 Cleaning and disinfection', citat: 'Disinfect with an alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol.' }
       }
     },
     'm-vac20': {
@@ -2596,7 +2598,7 @@ Support: support@testura.example`]);
   };
 
   const flags = {
-    'f-vista-1': { q: 'Can I wipe the screen with bleach?', a: 'The manual says that bleach stronger than 0.5 % must not be used on the monitor. [1]', note: 'It is unclear whether our bleach solution is stronger than 0.5 %. A local clarification is needed.' },
+    'f-vista-1': { q: 'Can I wipe the screen with bleach?', a: 'The manual says that bleach stronger than 0.5% must not be used on the monitor. [1]', note: 'It is unclear whether our bleach solution is stronger than 0.5%. A local clarification is needed.' },
     'f-arc-1': { q: 'How do I change a fuse?', a: 'It is not in the manual.', note: 'The answer should refer more clearly to biomed.', resolution: 'Fuses are changed only by biomed. The answer is correct, the manual has no section on this.' }
   };
 
@@ -2637,7 +2639,7 @@ Support: support@testura.example`]);
         ['Check that the pump has been cleaned, that the mains cable is undamaged and that the date on the safety inspection label has not passed.', 'Press ON/OFF for one second.'],
         ['Press an arrow key, enter the new rate and confirm with OK within 10 seconds.', 'A full charge takes 4 hours.'],
         'Press SILENCE ALARM if the sound needs to be silenced.',
-        'Disinfect with an alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol.'),
+        'Disinfect with an alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol.'),
       questions: [
         { q: 'Which infusion sets may be used with the Flow 300?', options: ['All sets with a Luer lock connection', 'Only infusion sets of type DF', 'Sets of type DF or equivalent sets from other manufacturers', 'Any set if the pump is primed twice'], citat: 'WARNING: Use only infusion sets of type DF.' },
         { q: 'How long do you press ON/OFF to start the pump?', options: ['For one second', 'For five seconds', 'Until the display shows READY', 'Two short presses in a row'], citat: 'Press ON/OFF for one second.' },
@@ -2645,7 +2647,7 @@ Support: support@testura.example`]);
         { q: 'How long does a fully charged battery last at 125 ml/h?', options: ['About 4 hours', 'About 12 hours', 'About 45 minutes', 'About 6 hours'], citat: 'A fully charged battery lasts about 6 hours at 125 ml/h.' },
         { q: 'You have pressed SILENCE ALARM but the cause of the alarm remains. What happens?', options: ['The sound returns after 2 minutes', 'The alarm disappears until the pump is restarted', 'The pump switches off after 10 minutes', 'The sound returns only at the next alarm'], citat: 'The sound returns after 2 minutes if the cause remains.' },
         { q: 'How does the pump show an alarm with high priority?', options: ['A yellow flashing lamp while the infusion continues', 'A red lamp and repeated tone, and the infusion is stopped', 'A yellow steady lamp with no sound', 'A green flashing lamp and a short tone'], citat: 'High priority: red lamp and repeated tone. The infusion is stopped.' },
-        { q: 'Which disinfectant does the manual specify for the surfaces of the pump?', options: ['A chlorine-based product, also on the display', 'Acetone for stubborn stains', 'An alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol', 'Any product that is sprayed directly on the pump'], citat: 'Disinfect with an alcohol-based surface disinfectant, no more than 70 % ethanol or isopropanol.' },
+        { q: 'Which disinfectant does the manual specify for the surfaces of the pump?', options: ['A chlorine-based product, also on the display', 'Acetone for stubborn stains', 'An alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol', 'Any product that is sprayed directly on the pump'], citat: 'Disinfect with an alcohol-based surface disinfectant, no more than 70% ethanol or isopropanol.' },
         { q: 'How long must the pump dry after cleaning before it is used again?', options: ['It can be used straight after wiping', 'At least 2 minutes with the door closed', 'At least 1 hour in the charging station', 'At least 10 minutes with the door open'], citat: 'Let the pump dry for at least 10 minutes with the door open before it is used again.' }
       ]
     },
@@ -2656,7 +2658,7 @@ Support: support@testura.example`]);
         { q: 'What does the manual say about the SpO2 sensor and the blood pressure cuff?', options: ['The sensor should be on the same limb as the cuff', 'The sensor should not be on the same limb as the cuff', 'The cuff should be placed over the sensor', 'The sensor and the cuff share the same connector'] },
         { q: 'What applies to the alarms in Standby?', options: ['The alarms are active as usual', 'Only technical alarms are active', 'The alarms are off', 'The alarms are silenced for 2 minutes at a time'] },
         { q: 'How long does a fully charged battery last?', options: ['About 90 minutes', 'About 5 hours', 'About 12 hours', 'About 3 hours'] },
-        { q: 'What may be used to disinfect the monitor?', options: ['70 % isopropyl alcohol or approved quaternary ammonium wipes', 'Acetone', 'Bleach stronger than 0.5 %', 'Any product, if the monitor is immersed in it'] },
+        { q: 'What may be used to disinfect the monitor?', options: ['70% isopropyl alcohol or approved quaternary ammonium wipes', 'Acetone', 'Bleach stronger than 0.5%', 'Any product, if the monitor is immersed in it'] },
         { q: 'In which direction do you wipe the cables when cleaning?', options: ['From the patient end towards the monitor', 'From the monitor end towards the patient end', 'It does not matter', 'The cables are immersed in disinfectant instead'] }
       ]
     },
@@ -2674,7 +2676,7 @@ Support: support@testura.example`]);
         { q: 'What does fault code F3 mean?', options: ['The canister is full and the float has shut off the suction', 'Low vacuum because of a leak', 'The bacterial filter is blocked', 'The motor has overheated'], citat: 'F3 CANISTER FULL (yellow lamp)' },
         { q: 'What do you do at fault code F5, motor fault?', options: ['Restart the unit and continue', 'Switch off the unit immediately, use the backup suction unit and contact biomedical engineering', 'Replace the bacterial filter and perform the function check', 'Connect the charger'], citat: 'Action: Switch off the unit immediately, use the backup suction unit, label the unit and contact biomedical engineering.' },
         { q: 'How long does a fully charged battery last?', options: ['About 6 hours', 'About 10 minutes', 'About 45 minutes', 'About 2 hours'], citat: 'A fully charged battery lasts about 45 minutes.' },
-        { q: 'How are reusable canisters cleaned?', options: ['They are wiped with 70 % alcohol', 'They are immersed in disinfectant overnight', 'They are autoclaved at 134 °C', 'They are emptied and run in a washer-disinfector at 90 °C'], citat: 'Empty reusable canisters and run them in a washer-disinfector at 90 °C.' }
+        { q: 'How are reusable canisters cleaned?', options: ['They are wiped with 70% alcohol', 'They are immersed in disinfectant overnight', 'They are autoclaved at 134 °C', 'They are emptied and run in a washer-disinfector at 90 °C'], citat: 'Empty reusable canisters and run them in a washer-disinfector at 90 °C.' }
       ]
     },
     'c-aer5': {
@@ -2692,7 +2694,7 @@ Support: support@testura.example`]);
         { q: 'What do you do first at all alarms?', options: ['Check the patient', 'Press SILENCE ALARM', 'Put the ventilator in standby', 'Replace the tubing set'], citat: 'For all alarms: check the patient first.' },
         { q: 'What applies in standby?', options: ['Ventilation continues at a low rate', 'No ventilation is given and the alarms are off', 'The alarms are active but silenced', 'Only technical alarms are on'], citat: 'In standby no ventilation is given and the alarms are off.' },
         { q: 'How long does the built-in battery last?', options: ['About 3 hours', 'About 15 minutes', 'About 90 minutes', 'About 45 minutes'], citat: 'The built-in battery lasts about 90 minutes.' },
-        { q: 'How is the expiratory cassette cleaned?', options: ['With 70 % ethanol for 60 minutes', 'It is discarded after every patient', 'It is wiped with surface disinfectant', 'In a washer-disinfector at 90 °C'], citat: 'Remove the expiratory cassette and run it in a washer-disinfector at 90 °C.' }
+        { q: 'How is the expiratory cassette cleaned?', options: ['With 70% ethanol for 60 minutes', 'It is discarded after every patient', 'It is wiped with surface disinfectant', 'In a washer-disinfector at 90 °C'], citat: 'Remove the expiratory cassette and run it in a washer-disinfector at 90 °C.' }
       ]
     },
     'c-arc200': {
@@ -2749,7 +2751,6 @@ LANGS.sv = {
     cancel: 'Avbryt',
     save: 'Spara',
     remove: 'Ta bort',
-    edit: 'Ändra',
     retry: 'Försök igen',
     back: 'Tillbaka',
     next: 'Nästa',
@@ -2787,7 +2788,9 @@ LANGS.sv = {
     pnrText: 'Texten ser ut att innehålla ett personnummer. Ta bort det.',
     ocr: 'OCR',
     copyTitle: 'Kopiera texten',
-    copyHelp: 'Automatisk kopiering tilläts inte här. Markera texten och kopiera den.'
+    copyHelp: 'Automatisk kopiering tilläts inte här. Markera texten och kopiera den.',
+    pct: '{n} %',
+    pageLow: 'sida'
   },
   /* Datum och tid */
   time: {
@@ -2856,7 +2859,8 @@ LANGS.sv = {
       logg: 'Logg',
       installningar: 'Inställningar',
       om: 'Om {brand}'
-    }
+    },
+    alarm: 'Larmkod'
   },
   /* Om-sidan (09-about-tour.js) */
   about: {
@@ -3188,7 +3192,9 @@ LANGS.sv = {
     flagSend: 'Flagga svaret',
     commentPnr: 'Kommentaren ser ut att innehålla ett personnummer. Ta bort det.',
     flagNotSaved: 'Flaggningen kunde inte sparas. Försök igen.',
-    flagThanks: 'Tack. Svaret är flaggat för granskning.'
+    flagThanks: 'Tack. Svaret är flaggat för granskning.',
+    table: 'Tabell',
+    chart: 'Diagram'
   },
   /* Lagringen (02-store.js) */
   store: {
@@ -3706,7 +3712,6 @@ LANGS.sv = {
       month: 'Månad'
     },
     money: '{n} kr',
-    pct: '{n} %',
     hours: { one: '{n} timme', other: '{n} timmar' },
     nDays: { one: '{n} dag', other: '{n} dagar' },
     own: 'Egen period',
@@ -3853,7 +3858,6 @@ LANGS.en = {
     cancel: 'Cancel',
     save: 'Save',
     remove: 'Remove',
-    edit: 'Edit',
     retry: 'Try again',
     back: 'Back',
     next: 'Next',
@@ -3891,7 +3895,9 @@ LANGS.en = {
     pnrText: 'The text seems to contain a personal identity number. Remove it.',
     ocr: 'OCR',
     copyTitle: 'Copy the text',
-    copyHelp: 'Automatic copying is not allowed here. Select the text and copy it.'
+    copyHelp: 'Automatic copying is not allowed here. Select the text and copy it.',
+    pct: '{n}%',
+    pageLow: 'page'
   },
   time: {
     today: 'today {time}',
@@ -3958,7 +3964,8 @@ LANGS.en = {
       logg: 'Log',
       installningar: 'Settings',
       om: 'About {brand}'
-    }
+    },
+    alarm: 'Alarm'
   },
   about: {
     exQuote: '“{alarm} (high priority)”',
@@ -3966,7 +3973,7 @@ LANGS.en = {
     hours: { one: '{n} hour', other: '{n} hours' },
     heroTitle: 'The right steps, straight from the manual',
     lead: "At three in the morning there is no one to call. {brand} is technical user support for medical equipment. It shows how to start the equipment, what an alarm means and how to clean the device, and always the page in the manufacturer's instructions for use that the answer is based on.",
-    startDemo: 'Start the demo, 3 minutes',
+    startDemo: 'Start the demo, 3 min',
     openApp: 'Open the app',
     exQ: 'The pump shows E-23. What do I do?',
     exCause: 'Blockage in the line between the pump and the patient.',
@@ -4110,7 +4117,7 @@ LANGS.en = {
     },
     read: {
       title: 'The app reads the photo',
-      text: 'The manufacturer, model and alarm code are read, and the right device is found in the library. The staff always see what was read and can correct it. In the demo the reading is prepared, otherwise the AI does it.'
+      text: 'The manufacturer, model and alarm code are read, and the right device is found in the library. The staff always see what was read and can correct it. In the demo the reading is prepared. Otherwise the AI does it.'
     },
     tech: {
       title: 'This alarm needs a technician',
@@ -4121,8 +4128,8 @@ LANGS.en = {
       text: 'The device, the asset number, the alarm code and a description are included. The staff tick what has been done and how urgent it is. Text that seems to contain a personal identity number is stopped.'
     },
     queue: {
-      title: 'Biomed gets the ticket in their queue',
-      text: "Biomed see what happened, what has been done and how urgent it is. When biomed change the status, the staff see it on the device's page."
+      title: 'Biomed gets the ticket in its queue',
+      text: "Biomed sees what happened, what has been done and how urgent it is. When biomed changes the status, the staff see it on the device's page."
     },
     comp: {
       title: 'Who knows the equipment?',
@@ -4232,7 +4239,7 @@ LANGS.en = {
     ifRight: "If the code is correct: contact biomed or the manufacturer's support.",
     onlyCode: 'Enter only the alarm code, no personal information.',
     lookingUp: 'Looking up {code}',
-    lookupStopped: 'The lookup was cancelled.',
+    lookupStopped: 'The look-up was cancelled.',
     shortcuts: {
       start: 'How do I start it?',
       startQ: 'How do I start the device and get it ready for use?',
@@ -4285,7 +4292,9 @@ LANGS.en = {
     flagSend: 'Flag the answer',
     commentPnr: 'The comment seems to contain a personal identity number. Remove it.',
     flagNotSaved: 'The flag could not be saved. Try again.',
-    flagThanks: 'Thank you. The answer has been flagged for review.'
+    flagThanks: 'Thank you. The answer has been flagged for review.',
+    table: 'Table',
+    chart: 'Chart'
   },
   store: {
     full: 'The storage is full. Remove older manuals or data and try again.',
@@ -4487,7 +4496,7 @@ LANGS.en = {
     registerInfo: 'The register grows when new codes are looked up. Every entry points to the page in the manual.',
     photo: 'Photograph the display',
     photoBtn: 'Take photo',
-    phi: 'The alarm lookup only shows the text of the manual. For all alarms: check the patient first and follow the routines of the department.',
+    phi: 'The alarm look-up only shows the text of the manual. For all alarms: check the patient first and follow the routines of the department.',
     tryOne: 'Try for example'
   },
   tips: {
@@ -4541,7 +4550,7 @@ LANGS.en = {
     change: 'Change device',
     start: 'How do I start it?',
     noManual: 'No manual has been uploaded for {device}.',
-    otherPh: 'Another question about the device',
+    otherPh: 'Another question',
     other: 'Another question',
     phiSpeak: 'Never enter or say patient information.',
     phi: 'Never enter patient information. Tip: use the microphone on the keyboard to dictate the question.',
@@ -4794,7 +4803,6 @@ LANGS.en = {
       month: 'Month'
     },
     money: 'SEK {n}',
-    pct: '{n}%',
     hours: { one: '{n} hour', other: '{n} hours' },
     nDays: { one: '{n} day', other: '{n} days' },
     own: 'Custom period',
@@ -4873,7 +4881,7 @@ LANGS.en = {
   },
   solved: {
     q: 'Did that solve the problem?',
-    thanks: 'Thank you. Good that it is solved.',
+    thanks: 'Thank you. Glad it is solved.',
     undo: 'Undo',
     thanksNo: 'Thank you for the answer.',
     needMt: 'Does biomed need to look at the equipment? Make a fault report, and the device, the code and what you have tried are included.'
@@ -8170,7 +8178,7 @@ function alarmPanel(d, m) {
   </div>
   ${entries.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('alarm.register')}</h2></div>
     <div class="table-wrap"><table class="table regtable"><thead><tr><th>${T('alarm.code')}</th><th>${T('alarm.text')}</th><th>${T('alarm.prio')}</th><th class="r">${T('common.page')}</th></tr></thead><tbody>
-    ${entries.map(([k, e]) => { const pr = prioOf(e.prio); return html`<tr><td>${k}</td><td>${e.ai ? html`<span class="muted">${T('alarm.notReviewed', { page: e.sida || '?' })}</span>` : (e.label || html`<span class="muted">${T('alarm.seePage', { page: e.sida || '?' })}</span>`)}${e.mt ? html` <span class="badge b-crit">${T('alarm.contactMt')}</span>` : ''}${e.ai ? html` <span class="badge">${T('alarm.byAi')}</span>` : ''}</td><td>${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.short}</span>` : ''}</td><td class="r num">${e.sida || ''}</td></tr>`; })}
+    ${entries.map(([k, e]) => { const pr = prioOf(e.prio); return html`<tr><td>${k}</td><td>${e.ai ? html`<span class="muted">${T('alarm.notReviewed', { page: e.sida || '?' })}</span>` : (e.label || html`<span class="muted">${T('alarm.seePage', { page: e.sida || '?' })}</span>`)}${e.mt ? html` <span class="badge b-crit">${T('alarm.contactMt')}</span>` : ''}${e.ai ? html` <span class="badge">${T('alarm.byAi')}</span>` : ''}</td><td>${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.short}</span>` : ''}</td><td class="r num" data-l="${T('common.pageLow')}">${e.sida || ''}</td></tr>`; })}
     </tbody></table></div><p class="hint mt8">${T('alarm.registerInfo')}</p></section>` : ''}`;
 }
 
@@ -8582,12 +8590,12 @@ ACT.vizTable = el => {
   const fig = el.closest('.chart'), b = $('.chart-b', fig), t = $('.chart-table', fig), on = t.hidden;
   t.hidden = !on; b.hidden = on;
   el.setAttribute('aria-pressed', String(on));
-  el.textContent = on ? 'Diagram' : 'Tabell';
+  el.textContent = T(on ? 'ui.chart' : 'ui.table');
   if (!on) { $$('[data-chart],[data-rchart]', fig).forEach(c => { c.dataset.w = ''; }); drawCharts(); drawRepChart(); }
 };
 function chartCard({ title, sub = '', body, table = '', cls = '', tour = '' }) {
   return html`<figure class="chart ${cls}" ${tour ? raw(`data-tour="${tour}"`) : ''}>
-    <div class="chart-h"><div><div class="chart-t">${title}</div>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" data-act="vizTable" aria-pressed="false">Tabell</button>` : ''}</div>
+    <div class="chart-h"><div><div class="chart-t">${title}</div>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" data-act="vizTable" aria-pressed="false">${T('ui.table')}</button>` : ''}</div>
     <div class="chart-b">${body}</div>${table ? html`<div class="chart-table table-wrap" hidden>${table}</div>` : ''}</figure>`;
 }
 function dashTpl(st) {
@@ -9642,8 +9650,8 @@ V.om = {
       <section class="sect"><div class="sect-head"><h2 class="h2">${T('about.benefit')}</h2><span class="badge b-demo">${T('common.sampleData')}</span></div>
         <div class="proof">
           <div><b>${T('about.hours', { n: Math.round(ans * DEFAULT_SETTINGS.minutesPerAnswer / 60) })}</b><span>${T('about.b1Text', { min: DEFAULT_SETTINGS.minutesPerAnswer })}</span></div>
-          <div><b>${tot ? Math.round(ans / tot * 100) : 0} %</b><span>${T('about.b2Text')}</span></div>
-          <div><b>${Math.round(night * 100)} %</b><span>${T('about.b3Text')}</span></div>
+          <div><b>${T('common.pct', { n: tot ? Math.round(ans / tot * 100) : 0 })}</b><span>${T('about.b2Text')}</span></div>
+          <div><b>${T('common.pct', { n: Math.round(night * 100) })}</b><span>${T('about.b3Text')}</span></div>
         </div>
         <p class="assume">${T('about.b4Text')}</p></section>
 
@@ -9792,9 +9800,11 @@ async function tourGo(i) {
   const next = $('[data-t="next"]', TOUR.pop);
   if (next) next.focus({ preventScroll: true });
 }
+/* Webbläsaren får bryta en rad efter bindestrecket i E-23. Här hålls koden ihop. */
+const keepCodes = text => String(text).split(/([A-Z]{1,3}-\d+)/).map((x, i) => (i % 2 ? html`<span class="nowrap">${x}</span>` : x));
 function tourDraw() {
   const { i, steps, badge, again, pop } = TOUR, s = steps[i], last = i === steps.length - 1;
-  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h3 class="h3">${s.title}</h3><p>${s.text}</p>`);
+  setHTML($('.tour-text', pop), html`${badge ? html`<span class="badge b-demo">${badge}</span>` : ''}<h3 class="h3">${s.title}</h3><p>${keepCodes(s.text)}</p>`);
   setHTML($('.tour-foot', pop), html`<span class="tour-prog">${T('tour.progress', { i: i + 1, of: steps.length })}</span><span class="sp"></span>
     ${last && again ? '' : html`<button class="btn btn-s btn-quiet" data-t="end">${T('tour.stop')}</button>`}
     ${i > 0 ? html`<button class="btn btn-s" data-t="prev">${T('common.back')}</button>` : ''}
@@ -9893,7 +9903,7 @@ function drawShell() {
     <nav class="nav" aria-label="${T('common.more')}">${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om" class="${cur === 'om' ? 'is-on' : ''}">${icon('info')}${T('nav.pages.om')}</a></nav>`);
   setHTML($('#topbarRight'), html`${langBtn()}<button class="btn btn-s" data-act="tour" aria-label="${T('nav.startTour')}">${icon('steps', 'ic-s')}${T('nav.tour')}</button>`);
   const tabs = NAV_STAFF.slice(0, 4);
-  setHTML($('#tabbar'), html`${tabs.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${T(k === 'fraga' ? 'nav.ask' : 'nav.pages.' + k)}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}${T('common.more')}</button>`);
+  setHTML($('#tabbar'), html`${tabs.map(([k, ic]) => html`<a href="#${k}" class="${cur === k ? 'is-on' : ''}">${icon(ic)}${T({ fraga: 'nav.ask', larm: 'nav.alarm' }[k] || 'nav.pages.' + k)}</a>`)}<button data-act="more" class="${tabs.some(t => t[0] === cur) ? '' : 'is-on'}">${icon('menu')}${T('common.more')}</button>`);
   let b = '';
   if (S.ready) {
     if (S.sandbox) b = T('nav.inDemo');
@@ -11136,7 +11146,7 @@ function reportStats(rows, from, to, withBuckets = true) {
   return st;
 }
 const money = v => T('rep.money', { n: Math.round(v) });
-const pctText = n => T('rep.pct', { n });
+const pctText = n => T('common.pct', { n });
 /* Ett tal med en decimal, från tio och uppåt utan. */
 const hoursText = h => T('rep.hours', { n: h >= 10 ? Math.round(h) : Math.round(h * 10) / 10 });
 const avgSaving = st => money(Math.round(st.saving / st.per.days * 30 / 100) * 100);

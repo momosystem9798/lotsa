@@ -167,12 +167,12 @@ ACT.vizTable = el => {
   const fig = el.closest('.chart'), b = $('.chart-b', fig), t = $('.chart-table', fig), on = t.hidden;
   t.hidden = !on; b.hidden = on;
   el.setAttribute('aria-pressed', String(on));
-  el.textContent = on ? 'Diagram' : 'Tabell';
+  el.textContent = T(on ? 'ui.chart' : 'ui.table');
   if (!on) { $$('[data-chart],[data-rchart]', fig).forEach(c => { c.dataset.w = ''; }); drawCharts(); drawRepChart(); }
 };
 function chartCard({ title, sub = '', body, table = '', cls = '', tour = '' }) {
   return html`<figure class="chart ${cls}" ${tour ? raw(`data-tour="${tour}"`) : ''}>
-    <div class="chart-h"><div><div class="chart-t">${title}</div>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" data-act="vizTable" aria-pressed="false">Tabell</button>` : ''}</div>
+    <div class="chart-h"><div><div class="chart-t">${title}</div>${sub ? html`<div class="chart-s">${sub}</div>` : ''}</div>${table ? html`<button class="btn btn-s btn-quiet" data-act="vizTable" aria-pressed="false">${T('ui.table')}</button>` : ''}</div>
     <div class="chart-b">${body}</div>${table ? html`<div class="chart-table table-wrap" hidden>${table}</div>` : ''}</figure>`;
 }
 function dashTpl(st) {

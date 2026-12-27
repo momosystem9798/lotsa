@@ -17,7 +17,6 @@ LANGS.sv = {
     cancel: 'Avbryt',
     save: 'Spara',
     remove: 'Ta bort',
-    edit: 'Ändra',
     retry: 'Försök igen',
     back: 'Tillbaka',
     next: 'Nästa',
@@ -55,7 +54,9 @@ LANGS.sv = {
     pnrText: 'Texten ser ut att innehålla ett personnummer. Ta bort det.',
     ocr: 'OCR',
     copyTitle: 'Kopiera texten',
-    copyHelp: 'Automatisk kopiering tilläts inte här. Markera texten och kopiera den.'
+    copyHelp: 'Automatisk kopiering tilläts inte här. Markera texten och kopiera den.',
+    pct: '{n} %',
+    pageLow: 'sida'
   },
   /* Datum och tid */
   time: {
@@ -124,7 +125,8 @@ LANGS.sv = {
       logg: 'Logg',
       installningar: 'Inställningar',
       om: 'Om {brand}'
-    }
+    },
+    alarm: 'Larmkod'
   },
   /* Om-sidan (09-about-tour.js) */
   about: {
@@ -456,7 +458,9 @@ LANGS.sv = {
     flagSend: 'Flagga svaret',
     commentPnr: 'Kommentaren ser ut att innehålla ett personnummer. Ta bort det.',
     flagNotSaved: 'Flaggningen kunde inte sparas. Försök igen.',
-    flagThanks: 'Tack. Svaret är flaggat för granskning.'
+    flagThanks: 'Tack. Svaret är flaggat för granskning.',
+    table: 'Tabell',
+    chart: 'Diagram'
   },
   /* Lagringen (02-store.js) */
   store: {
@@ -974,7 +978,6 @@ LANGS.sv = {
       month: 'Månad'
     },
     money: '{n} kr',
-    pct: '{n} %',
     hours: { one: '{n} timme', other: '{n} timmar' },
     nDays: { one: '{n} dag', other: '{n} dagar' },
     own: 'Egen period',

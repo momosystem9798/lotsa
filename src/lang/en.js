@@ -16,7 +16,6 @@ LANGS.en = {
     cancel: 'Cancel',
     save: 'Save',
     remove: 'Remove',
-    edit: 'Edit',
     retry: 'Try again',
     back: 'Back',
     next: 'Next',
@@ -54,7 +53,9 @@ LANGS.en = {
     pnrText: 'The text seems to contain a personal identity number. Remove it.',
     ocr: 'OCR',
     copyTitle: 'Copy the text',
-    copyHelp: 'Automatic copying is not allowed here. Select the text and copy it.'
+    copyHelp: 'Automatic copying is not allowed here. Select the text and copy it.',
+    pct: '{n}%',
+    pageLow: 'page'
   },
   time: {
     today: 'today {time}',
@@ -121,7 +122,8 @@ LANGS.en = {
       logg: 'Log',
       installningar: 'Settings',
       om: 'About {brand}'
-    }
+    },
+    alarm: 'Alarm'
   },
   about: {
     exQuote: '“{alarm} (high priority)”',
@@ -129,7 +131,7 @@ LANGS.en = {
     hours: { one: '{n} hour', other: '{n} hours' },
     heroTitle: 'The right steps, straight from the manual',
     lead: "At three in the morning there is no one to call. {brand} is technical user support for medical equipment. It shows how to start the equipment, what an alarm means and how to clean the device, and always the page in the manufacturer's instructions for use that the answer is based on.",
-    startDemo: 'Start the demo, 3 minutes',
+    startDemo: 'Start the demo, 3 min',
     openApp: 'Open the app',
     exQ: 'The pump shows E-23. What do I do?',
     exCause: 'Blockage in the line between the pump and the patient.',
@@ -273,7 +275,7 @@ LANGS.en = {
     },
     read: {
       title: 'The app reads the photo',
-      text: 'The manufacturer, model and alarm code are read, and the right device is found in the library. The staff always see what was read and can correct it. In the demo the reading is prepared, otherwise the AI does it.'
+      text: 'The manufacturer, model and alarm code are read, and the right device is found in the library. The staff always see what was read and can correct it. In the demo the reading is prepared. Otherwise the AI does it.'
     },
     tech: {
       title: 'This alarm needs a technician',
@@ -284,8 +286,8 @@ LANGS.en = {
       text: 'The device, the asset number, the alarm code and a description are included. The staff tick what has been done and how urgent it is. Text that seems to contain a personal identity number is stopped.'
     },
     queue: {
-      title: 'Biomed gets the ticket in their queue',
-      text: "Biomed see what happened, what has been done and how urgent it is. When biomed change the status, the staff see it on the device's page."
+      title: 'Biomed gets the ticket in its queue',
+      text: "Biomed sees what happened, what has been done and how urgent it is. When biomed changes the status, the staff see it on the device's page."
     },
     comp: {
       title: 'Who knows the equipment?',
@@ -395,7 +397,7 @@ LANGS.en = {
     ifRight: "If the code is correct: contact biomed or the manufacturer's support.",
     onlyCode: 'Enter only the alarm code, no personal information.',
     lookingUp: 'Looking up {code}',
-    lookupStopped: 'The lookup was cancelled.',
+    lookupStopped: 'The look-up was cancelled.',
     shortcuts: {
       start: 'How do I start it?',
       startQ: 'How do I start the device and get it ready for use?',
@@ -448,7 +450,9 @@ LANGS.en = {
     flagSend: 'Flag the answer',
     commentPnr: 'The comment seems to contain a personal identity number. Remove it.',
     flagNotSaved: 'The flag could not be saved. Try again.',
-    flagThanks: 'Thank you. The answer has been flagged for review.'
+    flagThanks: 'Thank you. The answer has been flagged for review.',
+    table: 'Table',
+    chart: 'Chart'
   },
   store: {
     full: 'The storage is full. Remove older manuals or data and try again.',
@@ -650,7 +654,7 @@ LANGS.en = {
     registerInfo: 'The register grows when new codes are looked up. Every entry points to the page in the manual.',
     photo: 'Photograph the display',
     photoBtn: 'Take photo',
-    phi: 'The alarm lookup only shows the text of the manual. For all alarms: check the patient first and follow the routines of the department.',
+    phi: 'The alarm look-up only shows the text of the manual. For all alarms: check the patient first and follow the routines of the department.',
     tryOne: 'Try for example'
   },
   tips: {
@@ -704,7 +708,7 @@ LANGS.en = {
     change: 'Change device',
     start: 'How do I start it?',
     noManual: 'No manual has been uploaded for {device}.',
-    otherPh: 'Another question about the device',
+    otherPh: 'Another question',
     other: 'Another question',
     phiSpeak: 'Never enter or say patient information.',
     phi: 'Never enter patient information. Tip: use the microphone on the keyboard to dictate the question.',
@@ -957,7 +961,6 @@ LANGS.en = {
       month: 'Month'
     },
     money: 'SEK {n}',
-    pct: '{n}%',
     hours: { one: '{n} hour', other: '{n} hours' },
     nDays: { one: '{n} day', other: '{n} days' },
     own: 'Custom period',
@@ -1036,7 +1039,7 @@ LANGS.en = {
   },
   solved: {
     q: 'Did that solve the problem?',
-    thanks: 'Thank you. Good that it is solved.',
+    thanks: 'Thank you. Glad it is solved.',
     undo: 'Undo',
     thanksNo: 'Thank you for the answer.',
     needMt: 'Does biomed need to look at the equipment? Make a fault report, and the device, the code and what you have tried are included.'
