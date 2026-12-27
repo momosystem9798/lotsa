@@ -2923,6 +2923,224 @@ LANGS.sv = {
     newChat: 'Ny konversation',
     noManuals: 'Inga manualer än',
     noManualsInfo: 'Ladda upp en bruksanvisning för att kunna ställa frågor.'
+  },
+  /* Foto av displayen (13-photo.js) */
+  photo: {
+    madeIn: 'Tillverkningsår {year}',
+    remind: 'Se till att inga patientuppgifter syns i bilden.',
+    needsAi: 'Det krävs AI för att läsa av egna bilder.',
+    localNo: 'Den lokala AI:n kan inte läsa bilder.',
+    viewNo: 'Den här visningen kan inte skicka bilder till AI:n.',
+    orElse: 'Skriv koden i larmläget eller välj apparat själv.',
+    retakeIf: 'Ta i så fall en ny bild.',
+    demoRead: 'Exempelbilden läses av med ett förberett svar.',
+    onlyRead: 'Bilden skickas bara för avläsning och sparas inte.',
+    shoot: 'Fotografera apparaten eller displayen',
+    demoAlarm: 'Display med larm',
+    occlusion: 'OCKLUSION NEDSTRÖMS',
+    highPrio: 'LARM HÖG PRIORITET',
+    demoPlate: 'Typskylt',
+    suction: 'Sugenhet för sjukvård',
+    demoUnknown: 'Apparat som saknas',
+    sensor: 'SENSOR LOSSNAD',
+    alarmHead: 'LARM',
+    demoPnr: 'Display med personnummer',
+    probe: 'TEMPERATURGIVARE',
+    demoTech: 'Display med tekniskt fel',
+    techFault: 'TEKNISKT FEL',
+    title: 'Fotografera apparaten',
+    remindInfo: 'Fotografera bara typskylten eller displayen. Bilden skickas till AI:n för avläsning och sparas inte.',
+    info: '{brand} läser av tillverkare, modell och larmkod och letar upp apparaten i biblioteket. Du ser alltid vad som lästes av och kan rätta det.',
+    take: 'Ta foto',
+    choose: 'Välj bild',
+    tryIt: 'Prova utan kamera',
+    tryInfo: 'Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.',
+    manualInstead: 'Välj apparat själv i stället',
+    check: 'Kontrollera bilden',
+    anyPatient: 'Syns några patientuppgifter?',
+    again: 'Ta en ny bild',
+    read: 'Läs av bilden',
+    reading: 'Läser av bilden',
+    aborted: 'Avläsningen avbröts',
+    pnrFound: 'Bilden ser ut att innehålla ett personnummer.',
+    pnrInfo: 'Avläsningen avbröts. Inget av det som lästes av visas eller sparas, och bilden är borttagen. Ta en ny bild där bara apparaten, typskylten eller displayen syns.',
+    failed: 'Bilden kunde inte läsas av',
+    pickSelf: 'Välj apparat själv',
+    pick: 'Välj apparat',
+    result: 'Det här lästes av',
+    typeOrPick: 'Skriv det som står på apparaten, eller välj apparat i listan.',
+    demoResult: 'Exempelbild: avläsningen är förberedd och gick inte via AI:n. Rätta om något är fel.',
+    aiResult: 'Läst av med AI. Jämför med apparaten och rätta det som är fel.',
+    notImage: 'Filen är ingen bild. Ta ett foto eller välj en bild i JPEG- eller PNG-format.',
+    preparing: 'Förbereder bilden',
+    notOpened: 'Bilden gick inte att öppna. Ta en ny bild eller välj en bild i JPEG- eller PNG-format.',
+    imageLabel: 'Bilden som ska läsas av',
+    abortedMsg: 'Avläsningen avbröts.',
+    byYou: 'Du valde apparaten själv.',
+    bothMatch: 'Tillverkare och modell stämmer.',
+    modelMatch: 'Modellen stämmer.',
+    modelLike: 'Modellen liknar {model}. Kontrollera att det är rätt apparat.',
+    makerCode: 'Tillverkaren stämmer och larmkoden {code} finns i manualen.',
+    makerText: 'Tillverkaren stämmer och larmtexten finns i manualen.',
+    makerMatch: 'Tillverkaren stämmer.',
+    onlyCode: 'Larmkoden {code} finns bara i manualen för {device}.',
+    onlyText: 'Larmtexten finns bara i manualen för {device}.',
+    pnrRemove: 'Ta bort personnumret.',
+    pnrFields: 'Fälten får bara innehålla tillverkare, modell, larmkod och larmtext.',
+    codeMissing: 'Koden {code} finns inte i manualens larmregister. Larmläget söker ändå i manualens text.',
+    codeAtText: 'Koden {code} finns inte i manualens larmregister, men larmtexten står vid {other}.',
+    textAt: 'Larmtexten står vid {code} i manualen.',
+    noManual: 'Apparaten har ingen manual i {brand} än.',
+    chosenDevice: 'Vald apparat',
+    foundDevice: 'Hittad i biblioteket',
+    chosen: 'Vald',
+    found: 'Hittad',
+    change: 'Byt apparat',
+    open: 'Öppna apparaten',
+    lookUp: 'Slå upp {code}',
+    openDevice: 'Öppna {device}',
+    searchAll: 'Sök {code} i alla manualer',
+    several: 'Flera apparater kan stämma',
+    severalInfo: 'Välj den som du har framför dig.',
+    pickInfo: 'Skriv tillverkare eller modell, eller välj i listan.',
+    nothing: 'Inget gick att läsa av.',
+    nothingInfo: 'Ta en ny bild närmare typskylten eller displayen, eller välj apparat själv.',
+    notFound: 'Apparaten finns inte i biblioteket.',
+    notFoundInfo: 'Ingen apparat i {brand} matchar det som lästes av. Rätta fälten om något är fel, eller välj apparat själv.',
+    maybe: 'Kanske någon av de här?',
+    pnrToast: 'Fälten ser ut att innehålla ett personnummer. Ta bort det.'
+  },
+  tk: {
+    searchLabel: 'Sök bland ärenden',
+    urgency: {
+      later: 'Kan vänta',
+      today: 'Behövs idag',
+      acute: 'Akut'
+    },
+    source: {
+      nej: 'Nej på "Löste det problemet?"',
+      saknas: 'Det står inte i manualen',
+      larm: 'Larmkod',
+      knapp: 'Knappen Anmäl till MT'
+    },
+    lookedUp: 'Slagit upp larmkod {code} i {brand}.',
+    notSolved: 'Löste inte problemet.',
+    searched: 'Sökt i manualen: {q}.',
+    readPages: { one: 'Läst i manualen, sida {pages}: {q}.', other: 'Läst i manualen, sidorna {pages}: {q}.' },
+    readIn: 'Läst i manualen: {q}.',
+    asked: 'Frågat {brand}: {q}. Det står inte i manualen.',
+    alarm: 'Larm {alarm}.',
+    codeMissing: 'Koden finns inte i manualen.',
+    stepsFailed: 'Manualens åtgärder löste inte problemet.',
+    needsTech: 'Enligt larmregistret ska utrustningen kontrolleras av tekniker.',
+    ifUrgentCall: 'Vid akuta fel: ring {name} på {tel}.',
+    ifUrgent: 'Vid akuta fel: ring {name} enligt avdelningens rutin.',
+    urgentFault: 'Akut fel: ring {name} nu',
+    mailSubject: 'Felanmälan {ref}: {device}, {dept}, {urgency}',
+    noDept: 'avdelning saknas',
+    cut: 'Texten är förkortad.',
+    cutWhere: 'Hela ärendet finns i {brand}.',
+    noMail: 'Ingen e-postadress till MT är inlagd för {dept}.',
+    theDept: 'avdelningen',
+    sumTitle: 'Felanmälan till MT, ärende {ref}',
+    notGiven: 'ej angivet',
+    deptNotGiven: 'ej angiven',
+    reported: 'Anmäld',
+    sumEnd: 'Skapad i {brand}. Ärenden ska inte innehålla patientuppgifter.',
+    sendMail: 'Skicka den som e-post till MT, eller ring.',
+    sendCopy: 'Kopiera sammanfattningen och skicka den till MT, eller ring.',
+    urgentNow: 'Akut: ring {name} nu',
+    inQueue: 'Ärende {ref} finns nu i MT:s ärendekö och på enhetens sida.',
+    lost: 'Den här visningen kan inte spara, så ärendet försvinner när sidan stängs.',
+    ownOnly: 'MT ser det inte från en annan dator.',
+    mailTo: 'Till {to}. E-postprogrammet öppnas med ämnesrad och text ifyllda. Skicka mejlet därifrån.',
+    mailCut: 'Texten är förkortad för att få plats. Ska allt med: kopiera sammanfattningen och klistra in den i mejlet.',
+    stillInApp: 'Ärendet finns ändå i appen.',
+    call: 'Ring {name}: {tel}',
+    open: 'Öppna',
+    all: 'Alla',
+    nNew: { one: '{n} ny', other: '{n} nya' },
+    nDoing: '{n} pågår',
+    nDone: { one: '{n} klar', other: '{n} klara' },
+    reportedOn: 'anmäld {when}',
+    nComments: { one: '{n} kommentar', other: '{n} kommentarer' },
+    modeMail: 'Ärenden skickas i appen och via e-post.',
+    modeApp: 'Ärenden skickas bara i appen.',
+    change: 'Ändra',
+    sub: 'Felanmälningar från personalen till MT. Akuta ärenden står först.',
+    appInfo: 'Ärendet hamnar i ärendekön under Ärenden.',
+    badMail: '"{address}" ser inte ut som en e-postadress.',
+    emptyMail: 'En adress ser inte ut som en e-postadress.',
+    notInstead: 'Felanmälan i appen ersätter inte samtalet. Spara den ändå, så att MT har uppgifterna.',
+    formTitle: 'Felanmälan till MT',
+    pickDevice: 'Välj enhet',
+    serial: 'Serie- eller inventarienummer',
+    serialHint: 'Står på enhetens märkning. Ändra om det gäller en annan enhet av samma modell.',
+    outOfUse: 'Tagen ur drift',
+    setAside: 'Enheten är märkt och undanställd',
+    short: 'Kort beskrivning',
+    shortPh: 'Vad hände? Skriv inga patientuppgifter.',
+    whatTried: 'Vad har du redan provat?',
+    stepsHint: 'Åtgärder ur manualen. Kryssa i det du har gjort.',
+    otherTried: 'Annat du har provat',
+    howUrgent: 'Hur brådskande är det?',
+    phi: 'Skriv aldrig namn, personnummer eller andra patientuppgifter.',
+    saveReport: 'Spara felanmälan',
+    pnr: 'Texten ser ut att innehålla ett personnummer. Ta bort det och försök igen.',
+    notSaved: 'Felanmälan kunde inte sparas. Försök igen.',
+    lostTitle: 'Felanmälan är inte sparad',
+    savedTitle: 'Felanmälan sparad',
+    notInsteadShort: 'Ärendet i appen ersätter inte samtalet.',
+    cannotSee: 'MT ser inte ärende {ref}.',
+    onlyHere: 'Ärende {ref} finns bara i den här webbläsaren.',
+    mailBtn: 'Skicka som e-post till MT',
+    summaryLabel: 'Sammanfattning av felanmälan',
+    isUrgent: 'Är felet akut?',
+    copySummary: 'Kopiera sammanfattning',
+    copiedSummary: 'Sammanfattningen är kopierad',
+    allDone: 'Alla klara',
+    nothing: 'Inga ärenden',
+    outBadge: 'Ur drift',
+    status: 'Status',
+    searchPh: 'Sök i ärenden',
+    prio: 'Brådska',
+    allPrios: 'Alla brådskegrader',
+    noReports: 'Inga felanmälningar än.',
+    noOpen: 'Inga öppna ärenden.',
+    noMatch: 'Inga ärenden matchar filtret.',
+    showAll: 'Visa alla ärenden',
+    created: 'Felanmälan skapad.',
+    head: 'Ärende {ref}, anmält {when}',
+    makerModel: 'Tillverkare och modell',
+    basis: 'Underlag',
+    report: 'Felanmälan',
+    description: 'Beskrivning',
+    tried: 'Redan provat',
+    log: 'Kommentarer och händelser',
+    statusNow: 'Status ändrad till {status}.',
+    newComment: 'Ny kommentar',
+    commentPh: 'Till exempel: hämtas för service i eftermiddag. Skriv inga patientuppgifter.',
+    addComment: 'Lägg till kommentar',
+    showDevice: 'Visa enheten',
+    mail: 'E-post',
+    statusNotSaved: 'Statusen kunde inte sparas. Försök igen.',
+    statusSaved: 'Ärendet har status {status}.',
+    commentNotSaved: 'Kommentaren kunde inte sparas. Försök igen.',
+    commentSaved: 'Kommentaren är sparad.',
+    setTitle: 'Felanmälningar till MT',
+    setHow: 'Hur ärenden skickas',
+    setApp: 'Bara i appen',
+    setMail: 'I appen och via e-post',
+    setMailInfo: 'När ärendet är sparat får personen ett färdigt mejl med ämnesrad och text till avdelningens adress. Det skickas från personens eget e-postprogram.',
+    setDefault: 'E-post till MT, alla avdelningar',
+    mailPh: 'mt@sjukhuset.example',
+    setDefaultInfo: 'Gäller avdelningar utan egen adress. Skilj flera adresser med komma.',
+    sameAsAbove: 'Samma som ovan',
+    noExternal: 'Ingen koppling till ett externt ärendesystem ännu. Sammanfattningen kan kopieras från varje ärende.',
+    saveSettings: 'Spara utskick',
+    mailNeeded: 'Lägg in minst en e-postadress till MT först.',
+    setNotSaved: 'Inställningen kunde inte sparas.',
+    setSaved: 'Utskicket är sparat.'
   }
 };
 
@@ -3650,6 +3868,223 @@ LANGS.en = {
     newChat: 'New conversation',
     noManuals: 'No manuals yet',
     noManualsInfo: 'Upload instructions for use to be able to ask questions.'
+  },
+  photo: {
+    madeIn: 'Year of manufacture {year}',
+    remind: 'Make sure that no patient information can be seen in the photo.',
+    needsAi: 'AI is needed to read your own photos.',
+    localNo: 'The local AI cannot read photos.',
+    viewNo: 'This view cannot send photos to the AI.',
+    orElse: 'Enter the code on the alarm page or choose the device yourself.',
+    retakeIf: 'If so, take a new photo.',
+    demoRead: 'The example photo is read with a prepared answer.',
+    onlyRead: 'The photo is only sent to be read and is not saved.',
+    shoot: 'Photograph the device or the display',
+    demoAlarm: 'Display with an alarm',
+    occlusion: 'DOWNSTREAM OCCLUSION',
+    highPrio: 'HIGH PRIORITY ALARM',
+    demoPlate: 'Rating plate',
+    suction: 'Medical suction unit',
+    demoUnknown: 'Device that is not in the library',
+    sensor: 'SENSOR DETACHED',
+    alarmHead: 'ALARM',
+    demoPnr: 'Display with a personal identity number',
+    probe: 'TEMPERATURE PROBE',
+    demoTech: 'Display with a technical fault',
+    techFault: 'TECHNICAL FAULT',
+    title: 'Photograph the device',
+    remindInfo: 'Photograph only the rating plate or the display. The photo is sent to the AI to be read and is not saved.',
+    info: '{brand} reads the manufacturer, model and alarm code and finds the device in the library. You always see what was read and can correct it.',
+    take: 'Take photo',
+    choose: 'Choose photo',
+    tryIt: 'Try without a camera',
+    tryInfo: 'The example photos are invented. The reading is prepared and does not go through the AI.',
+    manualInstead: 'Choose the device yourself instead',
+    check: 'Check the photo',
+    anyPatient: 'Can any patient information be seen?',
+    again: 'Take a new photo',
+    read: 'Read the photo',
+    reading: 'Reading the photo',
+    aborted: 'The reading was cancelled',
+    pnrFound: 'The photo seems to contain a personal identity number.',
+    pnrInfo: 'The reading was cancelled. Nothing that was read is shown or saved, and the photo has been removed. Take a new photo that shows only the device, the rating plate or the display.',
+    failed: 'The photo could not be read',
+    pickSelf: 'Choose the device yourself',
+    pick: 'Choose device',
+    result: 'This is what was read',
+    typeOrPick: 'Enter what it says on the device, or choose the device from the list.',
+    demoResult: 'Example photo: the reading is prepared and did not go through the AI. Correct anything that is wrong.',
+    aiResult: 'Read by AI. Compare with the device and correct anything that is wrong.',
+    notImage: 'The file is not a picture. Take a photo or choose a picture in JPEG or PNG format.',
+    preparing: 'Preparing the photo',
+    notOpened: 'The photo could not be opened. Take a new photo or choose a picture in JPEG or PNG format.',
+    imageLabel: 'The photo to be read',
+    abortedMsg: 'The reading was cancelled.',
+    byYou: 'You chose the device yourself.',
+    bothMatch: 'The manufacturer and model match.',
+    modelMatch: 'The model matches.',
+    modelLike: 'The model is similar to {model}. Check that it is the right device.',
+    makerCode: 'The manufacturer matches and the alarm code {code} is in the manual.',
+    makerText: 'The manufacturer matches and the alarm text is in the manual.',
+    makerMatch: 'The manufacturer matches.',
+    onlyCode: 'The alarm code {code} is only in the manual for {device}.',
+    onlyText: 'The alarm text is only in the manual for {device}.',
+    pnrRemove: 'Remove the personal identity number.',
+    pnrFields: 'The fields may only contain the manufacturer, model, alarm code and alarm text.',
+    codeMissing: 'The code {code} is not in the alarm register of the manual. The alarm page still searches the text of the manual.',
+    codeAtText: 'The code {code} is not in the alarm register of the manual, but the alarm text belongs to {other}.',
+    textAt: 'The alarm text belongs to {code} in the manual.',
+    noManual: 'The device has no manual in {brand} yet.',
+    chosenDevice: 'Chosen device',
+    foundDevice: 'Found in the library',
+    chosen: 'Chosen',
+    found: 'Found',
+    change: 'Change device',
+    open: 'Open the device',
+    lookUp: 'Look up {code}',
+    openDevice: 'Open {device}',
+    searchAll: 'Search for {code} in all manuals',
+    several: 'Several devices may match',
+    severalInfo: 'Choose the one in front of you.',
+    pickInfo: 'Enter the manufacturer or model, or choose from the list.',
+    nothing: 'Nothing could be read.',
+    nothingInfo: 'Take a new photo closer to the rating plate or the display, or choose the device yourself.',
+    notFound: 'The device is not in the library.',
+    notFoundInfo: 'No device in {brand} matches what was read. Correct the fields if anything is wrong, or choose the device yourself.',
+    maybe: 'Perhaps one of these?',
+    pnrToast: 'The fields seem to contain a personal identity number. Remove it.'
+  },
+  tk: {
+    searchLabel: 'Search the tickets',
+    urgency: {
+      later: 'Can wait',
+      today: 'Needed today',
+      acute: 'Urgent'
+    },
+    source: {
+      nej: 'No to "Did that solve the problem?"',
+      saknas: 'It is not in the manual',
+      larm: 'Alarm code',
+      knapp: 'The Report to biomed button'
+    },
+    lookedUp: 'Looked up alarm code {code} in {brand}.',
+    notSolved: 'It did not solve the problem.',
+    searched: 'Searched the manual: {q}.',
+    readPages: { one: 'Read in the manual, page {pages}: {q}.', other: 'Read in the manual, pages {pages}: {q}.' },
+    readIn: 'Read in the manual: {q}.',
+    asked: 'Asked {brand}: {q}. It is not in the manual.',
+    alarm: 'Alarm {alarm}.',
+    codeMissing: 'The code is not in the manual.',
+    stepsFailed: 'The actions in the manual did not solve the problem.',
+    needsTech: 'According to the alarm register, the equipment must be checked by a technician.',
+    ifUrgentCall: 'If the fault is urgent: call {name} on {tel}.',
+    ifUrgent: 'If the fault is urgent: call {name} according to the routine of the department.',
+    urgentFault: 'Urgent fault: call {name} now',
+    mailSubject: 'Fault report {ref}: {device}, {dept}, {urgency}',
+    noDept: 'department not given',
+    cut: 'The text has been shortened.',
+    cutWhere: 'The whole ticket is in {brand}.',
+    noMail: 'No email address to biomed has been added for {dept}.',
+    theDept: 'the department',
+    sumTitle: 'Fault report to biomed, ticket {ref}',
+    notGiven: 'not given',
+    deptNotGiven: 'not given',
+    reported: 'Reported',
+    sumEnd: 'Created in {brand}. Tickets must not contain patient information.',
+    sendMail: 'Send it to biomed by email, or call.',
+    sendCopy: 'Copy the summary and send it to biomed, or call.',
+    urgentNow: 'Urgent: call {name} now',
+    inQueue: 'Ticket {ref} is now in the biomed ticket queue and on the page of the device.',
+    lost: 'This view cannot save, so the ticket disappears when the page is closed.',
+    ownOnly: 'Biomed cannot see it from another computer.',
+    mailTo: 'To {to}. Your email program opens with the subject and text filled in. Send the email from there.',
+    mailCut: 'The text has been shortened to fit. To include everything, copy the summary and paste it into the email.',
+    stillInApp: 'The ticket is still in the app.',
+    call: 'Call {name}: {tel}',
+    open: 'Open',
+    all: 'All',
+    nNew: '{n} new',
+    nDoing: '{n} in progress',
+    nDone: '{n} done',
+    reportedOn: 'reported {when}',
+    nComments: { one: '{n} comment', other: '{n} comments' },
+    modeMail: 'Tickets are sent in the app and by email.',
+    modeApp: 'Tickets are sent only in the app.',
+    change: 'Change',
+    sub: 'Fault reports from the staff to biomed. Urgent tickets come first.',
+    appInfo: 'The ticket goes to the queue under Tickets.',
+    badMail: '"{address}" does not look like an email address.',
+    emptyMail: 'One address does not look like an email address.',
+    notInstead: 'The fault report in the app does not replace the call. Save it anyway so that biomed has the details.',
+    formTitle: 'Fault report to biomed',
+    pickDevice: 'Choose device',
+    serial: 'Serial or asset number',
+    serialHint: 'It is on the label of the device. Change it if this concerns another device of the same model.',
+    outOfUse: 'Taken out of use',
+    setAside: 'The device is marked and set aside',
+    short: 'Short description',
+    shortPh: 'What happened? Do not enter patient information.',
+    whatTried: 'What have you already tried?',
+    stepsHint: 'Actions from the manual. Tick what you have done.',
+    otherTried: 'Anything else you have tried',
+    howUrgent: 'How urgent is it?',
+    phi: 'Never enter names, personal identity numbers or other patient information.',
+    saveReport: 'Save fault report',
+    pnr: 'The text seems to contain a personal identity number. Remove it and try again.',
+    notSaved: 'The fault report could not be saved. Try again.',
+    lostTitle: 'The fault report has not been saved',
+    savedTitle: 'Fault report saved',
+    notInsteadShort: 'The ticket in the app does not replace the call.',
+    cannotSee: 'Biomed cannot see ticket {ref}.',
+    onlyHere: 'Ticket {ref} exists only in this browser.',
+    mailBtn: 'Send to biomed by email',
+    summaryLabel: 'Summary of the fault report',
+    isUrgent: 'Is the fault urgent?',
+    copySummary: 'Copy summary',
+    copiedSummary: 'The summary has been copied',
+    allDone: 'All done',
+    nothing: 'No tickets',
+    outBadge: 'Out of use',
+    status: 'Status',
+    searchPh: 'Search tickets',
+    prio: 'Priority',
+    allPrios: 'All priorities',
+    noReports: 'No fault reports yet.',
+    noOpen: 'No open tickets.',
+    noMatch: 'No tickets match the filter.',
+    showAll: 'Show all tickets',
+    created: 'Fault report created.',
+    head: 'Ticket {ref}, reported {when}',
+    makerModel: 'Manufacturer and model',
+    basis: 'Started from',
+    report: 'Fault report',
+    description: 'Description',
+    tried: 'Already tried',
+    log: 'Comments and events',
+    statusNow: 'Status changed to {status}.',
+    newComment: 'New comment',
+    commentPh: 'For example: will be collected for service this afternoon. Do not enter patient information.',
+    addComment: 'Add comment',
+    showDevice: 'Show the device',
+    mail: 'Email',
+    statusNotSaved: 'The status could not be saved. Try again.',
+    statusSaved: 'The ticket now has status {status}.',
+    commentNotSaved: 'The comment could not be saved. Try again.',
+    commentSaved: 'The comment has been saved.',
+    setTitle: 'Fault reports to biomed',
+    setHow: 'How tickets are sent',
+    setApp: 'Only in the app',
+    setMail: 'In the app and by email',
+    setMailInfo: "When the ticket has been saved, the person gets a ready-made email with a subject and text to the address of the department. It is sent from the person's own email program.",
+    setDefault: 'Email to biomed, all departments',
+    mailPh: 'biomed@hospital.example',
+    setDefaultInfo: 'Applies to departments without an address of their own. Separate several addresses with commas.',
+    sameAsAbove: 'Same as above',
+    noExternal: 'There is no connection to an external ticket system yet. The summary can be copied from each ticket.',
+    saveSettings: 'Save',
+    mailNeeded: 'Add at least one email address to biomed first.',
+    setNotSaved: 'The setting could not be saved.',
+    setSaved: 'The setting has been saved.'
   }
 };
 
@@ -10173,23 +10608,23 @@ const PHOTO_EMPTY = { maker: '', model: '', code: '', text: '' };
 const photoCanRead = () => aiReady() && !localAi() && S.images;
 /* Kameraknappen visas när AI:n kan läsa bilder, eller med exempeldata (exempelbilderna kräver ingen AI). */
 const photoOn = () => photoCanRead() || !!S.settings.demoMode;
-const photoBtn = (from, cls = 'btn-quiet') => (photoOn() ? html`<button type="button" class="btn btn-icon ${cls}" data-act="photo" data-from="${from}" aria-label="Fotografera apparaten eller displayen" title="Fotografera apparaten eller displayen">${icon('camera')}</button>` : '');
+const photoBtn = (from, cls = 'btn-quiet') => (photoOn() ? html`<button type="button" class="btn btn-icon ${cls}" data-act="photo" data-from="${from}" aria-label="${T('photo.shoot')}" title="${T('photo.shoot')}">${icon('camera')}</button>` : '');
 
 /* ----- Exempelbilder -----
    Påhittade bilder för att prova flödet utan kamera. Avläsningen är förberedd och går inte via
    AI:n, så exemplen fungerar även utan AI. Personnumret är Skatteverkets testnummer. Bilden med guide
    visas bara i demon (15-demo.js). */
 const PHOTO_DEMOS = [
-  { id: 'larm', label: 'Display med larm', read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-23', larmtext: 'OCKLUSION NEDSTRÖMS' },
-    svg: () => demoDisplay({ head: 'LARM HÖG PRIORITET', code: 'E-23', text: 'OCKLUSION NEDSTRÖMS', maker: 'Demovia Medical', model: 'Flow 300' }) },
-  { id: 'skylt', label: 'Typskylt', read: { tillverkare: 'Modellia Medical', modell: 'Vac 20', kod: '', larmtext: '' },
-    svg: () => demoPlate({ maker: 'Modellia Medical', model: 'Vac 20', kind: 'Sugenhet för sjukvård' }) },
-  { id: 'okand', label: 'Apparat som saknas', read: { tillverkare: 'Fingera Medical', modell: 'Lux 7', kod: 'A-12', larmtext: 'SENSOR LOSSNAD' },
-    svg: () => demoDisplay({ head: 'LARM', code: 'A-12', text: 'SENSOR LOSSNAD', maker: 'Fingera Medical', model: 'Lux 7', bar: '#b8641c' }) },
-  { id: 'pnr', label: 'Display med personnummer', read: { tillverkare: 'Exempla Care', modell: 'Vista M5', kod: 'T-112', larmtext: 'PATIENT 19121212-1212' },
-    svg: () => demoDisplay({ head: 'PATIENT 19121212-1212', code: 'T-112', text: 'TEMPERATURGIVARE', maker: 'Exempla Care', model: 'Vista M5', bar: '#35525a' }) },
-  { id: 'tekniskt', guide: true, label: 'Display med tekniskt fel', read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-92', larmtext: 'TEKNISKT FEL' },
-    svg: () => demoDisplay({ head: 'LARM HÖG PRIORITET', code: 'E-92', text: 'TEKNISKT FEL', maker: 'Demovia Medical', model: 'Flow 300' }) }
+  { id: 'larm', get label() { return T('photo.demoAlarm'); }, read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-23', get larmtext() { return T('photo.occlusion'); } },
+    svg: () => demoDisplay({ head: T('photo.highPrio'), code: 'E-23', text: T('photo.occlusion'), maker: 'Demovia Medical', model: 'Flow 300' }) },
+  { id: 'skylt', get label() { return T('photo.demoPlate'); }, read: { tillverkare: 'Modellia Medical', modell: 'Vac 20', kod: '', larmtext: '' },
+    svg: () => demoPlate({ maker: 'Modellia Medical', model: 'Vac 20', kind: T('photo.suction') }) },
+  { id: 'okand', get label() { return T('photo.demoUnknown'); }, read: { tillverkare: 'Fingera Medical', modell: 'Lux 7', kod: 'A-12', get larmtext() { return T('photo.sensor'); } },
+    svg: () => demoDisplay({ head: T('photo.alarmHead'), code: 'A-12', text: T('photo.sensor'), maker: 'Fingera Medical', model: 'Lux 7', bar: '#b8641c' }) },
+  { id: 'pnr', get label() { return T('photo.demoPnr'); }, read: { tillverkare: 'Exempla Care', modell: 'Vista M5', kod: 'T-112', larmtext: 'PATIENT 19121212-1212' },
+    svg: () => demoDisplay({ head: 'PATIENT 19121212-1212', code: 'T-112', text: T('photo.probe'), maker: 'Exempla Care', model: 'Vista M5', bar: '#35525a' }) },
+  { id: 'tekniskt', guide: true, get label() { return T('photo.demoTech'); }, read: { tillverkare: 'Demovia Medical', modell: 'Flow 300', kod: 'E-92', get larmtext() { return T('photo.techFault'); } },
+    svg: () => demoDisplay({ head: T('photo.highPrio'), code: 'E-92', text: T('photo.techFault'), maker: 'Demovia Medical', model: 'Flow 300' }) }
 ];
 function demoDisplay({ head, code, text, maker, model, bar = '#c8372d' }) {
   return `<svg viewBox="0 0 240 160" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -10209,10 +10644,10 @@ function demoPlate({ maker, model, kind }) {
 <rect x="3" y="3" width="234" height="154" rx="16" fill="#dfe4e7" stroke="#a5b0b5" stroke-width="2"/>
 <rect x="30" y="20" width="180" height="120" rx="8" fill="#f8f7f1" stroke="#7d8a90" stroke-width="2"/>
 <text x="44" y="46" font-size="15" font-weight="800" fill="#1d2b30">${esc(maker)}</text>
-<text x="44" y="68" font-size="12" fill="#1d2b30">Modell: <tspan font-weight="700">${esc(model)}</tspan></text>
+<text x="44" y="68" font-size="12" fill="#1d2b30">${esc(T('common.model'))}: <tspan font-weight="700">${esc(model)}</tspan></text>
 <text x="44" y="87" font-size="10" fill="#3c4b51">${esc(kind)}</text>
 <text x="44" y="106" font-size="9.5" fill="#3c4b51">230 V ~ 50 Hz, 90 VA</text>
-<text x="44" y="123" font-size="9.5" fill="#3c4b51">Tillverkningsår 2023</text>
+<text x="44" y="123" font-size="9.5" fill="#3c4b51">${esc(T('photo.madeIn', { year: 2023 }))}</text>
 </svg>`;
 }
 
@@ -10229,57 +10664,56 @@ function photoReset() {
   if (PHOTO.ctl) PHOTO.ctl.abort();
   Object.assign(PHOTO, { o: null, blob: null, canvas: null, ctl: null, read: null, demo: '', pick: '', manual: false });
 }
-const photoHead = (title) => html`<div class="modal-h"><h2 class="h2" tabindex="-1" data-focus>${title}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>`;
-const PHOTO_REMIND = 'Se till att inga patientuppgifter syns i bilden.';
+const photoHead = (title) => html`<div class="modal-h"><h2 class="h2" tabindex="-1" data-focus>${title}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>`;
 function photoTpl(state, msg) {
   if (state === 'intro') {
     const can = photoCanRead();
-    return html`${photoHead('Fotografera apparaten')}
+    return html`${photoHead(T('photo.title'))}
       <div class="modal-b">
-        <div class="notice warn photo-remind" role="note">${icon('shield')}<div><strong>${PHOTO_REMIND}</strong>Fotografera bara typskylten eller displayen. Bilden skickas till AI:n för avläsning och sparas inte.</div></div>
-        <p>${BRAND} läser av tillverkare, modell och larmkod och letar upp apparaten i biblioteket. Du ser alltid vad som lästes av och kan rätta det.</p>
+        <div class="notice warn photo-remind" role="note">${icon('shield')}<div><strong>${T('photo.remind')}</strong>${T('photo.remindInfo')}</div></div>
+        <p>${T('photo.info')}</p>
         ${can ? html`<div class="photo-pick">
-            <label class="btn btn-primary btn-lg"><input type="file" id="phCam" class="sr" accept="image/*" capture="environment" data-change="photoFile">${icon('camera')}Ta foto</label>
-            <label class="btn btn-lg"><input type="file" id="phFile" class="sr" accept="image/jpeg,image/png,image/webp" data-change="photoFile">${icon('upload')}Välj bild</label>
+            <label class="btn btn-primary btn-lg"><input type="file" id="phCam" class="sr" accept="image/*" capture="environment" data-change="photoFile">${icon('camera')}${T('photo.take')}</label>
+            <label class="btn btn-lg"><input type="file" id="phFile" class="sr" accept="image/jpeg,image/png,image/webp" data-change="photoFile">${icon('upload')}${T('photo.choose')}</label>
           </div>`
-          : html`<div class="notice">${icon('info')}<div>${!aiReady() ? html`Det krävs AI för att läsa av egna bilder. ${aiWhyBtn()}` : localAi() ? 'Den lokala AI:n kan inte läsa bilder.' : 'Den här visningen kan inte skicka bilder till AI:n.'} Skriv koden i larmläget eller välj apparat själv.</div></div>`}
-        ${S.settings.demoMode ? html`<div><h3 class="h3">Prova utan kamera</h3><p class="small muted">Exempelbilderna är påhittade. Avläsningen är förberedd och går inte via AI:n.</p>
+          : html`<div class="notice">${icon('info')}<div>${!aiReady() ? html`${T('photo.needsAi')} ${aiWhyBtn()}` : localAi() ? T('photo.localNo') : T('photo.viewNo')} ${T('photo.orElse')}</div></div>`}
+        ${S.settings.demoMode ? html`<div><h3 class="h3">${T('photo.tryIt')}</h3><p class="small muted">${T('photo.tryInfo')}</p>
           <div class="photo-demos">${PHOTO_DEMOS.filter(d => !d.guide).map(d => html`<button type="button" class="photo-demo" data-act="photoDemo" data-id="${d.id}">${raw(d.svg())}<span>${d.label}</span></button>`)}</div></div>` : ''}
-        <p><button type="button" class="linkbtn" data-act="photoManual">Välj apparat själv i stället</button></p>
+        <p><button type="button" class="linkbtn" data-act="photoManual">${T('photo.manualInstead')}</button></p>
       </div>
-      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">Stäng</button></div>`;
+      <div class="modal-f m-only"><button type="button" class="btn" data-act="closeOverlay">${T('common.close')}</button></div>`;
   }
   if (state === 'preview') {
     const demo = PHOTO_DEMOS.find(d => d.id === PHOTO.demo);
-    return html`${photoHead('Kontrollera bilden')}
+    return html`${photoHead(T('photo.check'))}
       <div class="modal-b">
         <div class="photo-frame" data-frame>${demo ? raw(demo.svg()) : ''}</div>
-        <div class="notice warn">${icon('shield')}<div><strong>Syns några patientuppgifter?</strong>Ta i så fall en ny bild. ${demo ? 'Exempelbilden läses av med ett förberett svar.' : 'Bilden skickas bara för avläsning och sparas inte.'}</div></div>
+        <div class="notice warn">${icon('shield')}<div><strong>${T('photo.anyPatient')}</strong>${T('photo.retakeIf')} ${demo ? T('photo.demoRead') : T('photo.onlyRead')}</div></div>
       </div>
-      <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">Ta en ny bild</button><button type="button" class="btn btn-primary" data-act="photoRead">Läs av bilden</button></div>`;
+      <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">${T('photo.again')}</button><button type="button" class="btn btn-primary" data-act="photoRead">${T('photo.read')}</button></div>`;
   }
   if (state === 'busy') {
-    return html`${photoHead('Fotografera apparaten')}
-      <div class="modal-b"><div class="typing" role="status">${dots()}<span>${msg || 'Läser av bilden'}</span></div></div>
-      <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">Avbryt</button></div>`;
+    return html`${photoHead(T('photo.title'))}
+      <div class="modal-b"><div class="typing" role="status">${dots()}<span>${msg || T('photo.reading')}</span></div></div>
+      <div class="modal-f"><button type="button" class="btn" data-act="photoAgain">${T('common.cancel')}</button></div>`;
   }
   if (state === 'blocked') {
-    return html`${photoHead('Avläsningen avbröts')}
-      <div class="modal-b"><div class="notice crit" role="alert">${icon('warn')}<div><strong>Bilden ser ut att innehålla ett personnummer.</strong>Avläsningen avbröts. Inget av det som lästes av visas eller sparas, och bilden är borttagen. Ta en ny bild där bara apparaten, typskylten eller displayen syns.</div></div></div>
-      <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Stäng</button><button type="button" class="btn btn-primary" data-act="photoAgain">Ta en ny bild</button></div>`;
+    return html`${photoHead(T('photo.aborted'))}
+      <div class="modal-b"><div class="notice crit" role="alert">${icon('warn')}<div><strong>${T('photo.pnrFound')}</strong>${T('photo.pnrInfo')}</div></div></div>
+      <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.close')}</button><button type="button" class="btn btn-primary" data-act="photoAgain">${T('photo.again')}</button></div>`;
   }
   if (state === 'error') {
-    return html`${photoHead('Bilden kunde inte läsas av')}
+    return html`${photoHead(T('photo.failed'))}
       <div class="modal-b"><div class="notice warn" role="alert">${icon('warn')}<div>${msg}</div></div></div>
-      <div class="modal-f"><button type="button" class="btn" data-act="photoManual">Välj apparat själv</button>${PHOTO.blob || PHOTO.demo ? html`<button type="button" class="btn" data-act="photoRead">Försök igen</button>` : ''}<button type="button" class="btn btn-primary" data-act="photoAgain">Ta en ny bild</button></div>`;
+      <div class="modal-f"><button type="button" class="btn" data-act="photoManual">${T('photo.pickSelf')}</button>${PHOTO.blob || PHOTO.demo ? html`<button type="button" class="btn" data-act="photoRead">${T('common.retry')}</button>` : ''}<button type="button" class="btn btn-primary" data-act="photoAgain">${T('photo.again')}</button></div>`;
   }
   /* Resultat: det som lästes av, i fält som går att rätta, och matchningen mot biblioteket. */
   const r = PHOTO.read || PHOTO_EMPTY, demo = PHOTO_DEMOS.find(d => d.id === PHOTO.demo);
   const fld = (id, label, val, max, cls = '', ph = '') => html`<div class="field"><label for="${id}">${label}</label><input class="input ${cls}" id="${id}" value="${val}" maxlength="${max}" placeholder="${ph}" autocomplete="off" spellcheck="false" data-input="photoField"></div>`;
-  return html`${photoHead(PHOTO.manual ? 'Välj apparat' : 'Det här lästes av')}
+  return html`${photoHead(PHOTO.manual ? T('photo.pick') : T('photo.result'))}
     <div class="modal-b">
-      <p class="small muted">${PHOTO.manual ? 'Skriv det som står på apparaten, eller välj apparat i listan.' : demo ? 'Exempelbild: avläsningen är förberedd och gick inte via AI:n. Rätta om något är fel.' : 'Läst av med AI. Jämför med apparaten och rätta det som är fel.'}</p>
-      <div class="formgrid">${fld('phMaker', 'Tillverkare', r.maker, 60)}${fld('phModel', 'Modell', r.model, 60)}${fld('phCode', 'Larmkod', r.code, 24, 'code', 't.ex. E-23')}${fld('phText', 'Larmtext', r.text, 120)}</div>
+      <p class="small muted">${PHOTO.manual ? T('photo.typeOrPick') : demo ? T('photo.demoResult') : T('photo.aiResult')}</p>
+      <div class="formgrid">${fld('phMaker', T('common.maker'), r.maker, 60)}${fld('phModel', T('common.model'), r.model, 60)}${fld('phCode', T('common.alarmCode'), r.code, 24, 'code', T('alarm.eg', { code: 'E-23' }))}${fld('phText', T('alarm.text'), r.text, 120)}</div>
       <div class="photo-match" data-ph-match aria-live="polite"></div>
     </div>
     <div class="modal-f" data-ph-foot></div>`;
@@ -10302,14 +10736,14 @@ CHANGE.photoFile = async el => {
   const file = el.files && el.files[0];
   el.value = '';
   if (!file || !PHOTO.o) return;
-  if (file.type && !/^image\//.test(file.type)) { drawPhoto('error', 'Filen är ingen bild. Ta ett foto eller välj en bild i JPEG- eller PNG-format.'); return; }
+  if (file.type && !/^image\//.test(file.type)) { drawPhoto('error', T('photo.notImage')); return; }
   /* Avbryter personen, eller stänger dialogen, medan bilden förbereds släpps bilden utan att visas. */
   if (PHOTO.ctl) PHOTO.ctl.abort();
   const ctl = PHOTO.ctl = new AbortController(), gone = () => ctl.signal.aborted || PHOTO.ctl !== ctl || !PHOTO.o;
-  drawPhoto('busy', 'Förbereder bilden');
+  drawPhoto('busy', T('photo.preparing'));
   let shot;
   try { shot = await shrinkPhoto(file); }
-  catch (e) { if (!gone()) { PHOTO.ctl = null; drawPhoto('error', 'Bilden gick inte att öppna. Ta en ny bild eller välj en bild i JPEG- eller PNG-format.'); } return; }
+  catch (e) { if (!gone()) { PHOTO.ctl = null; drawPhoto('error', T('photo.notOpened')); } return; }
   if (gone()) return;
   Object.assign(PHOTO, shot, { ctl: null, demo: '' });
   drawPhoto('preview');
@@ -10322,7 +10756,7 @@ async function shrinkPhoto(file) {
     canvas.width = Math.max(1, Math.round(bmp.width * k)); canvas.height = Math.max(1, Math.round(bmp.height * k));
     canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Bilden som ska läsas av');
+    canvas.setAttribute('aria-label', T('photo.imageLabel'));
     const blob = await new Promise((res, rej) => canvas.toBlob(b => (b ? res(b) : rej(new Error('toBlob'))), 'image/jpeg', 0.85));
     return { blob, canvas };
   } finally { if (bmp.close) bmp.close(); }
@@ -10342,7 +10776,7 @@ ACT.photoRead = async () => {
     if (ctl.signal.aborted || PHOTO.ctl !== ctl) return;
     PHOTO.ctl = null;
     const code = e && e.code;
-    drawPhoto('error', code === 'images_unavailable' ? 'Den här visningen kan inte skicka bilder till AI:n. Skriv koden i larmläget eller välj apparat själv.' : (aiFail(e) || 'Avläsningen avbröts.'));
+    drawPhoto('error', code === 'images_unavailable' ? T('photo.viewNo') + ' ' + T('photo.orElse') : (aiFail(e) || T('photo.abortedMsg')));
     return;
   }
   if (ctl.signal.aborted || PHOTO.ctl !== ctl || !PHOTO.o) return;
@@ -10430,24 +10864,24 @@ ACT.photoPick = el => { PHOTO.pick = el.dataset.id || ''; drawPhotoMatch(); cons
 CHANGE.photoPickSel = el => { if (el.value) ACT.photoPick({ dataset: { id: el.value } }); };
 
 const candTpl = x => html`<button type="button" class="photo-cand" data-act="photoPick" data-id="${x.d.id}">${devIcon(x.d)}<span class="grow"><strong>${x.d.name}</strong><span class="small muted">${[makerLine(x.d), x.d.dept].filter(Boolean).join(', ')}</span></span>${icon('right')}</button>`;
-const pickSelTpl = () => html`<div class="field"><label for="phPick">Välj apparat själv</label><select class="select" id="phPick" data-change="photoPickSel"><option value="">Välj apparat</option>${devices().map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`;
+const pickSelTpl = () => html`<div class="field"><label for="phPick">${T('photo.pickSelf')}</label><select class="select" id="phPick" data-change="photoPickSel"><option value="">${T('photo.pick')}</option>${devices().map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`;
 function whyText(x, r, picked) {
-  if (picked) return 'Du valde apparaten själv.';
+  if (picked) return T('photo.byYou');
   const d = x.d, codeRead = !!canonCode(r.code), codeHit = codeRead && x.codeKey && !x.viaText;
-  if (x.model === 3) return x.maker ? 'Tillverkare och modell stämmer.' : 'Modellen stämmer.';
-  if (x.model) return `Modellen liknar ${d.model || d.name}. Kontrollera att det är rätt apparat.`;
-  if (x.maker && x.codeKey) return codeHit ? `Tillverkaren stämmer och larmkoden ${r.code} finns i manualen.` : `Tillverkaren stämmer och larmtexten finns i manualen.`;
-  if (x.maker) return 'Tillverkaren stämmer.';
-  if (codeHit) return `Larmkoden ${r.code} finns bara i manualen för ${d.name}.`;
-  return `Larmtexten finns bara i manualen för ${d.name}.`;
+  if (x.model === 3) return x.maker ? T('photo.bothMatch') : T('photo.modelMatch');
+  if (x.model) return T('photo.modelLike', { model: d.model || d.name });
+  if (x.maker && x.codeKey) return codeHit ? T('photo.makerCode', { code: r.code }) : T('photo.makerText');
+  if (x.maker) return T('photo.makerMatch');
+  if (codeHit) return T('photo.onlyCode', { code: r.code, device: d.name });
+  return T('photo.onlyText', { device: d.name });
 }
 function drawPhotoMatch() {
   if (!PHOTO.o) return;
   const box = $('[data-ph-match]', PHOTO.o.body), foot = $('[data-ph-foot]', PHOTO.o.body);
   if (!box || !foot) return;
-  const r = PHOTO.read || PHOTO_EMPTY, again = html`<button type="button" class="btn" data-act="photoAgain">${icon('camera')}${PHOTO.manual ? 'Fotografera' : 'Ta en ny bild'}</button>`;
+  const r = PHOTO.read || PHOTO_EMPTY, again = html`<button type="button" class="btn" data-act="photoAgain">${icon('camera')}${PHOTO.manual ? T('alarm.photoBtn') : T('photo.again')}</button>`;
   if (Object.values(r).some(v => findPNR(v).length)) {
-    setHTML(box, html`<div class="notice crit" role="alert">${icon('warn')}<div><strong>Ta bort personnumret.</strong>Fälten får bara innehålla tillverkare, modell, larmkod och larmtext.</div></div>`);
+    setHTML(box, html`<div class="notice crit" role="alert">${icon('warn')}<div><strong>${T('photo.pnrRemove')}</strong>${T('photo.pnrFields')}</div></div>`);
     setHTML(foot, again);
     return;
   }
@@ -10458,38 +10892,38 @@ function drawPhotoMatch() {
     /* Koden för larmläget: den avlästa koden, eller koden som larmtexten står vid i manualen. */
     const code = codeRead ? r.code : x.viaText ? x.codeKey : '';
     const notes = [];
-    if (codeRead && x.manual && !x.codeKey) notes.push(`Koden ${r.code} finns inte i manualens larmregister. Larmläget söker ändå i manualens text.`);
-    if (codeRead && x.viaText) notes.push(`Koden ${r.code} finns inte i manualens larmregister, men larmtexten står vid ${x.codeKey}.`);
-    if (!codeRead && x.viaText) notes.push(`Larmtexten står vid ${x.codeKey} i manualen.`);
-    if (!x.manual) notes.push('Apparaten har ingen manual i ' + BRAND + ' än.');
+    if (codeRead && x.manual && !x.codeKey) notes.push(T('photo.codeMissing', { code: r.code }));
+    if (codeRead && x.viaText) notes.push(T('photo.codeAtText', { code: r.code, other: x.codeKey }));
+    if (!codeRead && x.viaText) notes.push(T('photo.textAt', { code: x.codeKey }));
+    if (!x.manual) notes.push(T('photo.noManual'));
     const useCode = codeRead && x.viaText ? x.codeKey : code;
-    setHTML(box, html`<h3 class="h3">${pd ? 'Vald apparat' : 'Hittad i biblioteket'}</h3>
-      <div class="filecard">${devIcon(d)}<div class="grow"><strong>${d.name}</strong><div class="small muted">${[makerLine(d), d.dept].filter(Boolean).join(', ')}</div></div><span class="badge b-ok">${icon('check')}${pd ? 'Vald' : 'Hittad'}</span></div>
-      <p class="small">${whyText(x, r, !!pd)} ${notes.join(' ')} ${m.status !== 'match' || pd ? html`<button type="button" class="linkbtn" data-act="photoPick" data-id="">Byt apparat</button>` : ''}</p>`);
+    setHTML(box, html`<h3 class="h3">${pd ? T('photo.chosenDevice') : T('photo.foundDevice')}</h3>
+      <div class="filecard">${devIcon(d)}<div class="grow"><strong>${d.name}</strong><div class="small muted">${[makerLine(d), d.dept].filter(Boolean).join(', ')}</div></div><span class="badge b-ok">${icon('check')}${pd ? T('photo.chosen') : T('photo.found')}</span></div>
+      <p class="small">${whyText(x, r, !!pd)} ${notes.join(' ')} ${m.status !== 'match' || pd ? html`<button type="button" class="linkbtn" data-act="photoPick" data-id="">${T('photo.change')}</button>` : ''}</p>`);
     setHTML(foot, html`${again}${x.manual && useCode
-      ? html`<button type="button" class="btn" data-act="photoGo" data-go="device" data-id="${d.id}">Öppna apparaten</button><button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="${d.id}" data-code="${useCode}">${icon('bell')}Slå upp ${useCode}</button>`
-      : html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="device" data-id="${d.id}">Öppna ${d.name}</button>`}`);
+      ? html`<button type="button" class="btn" data-act="photoGo" data-go="device" data-id="${d.id}">${T('photo.open')}</button><button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="${d.id}" data-code="${useCode}">${icon('bell')}${T('photo.lookUp', { code: useCode })}</button>`
+      : html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="device" data-id="${d.id}">${T('photo.openDevice', { device: d.name })}</button>`}`);
     return;
   }
   const codeRead = !!canonCode(r.code);
-  const allBtn = codeRead ? html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="" data-code="${r.code}">${icon('bell')}Sök ${r.code} i alla manualer</button>` : '';
+  const allBtn = codeRead ? html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="" data-code="${r.code}">${icon('bell')}${T('photo.searchAll', { code: r.code })}</button>` : '';
   if (m.status === 'choose') {
-    setHTML(box, html`<h3 class="h3">Flera apparater kan stämma</h3><p class="small">Välj den som du har framför dig.</p><div class="photo-cands">${m.rows.map(candTpl)}</div>`);
+    setHTML(box, html`<h3 class="h3">${T('photo.several')}</h3><p class="small">${T('photo.severalInfo')}</p><div class="photo-cands">${m.rows.map(candTpl)}</div>`);
     setHTML(foot, html`${again}${allBtn}`);
     return;
   }
   setHTML(box, html`<div class="notice">${icon('search-x')}<div>${m.status === 'empty'
-      ? (PHOTO.manual ? html`<strong>Välj apparat</strong>Skriv tillverkare eller modell, eller välj i listan.` : html`<strong>Inget gick att läsa av.</strong>Ta en ny bild närmare typskylten eller displayen, eller välj apparat själv.`)
-      : html`<strong>Apparaten finns inte i biblioteket.</strong>Ingen apparat i ${BRAND} matchar det som lästes av. Rätta fälten om något är fel, eller välj apparat själv.`}</div></div>
-    ${m.sugg.length ? html`<div><h3 class="h3">Kanske någon av de här?</h3><div class="photo-cands">${m.sugg.map(candTpl)}</div></div>` : ''}
+      ? (PHOTO.manual ? html`<strong>${T('photo.pick')}</strong>${T('photo.pickInfo')}` : html`<strong>${T('photo.nothing')}</strong>${T('photo.nothingInfo')}`)
+      : html`<strong>${T('photo.notFound')}</strong>${T('photo.notFoundInfo')}`}</div></div>
+    ${m.sugg.length ? html`<div><h3 class="h3">${T('photo.maybe')}</h3><div class="photo-cands">${m.sugg.map(candTpl)}</div></div>` : ''}
     ${pickSelTpl()}`);
-  setHTML(foot, html`${again}<button type="button" class="btn" data-act="photoGo" data-go="library">Visa all utrustning</button>${allBtn}`);
+  setHTML(foot, html`${again}<button type="button" class="btn" data-act="photoGo" data-go="library">${T('home.showAll')}</button>${allBtn}`);
 }
 
 /* Öppnar apparaten eller larmläget. Bilden och avläsningen glöms när dialogen stängs. */
 ACT.photoGo = el => {
   const r = photoFields();
-  if (Object.values(r).some(v => findPNR(v).length)) { toast('Fälten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  if (Object.values(r).some(v => findPNR(v).length)) { toast(T('photo.pnrToast'), 'crit'); return; }
   const go = el.dataset.go, id = el.dataset.id || '', code = el.dataset.code || '';
   if (PHOTO.o) PHOTO.o.close();
   if (go === 'alarm') openAlarmWith(code, id);
@@ -10521,9 +10955,9 @@ function openAlarmWith(code, dev) {
    Ärenden ska inte innehålla patientuppgifter. Formuläret säger det, och alla fält passerar samma
    personnummerspärr som chatten. Spärren känner igen personnummer men inte namn.
    Ärendet sparas alltid i appen. Utskick utöver appen sköts av kanalerna i TICKET_CHANNELS. */
-const URGENCY = { later: 'Kan vänta', today: 'Behövs idag', acute: 'Akut' };
+const URGENCY = textMap('tk.urgency', ['later', 'today', 'acute']);
 const URGENCY_RANK = { acute: 0, today: 1, later: 2 };
-const TICKET_SOURCE = { nej: 'Nej på "Löste det problemet?"', saknas: 'Det står inte i manualen', larm: 'Larmkod', knapp: 'Knappen Anmäl till MT' };
+const TICKET_SOURCE = textMap('tk.source', ['nej', 'saknas', 'larm', 'knapp']);
 const urgencyOf = r => (URGENCY[r.urgency] ? r.urgency : 'today');
 /* Kort ärendenummer att ange i e-post och samtal. Räknas fram ur id, så exempelärendena får samma nummer varje gång. */
 const ticketRef = r => 'FA-' + String(parseInt(hashKey(String(r.id)).slice(1), 36) % 1e6).padStart(6, '0');
@@ -10543,18 +10977,18 @@ function ticketComments(r) {
 const ticketDone = r => r.updatedAt || r.decidedAt || r.createdAt || 0;
 
 /* ----- Förifyllt ärende: det personen redan har gjort i appen ----- */
-const lookedUp = code => `Slagit upp larmkod ${code} i ${BRAND}.`;
+const lookedUp = code => T('tk.lookedUp', { code });
 function triedLine(a) {
   if (a.role !== 'a' || a.example) return '';
-  const q = `"${trunc(a.q, 90)}"`, no = a.solved === -1 ? ' Löste inte problemet.' : '';
+  const q = `"${trunc(a.q, 90)}"`, no = a.solved === -1 ? ' ' + T('tk.notSolved') : '';
   if (a.state === 'alarm') return lookedUp(a.code || String(a.q || '').toUpperCase()) + no;
-  if (a.state === 'fallback') return `Sökt i manualen: ${q}.${no}`;
+  if (a.state === 'fallback') return T('tk.searched', { q }) + no;
   if (a.state !== 'done' || !a.res) return '';
   if (a.res.status === 'besvarad') {
     const p = [...new Set((a.res.utdrag || []).map(u => u.page))];
-    return `Läst i manualen${p.length ? (p.length === 1 ? ', sida ' : ', sidorna ') + p.join(', ') : ''}: ${q}.${no}`;
+    return (p.length ? T('tk.readPages', { n: p.length, pages: p.join(', '), q }) : T('tk.readIn', { q })) + no;
   }
-  if (a.res.status === 'saknas') return `Frågat ${BRAND}: ${q}. Det står inte i manualen.`;
+  if (a.res.status === 'saknas') return T('tk.asked', { q });
   return ''; /* avvisade patientfrågor och spärrade frågor tas aldrig med */
 }
 /* Chattens svar fram till och med upto, en rad per svar. */
@@ -10569,10 +11003,9 @@ function chatTried(key, upto = null) {
   return out;
 }
 function alarmWhat(code, label, { source = '', mt = false } = {}) {
-  if (source === 'saknas') return `Larm ${code}. Koden finns inte i manualen.`;
-  const head = `Larm ${code}${label ? ', ' + label : ''}.`;
-  if (source === 'nej') return head + ' Manualens åtgärder löste inte problemet.';
-  return mt ? head + ' Enligt larmregistret ska utrustningen kontrolleras av tekniker.' : head;
+  const head = T('tk.alarm', { alarm: source !== 'saknas' && label ? `${code}, ${label}` : code });
+  const end = source === 'saknas' ? 'tk.codeMissing' : source === 'nej' ? 'tk.stepsFailed' : mt ? 'tk.needsTech' : '';
+  return end ? head + ' ' + T(end) : head;
 }
 /* Beskrivningen fylls i med personens egen fråga, eller med larmkoden. Den går att ändra. */
 function msgWhat(m, source) {
@@ -10591,9 +11024,9 @@ function ticketFromMsg(m, source) {
    did är det personen redan har gjort i appen och är förkryssat. steps är manualens åtgärder, som personen
    själv kryssar i. */
 function acuteTpl(dev, on) {
-  const c = contactsOf(dev), name = c.mt.name || 'MT-jour', tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
-  if (!on) return html`<p class="hint">Vid akuta fel: ring ${name}${tel ? html` på ${tel}` : ' enligt avdelningens rutin'}.</p>`;
-  return html`<div class="notice crit">${icon('phone')}<div><strong>Akut fel: ring ${name} nu${tel ? html`, ${tel}` : ''}</strong>Felanmälan i appen ersätter inte samtalet. Spara den ändå, så att MT har uppgifterna.</div></div>`;
+  const c = contactsOf(dev), name = c.mt.name || T('common.mtOnCall'), tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
+  if (!on) return html`<p class="hint">${tel ? T('tk.ifUrgentCall', { name, tel }) : T('tk.ifUrgent', { name })}</p>`;
+  return html`<div class="notice crit">${icon('phone')}<div><strong>${T('tk.urgentFault', { name })}${tel ? html`, ${tel}` : ''}</strong>${T('tk.notInstead')}</div></div>`;
 }
 function openReport({ deviceId = '', code = '', what = '', did = [], steps = [], source = 'knapp' } = {}) {
   const dev = deviceById(deviceId), devs = devices();
@@ -10601,27 +11034,27 @@ function openReport({ deviceId = '', code = '', what = '', did = [], steps = [],
   const me = S.prefs.me || {}, dept = me.dept || (dev && dev.dept) || '', serial = dev ? dev.inventoryNo || '' : '';
   const rest = (steps || []).filter(s => !did.includes(s));
   modal(html`<form data-form="report" data-id="${dev ? dev.id : ''}" data-source="${TICKET_SOURCE[source] ? source : 'knapp'}" data-autoserial="${serial}" data-autodept="${dept}">
-    <div class="modal-h"><h2 class="h2">Felanmälan till MT</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('tk.formTitle')}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b">
       ${dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${[makerLine(dev), dev.dept].filter(Boolean).join(', ')}</div></div></div>`
-        : html`<div class="field"><label for="rpDev">Enhet</label><select class="select" id="rpDev" name="dev" required data-change="rpDev"><option value="">Välj enhet</option>${devs.map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`}
+        : html`<div class="field"><label for="rpDev">${T('common.device')}</label><select class="select" id="rpDev" name="dev" required data-change="rpDev"><option value="">${T('tk.pickDevice')}</option>${devs.map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`}
       <div class="formgrid">
-        <div class="field"><label for="rpSerial">Serie- eller inventarienummer</label><input class="input" id="rpSerial" name="serial" value="${serial}" maxlength="60" autocomplete="off"><span class="hint">Står på enhetens märkning. Ändra om det gäller en annan enhet av samma modell.</span></div>
-        <div class="field"><label for="rpDept">Avdelning</label><input class="input" id="rpDept" name="dept" value="${dept}" list="rpDepts" required maxlength="60" autocomplete="off"><datalist id="rpDepts">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
-        <div class="field"><label for="rpCode">Larm- eller felkod</label><input class="input code" id="rpCode" name="code" value="${code}" maxlength="30" autocomplete="off" autocapitalize="characters"></div>
-        <div class="field"><span class="label">Tagen ur drift</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>Enheten är märkt och undanställd</span></label></div>
-        <div class="field full"><label for="rpWhat">Kort beskrivning</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="Vad hände? Skriv inga patientuppgifter.">${what}</textarea></div>
-        ${did.length || rest.length ? html`<div class="field full"><span class="label">Vad har du redan provat?</span>
+        <div class="field"><label for="rpSerial">${T('tk.serial')}</label><input class="input" id="rpSerial" name="serial" value="${serial}" maxlength="60" autocomplete="off"><span class="hint">${T('tk.serialHint')}</span></div>
+        <div class="field"><label for="rpDept">${T('common.dept')}</label><input class="input" id="rpDept" name="dept" value="${dept}" list="rpDepts" required maxlength="60" autocomplete="off"><datalist id="rpDepts">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
+        <div class="field"><label for="rpCode">${T('alarm.field')}</label><input class="input code" id="rpCode" name="code" value="${code}" maxlength="30" autocomplete="off" autocapitalize="characters"></div>
+        <div class="field"><span class="label">${T('tk.outOfUse')}</span><label class="switch"><input type="checkbox" name="oos" id="rpOos"><span>${T('tk.setAside')}</span></label></div>
+        <div class="field full"><label for="rpWhat">${T('tk.short')}</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="${T('tk.shortPh')}">${what}</textarea></div>
+        ${did.length || rest.length ? html`<div class="field full"><span class="label">${T('tk.whatTried')}</span>
           ${did.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}" checked><span>${t}</span></label>`)}
-          ${rest.length ? html`<span class="hint">Åtgärder ur manualen. Kryssa i det du har gjort.</span>${rest.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
-        <div class="field full"><label for="rpMore">Annat du har provat</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
-        <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">Hur brådskande är det?</legend>
+          ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
+        <div class="field full"><label for="rpMore">${T('tk.otherTried')}</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
+        <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">${T('tk.howUrgent')}</legend>
           <div class="tk-urg-opts">${Object.entries(URGENCY).map(([k, l]) => html`<label class="tk-opt u-${k}"><input type="radio" name="urgency" value="${k}" ${k === 'today' ? 'checked' : ''}><span>${l}</span></label>`)}</div>
           <div class="tk-acute">${acuteTpl(dev, false)}</div></fieldset>
       </div>
-      ${phiNote('Skriv aldrig namn, personnummer eller andra patientuppgifter.')}
+      ${phiNote(T('tk.phi'))}
     </div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">Avbryt</button><button class="btn btn-primary">Spara felanmälan</button></div>
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('tk.saveReport')}</button></div>
   </form>`, { wide: true });
 }
 const formDev = f => deviceById(f.dataset.id || (f.elements.dev ? f.elements.dev.value : ''));
@@ -10645,14 +11078,14 @@ FORM.report = once(async f => {
   const fd = new FormData(f), dev = deviceById(f.dataset.id || String(fd.get('dev') || ''));
   const what = String(fd.get('what') || '').trim(), more = String(fd.get('more') || '').trim();
   if (!what || !dev) return;
-  if ([...fd.values()].some(v => findPNR(String(v)).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det och försök igen.', 'crit'); return; }
+  if ([...fd.values()].some(v => findPNR(String(v)).length)) { toast(T('tk.pnr'), 'crit'); return; }
   const tried = fd.getAll('tried').map(String);
   if (more) tried.push(more);
   const urgency = URGENCY[fd.get('urgency')] ? String(fd.get('urgency')) : 'today', now = Date.now();
   const t = { deviceId: dev.id, serial: String(fd.get('serial') || '').trim(), dept: knownDept(String(fd.get('dept') || ''), [...allDepts(), ...reports().map(ticketDept)]) || dev.dept || '',
     code: String(fd.get('code') || '').trim().toUpperCase(), what, tried, outOfService: !!fd.get('oos'), urgency,
     source: TICKET_SOURCE[f.dataset.source] ? f.dataset.source : 'knapp', status: 'new', createdAt: now, updatedAt: now };
-  try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast('Felanmälan kunde inte sparas. Försök igen.', 'crit'); return; }
+  try { t.id = await addDoc('reports', t, newTicketId()); } catch (e) { toast(T('tk.notSaved'), 'crit'); return; }
   audit('report', dev.id, `Felanmälan ${ticketRef(t)} skapad, ${URGENCY[urgency].toLowerCase()}${t.code ? ', felkod ' + t.code : ''}.${t.outOfService ? ' Enheten tagen ur drift.' : ''}`, '');
   ACT.closeOverlay();
   ticketSent(t, dev);
@@ -10678,7 +11111,7 @@ ACT.ticketNew = el => {
 };
 
 /* ----- Utskick utöver appen -----
-   Varje kanal har id, name, on(inställningar), som avgör om kanalen används, och send(ärende, enhet), som
+   Varje kanal har id, on(inställningar), som avgör om kanalen används, och send(ärende, enhet), som
    körs när ärendet har sparats. send returnerar det bekräftelsen ska visa: { to, href } för en länk eller
    { missing } med en förklaring. En koppling till ett externt ärendesystem läggs till som en ny kanal här:
    send skickar ticketPayload(ärende, enhet) till systemets API, och inställningen ticketMode får ett nytt
@@ -10688,7 +11121,7 @@ function mailFor(dept) {
   const s = S.settings, hit = (s.ticketMail || []).find(x => x && x.to && normKey(x.dept) === normKey(dept));
   return String(hit ? hit.to : s.ticketMailDefault || '').trim();
 }
-const mailSubject = (r, dev) => `Felanmälan ${ticketRef(r)}: ${dev.name}${r.code ? ' ' + r.code : ''}, ${ticketDept(r) || 'avdelning saknas'}, ${URGENCY[urgencyOf(r)].toLowerCase()}`;
+const mailSubject = (r, dev) => T('tk.mailSubject', { ref: ticketRef(r), device: dev.name + (r.code ? ' ' + r.code : ''), dept: ticketDept(r) || T('tk.noDept'), urgency: URGENCY[urgencyOf(r)].toLowerCase() });
 /* mailto med ämnesrad och text. Radbrytningar som CRLF enligt RFC 6068. */
 const mailtoHref = (r, dev, to, end = '') => 'mailto:' + to.split(',').map(x => encodeURIComponent(x.trim()).replace(/%40/g, '@')).join(',') +
   '?subject=' + encodeURIComponent(mailSubject(r, dev)) + '&body=' + encodeURIComponent((ticketSummary(r, dev) + end).replace(/\n/g, '\r\n'));
@@ -10699,17 +11132,17 @@ const MAIL_MAX = 2000;
 function mailLink(r, dev, to) {
   let href = mailtoHref(r, dev, to), what = r.what;
   if (href.length <= MAIL_MAX) return { href, cut: false };
-  const tried = [...(r.tried || [])], end = `\nTexten är förkortad.${savedWhere() === 'shared' ? ` Hela ärendet finns i ${BRAND}.` : ''}`;
+  const tried = [...(r.tried || [])], end = `\n${T('tk.cut')}${savedWhere() === 'shared' ? ' ' + T('tk.cutWhere') : ''}`;
   const make = () => { href = mailtoHref({ ...r, what, tried }, dev, to, end); return href.length > MAIL_MAX; };
   while (make() && tried.length) tried.shift();
   while (make() && what.length > 40) what = trunc(r.what, what.length - 20);
   return { href, cut: true };
 }
 const TICKET_CHANNELS = [
-  { id: 'mail', name: 'E-post', on: s => s.ticketMode === 'mail',
+  { id: 'mail', on: s => s.ticketMode === 'mail',
     send(r, dev) {
       const to = mailFor(ticketDept(r));
-      return to ? { to, ...mailLink(r, dev, to) } : { missing: `Ingen e-postadress till MT är inlagd för ${ticketDept(r) || 'avdelningen'}.` };
+      return to ? { to, ...mailLink(r, dev, to) } : { missing: T('tk.noMail', { dept: ticketDept(r) || T('tk.theDept') }) };
     } }
 ];
 /* Ärendet som strukturerad data, för en framtida kanal till ett externt ärendesystem. */
@@ -10719,44 +11152,45 @@ function ticketPayload(r, dev) {
     code: r.code || '', what: r.what, tried: r.tried || [], outOfService: !!r.outOfService, createdAt: new Date(r.createdAt).toISOString() };
 }
 function ticketSummary(r, dev) {
-  const head = [`Felanmälan till MT, ärende ${ticketRef(r)}`, `Brådska: ${URGENCY[urgencyOf(r)]}`, `Status: ${TICKET_STATUS[ticketStatus(r)]}`,
-    `Enhet: ${dev.name}${makerLine(dev) ? ' (' + makerLine(dev) + ')' : ''}`,
-    `Serie- eller inventarienummer: ${(r.serial === undefined ? dev.inventoryNo : r.serial) || 'ej angivet'}`,
-    `Avdelning: ${ticketDept(r) || 'ej angiven'}`, `Anmäld: ${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`,
-    r.code ? `Larm- eller felkod: ${r.code}` : '', `Tagen ur drift: ${r.outOfService ? 'Ja' : 'Nej'}`].filter(Boolean);
-  const tried = r.tried && r.tried.length ? ['', 'Redan provat:', ...r.tried.map(t => '- ' + t)] : [];
-  return [...head, '', 'Beskrivning:', r.what, ...tried, '', `Skapad i ${BRAND}. Ärenden ska inte innehålla patientuppgifter.`].join('\n');
+  const line = (label, value) => `${label}: ${value}`;
+  const head = [T('tk.sumTitle', { ref: ticketRef(r) }), line(T('tk.prio'), URGENCY[urgencyOf(r)]), line(T('tk.status'), TICKET_STATUS[ticketStatus(r)]),
+    line(T('common.device'), dev.name + (makerLine(dev) ? ' (' + makerLine(dev) + ')' : '')),
+    line(T('tk.serial'), (r.serial === undefined ? dev.inventoryNo : r.serial) || T('tk.notGiven')),
+    line(T('common.dept'), ticketDept(r) || T('tk.deptNotGiven')), line(T('tk.reported'), `${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`),
+    r.code ? line(T('alarm.field'), r.code) : '', line(T('tk.outOfUse'), r.outOfService ? T('common.yes') : T('common.no'))].filter(Boolean);
+  const tried = r.tried && r.tried.length ? ['', T('tk.tried') + ':', ...r.tried.map(t => '- ' + t)] : [];
+  return [...head, '', T('tk.description') + ':', r.what, ...tried, '', T('tk.sumEnd')].join('\n');
 }
 /* Bekräftelsen säger var ärendet finns. Når det inte MT:s ärendekö får det inte se ut så. */
 function ticketSent(t, dev) {
-  const text = ticketSummary(t, dev), c = contactsOf(dev), acute = t.urgency === 'acute', name = c.mt.name || 'MT-jour';
+  const text = ticketSummary(t, dev), c = contactsOf(dev), acute = t.urgency === 'acute', name = c.mt.name || T('common.mtOnCall');
   const tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
   const sent = TICKET_CHANNELS.filter(ch => ch.on(S.settings)).map(ch => ({ id: ch.id, ...ch.send(t, dev) }));
-  const mail = sent.find(x => x.id === 'mail'), where = savedWhere(), lost = where === 'memory', other = `${mail && mail.href ? 'Skicka den som e-post' : 'Kopiera sammanfattningen och skicka den'} till MT, eller ring.`;
+  const mail = sent.find(x => x.id === 'mail'), where = savedWhere(), lost = where === 'memory', other = T(mail && mail.href ? 'tk.sendMail' : 'tk.sendCopy');
   const m = modal(html`
-    <div class="modal-h"><h2 class="h2">${lost ? 'Felanmälan är inte sparad' : 'Felanmälan sparad'}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${lost ? T('tk.lostTitle') : T('tk.savedTitle')}</h2><button class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b">
-      ${acute ? html`<div class="notice crit">${icon('phone')}<div><strong>Akut: ring ${name} nu${tel ? html`, ${tel}` : ''}</strong>Ärendet i appen ersätter inte samtalet.</div></div>` : ''}
-      ${where === 'shared' ? html`<p>Ärende <strong class="num">${ticketRef(t)}</strong> finns nu i MT:s ärendekö och på enhetens sida.</p>`
-        : lost ? html`<div class="notice warn" role="alert">${icon('warn')}<div><strong>MT ser inte ärende ${ticketRef(t)}.</strong>Den här visningen kan inte spara, så ärendet försvinner när sidan stängs. ${other}</div></div>`
-        : html`<div class="notice warn">${icon('info')}<div><strong>Ärende ${ticketRef(t)} finns bara i den här webbläsaren.</strong>MT ser det inte från en annan dator. ${other}</div></div>`}
-      ${mail ? (mail.href ? html`<div class="tk-mail"><a class="btn btn-primary" href="${mail.href}" target="_blank" rel="noopener" id="tkMailLink">${icon('mail')}Skicka som e-post till MT</a><span class="hint">Till ${mail.to}. E-postprogrammet öppnas med ämnesrad och text ifyllda. Skicka mejlet därifrån.${mail.cut ? ' Texten är förkortad för att få plats. Ska allt med: kopiera sammanfattningen och klistra in den i mejlet.' : ''}</span></div>`
-        : html`<div class="notice warn">${icon('info')}<div>${mail.missing}${where === 'shared' ? ' Ärendet finns ändå i appen.' : ''}</div></div>`) : ''}
-      <textarea class="textarea" rows="9" readonly aria-label="Sammanfattning av felanmälan">${text}</textarea>
-      ${!acute && c.mt.phone ? html`<div class="notice">${icon('phone')}<div><strong>Är felet akut?</strong>Ring ${name}: ${tel}</div></div>` : ''}
+      ${acute ? html`<div class="notice crit">${icon('phone')}<div><strong>${T('tk.urgentNow', { name })}${tel ? html`, ${tel}` : ''}</strong>${T('tk.notInsteadShort')}</div></div>` : ''}
+      ${where === 'shared' ? html`<p>${T('tk.inQueue', { ref: html`<strong class="num">${ticketRef(t)}</strong>` })}</p>`
+        : lost ? html`<div class="notice warn" role="alert">${icon('warn')}<div><strong>${T('tk.cannotSee', { ref: ticketRef(t) })}</strong>${T('tk.lost')} ${other}</div></div>`
+        : html`<div class="notice warn">${icon('info')}<div><strong>${T('tk.onlyHere', { ref: ticketRef(t) })}</strong>${T('tk.ownOnly')} ${other}</div></div>`}
+      ${mail ? (mail.href ? html`<div class="tk-mail"><a class="btn btn-primary" href="${mail.href}" target="_blank" rel="noopener" id="tkMailLink">${icon('mail')}${T('tk.mailBtn')}</a><span class="hint">${T('tk.mailTo', { to: mail.to })}${mail.cut ? ' ' + T('tk.mailCut') : ''}</span></div>`
+        : html`<div class="notice warn">${icon('info')}<div>${mail.missing}${where === 'shared' ? ' ' + T('tk.stillInApp') : ''}</div></div>`) : ''}
+      <textarea class="textarea" rows="9" readonly aria-label="${T('tk.summaryLabel')}">${text}</textarea>
+      ${!acute && c.mt.phone ? html`<div class="notice">${icon('phone')}<div><strong>${T('tk.isUrgent')}</strong>${T('tk.call', { name, tel })}</div></div>` : ''}
     </div>
-    <div class="modal-f"><button class="btn" data-act="closeOverlay">Stäng</button><button class="btn ${mail && mail.href ? '' : 'btn-primary'}" data-x="copy">${icon('copy')}Kopiera sammanfattning</button></div>`);
-  m.body.addEventListener('click', e => { if (e.target.closest('[data-x="copy"]')) copyText(text, 'Sammanfattningen är kopierad'); });
+    <div class="modal-f"><button class="btn" data-act="closeOverlay">${T('common.close')}</button><button class="btn ${mail && mail.href ? '' : 'btn-primary'}" data-x="copy">${icon('copy')}${T('tk.copySummary')}</button></div>`);
+  m.body.addEventListener('click', e => { if (e.target.closest('[data-x="copy"]')) copyText(text, T('tk.copiedSummary')); });
 }
 
 /* ----- Ärendekön för MT ----- */
 UI.tk = { st: 'open', urg: '', dept: '', dev: '', q: '' };
-const TK_TABS = [['open', 'Öppna'], ['new', 'Ny'], ['doing', 'Pågår'], ['done', 'Klar'], ['all', 'Alla']];
+const TK_TABS = [['open', 'tk.open'], ['new', 'store.ticket.new'], ['doing', 'store.ticket.doing'], ['done', 'store.ticket.done'], ['all', 'tk.all']];
 const tkMatch = (r, st) => st === 'all' || (st === 'open' ? ticketOpen(r) : ticketStatus(r) === st);
 const tkUrgBadge = r => { const u = urgencyOf(r); return html`<span class="badge ${u === 'acute' ? 'b-crit' : u === 'today' ? 'b-warn' : ''}">${u === 'acute' ? icon('warn') : ''}${URGENCY[u]}</span>`; };
 const tkStatusBadge = r => { const s = ticketStatus(r); return html`<span class="badge ${s === 'new' ? 'b-brand' : s === 'done' ? 'b-ok' : 'b-doing'}">${s === 'done' ? icon('check') : s === 'doing' ? icon('clock') : ''}${TICKET_STATUS[s]}</span>`; };
 const tkCounts = list => { const n = { new: 0, doing: 0, done: 0 }; list.forEach(r => { n[ticketStatus(r)]++; }); return n; };
-const tkSub = n => (n.new || n.doing ? [n.new ? `${n.new} ${n.new === 1 ? 'ny' : 'nya'}` : '', n.doing ? `${n.doing} pågår` : '', n.done ? `${n.done} ${n.done === 1 ? 'klar' : 'klara'}` : ''].filter(Boolean).join(', ') : n.done ? 'Alla klara' : 'Inga ärenden');
+const tkSub = n => (n.new || n.doing ? [n.new ? T('tk.nNew', { n: n.new }) : '', n.doing ? T('tk.nDoing', { n: n.doing }) : '', n.done ? T('tk.nDone', { n: n.done }) : ''].filter(Boolean).join(', ') : n.done ? T('tk.allDone') : T('tk.nothing'));
 function ticketText(r) {
   const d = deviceById(r.deviceId) || {};
   return [ticketRef(r), d.name, d.manufacturer, d.model, r.code, r.what, r.serial, ticketDept(r), ...(r.tried || []), ...Object.values(ticketComments(r)).map(c => c.text || '')].join(' ').toLowerCase();
@@ -10772,16 +11206,15 @@ const tkFiltered = () => { const f = UI.tk, low = f.q.toLowerCase(); return repo
 function tkRow(r) {
   const d = deviceById(r.deviceId), n = Object.values(ticketComments(r)).filter(c => c.text).length + (r.resolution ? 1 : 0);
   return html`<button type="button" class="row tk-row u-${urgencyOf(r)} ${ticketOpen(r) ? '' : 'is-done'}" data-act="ticketOpen" data-id="${r.id}">
-    <span class="row-main"><strong>${d ? d.name : 'Okänd enhet'}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>
+    <span class="row-main"><strong>${d ? d.name : T('common.unknownDevice')}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>
       <span class="tk-what">${trunc(r.what, 150)}</span>
-      <span class="row-sub">${[ticketDept(r), ticketRef(r), 'anmäld ' + fmtWhen(r.createdAt), n ? `${n} ${n === 1 ? 'kommentar' : 'kommentarer'}` : ''].filter(Boolean).join(', ')}</span></span>
-    <span class="row-meta">${r.outOfService ? html`<span class="badge">Ur drift</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
+      <span class="row-sub">${[ticketDept(r), ticketRef(r), T('tk.reportedOn', { when: fmtWhen(r.createdAt) }), n ? T('tk.nComments', { n }) : ''].filter(Boolean).join(', ')}</span></span>
+    <span class="row-meta">${r.outOfService ? html`<span class="badge">${T('tk.outBadge')}</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
 }
 /* I fristående läge har varje webbläsare sin egen kö. Det ska synas där MT läser den. */
 const ownQueue = () => onlyHere('store.onlyHereQueue');
-const modeLine = () => html`Ärenden skickas ${S.settings.ticketMode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}. <a href="#installningar" data-act="tkSettings">Ändra</a> ${ownQueue()}`;
+const modeLine = () => html`${S.settings.ticketMode === 'mail' ? T('tk.modeMail') : T('tk.modeApp')} <a href="#installningar" data-act="tkSettings">${T('tk.change')}</a> ${ownQueue()}`;
 V.arenden = {
-  title: 'Ärenden',
   render(el) {
     if (adminGate(el)) return;
     const all = reports(), ds = [...new Set([...depts(), ...all.map(ticketDept)].filter(Boolean))].sort(byText);
@@ -10789,14 +11222,14 @@ V.arenden = {
     if (!ds.includes(UI.tk.dept)) UI.tk.dept = '';
     if (!devs.some(d => d.id === UI.tk.dev)) UI.tk.dev = '';
     const opt = (k, v, label) => html`<option value="${v}" ${UI.tk[k] === v ? 'selected' : ''}>${label}</option>`;
-    setHTML(el, html`<div class="page-head"><h1 class="h1">Ärenden</h1>${S.settings.demoMode ? html`<span class="badge b-demo">Exempeldata</span>` : ''}</div>
-      <p class="page-sub">Felanmälningar från personalen till MT. Akuta ärenden står först. <span id="tkMode">${modeLine()}</span></p>
-      <div class="tabs" role="tablist" id="tkTabs" aria-label="Status"></div>
+    setHTML(el, html`<div class="page-head"><h1 class="h1">${T('nav.pages.arenden')}</h1>${S.settings.demoMode ? html`<span class="badge b-demo">${T('common.sampleData')}</span>` : ''}</div>
+      <p class="page-sub">${T('tk.sub')} <span id="tkMode">${modeLine()}</span></p>
+      <div class="tabs" role="tablist" id="tkTabs" aria-label="${T('tk.status')}"></div>
       <div class="tk-bar">
-        <div class="searchbox">${icon('search')}<input class="input" id="tkSearch" type="search" placeholder="Sök i ärenden" value="${UI.tk.q}" data-input="tkSearch" aria-label="Sök bland ärenden"></div>
-        <select class="select" id="tkUrg" data-change="tkFilter" data-k="urg" aria-label="Brådska">${opt('urg', '', 'Alla brådskegrader')}${Object.keys(URGENCY_RANK).map(k => opt('urg', k, URGENCY[k]))}</select>
-        <select class="select" id="tkDept" data-change="tkFilter" data-k="dept" aria-label="Avdelning">${opt('dept', '', 'Alla avdelningar')}${ds.map(x => opt('dept', x, x))}</select>
-        <select class="select" id="tkDev" data-change="tkFilter" data-k="dev" aria-label="Enhet">${opt('dev', '', 'Alla enheter')}${devs.map(d => opt('dev', d.id, d.name))}</select>
+        <div class="searchbox">${icon('search')}<input class="input" id="tkSearch" type="search" placeholder="${T('tk.searchPh')}" value="${UI.tk.q}" data-input="tkSearch" aria-label="${T('tk.searchLabel')}"></div>
+        <select class="select" id="tkUrg" data-change="tkFilter" data-k="urg" aria-label="${T('tk.prio')}">${opt('urg', '', T('tk.allPrios'))}${Object.keys(URGENCY_RANK).map(k => opt('urg', k, URGENCY[k]))}</select>
+        <select class="select" id="tkDept" data-change="tkFilter" data-k="dept" aria-label="${T('common.dept')}">${opt('dept', '', T('common.allDepts'))}${ds.map(x => opt('dept', x, x))}</select>
+        <select class="select" id="tkDev" data-change="tkFilter" data-k="dev" aria-label="${T('common.device')}">${opt('dev', '', T('common.allDevices'))}${devs.map(d => opt('dev', d.id, d.name))}</select>
       </div>
       <div id="tkList"></div>`);
     this.update();
@@ -10805,11 +11238,11 @@ V.arenden = {
     const list = $('#tkList');
     if (!list) return;
     const base = tkFiltered(), f = UI.tk;
-    setHTML($('#tkTabs'), TK_TABS.map(([k, l]) => { const n = base.filter(r => tkMatch(r, k)).length; return html`<button role="tab" aria-selected="${String(f.st === k)}" class="${f.st === k ? 'is-on' : ''}" data-act="tkTab" data-tab="${k}">${l}<span class="count num ${k === 'new' && n ? 'hot' : ''}">${n}</span></button>`; }));
+    setHTML($('#tkTabs'), TK_TABS.map(([k, l]) => { const n = base.filter(r => tkMatch(r, k)).length; return html`<button role="tab" aria-selected="${String(f.st === k)}" class="${f.st === k ? 'is-on' : ''}" data-act="tkTab" data-tab="${k}">${T(l)}<span class="count num ${k === 'new' && n ? 'hot' : ''}">${n}</span></button>`; }));
     setHTML($('#tkMode'), modeLine());
     const shown = base.filter(r => tkMatch(r, f.st)).sort(tkSort), filtered = f.q || f.urg || f.dept || f.dev || f.st !== 'open';
     setHTML(list, shown.length ? html`<div class="rows tk-rows">${shown.map(tkRow)}</div>`
-      : html`<div class="empty"><p>${!reports().length ? 'Inga felanmälningar än.' : f.st === 'open' && !f.q && !f.urg && !f.dept && !f.dev ? 'Inga öppna ärenden.' : 'Inga ärenden matchar filtret.'}</p>${reports().length && filtered ? html`<button class="btn" data-act="tkClear">Visa alla ärenden</button>` : ''}</div>`);
+      : html`<div class="empty"><p>${!reports().length ? T('tk.noReports') : f.st === 'open' && !f.q && !f.urg && !f.dept && !f.dev ? T('tk.noOpen') : T('tk.noMatch')}</p>${reports().length && filtered ? html`<button class="btn" data-act="tkClear">${T('tk.showAll')}</button>` : ''}</div>`);
     redrawTicket();
   }
 };
@@ -10833,37 +11266,37 @@ function ticketLog(r) {
   /* Äldre anmälningar avslutades med en åtgärd i fältet resolution. */
   if (r.resolution) out.push({ t: r.decidedAt || ticketDone(r), text: r.resolution });
   if (r.status === 'closed' && !notes.some(c => c.status)) out.push({ t: r.decidedAt || ticketDone(r), status: 'done' });
-  return [{ t: r.createdAt, text: 'Felanmälan skapad.', sys: true }, ...out.sort((a, b) => (a.t || 0) - (b.t || 0))];
+  return [{ t: r.createdAt, text: T('tk.created'), sys: true }, ...out.sort((a, b) => (a.t || 0) - (b.t || 0))];
 }
 function ticketTpl(r) {
   const d = deviceById(r.deviceId), st = ticketStatus(r), to = S.settings.ticketMode === 'mail' && d ? mailFor(ticketDept(r)) : '';
   const serial = r.serial === undefined ? (d && d.inventoryNo) || '' : r.serial;
   return html`
-  <div class="modal-h"><div class="grow"><h2 class="h2">${d ? d.name : 'Okänd enhet'}${r.code ? html` <span class="code">${r.code}</span>` : ''}</h2><p class="small muted">Ärende ${ticketRef(r)}, anmält ${fmtWhen(r.createdAt)}</p></div><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="Stäng">${icon('x')}</button></div>
+  <div class="modal-h"><div class="grow"><h2 class="h2">${d ? d.name : T('common.unknownDevice')}${r.code ? html` <span class="code">${r.code}</span>` : ''}</h2><p class="small muted">${T('tk.head', { ref: ticketRef(r), when: fmtWhen(r.createdAt) })}</p></div><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
   <div class="modal-b">
-    <div class="tk-top"><div class="seg tk-status" role="group" aria-label="Status">${Object.entries(TICKET_STATUS).map(([k, l]) => html`<button type="button" class="${st === k ? 'is-on' : ''}" aria-pressed="${String(st === k)}" data-act="ticketSet" data-id="${r.id}" data-v="${k}">${l}</button>`)}</div>
-      ${tkUrgBadge(r)}${r.outOfService ? html`<span class="badge b-crit">Tagen ur drift</span>` : ''}</div>
+    <div class="tk-top"><div class="seg tk-status" role="group" aria-label="${T('tk.status')}">${Object.entries(TICKET_STATUS).map(([k, l]) => html`<button type="button" class="${st === k ? 'is-on' : ''}" aria-pressed="${String(st === k)}" data-act="ticketSet" data-id="${r.id}" data-v="${k}">${l}</button>`)}</div>
+      ${tkUrgBadge(r)}${r.outOfService ? html`<span class="badge b-crit">${T('tk.outOfUse')}</span>` : ''}</div>
     <dl class="kv tk-kv">
-      <dt>Avdelning</dt><dd>${ticketDept(r) || '–'}</dd>
-      <dt>Serie- eller inventarienummer</dt><dd>${serial || '–'}</dd>
-      ${d && makerLine(d) ? html`<dt>Tillverkare och modell</dt><dd>${makerLine(d)}</dd>` : ''}
-      <dt>Brådska</dt><dd>${URGENCY[urgencyOf(r)]}</dd>
-      <dt>Underlag</dt><dd>${TICKET_SOURCE[r.source] || 'Felanmälan'}</dd>
-      <dt>Beskrivning</dt><dd class="tk-desc">${r.what}</dd>
-      ${r.tried && r.tried.length ? html`<dt>Redan provat</dt><dd><ul class="tk-tried">${r.tried.map(t => html`<li>${t}</li>`)}</ul></dd>` : ''}
+      <dt>${T('common.dept')}</dt><dd>${ticketDept(r) || '–'}</dd>
+      <dt>${T('tk.serial')}</dt><dd>${serial || '–'}</dd>
+      ${d && makerLine(d) ? html`<dt>${T('tk.makerModel')}</dt><dd>${makerLine(d)}</dd>` : ''}
+      <dt>${T('tk.prio')}</dt><dd>${URGENCY[urgencyOf(r)]}</dd>
+      <dt>${T('tk.basis')}</dt><dd>${TICKET_SOURCE[r.source] || T('tk.report')}</dd>
+      <dt>${T('tk.description')}</dt><dd class="tk-desc">${r.what}</dd>
+      ${r.tried && r.tried.length ? html`<dt>${T('tk.tried')}</dt><dd><ul class="tk-tried">${r.tried.map(t => html`<li>${t}</li>`)}</ul></dd>` : ''}
     </dl>
-    <section class="tk-notes" aria-labelledby="tkNotesH"><h3 class="h3" id="tkNotesH">Kommentarer och händelser</h3>
-      <ol class="tk-log">${ticketLog(r).map(e => html`<li class="${e.status || e.sys ? 'sys' : ''}"><span class="tk-when">${fmtWhen(e.t)}</span><span>${e.status ? `Status ändrad till ${TICKET_STATUS[e.status]}.` : e.text}</span></li>`)}</ol>
-      <form class="tk-add" data-form="ticketComment" data-id="${r.id}"><label class="label" for="tkNote">Ny kommentar</label>
-        <textarea class="textarea" id="tkNote" name="text" rows="2" maxlength="600" required placeholder="Till exempel: hämtas för service i eftermiddag. Skriv inga patientuppgifter."></textarea>
-        <div><button class="btn btn-s">Lägg till kommentar</button></div></form>
+    <section class="tk-notes" aria-labelledby="tkNotesH"><h3 class="h3" id="tkNotesH">${T('tk.log')}</h3>
+      <ol class="tk-log">${ticketLog(r).map(e => html`<li class="${e.status || e.sys ? 'sys' : ''}"><span class="tk-when">${fmtWhen(e.t)}</span><span>${e.status ? T('tk.statusNow', { status: TICKET_STATUS[e.status] }) : e.text}</span></li>`)}</ol>
+      <form class="tk-add" data-form="ticketComment" data-id="${r.id}"><label class="label" for="tkNote">${T('tk.newComment')}</label>
+        <textarea class="textarea" id="tkNote" name="text" rows="2" maxlength="600" required placeholder="${T('tk.commentPh')}"></textarea>
+        <div><button class="btn btn-s">${T('tk.addComment')}</button></div></form>
     </section>
   </div>
   <div class="modal-f">
-    ${d ? html`<a class="btn" href="#enhet-${d.id}">Visa enheten</a>` : ''}
-    ${to ? html`<a class="btn" href="${mailLink(r, d, to).href}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}E-post</a>` : ''}
-    <button type="button" class="btn" data-act="ticketCopy" data-id="${r.id}">${icon('copy')}Kopiera sammanfattning</button>
-    <button type="button" class="btn m-only" data-act="closeOverlay">Stäng</button>
+    ${d ? html`<a class="btn" href="#enhet-${d.id}">${T('tk.showDevice')}</a>` : ''}
+    ${to ? html`<a class="btn" href="${mailLink(r, d, to).href}" target="_blank" rel="noopener" id="tkMailOut">${icon('mail')}${T('tk.mail')}</a>` : ''}
+    <button type="button" class="btn" data-act="ticketCopy" data-id="${r.id}">${icon('copy')}${T('tk.copySummary')}</button>
+    <button type="button" class="btn m-only" data-act="closeOverlay">${T('common.close')}</button>
   </div>`;
 }
 ACT.ticketOpen = el => {
@@ -10901,26 +11334,26 @@ ACT.ticketSet = async el => {
   const now = Date.now();
   tkSaving = key;
   try { await saveDoc('reports', r.id, { status: v, updatedAt: now, comments: { [uid()]: { t: now, status: v, by: S.uid || '' } } }); }
-  catch (e) { toast('Statusen kunde inte sparas. Försök igen.', 'crit'); return; }
+  catch (e) { toast(T('tk.statusNotSaved'), 'crit'); return; }
   finally { if (tkSaving === key) tkSaving = ''; }
   audit('report', r.deviceId, `Ärende ${ticketRef(r)}: status ${TICKET_STATUS[v]}.`);
-  toast(`Ärendet har status ${TICKET_STATUS[v]}.`);
+  toast(T('tk.statusSaved', { status: TICKET_STATUS[v] }));
   ticketFocus(`[data-act="ticketSet"][data-v="${v}"]`);
 };
 FORM.ticketComment = async f => {
   const r = reports().find(x => x.id === f.dataset.id), text = String(f.elements.text.value || '').trim();
   if (!r || !text) return;
-  if (findPNR(text).length) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  if (findPNR(text).length) { toast(T('common.pnrText'), 'crit'); return; }
   const now = Date.now(), note = () => TK.o && $('#tkNote', TK.o.body);
   /* Fältet töms före sparandet, så att texten inte följer med när ärendet ritas om. */
   f.elements.text.value = '';
   try { await saveDoc('reports', r.id, { updatedAt: now, comments: { [uid()]: { t: now, text, by: S.uid || '' } } }); }
-  catch (e) { const n = note(); if (n && !n.value) n.value = text; toast('Kommentaren kunde inte sparas. Försök igen.', 'crit'); return; }
+  catch (e) { const n = note(); if (n && !n.value) n.value = text; toast(T('tk.commentNotSaved'), 'crit'); return; }
   audit('report', r.deviceId, `Kommentar på ärende ${ticketRef(r)}.`);
-  toast('Kommentaren är sparad.');
+  toast(T('tk.commentSaved'));
   ticketFocus('#tkNote');
 };
-ACT.ticketCopy = el => { const r = reports().find(x => x.id === el.dataset.id), d = r && deviceById(r.deviceId); if (d) copyText(ticketSummary(r, d), 'Sammanfattningen är kopierad'); };
+ACT.ticketCopy = el => { const r = reports().find(x => x.id === el.dataset.id), d = r && deviceById(r.deviceId); if (d) copyText(ticketSummary(r, d), T('tk.copiedSummary')); };
 
 /* ----- Inställningar: hur ärenden skickas ----- */
 function ticketSettingsTpl() {
@@ -10928,31 +11361,31 @@ function ticketSettingsTpl() {
   const ds = [...new Set([...depts(), ...list.map(x => x.dept)].filter(Boolean))].sort(byText);
   const addr = d => (list.find(x => x.dept === d) || {}).to || '';
   return html`<form class="panel mt20" id="tkSettings" data-form="ticketSettings" style="max-width:820px">
-    <div class="panel-h"><h2 class="h3">Felanmälningar till MT</h2></div>
-    <fieldset class="tk-mode"><legend class="label">Hur ärenden skickas</legend>
-      <label class="check"><input type="radio" name="ticketMode" value="app" ${mode === 'app' ? 'checked' : ''}><span><strong>Bara i appen</strong><span class="hint">Ärendet hamnar i ärendekön under Ärenden. ${ownQueue()}</span></span></label>
-      <label class="check"><input type="radio" name="ticketMode" value="mail" ${mode === 'mail' ? 'checked' : ''}><span><strong>I appen och via e-post</strong><span class="hint">När ärendet är sparat får personen ett färdigt mejl med ämnesrad och text till avdelningens adress. Det skickas från personens eget e-postprogram.</span></span></label>
+    <div class="panel-h"><h2 class="h3">${T('tk.setTitle')}</h2></div>
+    <fieldset class="tk-mode"><legend class="label">${T('tk.setHow')}</legend>
+      <label class="check"><input type="radio" name="ticketMode" value="app" ${mode === 'app' ? 'checked' : ''}><span><strong>${T('tk.setApp')}</strong><span class="hint">${T('tk.appInfo')} ${ownQueue()}</span></span></label>
+      <label class="check"><input type="radio" name="ticketMode" value="mail" ${mode === 'mail' ? 'checked' : ''}><span><strong>${T('tk.setMail')}</strong><span class="hint">${T('tk.setMailInfo')}</span></span></label>
     </fieldset>
     <div class="formgrid mt14">
-      <div class="field full"><label for="tkMailDef">E-post till MT, alla avdelningar</label><input class="input" id="tkMailDef" name="ticketMailDefault" value="${s.ticketMailDefault || ''}" inputmode="email" autocomplete="off" maxlength="200" placeholder="mt@sjukhuset.example"><span class="hint">Gäller avdelningar utan egen adress. Skilj flera adresser med komma.</span></div>
-      ${ds.map((d, i) => html`<div class="field"><label for="tkMail${i}">${d}</label><input class="input" id="tkMail${i}" data-dept="${d}" value="${addr(d)}" inputmode="email" autocomplete="off" maxlength="200" placeholder="Samma som ovan"></div>`)}
+      <div class="field full"><label for="tkMailDef">${T('tk.setDefault')}</label><input class="input" id="tkMailDef" name="ticketMailDefault" value="${s.ticketMailDefault || ''}" inputmode="email" autocomplete="off" maxlength="200" placeholder="${T('tk.mailPh')}"><span class="hint">${T('tk.setDefaultInfo')}</span></div>
+      ${ds.map((d, i) => html`<div class="field"><label for="tkMail${i}">${d}</label><input class="input" id="tkMail${i}" data-dept="${d}" value="${addr(d)}" inputmode="email" autocomplete="off" maxlength="200" placeholder="${T('tk.sameAsAbove')}"></div>`)}
     </div>
-    <p class="hint mt14">Ingen koppling till ett externt ärendesystem ännu. Sammanfattningen kan kopieras från varje ärende.</p>
-    <div class="rowflex mt14"><button class="btn btn-primary">Spara utskick</button></div>
+    <p class="hint mt14">${T('tk.noExternal')}</p>
+    <div class="rowflex mt14"><button class="btn btn-primary">${T('tk.saveSettings')}</button></div>
   </form>`;
 }
 FORM.ticketSettings = async f => {
   const mode = f.elements.ticketMode.value === 'mail' ? 'mail' : 'app', def = f.elements.ticketMailDefault.value.trim();
   const list = $$('input[data-dept]', f).map(i => ({ dept: i.dataset.dept, to: i.value.trim() })).filter(x => x.to);
   const all = [def, ...list.map(x => x.to)].filter(Boolean);
-  if (all.some(v => findPNR(v).length)) { toast('Texten ser ut att innehålla ett personnummer. Ta bort det.', 'crit'); return; }
+  if (all.some(v => findPNR(v).length)) { toast(T('common.pnrText'), 'crit'); return; }
   const bad = all.flatMap(v => v.split(',')).map(x => x.trim()).find(x => !MAIL_RE.test(x));
-  if (bad !== undefined) { toast(`${bad ? '"' + bad + '"' : 'En adress'} ser inte ut som en e-postadress.`, 'crit'); return; }
-  if (mode === 'mail' && !all.length) { toast('Lägg in minst en e-postadress till MT först.', 'crit'); return; }
+  if (bad !== undefined) { toast(bad ? T('tk.badMail', { address: bad }) : T('tk.emptyMail'), 'crit'); return; }
+  if (mode === 'mail' && !all.length) { toast(T('tk.mailNeeded'), 'crit'); return; }
   try { await saveSettings({ ticketMode: mode, ticketMailDefault: def, ticketMail: list }); }
-  catch (e) { toast('Inställningen kunde inte sparas.', 'crit'); return; }
+  catch (e) { toast(T('tk.setNotSaved'), 'crit'); return; }
   audit('settings', '', `Felanmälningar skickas ${mode === 'mail' ? 'i appen och via e-post' : 'bara i appen'}.`);
-  toast('Utskicket är sparat.');
+  toast(T('tk.setSaved'));
 };
 
 /* ===== Cleamu: demoläget =====
