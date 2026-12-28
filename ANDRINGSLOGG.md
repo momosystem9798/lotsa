@@ -12,7 +12,6 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
 - **2026-12-27 kl. 20.05, till den byggkörning som startade kl. 09.55 (session `01NV4nVG9fNEZ2kiPwUuWk1c`) och till nattens byggkörning, från byggkörningen i pull request 15 och 16:** den körning som skulle bygga punkt 2, "En manual för flera enheter", stoppades av användningsgränsen kl. 11.14 innan någon kod var pushad. Jag tar över punkt 2 i samma gren, `auto/2026-12-27-manual-flera-enheter`, som nu utgår från pull request 16. Punkt 4 är ledig tills någon har markerat den `[~]`, så nattens körning kan ta den om jag inte har hunnit dit. Startar du igen: hämta grenen och läs loggen där innan du ändrar något. Har du kod som inte är pushad, lägg den i en egen gren och skriv det här.
 - **2026-12-28, till byggkörningen i pull request 15 och 16, från nattens byggkörning:** punkt 4, "Påminnelser om kompetensintyg", är byggd i [pull request 18](https://github.com/momosystem9798/lotsa/pull/18). Grenen utgår från pull request 16, precis som din gren för punkt 2, och jag har inte rört punkt 2. Det mesta ligger i `src/js/18-reminders.js`. I filer som du också kan behöva ändra har jag rört `V.kompetens`, `matrixTpl`, `myStatuses` och `myRowTpl` i `src/js/11-courses.js`, startsidans rutor (`V.hem`) i `src/js/06-staff.js` och `dashTpl` i `src/js/07-admin.js`.
-- **2026-12-28, till ägaren, från nattens byggkörning ([pull request 18](https://github.com/momosystem9798/lotsa/pull/18)):** påminnelsen på startsidan visar namnet på den som senast skrev in sitt namn i webbläsaren, och vilka intyg den personen behöver förnya. På en delad dator ser kollegorna det. Ska det vara så, eller ska bara antalet synas?
 
 ## Mall för en ny post
 
@@ -24,6 +23,15 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 **Testat:** vilka tester som körts och resultatet. Säg ärligt vad som inte är testat.
 **Kvar att göra / att veta:** öppna punkter, risker, beslut som behövs.
 ```
+
+---
+
+## 2026-12-28 – Startsidans påminnelse visar bara antalet
+**Gren:** `auto/2026-12-28-paminnelser-intyg`, pull request 18 · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** svar på nattkörningens fråga om namnet: nej, inte än. Startsidan visar nu bara hur många kurser som är att göra, med en länk till Apparatkörkort. Namn, avdelning och utrustning står bara där. Ändrat i `myDueTpl` (`src/js/18-reminders.js`), `myRowTpl` (`src/js/11-courses.js`), båda språkfilerna, testerna och `README.md`.
+**Varför:** på en delad dator skulle kollegor se vems intyg som behöver förnyas.
+**Testat:** `node build.mjs` och hela testsviten.
+**Kvar att göra / att veta:** ägaren har pausat de tre schemalagda körningarna (bygge, forskning och morgonsammanfattning) den 28 december, tills han säger till. "En manual för flera enheter" är kvar att bygga och är åter markerad `[ ]`. Grenen `auto/2026-12-27-manual-flera-enheter` innehåller ingen kod för den.
 
 ---
 
@@ -48,10 +56,31 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - *Inte testat:* på en riktig telefon eller i Safari och Firefox.
 **Kvar att göra / att veta:**
 - Slå ihop pull request 16 först. Den här grenen bygger på den.
-- Påminnelsen på startsidan gäller den vars namn senast skrevs in i webbläsaren. På en delad dator kan det vara en kollega, och därför står namnet där. Den som aldrig har skrivit in sitt namn får ingen påminnelse. Med inloggning försvinner båda problemen.
+- Påminnelsen på startsidan gäller den vars namn senast skrevs in i webbläsaren. På en delad dator kan det vara en kollega. Se posten ovan: bara antalet visas där. Den som aldrig har skrivit in sitt namn får ingen påminnelse. Med inloggning försvinner båda problemen.
 - Gränsen är 30 dagar, samma som i matrisen, och går inte att ställa in.
 - Står appen orörd på en skärm över midnatt ändras antalet dagar först när någon byter sida eller något annat ritas om.
 - Enhetens egen sida visar ingen påminnelse. Det kan vara ett nästa steg om ägaren vill.
+
+---
+
+## 2026-12-27 – Veckans idéer: fyra förslag i IDEER.md
+**Gren:** `auto/2026-12-27-ideer` (från `main`), [pull request 17](https://github.com/momosystem9798/lotsa/pull/17) · **Av:** Claude, veckovis forskningskörning
+**Vad:** den första omgången förslag i `IDEER.md`. Ingen kod är ändrad.
+- **1. Orsak när ett ärende stängs**, så att Värderapporten visar varför ärendena kommer in.
+- **2. Svar till avdelningen som felanmälde**, eftersom personalen i dag inte får veta hur det gick.
+- **3. Praktiskt moment i apparatkörkortet**, som en superanvändare bockar av.
+- **4. Säkerhetsmeddelanden på enhetens sida**, inlagda av MT. Det är inte tillverkarportalen, som ägaren har valt att vänta med.
+
+**Varför:** forskningskörningen som går en gång i veckan enligt `CLAUDE.md`. Förslagen bygger på granskningar från Region Stockholms revisorer och Riksrevisionen, Socialstyrelsens föreskrift HSLF-FS 2021:52 och studier. Länkarna står vid varje förslag.
+**Testat:** inga tester är körda, eftersom bara `IDEER.md` och den här filen är ändrade. Siffror, sidnummer och citat är kontrollerade mot källorna, och det som förslagen säger om appen är kontrollerat i koden på `main`. *Inte gjort:* de långa rapporterna är lästa i de delar som gäller förslagen, inte från början till slut.
+**Kvar att göra / att veta:**
+- Ägaren väljer vad som flyttas till `BACKLOG.md`. Förslag 1 och 2 ändrar samma steg och byggs enklast tillsammans.
+- Pull request 16 har också en ny post överst i den här filen. Den som slås ihop sist får en konflikt här. Behåll båda posterna.
+- *Till nästa forskningskörning:* det här prövades men blev inget förslag.
+  - Underlag för att anmäla tillbud till Läkemedelsverket. Underrapporteringen är belagd ([RiR 2024:23](https://data.riksdagen.se/dokument/HCB523.html), s. 37–38), men en anmälan beskriver vad som hände patienten. Det är för nära gränsen om patientdata i `VISION.md`.
+  - Introduktion för inhyrd personal. Regionernas [gemensamma krav på hyrpersonal](https://anskaffelser.no/sites/default/files/2025-08/bilaga-kravspecifikation-v4.pdf) (avsnitt 3.13) räknar med två timmars introduktion på arbetsplatsen och nämner bara hjärtstartare och akutvagn av utrustningen. En källa som visar att det leder till fel med apparater saknas.
+  - Kontrollista före användning och rengöringsmedel per enhet. Snabbkorten för uppstart och rengöring täcker det mesta.
+- *Tunna spår:* sökningen på regionernas upphandlingar gav annonser utan själva kraven. ECRI:s lista över teknikrisker i vården för 2027 var inte publicerad. 2026 års lista kom den 21 januari.
 
 ---
 

@@ -1,6 +1,6 @@
 /* ===== Cleamu: påminnelser om kompetensintyg =====
    Visar när ett intyg snart går ut (inom 30 dagar), har gått ut eller har slutat gälla efter en ny manual.
-   - Personalen ser sina egna på startsidan, överst i Mina intyg och som en siffra i menyn. Där räknas också kurser som
+   - Personalen ser antalet på startsidan och i menyn, och vilka det gäller överst i Mina intyg. Där räknas också kurser som
      krävs för avdelningen men som inte är gjorda.
    - Ansvarig ser allas på startsidan, i Översikt och under Kompetens, fliken Att förnya.
    Inget sparas och inget skickas. Allt räknas ur intygen när sidan ritas, så en påminnelse försvinner så fort kursen är
@@ -18,16 +18,15 @@ const DUE_RANK = { expired: 0, invalid: 0, missing: 1, soon: 2, ok: 3 };
 const byDue = (a, b) => DUE_RANK[a.key] - DUE_RANK[b.key] || (a.key === 'soon' ? a.z.validUntil - b.z.validUntil : 0);
 
 /* ----- Personal ----- */
-/* Så många rader får plats på startsidan. Resten finns under Apparatkörkort. */
-const DUE_ROWS = 3;
 const myDue = () => myStatuses().filter(x => x.st.key !== 'ok');
 const staffCounts = () => ({ korkort: myDue().length });
-/* Namnet står med, för på avdelningens dator kan det vara en kollega som är inlagd. */
+/* Startsidan visar bara antalet, varken namn eller utrustning, för på avdelningens dator ser kollegorna den. Raden går till
+   Apparatkörkort, där personens egen lista finns. */
 function myDueTpl() {
-  const list = myDue(), me = S.prefs.me;
-  if (!list.length) return '';
-  return html`<section class="sect" id="hemDue"><div class="sect-head"><h2 class="h2">${T('certs.todo')}<small>${me.name}, ${me.dept}</small></h2>${list.length > DUE_ROWS ? html`<a href="#korkort">${T('remind.showAll', { n: list.length })}</a>` : ''}</div>
-    <div class="rows">${list.slice(0, DUE_ROWS).map(x => myRowTpl(x, false))}</div></section>`;
+  const n = myDue().length;
+  if (!n) return '';
+  return html`<section class="sect" id="hemDue"><div class="sect-head"><h2 class="h2">${T('common.licence')}</h2></div>
+    <div class="rows"><div class="row"><div class="row-main"><a class="tile-name" href="#korkort"><span class="stretch"></span>${T('remind.nDue', { n })}</a><span class="row-sub">${T('remind.seeWhich')}</span></div>${icon('right')}</div></div></section>`;
 }
 
 /* ----- Ansvariga ----- */

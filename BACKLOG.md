@@ -6,9 +6,7 @@ Statusar: `[ ]` att bygga · `[~]` påbörjad (med länk till pull request) · `
 
 ## Att bygga (i prioritetsordning)
 
-2. [~] **En manual för flera enheter** (byggs i grenen `auto/2026-12-27-manual-flera-enheter`). Samma manual ska kunna gälla flera enheter i biblioteket, till exempel fem likadana pumpar, och bara laddas upp en gång. Vid uppladdning föreslår appen alla enheter av samma modell, och ansvarig väljer vilka. En ny version ersätter den gamla på alla enheterna, och berörda kompetensintyg blir ogiltiga som i dag. Manualer som redan är sparade ska fungera som förut. *Klart när:* en manual kan kopplas till flera enheter, ny version slår igenom på alla och en enhet kan kopplas bort utan att de andra påverkas.
-3. [~] **Tillgänglighetsgranskning (WCAG 2.1 AA)** ([pull request 16](https://github.com/momosystem9798/lotsa/pull/16)). Kontrast, tangentbordsnavigering, fokusmarkering, etiketter för skärmläsare och respekt för "reducerad rörelse". Rätta det som hittas, på båda språken.
-4. [~] **Påminnelser om kompetensintyg** ([pull request 18](https://github.com/momosystem9798/lotsa/pull/18)). Visa i appen för personal och MT när ett intyg går ut inom 30 dagar eller blir ogiltigt efter en ny manualversion. Inga e-postutskick ännu.
+1. [ ] **En manual för flera enheter.** Samma manual ska kunna gälla flera enheter i biblioteket, till exempel fem likadana pumpar, och bara laddas upp en gång. Vid uppladdning föreslår appen alla enheter av samma modell, och ansvarig väljer vilka. En ny version ersätter den gamla på alla enheterna, och berörda kompetensintyg blir ogiltiga som i dag. Manualer som redan är sparade ska fungera som förut. *Klart när:* en manual kan kopplas till flera enheter, ny version slår igenom på alla och en enhet kan kopplas bort utan att de andra påverkas.
 
 ## Vänta med (beslutat av ägaren 2026-12-27)
 
@@ -20,6 +18,8 @@ Målet nu är en MVP. De här byggs inte förrän ägaren säger till.
 
 ## Klart
 
+- Påminnelser om kompetensintyg ([pull request 18](https://github.com/momosystem9798/lotsa/pull/18)).
+- Tillgänglighetsgranskning, WCAG 2.1 AA ([pull request 16](https://github.com/momosystem9798/lotsa/pull/16)).
 - Engelska, del 2: resten av appen ([pull request 15](https://github.com/momosystem9798/lotsa/pull/15)).
 - Engelska, del 1: språkval och demon ([pull request 13](https://github.com/momosystem9798/lotsa/pull/13)).
 - Prestanda med stora manualer ([pull request 12](https://github.com/momosystem9798/lotsa/pull/12)).

@@ -355,15 +355,15 @@ function meTpl() {
   }
   const rows = myStatuses();
   return html`<div class="panel"><div class="panel-h"><h2 class="h3">${T('course.myCerts')}</h2><span class="small muted">${me.name}, ${me.dept}</span><button class="btn btn-s btn-quiet" data-act="meForget">${T('course.changePerson')}</button></div>
-    ${rows.length ? html`<div class="rows">${rows.map(x => myRowTpl(x))}</div>` : html`<p class="muted">${T('course.noCerts', { dept: me.dept })}</p>`}</div>`;
+    ${rows.length ? html`<div class="rows">${rows.map(myRowTpl)}</div>` : html`<p class="muted">${T('course.noCerts', { dept: me.dept })}</p>`}</div>`;
 }
-/* En egen kurs: i Mina intyg, och på startsidan utan knappen för PDF:en. */
-function myRowTpl({ c, d, st }, pdf = true) {
+/* En egen kurs i Mina intyg. */
+function myRowTpl({ c, d, st }) {
   const z = st.z, live = courseLive(c);
   const sub = z ? T('course.passedOn', { date: fmtDate(z.at), version: z.version || T('card.theManual') }) + ' ' + (st.key === 'invalid' ? T('course.redoNew') : st.key === 'expired' ? T('course.expired') : T('course.validTo', { date: fmtDate(z.validUntil) })) : T('course.requiredFor', { depts: S.prefs.me.dept });
   return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><strong>${d.name}</strong><span class="row-sub">${sub}</span></div>
     <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span>
-      ${pdf && z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}${srFor(d.name)}</button>` : ''}
+      ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}${srFor(d.name)}</button>` : ''}
       ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}${srFor(d.name)}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
 }
 function courseListTpl() {

@@ -2071,7 +2071,7 @@ await test('kurs-ogiltig', async () => {
   /* Påminnelsen på startsidan. Kursen går inte att göra förrän en ansvarig har godkänt den igen, och det syns för båda. */
   await go(page, '#hem');
   const due = () => txt(page, '#hemDue').then(t => t.replace(/\s+/g, ' '));
-  expect((await due()).startsWith('Apparatkörkort att göra Sara Lindqvist, IVA Sugenhet Vac 20') && (await due()).includes('Kursen uppdateras') && !(await page.locator('#hemDue a').count()), 'påminnelse på startsidan, utan länk till kursen: ' + await due());
+  expect(await due() === 'Apparatkörkort 1 kurs att göra Visa vilka', 'startsidan visar bara antalet, inte namnet eller utrustningen: ' + await due());
   await asAdmin(page);
   await page.click('.todo [data-tab="fornya"]');
   const first = page.locator('#kompBody .panel').first(), group = async () => (await first.innerText()).replace(/\s+/g, ' ');
@@ -2084,7 +2084,10 @@ await test('kurs-ogiltig', async () => {
   expect((await group()).startsWith('Sugenhet Vac 20 9 gäller inte längre Publicerad Visa kursen'), 'när kursen är godkänd går intygen att förnya: ' + await group());
   await asStaff(page);
   await go(page, '#hem');
-  expect(await page.locator('#hemDue a[href="#kurs-vac20"]').count() === 1 && !(await due()).includes('uppdateras'), 'påminnelsen har nu en länk till kursen: ' + await due());
+  expect(await due() === 'Apparatkörkort 1 kurs att göra Visa vilka', 'påminnelsen är kvar tills kursen är gjord: ' + await due());
+  await page.click('#hemDue a');
+  await page.waitForSelector('#kkMe a[href="#kurs-vac20"]');
+  expect(!(await txt(page, '#kkMe')).includes('Kursen uppdateras'), 'listan har nu en länk till kursen');
   await ctx.close();
 });
 
@@ -2149,26 +2152,27 @@ await test('paminnelse-personal', async () => {
   let mine = await rows('#kkMe');
   expect(await count('2') && mine.length === 4 && mine.slice(0, 2).every(t => t.includes('Ogiltigt efter ny manual')) && mine.slice(2).every(t => / Giltigt( |$)/.test(t)), 'Johan har två intyg att förnya, och de står först: ' + JSON.stringify(mine));
   await go(page, '#hem');
-  const due = await rows('#hemDue');
-  expect((await txt(page, '#hemDue h2')).replace(/\s+/g, ' ') === 'Apparatkörkort att göra johan ek, IVA' && due.length === 2 && due[0].startsWith('Infusionspump Flow 300') && due[1].startsWith('Ventilator Aer 5') && !(await page.locator('#hemDue [data-act="certPdf"], #hemDue a[href="#korkort"]').count()), 'startsidan visar vem det gäller och vad som ska göras: ' + JSON.stringify(due));
+  const due = () => txt(page, '#hemDue').then(t => t.replace(/\s+/g, ' '));
+  expect(await due() === 'Apparatkörkort 2 kurser att göra Visa vilka', 'startsidan visar bara antalet, inte vem det gäller eller vilken utrustning: ' + await due());
   await page.screenshot({ path: SHOTS + '/paminnelse-personal.png' });
   /* Kursen görs om från påminnelsen. Då är den borta, både på startsidan och i menyn. */
-  await page.click('#hemDue a[href="#kurs-flow300"]');
+  await page.click('#hemDue a');
+  await page.click('#kkMe a[href="#kurs-flow300"]');
   await page.waitForSelector('[data-act="kStart"]');
   await takeCourse(page, 'c-flow300', () => true);
   await page.click('[data-form="kCert"] .btn-primary');
   await page.waitForSelector('[data-act="certPdf"]');
   expect(await count('1'), 'en påminnelse kvar i menyn: ' + await menu());
   await go(page, '#hem');
-  expect((await rows('#hemDue')).join().startsWith('Ventilator Aer 5') && (await rows('#hemDue')).length === 1, 'bara Aer 5 är kvar: ' + await rows('#hemDue'));
-  /* En kollega byter person. Den som är ny på avdelningen saknar fyra kurser, och bara tre får plats på startsidan. */
+  expect((await due()).includes('1 kurs att göra'), 'bara en är kvar: ' + await due());
+  /* En kollega byter person. Den som är ny på avdelningen saknar fyra kurser. */
   await go(page, '#korkort');
   await page.click('[data-act="meForget"]');
   expect(await count(''), 'ingen siffra i menyn när ingen är inlagd: ' + await menu());
   await signIn('Ny Person', 'IVA');
   await go(page, '#hem');
-  expect(await count('4') && (await rows('#hemDue')).length === 3 && (await rows('#hemDue')).every(t => t.includes('Saknas')) && await txt(page, '#hemDue .sect-head a') === 'Visa alla 4', 'de tre första, och en länk till resten: ' + JSON.stringify([await menu(), await rows('#hemDue')]));
-  await page.click('#hemDue .sect-head a');
+  expect(await count('4') && (await due()).includes('4 kurser att göra'), 'alla fyra räknas: ' + JSON.stringify([await menu(), await due()]));
+  await page.click('#hemDue a');
   await page.waitForSelector('#kkMe .rows');
   expect((await rows('#kkMe')).length === 4, 'länken går till alla fyra');
   /* Ett intyg som snart går ut visar hur många dagar som är kvar, också i menyn Mer i telefonen. */
@@ -2177,7 +2181,7 @@ await test('paminnelse-personal', async () => {
   mine = await rows('#kkMe');
   expect(/^Sugenhet Vac 20 .*Giltigt till \d+ \S+ \d{4}\. Går ut om 1[56] dagar .*Gör om kursen/.test(mine[0]) && await count('1'), 'Saras intyg för Vac 20 går snart ut: ' + JSON.stringify([await menu(), mine[0]]));
   await go(page, '#hem');
-  expect(/^Sugenhet Vac 20 .*Går ut om 1[56] dagar Gör om kursen/.test((await rows('#hemDue')).join()), 'på startsidan finns bara knappen till kursen, inte PDF:en: ' + await rows('#hemDue'));
+  expect((await due()).includes('1 kurs att göra'), 'intyget som snart går ut räknas: ' + await due());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click('#tabbar [data-act="more"]');
   expect((await txt(page, '.sheet [href="#korkort"]')).replace(/\s+/g, ' ') === 'Apparatkörkort 1', 'siffran finns i menyn Mer: ' + await txt(page, '.sheet [href="#korkort"]'));
