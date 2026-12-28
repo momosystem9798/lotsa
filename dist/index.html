@@ -11394,9 +11394,10 @@ async function saveManual({ dev, also = [], x, fileName, pages: all }) {
   const lost = certsLostBy(change), courses = coursesLostBy(change, same);
   if (same) {
     const names = namesOf([...(dev ? [] : [x]), ...change]);
-    if (!dev) await addDevice(linkId(same.id));
-    await linkManual(change, same);
     if ((same.lang || '') !== x.lang) await store.update(`manuals/${same.id}`, { lang: x.lang });
+    if (!dev) await addDevice(linkId(same.id));
+    try { await linkManual(same, change); }
+    catch (e) { if (!dev) await store.del(`devices/${deviceId}`).catch(e2 => console.warn('Städning efter fel:', e2)); throw e; }
     if (names) audit('manual', deviceId, [tx('log.ev.linked', { version: x.version, list: names }), ...lostNote(courses, lost)]);
     return { deviceId, lost, courses, same: true };
   }
@@ -15639,12 +15640,20 @@ function placeFor(devs, deviceId) {
 }
 /* Raderna i händelseloggen om kurser som behöver göras om och intyg som slutade gälla. */
 const lostNote = (courses, lost) => [courses && (courses > 1 ? tx('log.ev.redoCourses', { n: courses }) : tx('log.ev.redoCourse')), lost && tx('log.ev.certsLost', { n: lost })];
-/* Kopplar enheterna till en manual som redan är sparad, eller bort från den som de har när m saknas. Egna manualer som
-   ingen enhet har efteråt tas bort. */
-async function linkManual(devs, m) {
-  const gone = manualsOn(devs).filter(o => !o.demo && !(m && o.id === m.id) && onlyOf(o, devs));
-  for (const d of devs) await store.update(`devices/${d.id}`, { manualId: m ? linkId(m.id) : NO_MANUAL });
-  for (const o of gone) await removeManual(o);
+/* Kopplar enheterna i add till manualen m, som redan är sparad, och de i gone bort från den. Går något fel får alla
+   tillbaka det som de hade. Egna manualer som ingen enhet har efteråt tas bort. */
+async function linkManual(m, add, gone = []) {
+  const drop = manualsOn(add).filter(o => !o.demo && o.id !== m.id && onlyOf(o, add)), done = [];
+  const put = (d, manualId) => store.update(`devices/${d.id}`, { manualId });
+  try {
+    for (const d of add) { await put(d, linkId(m.id)); done.push(d); }
+    for (const d of gone) { await put(d, NO_MANUAL); done.push(d); }
+  } catch (e) {
+    try { for (const d of done) await put(d, d.manualId || ''); } catch (e2) { console.warn('Städning efter fel:', e2); }
+    throw e;
+  }
+  /* Kopplingarna är sparade. En manual som ingen enhet har syns inte, så det gör inget om den inte går att ta bort nu. */
+  try { for (const o of drop) await removeManual(o); } catch (e) { console.warn('Gammal manual:', e); }
 }
 
 /* ----- Samma fil igen ----- */
@@ -15784,7 +15793,7 @@ ACT.shareEdit = el => {
     if (!cur) { toast(T('share.manualGone'), 'crit'); return; }
     if (!x.add.length && !x.gone.length) { box.close(); return; }
     const version = cur.version || tx('card.noVersion'), courses = coursesLostBy(x.add, cur), lost = certsLostBy([...x.add, ...x.gone]);
-    try { await linkManual(x.add, cur); await linkManual(x.gone, null); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
+    try { await linkManual(cur, x.add, x.gone); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
     audit('manual', dev.id, [x.add.length && tx('log.ev.linked', { version, list: namesOf(x.add) }), x.gone.length && tx('log.ev.unlinked', { version, list: namesOf(x.gone) }), ...lostNote(courses, lost)]);
     box.close();
     toast(T('share.changed'));
@@ -15838,7 +15847,7 @@ ACT.shareUse = el => {
     const m = manualById($('#useM', box.body).value), d = deviceById(dev.id);
     if (!m || !d) { toast(T('share.manualGone'), 'crit'); return; }
     const old = manualFor(d), courses = coursesLostBy([d], m), lost = old === m ? 0 : certsLostBy([d]);
-    try { await linkManual([d], m); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
+    try { await linkManual(m, [d]); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
     audit('manual', d.id, [tx('log.ev.linked', { version: m.version || tx('card.noVersion'), list: fullName(d) }), ...lostNote(courses, lost)]);
     box.close();
     toast(T('share.used', { version: verLine(m) }));

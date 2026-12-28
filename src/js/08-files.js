@@ -276,9 +276,10 @@ async function saveManual({ dev, also = [], x, fileName, pages: all }) {
   const lost = certsLostBy(change), courses = coursesLostBy(change, same);
   if (same) {
     const names = namesOf([...(dev ? [] : [x]), ...change]);
-    if (!dev) await addDevice(linkId(same.id));
-    await linkManual(change, same);
     if ((same.lang || '') !== x.lang) await store.update(`manuals/${same.id}`, { lang: x.lang });
+    if (!dev) await addDevice(linkId(same.id));
+    try { await linkManual(same, change); }
+    catch (e) { if (!dev) await store.del(`devices/${deviceId}`).catch(e2 => console.warn('Städning efter fel:', e2)); throw e; }
     if (names) audit('manual', deviceId, [tx('log.ev.linked', { version: x.version, list: names }), ...lostNote(courses, lost)]);
     return { deviceId, lost, courses, same: true };
   }
