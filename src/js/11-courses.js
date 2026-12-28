@@ -596,7 +596,7 @@ async function certPdf(z, d) {
     const ls = doc.splitTextToSize(P(p), CW); doc.text(ls, M, y); y += ls.length * 4.6 + 4;
   }
   doc.setFontSize(8); doc.text(P(T('course.pdf.foot', { date: dayKey(new Date(z.at)), id: z.id })), M, H - 14);
-  await saveFile(T('certs.fileOne', { device: slug(d.name), name: slug(z.name) }) + '.pdf', doc.output('blob'));
+  await saveFile(T('certs.fileOne', { device: fileLabel(d), name: slug(z.name) }) + '.pdf', doc.output('blob'));
 }
 
 /* ===== Ansvariga: kompetensmatris och kurser ===== */

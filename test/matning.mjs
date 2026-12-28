@@ -84,8 +84,11 @@ const docsFor = (id, name, pages, at) => {
 
 for (let round = 0; round < ROUNDS; round++) {
   for (const n of SIZES) {
-    const pages = bigManual(n), pdf = join(DIR, `Testpump B5 ${n}.pdf`), size = ` (${n} sidor)`;
-    if (!existsSync(pdf)) writeFileSync(pdf, (await pdfFile('', pages, { dense: true })).buffer);
+    const pages = bigManual(n), pdf = join(DIR, `Testpump B5 ${n}.pdf`), next = join(DIR, `Testpump B5 ${n} Rev D.pdf`), size = ` (${n} sidor)`;
+    if (!existsSync(pdf)) {
+      writeFileSync(pdf, (await pdfFile('', pages, { dense: true })).buffer);
+      writeFileSync(next, (await pdfFile('', [pages[0].map(l => l.replace('Rev C', 'Rev D')), ...pages.slice(1)], { dense: true })).buffer);
+    }
     /* 1. Läsa in, utan att röra appen. Sedan spara. */
     let ctx = await phone(), { page } = await open(ctx, '#uppladdning');
     await page.waitForSelector('#bFile', { state: 'attached' });
@@ -100,8 +103,8 @@ for (let round = 0; round < ROUNDS; round++) {
     await page.evaluate(() => document.querySelector('[data-act="batchSave"]').click());
     await page.waitForSelector('[data-x="yes"]');
     note('Spara manualen' + size, await timed(page, () => document.querySelector('[data-x="yes"]').click(), () => document.querySelector('.bcard .b-ok') && /Sparad/.test(document.querySelector('.bcard .b-ok').textContent)));
-    /* Samma fil en gång till, som en ny version. Larmkoderna jämförs med dem i manualen som ersätts. */
-    await page.setInputFiles('#bFile', pdf);
+    /* En ny version med samma larmkoder. De jämförs med koderna i manualen som ersätts. */
+    await page.setInputFiles('#bFile', next);
     await page.waitForSelector('.bcard .typing');
     await page.waitForFunction(() => document.querySelector('.bcard .bform:not([hidden])') && !document.querySelector('.bcard .typing'));
     await page.waitForTimeout(250);

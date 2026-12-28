@@ -1448,7 +1448,7 @@ LANGS.sv = {
     removeDevice: 'Ta bort enheten',
     notSaved: 'Ändringarna kunde inte sparas.',
     saved: 'Enheten är uppdaterad.',
-    removeText: 'Enheten, manualen, tipsen och felanmälningarna tas bort. Frågeloggen behålls. Det går inte att ångra.',
+    removeText: 'Manualen, kursen, kompetensintygen, tipsen och felanmälningarna tas också bort. Frågeloggen behålls. Det går inte att ångra.',
     removed: 'Enheten är borttagen.'
   },
   /* Utskrifter: snabbkort och etiketter (08-files.js) */
@@ -1712,7 +1712,7 @@ LANGS.sv = {
     used: 'Enheten har nu {version}.',
     sameAs: { one: 'Samma manual som {n} enhet till.', other: 'Samma manual som {n} enheter till.' },
     forAll: 'Versionen och datumet hör till manualen. De ändras därför för alla {n} enheter som har den.',
-    removeText: { one: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enhet till har den. Frågeloggen behålls. Det går inte att ångra.', other: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enheter till har den. Frågeloggen behålls. Det går inte att ångra.' },
+    removeText: { one: 'Kursen, kompetensintygen, tipsen och felanmälningarna tas också bort. Manualen är kvar, eftersom {n} enhet till har den. Frågeloggen behålls. Det går inte att ångra.', other: 'Kursen, kompetensintygen, tipsen och felanmälningarna tas också bort. Manualen är kvar, eftersom {n} enheter till har den. Frågeloggen behålls. Det går inte att ångra.' },
     listNew: 'Listan med likadana enheter har ändrats. Kontrollera den och spara igen.'
   },
   /* Apparatkörkort: kurser och prov (11-courses.js) */

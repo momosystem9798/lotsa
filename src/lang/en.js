@@ -1416,7 +1416,7 @@ LANGS.en = {
     removeDevice: 'Remove the device',
     notSaved: 'The changes could not be saved.',
     saved: 'The device has been updated.',
-    removeText: 'The device, the manual, the tips and the fault reports are removed. The question log is kept. This cannot be undone.',
+    removeText: 'Its manual, course, competence certificates, tips and fault reports are also removed. The question log is kept. This cannot be undone.',
     removed: 'The device has been removed.'
   },
   print: {
@@ -1677,7 +1677,7 @@ LANGS.en = {
     used: 'The device now has {version}.',
     sameAs: { one: 'Same manual as {n} other device.', other: 'Same manual as {n} other devices.' },
     forAll: 'The version and the date belong to the manual. They therefore change for all {n} devices that have it.',
-    removeText: { one: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other device has it. The question log is kept. This cannot be undone.', other: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other devices have it. The question log is kept. This cannot be undone.' },
+    removeText: { one: 'Its course, competence certificates, tips and fault reports are also removed. The manual is kept, because {n} other device has it. The question log is kept. This cannot be undone.', other: 'Its course, competence certificates, tips and fault reports are also removed. The manual is kept, because {n} other devices have it. The question log is kept. This cannot be undone.' },
     listNew: 'The list of identical devices has changed. Check it and save again.'
   },
   course: {

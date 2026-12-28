@@ -193,6 +193,7 @@ export const ADMIN = [
   ['valj-enheter', async p => { await tap(p, '[data-act="shareEdit"]'); await tap(p, '[data-picks] .check'); }],
   ['valj-enheter-andra', async p => { await tap(p, '[data-picks] summary'); await midScreen(p, '[data-picks] details'); }],
   ['delad-manual-manga', async p => { await tab(p, '#enhet-flow300', 'manual'); await tap(p, '[data-act="twinNew"]'); await addTwins(p, 5, 2); await tab(p, '#enhet-flow300', 'manual'); await tap(p, '#devShared summary'); await midScreen(p, '#devShared'); }],
+  ['ta-bort-likadan', async p => { await tap(p, '#devShared .rows a'); await tap(p, '#devHead [data-act="editDevice"]'); await tap(p, '[data-act="deleteDevice"]'); await see(p, '[data-x="yes"]'); }],
   ['delad-manual-personal', async p => { await asRole(p, 'staff'); await tab(p, '#enhet-flow300', 'manual'); await midScreen(p, '#devShared'); }],
   ['ny-version-likadana', async p => { await asRole(p, 'admin'); await tab(p, '#enhet-flow300', 'manual'); await tap(p, '#devPanel [data-act="upload"]'); await p.setInputFiles('#upFile', PDF); await p.waitForSelector('[data-u="next"]:not([disabled])', { timeout: 20000 }); await tap(p, '[data-u="next"]'); await midScreen(p, '#upAlso'); }],
   ['ny-version-valda', async p => { await tap(p, '#upAlso summary'); await tap(p, '#upAlso .check'); await midScreen(p, '#upAlso .check'); }],

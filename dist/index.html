@@ -4271,7 +4271,7 @@ LANGS.sv = {
     removeDevice: 'Ta bort enheten',
     notSaved: 'Ändringarna kunde inte sparas.',
     saved: 'Enheten är uppdaterad.',
-    removeText: 'Enheten, manualen, tipsen och felanmälningarna tas bort. Frågeloggen behålls. Det går inte att ångra.',
+    removeText: 'Manualen, kursen, kompetensintygen, tipsen och felanmälningarna tas också bort. Frågeloggen behålls. Det går inte att ångra.',
     removed: 'Enheten är borttagen.'
   },
   /* Utskrifter: snabbkort och etiketter (08-files.js) */
@@ -4535,7 +4535,7 @@ LANGS.sv = {
     used: 'Enheten har nu {version}.',
     sameAs: { one: 'Samma manual som {n} enhet till.', other: 'Samma manual som {n} enheter till.' },
     forAll: 'Versionen och datumet hör till manualen. De ändras därför för alla {n} enheter som har den.',
-    removeText: { one: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enhet till har den. Frågeloggen behålls. Det går inte att ångra.', other: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enheter till har den. Frågeloggen behålls. Det går inte att ångra.' },
+    removeText: { one: 'Kursen, kompetensintygen, tipsen och felanmälningarna tas också bort. Manualen är kvar, eftersom {n} enhet till har den. Frågeloggen behålls. Det går inte att ångra.', other: 'Kursen, kompetensintygen, tipsen och felanmälningarna tas också bort. Manualen är kvar, eftersom {n} enheter till har den. Frågeloggen behålls. Det går inte att ångra.' },
     listNew: 'Listan med likadana enheter har ändrats. Kontrollera den och spara igen.'
   },
   /* Apparatkörkort: kurser och prov (11-courses.js) */
@@ -6160,7 +6160,7 @@ LANGS.en = {
     removeDevice: 'Remove the device',
     notSaved: 'The changes could not be saved.',
     saved: 'The device has been updated.',
-    removeText: 'The device, the manual, the tips and the fault reports are removed. The question log is kept. This cannot be undone.',
+    removeText: 'Its manual, course, competence certificates, tips and fault reports are also removed. The question log is kept. This cannot be undone.',
     removed: 'The device has been removed.'
   },
   print: {
@@ -6421,7 +6421,7 @@ LANGS.en = {
     used: 'The device now has {version}.',
     sameAs: { one: 'Same manual as {n} other device.', other: 'Same manual as {n} other devices.' },
     forAll: 'The version and the date belong to the manual. They therefore change for all {n} devices that have it.',
-    removeText: { one: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other device has it. The question log is kept. This cannot be undone.', other: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other devices have it. The question log is kept. This cannot be undone.' },
+    removeText: { one: 'Its course, competence certificates, tips and fault reports are also removed. The manual is kept, because {n} other device has it. The question log is kept. This cannot be undone.', other: 'Its course, competence certificates, tips and fault reports are also removed. The manual is kept, because {n} other devices have it. The question log is kept. This cannot be undone.' },
     listNew: 'The list of identical devices has changed. Check it and save again.'
   },
   course: {
@@ -12924,7 +12924,7 @@ async function certPdf(z, d) {
     const ls = doc.splitTextToSize(P(p), CW); doc.text(ls, M, y); y += ls.length * 4.6 + 4;
   }
   doc.setFontSize(8); doc.text(P(T('course.pdf.foot', { date: dayKey(new Date(z.at)), id: z.id })), M, H - 14);
-  await saveFile(T('certs.fileOne', { device: slug(d.name), name: slug(z.name) }) + '.pdf', doc.output('blob'));
+  await saveFile(T('certs.fileOne', { device: fileLabel(d), name: slug(z.name) }) + '.pdf', doc.output('blob'));
 }
 
 /* ===== Ansvariga: kompetensmatris och kurser ===== */
@@ -15612,7 +15612,7 @@ function likeModel([makerA, modelA, nameA], [makerB, modelB, nameB]) {
 const likeDevices = (dev, x = dev) => (x === dev ? memo('like:' + dev.id, () => findLike(dev, dev)) : findLike(dev, x));
 function findLike(dev, x) {
   const key = modelKey(x), like = devices().filter(d => likeModel(key, modelKeys().get(d.id)));
-  const ids = new Set([...like, ...[dev, ...like].flatMap(d => devicesOf(manualFor(d)))].map(d => d.id));
+  const ids = new Set([...like, ...manualsOn([dev, ...like]).flatMap(devicesOf)].map(d => d.id));
   return devices().filter(d => ids.has(d.id) && !(dev && d.id === dev.id));
 }
 

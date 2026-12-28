@@ -23,7 +23,7 @@ function likeModel([makerA, modelA, nameA], [makerB, modelB, nameB]) {
 const likeDevices = (dev, x = dev) => (x === dev ? memo('like:' + dev.id, () => findLike(dev, dev)) : findLike(dev, x));
 function findLike(dev, x) {
   const key = modelKey(x), like = devices().filter(d => likeModel(key, modelKeys().get(d.id)));
-  const ids = new Set([...like, ...[dev, ...like].flatMap(d => devicesOf(manualFor(d)))].map(d => d.id));
+  const ids = new Set([...like, ...manualsOn([dev, ...like]).flatMap(devicesOf)].map(d => d.id));
   return devices().filter(d => ids.has(d.id) && !(dev && d.id === dev.id));
 }
 
