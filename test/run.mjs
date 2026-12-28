@@ -4656,10 +4656,13 @@ await test('skarmlasare-ansvarig', async () => {
   await go(page, '#installningar'); await said();
   await page.click('form[data-form="settings"] .btn-primary'); await hear('inställningar', 'Inställningarna är sparade.');
 
-  /* Guiden läser upp vad som hände med filen, en mening för varje rad. */
+  /* Guiden läser upp vad som hände med filen, en mening för varje rad. Sidorna hålls tills den första meningen har hörts. På en
+     snabb dator är filen annars läst innan den hinner sägas, och då sägs bara resultatet. */
+  await page.evaluate(holdPdf, 1);
   await go(page, '#manualer'); await page.click('#view .page-head [data-act="upload"]'); await said();
-  await page.setInputFiles('#upFile', join(TEST, 'testpump.pdf'));
-  await hear('filen är läst', 'Läser testpump.pdf', '1 sida saknar sökbar text. Sidan ser ut att vara en skannad bild. OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ditt Claude-konto. Tolka 1 sida med OCR. 3 av 4 sidor har text som går att söka i.');
+  await page.setInputFiles('#upFile', join(TEST, 'testpump.pdf')); await hear('filen läses', 'Läser testpump.pdf');
+  await page.evaluate(() => window.__openGate());
+  await hear('filen är läst', '1 sida saknar sökbar text. Sidan ser ut att vara en skannad bild. OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ditt Claude-konto. Tolka 1 sida med OCR. 3 av 4 sidor har text som går att söka i.');
   await page.click('[data-u="next"]'); await hear('nästa steg');
   expect(await holder(page) === 'H2 Lägg till enhet. Steg 2 av 3', 'rubriken med steget har fokus: ' + await holder(page));
   for (const [id, v] of [['Name', 'Testpump X1'], ['Dept', 'IVA'], ['Ver', 'Rev A'], ['Iss', '2025-01-01']]) await page.fill('#up' + id, v);
@@ -4766,6 +4769,41 @@ await test('tangentbord-diagram', async () => {
   await page.waitForFunction(() => document.querySelector('#view .table-wrap').scrollLeft > 0);
   const small = await wrap();
   expect(small.role === 'region' && small.name, 'rutan är en namngiven region: ' + JSON.stringify(small));
+  await ctx.close();
+});
+
+/* Med mus följer diagrammet pekaren dag för dag, på vilken höjd den än är. Var punkterna ligger beror på exempeldatans siffror
+   och därmed på datumet, så hela bredden provas på flera höjder. */
+await test('diagram-mus', async () => {
+  const { ctx, page } = await open(browser), bad = [];
+  await asAdmin(page);
+  await go(page, '#oversikt');
+  const svg = await page.locator('.viz-line').boundingBox(), hit = await page.locator('.viz-line .hit').boundingBox();
+  const look = (x, y) => page.evaluate(([a, b]) => { const s = document.querySelector('.viz-line'), t = document.querySelector('#vizTip'); return { day: Number(s.getAttribute('aria-valuenow')), tip: t.hidden ? '' : t.textContent, top: t.getBoundingClientRect().bottom, under: !!document.elementFromPoint(a, b).closest('#vizTip') }; }, [x, y]);
+  for (const part of [0.04, 0.3, 0.6, 0.96]) {
+    const y = svg.y + svg.height * part;
+    for (let i = 0; i < 30; i++) {
+      const x = Math.min(Math.max(hit.x + hit.width * i / 29, hit.x + 1), hit.x + hit.width - 1);
+      await page.mouse.move(x, y);
+      const s = await look(x, y);
+      if (s.day !== i + 1 || !s.tip || s.under) bad.push(`höjd ${part}, dag ${i + 1}: ${JSON.stringify(s)}`);
+    }
+  }
+  expect(!bad.length, `${bad.length} lägen där diagrammet inte följer pekaren:\n${bad.slice(0, 4).join('\n')}`);
+  /* Rutan går att nå rakt uppåt, och den ligger kvar så länge man pekar på den. */
+  const x = hit.x + hit.width * 14 / 29, y = svg.y + svg.height * 0.6;
+  await page.mouse.move(x, y);
+  const first = await look(x, y);
+  await page.mouse.move(x, first.top - 4, { steps: 12 });
+  await page.waitForTimeout(400);
+  const on = await look(x, first.top - 4);
+  expect(on.under && on.tip === first.tip, `rutan ligger kvar när man pekar på den: ${JSON.stringify([first, on])}`);
+  await page.mouse.move(5, 5);
+  await page.waitForFunction(() => document.querySelector('#vizTip').hidden, null, { timeout: 3000 });
+  /* Ett klick ger diagrammet fokus. Rutan flyttar sig inte då. */
+  await page.mouse.click(x, svg.y + 8);
+  const click = await look(x, svg.y + 8);
+  expect(click.day === 15 && click.tip && !click.under, 'rutan efter ett klick: ' + JSON.stringify(click));
   await ctx.close();
 });
 

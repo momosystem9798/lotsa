@@ -26,6 +26,14 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ---
 
+## 2026-12-28 – Påminnelser om kompetensintyg
+**Gren:** `auto/2026-12-28-paminnelser-intyg` (från `auto/2026-12-27-tillganglighet`, pull request 16) · **Av:** Claude, nattlig byggkörning
+**Vad:** punkten "Påminnelser om kompetensintyg" i `BACKLOG.md`. *Pågår.*
+- **Rättat på vägen, ett fel från pull request 16:** rutan med dagens siffra i Översiktens linjediagram kunde lägga sig under muspekaren. Då följde diagrammet inte längre med när man flyttade musen (`vizTip` och `wireLine` i `src/js/07-admin.js`). Rutan läggs nu ovanför både punkten och pekaren, och den går fortfarande att peka på. Testet `admin-vyer` föll på felet, men bara vissa datum, för exempeldatans siffror räknas om från i dag. Det nya testet `diagram-mus` provar hela bredden på fyra höjder: 34 av 120 lägen var fel före rättningen.
+- **Test som föll ibland:** `skarmlasare-ansvarig` väntade sig att "Läser testpump.pdf" sägs, men på en snabb dator är filen läst innan texten hinner sägas. Testet håller nu filen tills texten har hörts (`holdPdf` i `test/filer.mjs`).
+
+---
+
 ## 2026-12-27 – Tillgänglighet enligt WCAG 2.1 AA
 **Gren:** `auto/2026-12-27-tillganglighet` (från `main`), [pull request 16](https://github.com/momosystem9798/lotsa/pull/16) · **Av:** Claude, nattlig byggkörning
 **Vad:** punkten "Tillgänglighetsgranskning (WCAG 2.1 AA)" i `BACKLOG.md`. Alla sidor, dialoger och lägen är genomgångna på båda språken, i telefon och dator, i ljust läge, mörkt läge och nattläge. Mätningen hittade 223 olika fel i telefonbredd och 170 på dator före ändringen. Nu är det noll.

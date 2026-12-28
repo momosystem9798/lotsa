@@ -106,10 +106,11 @@ function sparkSvg(values) {
   return raw(`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${pts.join('L')}" fill="none" stroke="var(--viz-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`);
 }
 /* Rutan med ett värde vid pekaren. Esc stänger den, och den ligger kvar medan man pekar på den. key är värdet som visas,
-   shut värdet som personen har stängt och done körs när rutan försvinner. */
+   shut värdet som personen har stängt och done körs när rutan försvinner. Rutan läggs ovanför y, eller under low om det
+   inte finns plats, så att den aldrig täcker det som pekas ut. */
 const vizTip = {
   el: null, t: 0, key: '', shut: '', done: null,
-  show(x, y, value, label = '', done = null) {
+  show(x, y, value, label = '', done = null, low = y) {
     const t = this.el || (this.el = $('#vizTip')), key = value + '|' + label;
     this.stay();
     Object.assign(this, { key, done });
@@ -122,7 +123,7 @@ const vizTip = {
     t.hidden = false;
     const w = t.offsetWidth, h = t.offsetHeight;
     t.style.left = clamp(x - w / 2, 8, window.innerWidth - w - 8) + 'px';
-    t.style.top = (y - h - 14 < 8 ? y + 18 : y - h - 14) + 'px';
+    t.style.top = (y - h - 14 < 8 ? low + 18 : y - h - 14) + 'px';
   },
   stay() { clearTimeout(this.t); this.t = 0; },
   /* Väntar lite, så att pekaren hinner fram till rutan. */
@@ -149,7 +150,9 @@ function wireLine(svg, values, dates) {
   const L = Number(hit.getAttribute('x')), w = Number(hit.getAttribute('width')), TOP = Number(hit.getAttribute('y')), h = Number(hit.getAttribute('height'));
   const max = niceMax(Math.max(1, ...values));
   let cur = n - 1;
-  const at = i => {
+  /* hand är pekarens höjd. Den kan vara högre upp än linjen, och då läggs rutan ovanför pekaren. Annars täcker rutan den, och
+     diagrammet följer inte längre med när pekaren flyttas. */
+  const at = (i, hand) => {
     cur = clamp(i, 0, n - 1);
     const px = L + w * (n === 1 ? 0.5 : cur / (n - 1)), py = TOP + h * (1 - values[cur] / max);
     cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
@@ -157,12 +160,17 @@ function wireLine(svg, values, dates) {
     endv.setAttribute('visibility', 'hidden');
     const r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width, tip = dayTip(values, dates, cur);
     svg.setAttribute('aria-valuenow', cur + 1); svg.setAttribute('aria-valuetext', tip.join(', '));
-    vizTip.show(r.left + px * k, r.top + py * k, ...tip, reset);
+    const y = r.top + py * k, over = hand ?? y;
+    vizTip.show(r.left + px * k, Math.min(y, over), ...tip, reset, Math.max(y, over));
   };
+  const shown = () => vizTip.done === reset && !vizTip.el.hidden;
   const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); const px = L + w, py = TOP + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
-  for (const ev of ['pointermove', 'pointerdown']) svg.addEventListener(ev, e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });
+  for (const ev of ['pointermove', 'pointerdown']) svg.addEventListener(ev, e => {
+    const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width, i = clamp(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1)), 0, n - 1);
+    if (i === cur && shown()) vizTip.stay(); else at(i, e.clientY); /* samma dag: rutan ligger still, så att pekaren når den */
+  });
   svg.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') vizTip.later(); });
-  svg.addEventListener('focus', () => at(cur));
+  svg.addEventListener('focus', () => { if (!shown()) at(cur); });
   svg.addEventListener('blur', () => vizTip.hide());
   svg.addEventListener('keydown', e => {
     const to = { ArrowLeft: cur - 1, ArrowDown: cur - 1, ArrowRight: cur + 1, ArrowUp: cur + 1, Home: 0, End: n - 1 }[e.key];
