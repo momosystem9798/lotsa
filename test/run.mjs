@@ -825,6 +825,253 @@ await test('felanmalan-enhet', async () => {
   expect(K.alarmWhat('E-24', 'OCKLUSION UPPSTRÖMS', { source: 'nej' }) === 'Larm E-24, OCKLUSION UPPSTRÖMS. Manualens åtgärder löste inte problemet.' && K.alarmWhat('X-9', '', { source: 'saknas' }) === 'Larm X-9. Koden finns inte i manualen.', 'beskrivningen av larmet');
 });
 
+/* En manual för flera enheter, utan webbläsare: 19-share.js, saveManual i 08-files.js och datalagret i 02-store.js.
+   a, b och c är likadana pumpar med var sin manual. d är likadan men har ingen, e har en nyare och x är en annan apparat.
+   Allt är sparat som i äldre versioner av appen: manualen hittar sin enhet med deviceId, och enheten har inget manualId.
+   - seen() är det som personalen möter på varje enhet: versionen, texten, giltiga intyg och kurs, och historiken.
+   - saved() är allt som är sparat utom händelseloggen, files() manualerna och events() händelseloggen. */
+const pumpBox = () => {
+  const none = () => null, run = appBox(['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch', '17-words', '19-share'], {
+    Blob, console: { ...console, warn() {} }, document: { addEventListener() {}, querySelector: none, querySelectorAll: () => [], getElementById: none, documentElement: { classList: { toggle() {}, add() {}, remove() {} } } } });
+  run(`
+    let at = 0, seed = 0;
+    const real = { setNow: store.setNow, updateNow: store.updateNow, delNow: store.delNow };
+    Date.now = () => at; Math.random = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    globalThis.put = (path, doc) => { MEM.set(path, doc); dataRev++; };
+    globalThis.show = (code, demoMode = false) => { setLang(code); useDemo(code); put('settings/app', { demoMode }); applySettings(); };
+    globalThis.text = ver => [{ n: 1, text: 'Testpump X1, ' + ver }, { n: 2, text: ' ' }, { n: 3, text: 'E-1 FEL. Starta om. ' + ver }];
+    globalThis.dev = (id, n, more) => put('devices/' + id, { name: 'Testpump', manufacturer: 'Testbolaget', model: 'X1', category: 'infusion', dept: 'Avdelning ' + n, inventoryNo: 'T-' + n, ...more });
+    /* En godkänd kurs och ett kompetensintyg för manualen som enheten har nu. */
+    globalThis.teach = id => { const rev = manRev(manualFor(deviceById(id)));
+      put('courses/c-' + id, { deviceId: id, status: 'approved', rev, depts: [], modules: [], questions: [] });
+      put('certs/z-' + id, { name: 'Ada', dept: 'IVA', deviceId: id, rev, at: 1, validUntil: 9e13 }); };
+    globalThis.own = (id, version, issued, rev) => { const pages = textOnly(text(version));
+      put('manuals/m-' + id, { deviceId: id, title: 'Manual', version, issued, lang: 'sv', pageCount: 3, textPages: 2, chars: sum(pages.map(p => p.text.length)), uploadedAt: rev, bundled: false, history: [] });
+      put('manuals/m-' + id + '/parts/' + rev + '-0', { rev, i: 0, pages });
+      teach(id); };
+    globalThis.begin = (code = 'sv', demoMode = false) => {
+      Object.assign(store, real); MEM = new Map(); at = 1e12; seed = 1; forgetText(); show(code, demoMode);
+      dev('a', 1); dev('b', 2); dev('c', 3); dev('d', 4); dev('e', 5); dev('x', 6, { name: 'Monitor', model: 'M2' });
+      own('a', 'Rev A', '2024-01-01', 10); own('b', 'Rev A', '2024-01-01', 20); own('c', 'Rev 0', '2020-01-01', 30); own('e', 'Rev Z', '2030-01-01', 50); own('x', 'Rev 1', '2023-01-01', 60);
+    };
+    globalThis.up = (id, also, version, { pages = text(version), ...x } = {}) => { at += 6e4;
+      return saveManual({ dev: deviceById(id), also: [...also].map(deviceById), x: { name: 'Testpump', manufacturer: 'Testbolaget', model: 'X1', category: 'infusion', dept: 'Avdelning 9', inventoryNo: 'T-9', version, issued: '2026-01-01', lang: 'sv', ...x }, fileName: version + '.pdf', pages }); };
+    globalThis.tie = (id, add, gone = '') => { at += 6e4; return linkManual(manualById(id), [...add].map(deviceById), [...gone].map(deviceById)); };
+    globalThis.seen = async () => { forgetText(); const out = {};
+      for (const d of devices().filter(d => !d.demo || d.id === 'flow300')) { const m = manualFor(d);
+        out[d.demo ? d.id : d.inventoryNo] = m && [m.version, (await pagesOf(m)).slice(0, 3).map(p => p.text).join(' / ').slice(0, 60), certs().filter(z => z.deviceId === d.id && certStatus(z, m).key === 'ok').length + (courseLive(courseFor(d.id)) ? ' och kurs' : ''), (m.history || []).map(h => h.version).join(', ')]; }
+      return out; };
+    /* Ett tomt manualId är detsamma som inget. Har ett exempel bara manualId sparat syns det i seen() vad det betyder. */
+    globalThis.saved = () => Object.fromEntries([...MEM].filter(([k, v]) => v !== TOMB && !k.startsWith('audit/') && Object.keys(v).join() !== 'manualId').map(([k, v]) => [k, k.startsWith('devices/') && !v.manualId ? { ...v, manualId: '' } : v]));
+    globalThis.files = () => Object.keys(saved()).filter(k => /^manuals\\/[^/]+$/.test(k)).map(k => { const m = MEM.get(k), parts = Object.keys(saved()).filter(p => p.startsWith(k + '/')); return k.slice(8) + (parts.length === 1 && parts[0].includes('/' + m.uploadedAt + '-') ? '' : ' med fel text: ' + parts); }).sort().join(' ');
+    globalThis.links = () => Object.fromEntries(devices().filter(d => !d.demo || d.id === 'flow300').map(d => [d.id, d.manualId || '']));
+    globalThis.events = () => [...MEM].filter(([k]) => k.startsWith('audit/')).flatMap(([, v]) => Object.values(v.entries)).sort((a, b) => a.t - b.t).map(e => e.d + ': ' + txText(e.msg));
+    /* Skrivningarna vars nummer stämmer med bad misslyckas. late: felet kommer fast skrivningen hann fram. */
+    globalThis.breaks = (bad, late) => { let n = 0; for (const f of Object.keys(real)) store[f] = async function (...x) { const off = bad(++n); if (off && !late) throw { code: 'internal' }; await real[f].apply(this, x); if (off) throw { code: 'internal' }; }; globalThis.wrote = () => n; };
+    globalThis.mend = () => { Object.assign(store, real); };`);
+  const json = async js => JSON.parse(await run(`(async () => { const v = await (${js}); return JSON.stringify(v === undefined ? null : v); })()`));
+  const eq = (got, want, msg) => { const [a, b] = [got, want].map(v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x))); expect(a === b, `${msg}\n  fick ${a}\n  inte ${b}`); };
+  /* Det som seen() visar för en enhet med versionen ver. */
+  const at = (ver, valid = '1 och kurs', history = '') => [ver, `Testpump X1, ${ver} / E-1 FEL. Starta om. ${ver}`, valid, history];
+  return { run, json, eq, at };
+};
+await test('delad-manual-enhet', async () => {
+  const { run, json, eq, at } = pumpBox();
+  /* Vilka enheter är av samma modell? Svaret är detsamma åt båda hållen. */
+  const D = (manufacturer, model, name = '') => ({ manufacturer, model, name });
+  for (const [want, a, b, why] of [
+    [true, D('Demovia Medical', 'Flow 300', 'Infusionspump'), D('Demovia Medical', 'FLOW-300', 'Pump 2'), 'samma modell under olika namn'],
+    [true, D('Demovia', 'Flow300'), D('Demovia Medical', 'Flow 300'), 'tillverkaren är skriven på två sätt'],
+    [true, D('', 'Flow 300'), D('Demovia', 'Flow 300'), 'tillverkaren saknas på den ena'],
+    [false, D('Demovia', 'Flow 300'), D('Exempla', 'Flow 300'), 'en annan tillverkare'],
+    [false, D('Demovia', 'Flow 300'), D('Demovia', 'Flow 3000'), 'en annan modell'],
+    [false, D('Demovia', 'Flow 300'), D('Demovia', 'Flow 300 Plus'), 'kanske en annan modell'],
+    [false, D('Demovia', 'Flow 300', 'Infusionspump'), D('Demovia', 'Flow 500', 'Infusionspump'), 'samma namn men olika modeller'],
+    [true, D('Demovia', '', 'Flow 300'), D('Demovia', 'Flow 300', 'Infusionspump'), 'modellen står i namnet'],
+    [true, D('Demovia', '', 'Infusionspump Flow 300'), D('Demovia', 'Flow 300', 'Infusionspump Flow 300'), 'modellen saknas på den ena, men namnet är detsamma'],
+    [true, D('', '', 'Testpump'), D('', '', 'testpump'), 'bara namnet'],
+    [false, D('Demovia', '', 'Testpump'), D('Demovia', '', 'Annan pump'), 'olika namn utan modell'],
+    [false, D('Demovia', ''), D('Demovia', ''), 'varken modell eller namn']
+  ]) for (const x of [[a, b], [b, a]]) expect(run(`likeModel(...${JSON.stringify(x)}.map(modelKey))`) === want, `${why}: ${JSON.stringify(x)} ska ${want ? '' : 'inte '}vara likadana`);
+
+  /* Manualer som redan är sparade fungerar som förut. */
+  run('begin()');
+  const old = { 'T-1': at('Rev A'), 'T-2': at('Rev A'), 'T-3': at('Rev 0'), 'T-4': null, 'T-5': at('Rev Z'), 'T-6': at('Rev 1') };
+  eq(await json('seen()'), old, 'det som redan är sparat');
+  /* Förslagen: likadana enheter, utom den som manualen laddas upp för. Den som har en lika ny eller nyare är inte vald. */
+  const plan = (id, x, pick = [], skip = []) => json(`(() => { const p = uploadPlan({ dev: deviceById('${id}'), x: ${JSON.stringify({ name: 'Testpump', manufacturer: 'Testbolaget', model: 'X1', version: 'Rev B', ...x })}, pick: new Map(${JSON.stringify(pick)}), skip: ${JSON.stringify(skip)} }); return [p.list, p.also, p.change].map(l => l.map(d => d.id).join('')).join(); })()`);
+  for (const [want, why, ...x] of [
+    ['bcde,bcd,abcd', 'en ny version för a', 'a', { issued: '2026-01-01' }],
+    ['bcde,bcde,abcde', 'innan datumet är ifyllt', 'a', { issued: '' }],
+    ['abde,d,cd', 'samma datum som a och b har', 'c', { issued: '2024-01-01' }],
+    ['bcde,ce,ace', 'någon har valt själv', 'a', { issued: '2026-01-01' }, [['b', false], ['d', false], ['e', true]]],
+    ['de,d,ad', 'enheter som en annan fil hör till', 'a', { issued: '2026-01-01' }, [], ['b', 'c']],
+    [',,x', 'en annan apparat', 'x', { issued: '2026-01-01' }],
+    ['abcde,abcd,abcd', 'en ny enhet', '', { issued: '2026-01-01' }],
+    [',,', 'en ny enhet av en annan modell', '', { issued: '2026-01-01', model: 'X10' }]
+  ]) expect(await plan(...x) === want, `förslagen för ${why}: ${await plan(...x)} i stället för ${want}`);
+
+  /* En manual för a, b, c och d. Den sparas en gång, och manualerna som ingen har längre tas bort. */
+  eq(await json(`up('a', 'bcd', 'Rev B')`), { deviceId: 'a', lost: 3, courses: 3 }, 'det som slutar gälla');
+  const b = at('Rev B', '0', 'Rev A, Rev 0');
+  eq(await json('seen()'), { ...old, 'T-1': b, 'T-2': b, 'T-3': b, 'T-4': b }, 'en manual för fyra enheter');
+  expect(run('files()') === 'm-a m-e m-x' && run('manuals().length') === 3, 'manualerna som finns: ' + run('files()'));
+  /* En ny version slår igenom på alla, också när den laddas upp för en annan av dem. Inget behöver kopplas om. */
+  const links = await json('links()');
+  run(`[...'abcd'].forEach(teach)`);
+  eq(await json(`up('c', 'abd', 'Rev C')`), { deviceId: 'c', lost: 4, courses: 4 }, 'intygen och kurserna på alla fyra slutar gälla');
+  const c = at('Rev C', '0', 'Rev B, Rev A, Rev 0');
+  eq(await json('seen()'), { ...old, 'T-1': c, 'T-2': c, 'T-3': c, 'T-4': c }, 'en ny version för alla fyra');
+  eq(await json('links()'), links, 'enheterna pekar på samma manual som förut');
+  /* En ny version för bara två av dem. De andra behåller sin, och deras kurser och intyg gäller. */
+  run(`[...'abcd'].forEach(teach)`);
+  eq(await json(`up('b', 'd', 'Rev D')`), { deviceId: 'b', lost: 2, courses: 2 }, 'bara de två påverkas');
+  const kept = at('Rev C', '1 och kurs', 'Rev B, Rev A, Rev 0'), d = at('Rev D', '0', 'Rev C, Rev B, Rev A, Rev 0');
+  eq(await json('seen()'), { ...old, 'T-1': kept, 'T-2': d, 'T-3': kept, 'T-4': d }, 'en ny version för två av fyra');
+  /* En enhet kopplas bort utan att de andra påverkas. Den får tillbaka kursen och intyget med samma manual. */
+  await run(`tie('m-a', '', 'c')`);
+  eq(await json('seen()'), { ...old, 'T-1': kept, 'T-2': d, 'T-3': null, 'T-4': d }, 'c är bortkopplad');
+  await run(`tie('m-a', 'c')`);
+  eq(await json('seen()'), { ...old, 'T-1': kept, 'T-2': d, 'T-3': kept, 'T-4': d }, 'c har fått tillbaka manualen');
+  /* Manualen låg från början på a. Kopplas a bort och får en egen är den andra kvar på c. */
+  await run(`tie('m-a', '', 'a')`);
+  await run(`up('a', '', 'Rev E')`);
+  eq(await json('seen()'), { ...old, 'T-1': at('Rev E', '0'), 'T-2': d, 'T-3': kept, 'T-4': d }, 'a har fått en egen manual');
+  /* En enhet tas bort. Manualen är kvar så länge någon annan har den, och försvinner med den sista. */
+  await run(`removeDevice('b')`);
+  eq((await json('seen()'))['T-4'], d, 'd har kvar manualen när b är borttagen');
+  await run(`removeDevice('d')`); await run(`removeDevice('c')`);
+  expect(/^m-a-\w{4} m-e m-x$/.test(run('files()')), 'manualerna som är kvar: ' + run('files()'));
+  /* En enhet flyttas till en annan enhets manual. Dess egen tas bort. */
+  await run(`tie('m-e', 'a')`);
+  eq(await json('seen()'), { 'T-1': at('Rev Z', '0'), 'T-5': at('Rev Z'), 'T-6': at('Rev 1') }, 'a har samma manual som e');
+  expect(run('files()') === 'm-e m-x', 'a:s egen manual är borttagen: ' + run('files()'));
+  /* Händelseloggen säger vilka enheter det gällde, på båda språken. */
+  const log = await json('events()');
+  expect(log.length === 4 && log[0] === 'a: Ny manualversion: Rev B ersätter Rev A. Gäller också Testpump, Avdelning 2, T-2; Testpump, Avdelning 3, T-3; Testpump, Avdelning 4, T-4. Larmkoderna är oförändrade. Larmregister och snabbkort nollställda. 3 apparatkörkort behöver göras om. 3 kompetensintyg gäller inte längre.', 'händelseloggen: ' + log[0]);
+  run(`show('en')`);
+  expect((await json('events()'))[2] === 'b: New manual version: Rev D replaces Rev C. Also applies to Testpump, Avdelning 4, T-4. The alarm codes are unchanged. Alarm register and quick card reset. The device training for 2 devices needs to be made again. 2 competence certificates are no longer valid.', 'på engelska: ' + (await json('events()'))[2]);
+
+  /* Samma fil igen. Då sparas ingen kopia, och intygen gäller. Har enheten själv manualen räknas den före en likadan. */
+  run('begin()');
+  const again = (id, also, x = {}) => json(`up('${id}', '${also}', 'Rev A', ${JSON.stringify({ issued: '2024-01-01', ...x })})`);
+  eq(await again('b', ''), { deviceId: 'b', lost: 0, courses: 0, same: true }, 'samma fil för samma enhet');
+  eq([await json('seen()'), run('files()')], [old, 'm-a m-b m-c m-e m-x'], 'inget har ändrats');
+  expect(!(await json('events()')).length, 'inget att skriva i händelseloggen');
+  eq(await again('b', 'cd'), { deviceId: 'b', lost: 1, courses: 1, same: true }, 'samma fil, och två enheter till');
+  eq([await json('seen()'), run('files()'), (await json('links()')).c], [{ ...old, 'T-3': at('Rev A', '0'), 'T-4': at('Rev A', '0') }, 'm-a m-b m-e m-x', 'm-b'], 'c och d har b:s manual');
+  /* En ny enhet får den som redan finns. */
+  const fresh = await again('', '');
+  expect(fresh.same && (await json('seen()'))['T-9'][0] === 'Rev A' && run('files()') === 'm-a m-b m-e m-x', 'en ny enhet med en manual som finns: ' + run('files()'));
+  /* Manualens språk är en uppgift om filen och får rättas. En annan version eller ett annat datum är en ny manual. */
+  await again('b', '', { lang: 'en' });
+  expect(run(`manualById('m-b').lang`) === 'en' && (await json('seen()'))['T-2'][2] === '1 och kurs', 'språket är rättat, och intyget gäller');
+  const [one, two] = [await json(`up('a', '', 'Rev A1', { pages: text('Rev A'), issued: '2024-01-01' })`), await json(`up('b', '', 'Rev A', { issued: '2024-02-01' })`)];
+  expect(!one.same && one.lost === 1 && !two.same && two.lost === 1, 'en annan version eller ett annat datum är en ny manual');
+});
+/* Exempelmanualerna finns på två språk med var sitt id, och de kommer tillbaka när exempeldatan återställs. p är en egen
+   enhet av samma modell som exemplet flow300. who() är manualen som de två har. */
+await test('delad-manual-exempel-enhet', async () => {
+  const { run, json } = pumpBox(), P = `dev('p', 7, { name: 'Infusionspump Flow 300', manufacturer: 'Demovia Medical', model: 'Flow 300', manualId: 'm-flow300' })`;
+  run(`globalThis.who = () => ['flow300', 'p'].map(id => { const m = manualFor(deviceById(id)); return m ? m.id.replace(/^(m-flow300)-(?!en$)\\w+$/, '$1-ny') + ' ' + m.version : '-'; }).join(', ');
+    globalThis.certOk = id => certs().some(z => z.id === 'z-' + id && certStatus(z, manualFor(deviceById(id))).key === 'ok');`);
+  const now = (want, msg) => expect(run('who()') === want, `${msg}: ${run('who()')} i stället för ${want}`), up = (id, also, ver) => run(`up('${id}', ${JSON.stringify(also)}, '${ver}')`);
+  /* Den egna enheten har exempelmanualen på det språk som visas, och intyget gäller på båda. */
+  run(`begin('sv', true); ${P}; teach('p')`);
+  now('m-flow300 Rev D, m-flow300 Rev D', 'exempelmanualen på svenska');
+  expect(run(`certOk('p')`), 'intyget gäller');
+  run(`show('en', true)`);
+  now('m-flow300-en Rev D, m-flow300-en Rev D', 'exempelmanualen på engelska');
+  expect(run(`certOk('p')`), 'intyget gäller också på engelska');
+  run(`show('sv', false)`);
+  expect(run(`manualFor(deviceById('p'))`) === null && !run(`deviceById('flow300')`), 'utan exempeldata har den egna enheten ingen manual');
+  /* En ny version för båda. Den försvinner inte från den egna enheten när exempeldatan återställs eller stängs av. */
+  for (const code of LANG_CODES) for (const [id, also, home] of [['flow300', ['p'], 'm-flow300-ny'], ['p', ['flow300'], 'm-p']]) {
+    const at = `${code}, uppladdad för ${id}`, sample = code === 'sv' ? 'm-flow300' : 'm-flow300-en';
+    run(`begin('${code}', true); ${P}; teach('p')`);
+    await up(id, also, 'Rev E');
+    now(`${home} Rev E, ${home} Rev E`, `${at}: en ny version för båda`);
+    for (const other of [...LANG_CODES, code]) { run(`show('${other}', true)`); now(`${home} Rev E, ${home} Rev E`, `${at}: samma manual med språket ${other}`); }
+    run(`show('${code}', false)`);
+    expect(run(`manualFor(deviceById('p')).version`) === 'Rev E', at + ': den egna enheten har manualen utan exempeldata');
+    run(`show('${code}', true)`);
+    await run('resetDemo()');
+    now(`${sample} Rev D, ${home} Rev E`, at + ': exempeldatan är återställd');
+    expect((await json('seen()'))['T-7'][1].includes('Testpump X1, Rev E'), at + ': texten är kvar');
+    await up('p', ['flow300'], 'Rev F');
+    await run('wipeOwn()');
+    now(`${sample} Rev D, -`, at + ': allt eget är raderat');
+    expect(!run('files()'), 'inga manualer är kvar: ' + run('files()'));
+  }
+  /* En ny version bara för exemplet. Den egna enheten har kvar exempelmanualen, och allt går tillbaka vid återställning. */
+  run(`begin('sv', true); ${P}; teach('p')`);
+  await up('flow300', [], 'Rev E');
+  now('m-flow300-ny Rev E, m-flow300 Rev D', 'bara exemplet har den nya');
+  expect(run(`certOk('p')`), 'den egna enhetens intyg gäller');
+  await run('resetDemo()');
+  now('m-flow300 Rev D, m-flow300 Rev D', 'exemplet är återställt');
+  expect(run('files()') === 'm-a m-b m-c m-e m-x', 'den egna manualen för exemplet är borttagen: ' + run('files()'));
+  /* Har bara exemplet sin manual ligger den nya på exemplets plats, som förut. Den går att dela sedan. */
+  for (const code of LANG_CODES) {
+    const home = code === 'sv' ? 'm-flow300' : 'm-flow300-en';
+    run(`begin('${code}', true); ${P.replace("manualId: 'm-flow300'", "manualId: NO_MANUAL")}`);
+    await up('flow300', [], 'Rev E');
+    now(`${home} Rev E, -`, code + ': på exemplets plats');
+    await run(`tie('${home}', ['p'])`);
+    for (const other of LANG_CODES) { run(`show('${other}', true)`); now(`${home} Rev E, ${home} Rev E`, `${code}: delad, med språket ${other}`); }
+    run(`show('${code}', false)`);
+    expect(run(`manualFor(deviceById('p')).version`) === 'Rev E' && run('manuals().length') === 6, code + ': den egna enheten har den utan exempeldata');
+    run(`show('${code}', true)`);
+    await run('resetDemo()');
+    expect(run(`manualFor(deviceById('p')).version`) === 'Rev E', code + ': en återställning tar inte manualen från den egna enheten');
+  }
+  /* Exemplet kan kopplas bort, och kommer tillbaka med återställningen. */
+  run(`begin('sv', true); ${P}`);
+  await run(`tie('m-flow300', [], ['flow300'])`);
+  now('-, m-flow300 Rev D', 'exemplet är bortkopplat');
+  await run('resetDemo()');
+  now('m-flow300 Rev D, m-flow300 Rev D', 'exemplet har fått tillbaka manualen');
+});
+/* Databasen kan sluta svara mitt i. Varje skrivning får misslyckas i tur och ordning: en gång, en gång fast den hann fram,
+   två gånger, och från och med då. En enhet har alltid en hel manual, den gamla eller den nya. Misslyckas en skrivning är
+   allt som förut, och nästa försök ger samma resultat som om inget hade hänt. */
+await test('delad-manual-fel-enhet', async () => {
+  const { run, json } = pumpBox(), four = `await up('a', 'bcd', 'Rev B'); [...'abcd'].forEach(teach);`, P = `begin('sv', true); dev('p', 7, { name: 'Infusionspump Flow 300', manufacturer: 'Demovia Medical', model: 'Flow 300', manualId: 'm-flow300' });`;
+  const state = async () => ({ seen: await json('seen()'), n: run('devices().length'), saved: await json('saved()') });
+  const was = new Set(), str = JSON.stringify, diff = (x, y) => [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(k => str(x[k]) !== str(y[k])).map(k => `${k}: ${str(x[k])} i stället för ${str(y[k])}`).join('\n  ');
+  for (const [what, prep, op] of [
+    ['en manual för fyra enheter', '', `up('a', 'bcd', 'Rev B')`],
+    ['en ny enhet och en till', '', `up('', 'd', 'Rev B')`],
+    ['en ny version för alla fyra', four, `up('c', 'abd', 'Rev C')`],
+    ['en ny version för två av dem', four, `up('b', 'd', 'Rev C')`],
+    ['en ny version för alla fyra och en till', four, `up('b', 'acde', 'Rev C')`],
+    ['samma fil för en ny enhet och två till', '', `up('', 'cd', 'Rev A', { issued: '2024-01-01' })`],
+    ['två enheter till', '', `tie('m-a', 'cd')`],
+    ['en till och två bort', four, `tie('m-a', 'e', 'bc')`],
+    ['ett exempel och en egen enhet', P, `up('flow300', ['p'], 'Rev E')`],
+    ['bara exemplet', P + ` deviceById('p').manualId = NO_MANUAL; dataRev++;`, `up('flow300', [], 'Rev E')`]
+  ]) {
+    const start = async () => { run('begin()'); await run(`(async () => { ${prep} })()`); return state(); };
+    const attempt = async (bad, late) => { run(`breaks(${bad}, ${late})`); const err = await run(`${op}.then(() => '', e => e.code || String(e))`), n = run('wrote()'); run('mend()'); return { err, writes: n, ...await state() }; };
+    const before = await start(), good = await attempt('() => false', false);
+    expect(!good.err && good.writes > 2 && str(good.seen) !== str(before.seen), `${what}: går att spara (${good.err})`);
+    for (let k = 1; k <= good.writes; k++) for (const [how, bad, late] of [['en gång', `n => n === ${k}`, false], ['en gång men hann fram', `n => n === ${k}`, true], ['från och med då', `n => n >= ${k}`, false],
+      ...[1, 2, 3, 4, 5].map(j => ['och ' + j + ' senare', `n => n === ${k} || n === ${k + j}`, false])]) {
+      const at = `${what}, skrivning ${k} av ${good.writes} misslyckas ${how}`;
+      await start();
+      const r = await attempt(bad, late);
+      was.add(r.err ? 'fel' : 'sparat');
+      if (!r.err) expect(!diff(r.seen, good.seen), `${at}: allt är sparat\n  ${diff(r.seen, good.seen)}`);
+      else if (how.startsWith('en gång')) for (const x of ['saved', 'seen']) expect(!diff(r[x], before[x]), `${at}: inget är ändrat\n  ${diff(r[x], before[x])}`);
+      for (const [id, m] of Object.entries(r.seen)) expect([before.seen, good.seen].some(x => id in x && str(x[id]) === str(m)), `${at}: ${id} har varken den gamla eller den nya manualen: ${str(m)}`);
+      if (!r.err) continue;
+      const next = await attempt('() => false', false);
+      expect(!next.err && next.n === good.n && !diff(next.seen, good.seen), `${at}: nästa försök ger ${next.err} ${next.n} enheter, inte ${good.n}\n  ${diff(next.seen, good.seen)}`);
+    }
+  }
+  expect(was.size === 2, 'både fel före och efter att allt är sparat är provade');
+});
+
 if (only === '--enhet' || only.endsWith('-enhet')) finish();
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 await makePdf();

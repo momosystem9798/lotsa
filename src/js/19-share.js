@@ -63,18 +63,16 @@ function placeFor(devs, deviceId) {
 }
 /* Raderna i händelseloggen om kurser som behöver göras om och intyg som slutade gälla. */
 const lostNote = (courses, lost) => [courses && (courses > 1 ? tx('log.ev.redoCourses', { n: courses }) : tx('log.ev.redoCourse')), lost && tx('log.ev.certsLost', { n: lost })];
+/* Steget i allOrNone (02-store.js) som pekar om enheten d till manualen med id:t link. */
+function relink(d, link) {
+  const path = `devices/${d.id}`, put = manualId => store.update(path, { manualId });
+  return [() => put(link), async () => { if (((await freshDoc(path)) || {}).manualId === link) await put(d.manualId || ''); }];
+}
 /* Kopplar enheterna i add till manualen m, som redan är sparad, och de i gone bort från den. Går något fel får alla
-   tillbaka det som de hade. Egna manualer som ingen enhet har efteråt tas bort. */
-async function linkManual(m, add, gone = []) {
-  const drop = manualsOn(add).filter(o => !o.demo && o.id !== m.id && onlyOf(o, add)), done = [];
-  const put = (d, manualId) => store.update(`devices/${d.id}`, { manualId });
-  try {
-    for (const d of add) { await put(d, linkId(m.id)); done.push(d); }
-    for (const d of gone) { await put(d, NO_MANUAL); done.push(d); }
-  } catch (e) {
-    try { for (const d of done) await put(d, d.manualId || ''); } catch (e2) { console.warn('Städning efter fel:', e2); }
-    throw e;
-  }
+   tillbaka det som de hade. Egna manualer som ingen enhet har efteråt tas bort. last är steg som ska göras sist. */
+async function linkManual(m, add, gone = [], last = []) {
+  const drop = manualsOn(add).filter(o => !o.demo && o.id !== m.id && onlyOf(o, add));
+  await allOrNone([...add.map(d => relink(d, linkId(m.id))), ...gone.map(d => relink(d, NO_MANUAL)), ...last]);
   /* Kopplingarna är sparade. En manual som ingen enhet har syns inte, så det gör inget om den inte går att ta bort nu. */
   try { for (const o of drop) await removeManual(o); } catch (e) { console.warn('Gammal manual:', e); }
 }

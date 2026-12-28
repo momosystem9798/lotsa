@@ -161,6 +161,18 @@ const store = {
     return m;
   }
 };
+/* Skrivningar som hör ihop: alla görs, eller ingen. Varje steg är [gör, ångra]. Går ett steg fel ångras det och de som är
+   gjorda, baklänges. Ett fel kan komma fast skrivningen hann fram. Därför ångras också steget som gick fel, och ångra får
+   inte förutsätta att något hände. Går även ångra fel är databasen borta. Då slutar det där, så att inget som används tas
+   bort. */
+async function allOrNone(steps) {
+  let i = 0;
+  try { for (; i < steps.length; i++) await steps[i][0](); }
+  catch (e) {
+    try { for (; i >= 0; i--) await steps[i][1](); } catch (e2) { console.warn('Städning efter fel:', e2); }
+    throw e;
+  }
+}
 
 /* Var det som sparas hamnar: shared (databasen som alla i artefakten delar), browser (fristående läge, bara i den
    här webbläsaren) eller memory (visningen kan inte spara, så det finns bara tills sidan stängs). Fråga efter att

@@ -264,43 +264,33 @@ const textOnly = pages => pages.filter(p => p.text.trim()).map(p => ({ n: p.n, t
 /* Sparar manualen för enheten dev och för enheterna i also, som ska ha samma manual (19-share.js). Saknas dev skapas en ny
    enhet av uppgifterna i x. pages är alla sidor, även de utan text. Finns manualen redan i appen kopplas enheterna till
    den, och ingen kopia sparas.
-   Texten skrivs först, sedan manualen och sist kopplingarna. En halv manual syns därför aldrig, och varje enhet har hela
-   tiden antingen den gamla eller den nya. Går något fel tas det som hann sparas bort igen. Då finns ingen tom enhet kvar,
-   och nästa försök skapar ingen dubblett.
+   Texten skrivs först, sedan manualen och kopplingarna, och sist den nya enheten. En halv manual syns därför aldrig, och
+   varje enhet har hela tiden antingen den gamla eller den nya. Går något fel tas det som hann sparas bort igen
+   (allOrNone). Då finns ingen tom enhet kvar, och nästa försök skapar ingen dubblett.
    Svarar med antalet kompetensintyg som slutade gälla (lost) och kurser som behöver göras om (courses). */
 async function saveManual({ dev, also = [], x, fileName, pages: all }) {
   const now = Date.now(), devs = [dev, ...also].filter(Boolean), deviceId = dev ? dev.id : slug(x.name) + '-' + uid().slice(0, 4);
-  const addDevice = link => store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now, ...(link ? { manualId: link } : {}) });
+  const newDevice = link => (dev ? [] : [[() => store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now, ...link }), () => store.del(`devices/${deviceId}`)]]);
   const same = savedAs(await findSaved(all, dev), x), change = same ? devs.filter(d => manualFor(d) !== same) : devs;
   /* Kompetensintygen hör till den gamla uppladdningen och slutar gälla nu. Räknas innan något ändras. */
   const lost = certsLostBy(change), courses = coursesLostBy(change, same);
   if (same) {
     const names = namesOf([...(dev ? [] : [x]), ...change]);
     if ((same.lang || '') !== x.lang) await store.update(`manuals/${same.id}`, { lang: x.lang });
-    if (!dev) await addDevice(linkId(same.id));
-    try { await linkManual(same, change); }
-    catch (e) { if (!dev) await store.del(`devices/${deviceId}`).catch(e2 => console.warn('Städning efter fel:', e2)); throw e; }
+    await linkManual(same, change, [], newDevice({ manualId: linkId(same.id) }));
     if (names) audit('manual', deviceId, [tx('log.ev.linked', { version: x.version, list: names }), ...lostNote(courses, lost)]);
     return { deviceId, lost, courses, same: true };
   }
   const pages = textOnly(all), ocr = pages.filter(p => p.ocr).length, cur = manualFor(dev), olds = manualsOn(devs);
   const history = await historyOf(olds, all, now), { id, over, home, link, move, gone } = placeFor(devs, deviceId);
-  const path = `manuals/${id}`, was = over ? mergedColl('manuals').get(id) : null, undo = [];
-  try {
-    undo.push(async () => { for (const [k, p] of await store.list(path + '/parts')) if (p.rev === now) await store.del(`${path}/parts/${k}`); });
-    await writeParts(id, pages, now);
-    if (!dev) { undo.push(() => store.del(`devices/${deviceId}`)); await addDevice(home === deviceId ? '' : link); }
-    await store.set(path, { deviceId: home, title: fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), fileName, version: x.version, issued: x.issued, lang: x.lang || '', pageCount: all.length, textPages: pages.length, ocrPages: ocr, chars: sum(pages.map(p => p.text.length)), uploadedAt: now, bundled: false, alarms: {}, card: null, history });
-    undo.push(() => (was ? store.set(path, was) : store.del(path)));
-    for (const d of move) {
-      await store.update(`devices/${d.id}`, { manualId: link });
-      undo.push(() => store.update(`devices/${d.id}`, { manualId: d.manualId || '' }));
-    }
-  } catch (e) {
-    /* Baklänges, och bara fram till nästa fel. Då pekar ingen enhet på en manual utan text. */
-    try { for (const back of undo.reverse()) await back(); } catch (e2) { console.warn('Städning efter fel:', e2); }
-    throw e;
-  }
+  const path = `manuals/${id}`, was = over ? mergedColl('manuals').get(id) : null;
+  await allOrNone([
+    [() => writeParts(id, pages, now), async () => { for (const [k, p] of await store.list(path + '/parts')) if (p.rev === now) await store.del(`${path}/parts/${k}`); }],
+    [() => store.set(path, { deviceId: home, title: fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), fileName, version: x.version, issued: x.issued, lang: x.lang || '', pageCount: all.length, textPages: pages.length, ocrPages: ocr, chars: sum(pages.map(p => p.text.length)), uploadedAt: now, bundled: false, alarms: {}, card: null, history }),
+      async () => { if (((await freshDoc(path)) || {}).uploadedAt === now) await (was ? store.set(path, was) : store.del(path)); }],
+    ...move.map(d => relink(d, link)),
+    ...newDevice(home === deviceId ? {} : { manualId: link })
+  ]);
   /* Allt är sparat. De gamla texterna används inte längre, så det gör inget om de inte går att ta bort nu. */
   try {
     await deleteParts(id, now);
