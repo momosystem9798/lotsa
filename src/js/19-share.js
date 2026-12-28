@@ -170,8 +170,6 @@ function uploadPlan({ dev, x, pick, saved = '', skip = [] }) {
 const uploadInfo = (d, x) => { const m = manualFor(d); return m ? T(m.issued && x.issued && m.issued > x.issued ? 'share.newer' : 'share.has', { version: verLine(m) }) : T('share.none'); };
 /* Beskedet när filen redan finns i appen som manualen m. dev är enheten som den laddas upp för. */
 const savedNote = (m, dev) => html`<div class="notice">${icon('info')}<div><strong>${T('share.savedTitle')}</strong>${dev && manualFor(dev) === m ? T('share.savedOwn') : T('share.savedFor', { list: txText(namesOf(devicesOf(m), 4)) })}</div></div>`;
-/* Enheten som manualen laddades upp för, och hur många till som har fått den. */
-const andMore = (name, n) => (n > 1 ? T('share.more', { name, n: n - 1 }) : name);
 
 /* ----- Enhetens sida ----- */
 /* Under Manual: vilka andra enheter som har samma manual. Är den ensam om den ser bara ansvariga rutan. */

@@ -102,11 +102,16 @@ function openSteps({ title, sub = '', steps, m = null }) {
 
 /* ----- Hänvisning till medicinteknik -----
    Knappen Anmäl till MT öppnar ett förifyllt ärende (14-tickets.js). mid är chattsvaret som kortet hör till,
-   source varifrån anmälan kommer: saknas (det står inte i manualen) eller larm. */
+   source varifrån anmälan kommer: saknas (det står inte i manualen) eller larm. more är hur många enheter till som har
+   samma manual. Då vet ingen vilken av dem det gäller: personen väljer enhet i formuläret, och kortet visar kontakten bara
+   om den är densamma för alla. */
 const REPORT_CTX = new Map();
-function mtCard(dev, { why = '', soft = false, code = '', steps = [], mid = '', source = 'knapp', label = '', mt = false } = {}) {
-  const c = contactsOf(dev), ctx = uid();
-  REPORT_CTX.set(ctx, { deviceId: dev ? dev.id : '', code, steps, mid, source, label, mt });
+const sameContact = devs => (devs.every(d => canon(contactsOf(d)) === canon(contactsOf(devs[0]))) ? devs[0] : null);
+function mtCard(dev, { why = '', soft = false, code = '', steps = [], mid = '', source = 'knapp', label = '', mt = false, more = 0 } = {}) {
+  const m = manualFor(dev), ctx = uid();
+  REPORT_CTX.set(ctx, { deviceId: dev && !more ? dev.id : '', code, steps, mid, source, label, mt, from: m ? [m] : [] });
+  if (more) dev = sameContact(devicesOf(m));
+  const c = contactsOf(dev);
   return html`<div class="mtcard ${soft ? 'soft' : ''}">
     <div class="mtcard-h">${icon('wrench')}${T('ui.contactMt')}</div>
     ${why ? html`<p>${why}</p>` : ''}
@@ -129,10 +134,10 @@ function alarmCard(r, { shown = '', mid = '' } = {}) {
   return html`<article class="alarm-card ${pr ? pr.cls : ''}">
     <div class="alarm-top"><span class="alarm-code">${code}</span>
       <div class="grow"><h2 class="alarm-label" ${head ? inLang(m) : ''}>${head || T('common.alarm')}</h2>
-        <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${dev.name}</span></div></div></div>
+        <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${andMore(dev.name, r.more)}</span></div></div></div>
     ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">${T('ui.fromPage', { page: b.page })}</span>${b.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</div><div class="excerpt-text" ${inLang(m)}>${b.text}</div></div>`
       : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? noText() : html`${T('ui.noBlock', { page: e.sida || '?' })}`}</div></div>`}
-    ${e.mt ? mtCard(dev, { why: T('ui.needsTech'), code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
+    ${e.mt ? mtCard(dev, { why: T('ui.needsTech'), code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true, more: r.more }) : ''}
     ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>${T('ui.notVerified')}</div></div>` : ''}
     <div class="alarm-foot">
       <button class="btn btn-s" data-act="alarmSrc" data-ctx="${ctx}">${icon('book', 'ic-s')}${T('ui.readPage', { page: e.sida || '?' })}</button>
@@ -154,12 +159,12 @@ ACT.alarmSrc = async el => {
   if (!range) for (const p of pages) { const rg = tryPage(p); if (rg) { page = p.n; range = rg; break; } }
   openSource({ manualId: r.manual.id, page, range });
 };
-ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: T('ui.stepsSub', { device: r.device.name, page: r.block ? r.block.page : r.entry.sida }) + (r.block && r.block.ocr ? ` (${T('ui.ocrPage')})` : ''), steps: r.block ? r.block.steps : [], m: r.manual }); };
+ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: T('ui.stepsSub', { device: andMore(r.device.name, r.more), page: r.block ? r.block.page : r.entry.sida }) + (r.block && r.block.ocr ? ` (${T('ui.ocrPage')})` : ''), steps: r.block ? r.block.steps : [], m: r.manual }); };
 ACT.alarmReport = el => {
   const r = ALARM_CTX.get(el.dataset.ctx), m = el.dataset.mid ? findMsg(el.dataset.mid) : null;
   if (!r) return;
   const code = el.dataset.code || r.key;
-  openReport({ deviceId: r.device.id, code, steps: r.block ? r.block.steps : [], source: 'larm',
+  openReport({ deviceId: r.more ? '' : r.device.id, code, steps: r.block ? r.block.steps : [], source: 'larm', from: [r.manual],
     did: m ? chatTried(m.key, m) : [lookedUp(code)], what: alarmWhat(code, r.block ? r.block.head || r.entry.label || '' : r.entry.label || '', { source: 'larm' }) });
 };
 function alarmResultTpl(res, { deviceId = null, code = '', mid = '', lost = [] } = {}) {
@@ -169,7 +174,7 @@ function alarmResultTpl(res, { deviceId = null, code = '', mid = '', lost = [] }
       ${hits.map(h => h.pages.slice(0, 2).map(p => {
         const m = p.text.match(codeRegex(code)), i = m ? m.index + m[1].length : 0;
         const rg = m ? (alarmBlock(p.text, p.text.slice(i, i + m[2].length)) || { start: i, end: i + m[2].length }) : null;
-        return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${T('ui.devPage', { device: h.device.name, page: p.n })}${p.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.manual)}>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
+        return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${T('ui.devPage', { device: andMore(h.device.name, h.more), page: p.n })}${p.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.manual)}>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
   /* Utan registerträff ramar anroparen in texten. Med registerträffar får texten en egen ruta. */
   const textPart = textInner && res.results.length ? html`<article class="msg-a">${textInner}</article>` : textInner;
   if (res.results.length) return html`${unreadTpl(lost)}${res.results.map(r => alarmCard(r, { shown: code, mid }))}${textPart}`;
@@ -195,8 +200,8 @@ async function runAlarm(code, deviceId, out) {
   const lost = deviceId ? [] : unreadNames();
   const ref = quiet ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
   /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
-  const r0 = res.results[0], devs = new Set(res.results.map(r => r.device.id));
-  const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
+  const r0 = res.results[0];
+  const ctx = solvedCtx({ ref, deviceId: deviceId || (res.results.length === 1 && !r0.more ? r0.device.id : ''), from: res.results.map(r => r.manual), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
     label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   const body = html`${alarmResultTpl(res, { deviceId, code: shown, lost })}${solvedTpl({ ctx })}`;
   setHTML(out, res.results.length ? body : html`<article class="msg-a">${body}</article>`);
@@ -294,20 +299,23 @@ function chatEmptyTpl(key) {
 }
 function usedLine(r) {
   if (!r.used || !r.used.length) return '';
-  const ms = r.used.map(u => manualById(u.manualId)).filter(Boolean);
-  const stale = ms.filter(m => manualStatus(m).key === 'stale');
-  const cited = [...new Set(r.kallor.map(k => k.manualId))].map(manualById).filter(Boolean);
-  const show = cited.length ? cited : (ms.length === 1 ? ms : []);
-  /* Versionen som svaret byggde på, inte den som gäller nu (de skiljer sig om manualen bytts ut). */
-  const ver = m => { const u = r.used.find(x => x.manualId === m.id); return u && u.rev != null && !sameRev(u.rev, m) ? T('ui.replacedVer', { version: u.version || T('ui.earlierVer') }) : verLine(m); };
-  return html`<span>${show.length ? T('ui.basedOn', { docs: listText(show.map(m => `${m.title || T('ui.ifuIn')}, ${ver(m)}`)) }) : T('ui.searchedIn', { n: ms.length })}</span>
-    ${show.some(m => stale.includes(m)) ? html`<span class="badge b-warn">${icon('clock')}${T('ui.olderThan', { n: S.settings.staleMonths })}</span>` : ''}`;
+  const used = r.used.map(u => ({ u, m: manualById(u.manualId) })), cited = used.filter(x => r.kallor.some(k => k.manualId === x.u.manualId));
+  const show = cited.length ? cited : used.length === 1 ? used : [];
+  /* Versionen som svaret byggde på, inte den som gäller nu (de skiljer sig om manualen bytts ut). Är manualen borttagen
+     finns titeln och versionen kvar i svaret. */
+  const ver = ({ u, m }) => (!m ? u.version || T('ui.earlierVer') : u.rev != null && !sameRev(u.rev, m) ? T('ui.replacedVer', { version: u.version || T('ui.earlierVer') }) : verLine(m));
+  return html`<span>${show.length ? T('ui.basedOn', { docs: listText(show.map(x => `${(x.m || x.u).title || T('ui.ifuIn')}, ${ver(x)}`)) }) : T('ui.searchedIn', { n: used.length })}</span>
+    ${show.some(x => manualStatus(x.m).key === 'stale') ? html`<span class="badge b-warn">${icon('clock')}${T('ui.olderThan', { n: S.settings.staleMonths })}</span>` : ''}`;
 }
 /* Lokalt läge: manualens egna stycken visas ordagrant, med det kontrollerade citatet markerat.
    Ett klick öppnar sidan i manualen. */
 const revOf = (r, manualId) => { const u = (r.used || []).find(x => x.manualId === manualId); return u && u.rev != null ? u.rev : ''; };
-/* Har någon manual som svaret byggde på laddats upp på nytt sedan dess? */
-const staleRev = r => (r.used || []).some(u => u.rev != null && manualById(u.manualId) && !sameRev(u.rev, manualById(u.manualId)));
+/* Har någon manual som svaret byggde på bytts ut sedan dess? Frågan kan ha ställts till en viss enhet (deviceId). Då räknas
+   manualen som den enheten har nu: den gamla kan vara kvar hos en annan. */
+const staleRev = (r, deviceId) => (r.used || []).some(u => {
+  const m = (!deviceId && manualById(u.manualId)) || manualFor(deviceById(deviceId || u.deviceId));
+  return u.rev != null && !!m && !sameRev(u.rev, m);
+});
 function excerptTpl(r) {
   if (!r.utdrag || !r.utdrag.length) return r.svar ? html`<p>${r.svar}</p>` : '';
   return html`<div class="excerpts">${r.utdrag.map(u => {
@@ -321,7 +329,7 @@ function excerptTpl(r) {
     const man = manualById(u.manualId), used = (r.used || []).find(x => x.manualId === u.manualId);
     const lang = inLang(man), doc = [man && man.title ? man.title : T('ui.ifu'), used && used.version ? used.version : ''].filter(Boolean).join(', ');
     return html`<button class="excerpt" data-act="openPage" data-m="${u.manualId}" data-r="${revOf(r, u.manualId)}" data-p="${u.page}" data-s="${k ? k.range.start : ''}" data-e="${k ? k.range.end : ''}">
-      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? html` · <span ${lang}>${u.section}</span>` : ''}</span></span>
+      <span class="ex-ref"><span class="ex-dev">${andMore(u.device, u.more)}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? html` · <span ${lang}>${u.section}</span>` : ''}</span></span>
       ${u.ocr ? html`<span class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</span>` : ''}
       <span class="excerpt-text" ${lang}>${parts}</span></button>`;
   })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}"><span ${inLang(manualById(v.manualId))}>${v.text}</span> <span class="muted small">(${T('ui.pageIn', { page: v.page })})</span>${v.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</button>`)}</div></div>` : ''}
@@ -331,17 +339,19 @@ function excerptTpl(r) {
 function answerTpl(m) {
   const r = m.res;
   const dev = (m.deviceId && deviceById(m.deviceId)) || (r.kallor[0] && deviceById(r.kallor[0].deviceId)) || null;
-  const okTips = dev ? tips().filter(t => t.deviceId === dev.id && t.status === 'approved').length : 0;
+  /* Tipsen hör till en enhet. Har flera enheter samma manual visas den första som har tips. */
+  const nTips = d => tips().filter(t => t.deviceId === d.id && t.status === 'approved').length;
+  const tipDev = [dev, ...(dev && !m.deviceId ? devicesOf(manualFor(dev)) : [])].find(d => d && nTips(d));
   const none = r.status === 'saknas';
   return html`
     ${none ? html`<div class="a-status saknas">${icon('search-x')}${r.noManual ? T('ui.noManual') : r.partial ? T('ui.noneInPart') : T('ui.noneFound')}</div>` : ''}
     ${r.status === 'avvisad' ? html`<div class="a-status avvisad">${icon('shield')}${T('ui.noClinical')}</div><p>${LOCAL_TEXT.avvisad}</p>` : ''}
     ${r.status === 'besvarad' ? excerptTpl(r) : ''}
-    ${staleRev(r) ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.replacedSince')}</strong>${T('ui.replacedSinceInfo')}</div></div>` : ''}
+    ${staleRev(r, m.deviceId) ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.replacedSince')}</strong>${T('ui.replacedSinceInfo')}</div></div>` : ''}
     ${none && m.hits && m.hits.length ? html`<details class="hits-more"><summary>${T('ui.searchSelf', { n: m.hits.length })}</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
     ${none && !r.noManual ? mtCard(dev, { soft: true, why: T('ui.readOrCall'), mid: m.id, source: 'saknas' }) : ''}
     ${r.status === 'besvarad' && m.hits && m.hits.length ? html`<details class="hits-more"><summary>${T('ui.moreHits', { n: m.hits.length })}</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
-    <div class="a-meta">${usedLine(r)}${okTips ? html`<button class="linkbtn" data-act="devTab" data-id="${dev.id}" data-tab="tips">${T('ui.tipsForDev', { n: okTips })}</button>` : ''}</div>
+    <div class="a-meta">${usedLine(r)}${tipDev ? html`<button class="linkbtn" data-act="devTab" data-id="${tipDev.id}" data-tab="tips">${T('ui.tipsForDev', { n: nTips(tipDev) })}</button>` : ''}</div>
     <div class="a-actions">
       <button class="btn btn-s btn-icon ${m.fb === 1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="1" aria-label="${T('ui.rightSec')}" aria-pressed="${String(m.fb === 1)}">${icon('thumb-up', 'ic-s')}</button>
       <button class="btn btn-s btn-icon ${m.fb === -1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="-1" aria-label="${T('ui.wrongSec')}" aria-pressed="${String(m.fb === -1)}">${icon('thumb-down', 'ic-s')}</button>
@@ -350,7 +360,7 @@ function answerTpl(m) {
       ${r.status === 'besvarad' ? html`<button class="btn btn-s btn-icon" data-act="copyMsg" data-mid="${m.id}" aria-label="${T('ui.copyEx')}">${icon('copy', 'ic-s')}</button>` : ''}
     </div>`;
 }
-const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${T('ui.devPage', { device: h.d.name, page: h.n })}${h.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.m)}>${snippetAround(h.text, h.range, 240)}</span></button>`;
+const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${T('ui.devPage', { device: andMore(h.d.name, h.more), page: h.n })}${h.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.m)}>${snippetAround(h.text, h.range, 240)}</span></button>`;
 function msgTpl(m) {
   if (m.role === 'q') return html`<div class="msg-q" role="group" aria-label="${T('ui.yourQ')}">${m.text}</div>`;
   let inner;
@@ -524,13 +534,13 @@ ACT.copyMsg = el => {
   const m = findMsg(el.dataset.mid);
   if (!m || !m.res) return;
   const r = m.res, out = [];
-  if (staleRev(r)) out.push(T('ui.copyReplaced'), '');
+  if (staleRev(r, m.deviceId)) out.push(T('ui.copyReplaced'), '');
   if (r.status === 'besvarad') {
     for (const u of r.utdrag || []) {
       const used = (r.used || []).find(x => x.manualId === u.manualId), man = manualById(u.manualId);
-      out.push(`${[u.device, (used && used.title) || (man && man.title) || T('ui.ifuIn'), used && used.version, T('ui.pageIn', { page: u.page }), u.section].filter(Boolean).join(', ')}${u.ocr ? ` (${T('ui.ocrScan')})` : ''}:`, u.text, '');
+      out.push(`${[andMore(u.device, u.more), (used && used.title) || (man && man.title) || T('ui.ifuIn'), used && used.version, T('ui.pageIn', { page: u.page }), u.section].filter(Boolean).join(', ')}${u.ocr ? ` (${T('ui.ocrScan')})` : ''}:`, u.text, '');
     }
-    if (r.varningar && r.varningar.length) out.push(T('ui.sameWarnings') + ':', ...r.varningar.map(v => `- ${v.text} (${T('ui.devPage', { device: v.device, page: v.page })}${v.ocr ? ', ' + T('common.ocr') : ''})`), '');
+    if (r.varningar && r.varningar.length) out.push(T('ui.sameWarnings') + ':', ...r.varningar.map(v => `- ${v.text} (${T('ui.devPage', { device: andMore(v.device, v.more), page: v.page })}${v.ocr ? ', ' + T('common.ocr') : ''})`), '');
     out.push([...(r.utdrag || []), ...(r.varningar || [])].some(u => u.ocr) ? T('ui.copyOcr') : T('ui.copyPlain'));
   } else out.push(r.status === 'avvisad' ? LOCAL_TEXT.avvisad : r.noManual ? T('ui.noManual') + '.' : r.partial ? T('ui.noneInPart') + '.' : LOCAL_TEXT.saknas);
   copyText(out.join('\n').trim(), T('ui.copiedEx'));

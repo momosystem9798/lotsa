@@ -348,7 +348,11 @@ const devicesOf = m => (m && manualUsers().get(m.id)) || [];
 const nameCount = () => memo('nameCount', () => { const n = new Map(); for (const d of devices()) n.set(d.name, (n.get(d.name) || 0) + 1); return n; });
 const fullName = d => [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ');
 const isTwin = d => nameCount().get(d.name) > 1;
-const labelOf = d => (isTwin(d) ? fullName(d) : d.name);
+const labelOf = d => (!d ? '' : isTwin(d) ? fullName(d) : d.name);
+/* Det som står under namnet: avdelningen, och inventarienumret när flera enheter heter likadant. */
+const whereOf = d => [d.dept, isTwin(d) && d.inventoryNo].filter(Boolean).join(', ');
+/* Namnet på en enhet när more till har samma manual: "Infusionspump Flow 300 och 4 till". */
+const andMore = (name, more) => (more > 0 ? T('share.more', { name, n: more }) : name);
 const forDevices = coll => memo('fd:' + coll, () => { const ids = new Set(devices().map(d => d.id)); return all(coll).filter(x => ids.has(x.deviceId)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); });
 const tips = () => forDevices('tips');
 const flags = () => forDevices('flags');

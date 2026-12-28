@@ -270,7 +270,7 @@ function cardNote(it, st) {
   const x = it.meta, box = (cls, ic, title, text) => html`<div class="notice ${cls}">${icon(ic)}<div>${title ? html`<strong>${title}</strong>` : ''}${text}</div></div>`;
   if (st === 'done') {
     const { lost, courses, deviceId, ids } = it.done, d = deviceById(deviceId);
-    return html`<div class="rowflex"><span class="grow">${T('batch.savedFor', { device: andMore(d ? d.name : T('batch.theDevice'), ids.length) })}</span><a class="btn btn-s" href="#enhet-${deviceId}">${T('batch.toDevice')}</a></div>
+    return html`<div class="rowflex"><span class="grow">${T('batch.savedFor', { device: andMore(d ? d.name : T('batch.theDevice'), ids.length - 1) })}</span><a class="btn btn-s" href="#enhet-${deviceId}">${T('batch.toDevice')}</a></div>
       ${lost || courses ? box('warn', 'award', courses > 1 ? T('share.redo', { n: courses }) : T('upload.redoTitle'), html`${lost ? T('batch.certsLost', { n: lost }) : ''}<br>${ids.length > 1 ? html`<a class="btn btn-s" href="#kompetens" data-act="kompOpen" data-tab="kurser">${T('certs.toCourses')}</a>` : html`<a class="btn btn-s" href="#kursadmin-${deviceId}">${T('upload.toCourse')}</a>`}`) : ''}`;
   }
   if (!it.pages) return '';

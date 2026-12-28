@@ -3855,7 +3855,9 @@ LANGS.sv = {
     mailNeeded: 'Lägg in minst en e-postadress till MT först.',
     setNotSaved: 'Inställningen kunde inte sparas.',
     setSaved: 'Utskicket är sparat.',
-    nShown: { one: '{n} ärende visas', other: '{n} ärenden visas' }
+    nShown: { one: '{n} ärende visas', other: '{n} ärenden visas' },
+    near: 'Enheter som svaret gäller',
+    others: 'Andra enheter'
   },
   /* Värderapporten (12-report.js) */
   rep: {
@@ -5750,7 +5752,9 @@ LANGS.en = {
     mailNeeded: 'Add at least one email address to biomed first.',
     setNotSaved: 'The setting could not be saved.',
     setSaved: 'The setting has been saved.',
-    nShown: { one: '{n} ticket shown', other: '{n} tickets shown' }
+    nShown: { one: '{n} ticket shown', other: '{n} tickets shown' },
+    near: 'Devices the answer applies to',
+    others: 'Other devices'
   },
   rep: {
     noAnswer: 'No answer',
@@ -7964,7 +7968,11 @@ const devicesOf = m => (m && manualUsers().get(m.id)) || [];
 const nameCount = () => memo('nameCount', () => { const n = new Map(); for (const d of devices()) n.set(d.name, (n.get(d.name) || 0) + 1); return n; });
 const fullName = d => [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ');
 const isTwin = d => nameCount().get(d.name) > 1;
-const labelOf = d => (isTwin(d) ? fullName(d) : d.name);
+const labelOf = d => (!d ? '' : isTwin(d) ? fullName(d) : d.name);
+/* Det som står under namnet: avdelningen, och inventarienumret när flera enheter heter likadant. */
+const whereOf = d => [d.dept, isTwin(d) && d.inventoryNo].filter(Boolean).join(', ');
+/* Namnet på en enhet när more till har samma manual: "Infusionspump Flow 300 och 4 till". */
+const andMore = (name, more) => (more > 0 ? T('share.more', { name, n: more }) : name);
 const forDevices = coll => memo('fd:' + coll, () => { const ids = new Set(devices().map(d => d.id)); return all(coll).filter(x => ids.has(x.deviceId)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); });
 const tips = () => forDevices('tips');
 const flags = () => forDevices('flags');
@@ -8578,9 +8586,16 @@ async function expandQuery(question) {
     return terms([...(Array.isArray(r.sv) ? r.sv : []), ...(Array.isArray(r.en) ? r.en : [])].join(' '));
   } catch (e) { return []; }
 }
-/* Enheternas manualer med text. Texterna hämtas fyra åt gången: i artefakten är varje hämtning ett anrop över nätet. */
+/* Enheternas manualer med text, var och en en gång: fem likadana pumpar har samma manual, och den ska varken sökas eller
+   visas fem gånger. d är den första enheten som har manualen, more hur många till och names vad de heter. Texterna
+   hämtas fyra åt gången: i artefakten är varje hämtning ett anrop över nätet. */
 async function manualTexts(devs) {
-  const out = devs.map(d => ({ d, m: manualFor(d), pages: [] })).filter(s => s.m);
+  const sets = new Map();
+  for (const d of devs) {
+    const m = manualFor(d), s = m && sets.get(m.id);
+    if (s) { s.more++; s.names.add(d.name); } else if (m) sets.set(m.id, { d, m, more: 0, names: new Set([d.name]), pages: [] });
+  }
+  const out = [...sets.values()];
   await inLanes(out, 4, async s => { s.pages = await pagesOf(s.m); });
   return out;
 }
@@ -8921,7 +8936,7 @@ function localPrompt(ctx, devs) {
   let out = EXCERPT_RULES + '\n\nMANUAL' + (devs.length === 1 ? ': ' + devs[0].name : '') + '\n';
   let last = null;
   for (const u of ctx.units) {
-    if (u.chunk !== last) { out += `\n--- ${u.chunk.set.d.name}, sida ${u.chunk.page}${u.chunk.section ? ', ' + u.chunk.section : ''} ---\n`; last = u.chunk; }
+    if (u.chunk !== last) { out += `\n--- ${[...u.chunk.set.names].slice(0, 5).join(' / ')}, sida ${u.chunk.page}${u.chunk.section ? ', ' + u.chunk.section : ''} ---\n`; last = u.chunk; }
     out += `[${u.id}] ${u.text}\n`;
   }
   return out + '\n';
@@ -8939,14 +8954,13 @@ const localSchema = ids => ({
    Bara en förvärmning åt gången: en ny avbryter den gamla, och en fråga om en annan manual avbryter
    den (frågan går före). En fråga om samma manual låter den bli klar, för den gör samma arbete. */
 let warmKey = '', warmJob = null;
-const manualKey = m => m.id + ':' + (m.uploadedAt || 0);
+/* Enhetens namn står först i prompten. En annan enhet med samma manual kan heta något annat, och då är prompten en annan. */
+const promptKey = d => { const m = manualFor(d); return m ? [m.id, m.uploadedAt || 0, d.name].join(':') : ''; };
 async function warmLocal(deviceId) {
   /* Först när servern har svarat och kontextlängden är känd, annars kan förvärmningen bli för stor. */
   if (!localAi() || !aiReady() || !(Number(S.caps.sample && S.caps.sample.ctx) > 0)) return;
-  const d = deviceById(deviceId), m = d && manualFor(d);
-  if (!m) return;
-  const key = manualKey(m);
-  if (key === warmKey) return;
+  const d = deviceById(deviceId), key = d ? promptKey(d) : '';
+  if (!key || key === warmKey) return;
   if (warmJob) warmJob.ctl.abort();
   const job = warmJob = { key, ctl: new AbortController() };
   warmKey = key;
@@ -8961,7 +8975,7 @@ async function warmLocal(deviceId) {
 }
 function yieldWarm(devs) {
   if (!warmJob) return;
-  const keys = devs.map(d => manualFor(d)).filter(Boolean).map(manualKey);
+  const keys = devs.map(promptKey).filter(Boolean);
   if (!(keys.length === 1 && keys[0] === warmJob.key)) warmJob.ctl.abort();
 }
 /* Ett snabbkort hör till en viss uppladdning av manualen. Samma versionsnamn räcker inte. */
@@ -9042,17 +9056,17 @@ async function askExcerpt({ question, deviceId, history, signal, t0, tier }) {
     const every = chunksOf(c.set.m, c.set.pages), shownN = new Set(shown.filter(x => x.si === c.si).map(x => x.n));
     for (const o of every.filter(x => !shownN.has(x.n) && ((c.section && x.section === c.section) || x.n === c.n - 1))) {
       const page = c.set.pages.find(p => p.n === o.page);
-      for (const u of unitsOf(o, page.text)) if (u.warn && !varningar.some(v => v.text === u.text)) varningar.push({ manualId: c.set.m.id, device: c.set.d.name, page: o.page, start: u.start, end: u.end, text: u.text, ocr: !!page.ocr });
+      for (const u of unitsOf(o, page.text)) if (u.warn && !varningar.some(v => v.text === u.text)) varningar.push({ manualId: c.set.m.id, device: c.set.d.name, more: c.set.more, page: o.page, start: u.start, end: u.end, text: u.text, ocr: !!page.ocr });
     }
   }
   const kallor = shown.map((c, i) => {
     const us = chosen.filter(u => u.chunk === c);
-    return { n: i + 1, manualId: c.set.m.id, deviceId: c.set.d.id, page: c.page, section: c.section, quote: us.map(u => u.text).join(' … '), ok: true, range: { start: us[0].start, end: us[us.length - 1].end }, utdrag: c.id };
+    return { n: i + 1, manualId: c.set.m.id, deviceId: c.set.d.id, more: c.set.more, page: c.page, section: c.section, quote: us.map(u => u.text).join(' … '), ok: true, range: { start: us[0].start, end: us[us.length - 1].end }, utdrag: c.id };
   });
   const out = {
     status: r.status,
     svar: shown.length ? shown.map(c => c.text).join('\n\n') : LOCAL_TEXT[r.status],
-    utdrag: shown.map(c => ({ id: c.id, manualId: c.set.m.id, deviceId: c.set.d.id, device: c.set.d.name, page: c.page, section: c.section, text: c.text, ocr: !!(c.set.pages.find(p => p.n === c.page) || {}).ocr, marks: chosen.filter(u => u.chunk === c).map(u => ({ start: u.start - c.start, end: u.end - c.start, warn: u.warn })), warnMarks: unitsOf(c, c.set.pages.find(p => p.n === c.page).text).filter(u => u.warn).map(u => ({ start: u.start - c.start, end: u.end - c.start })) })),
+    utdrag: shown.map(c => ({ id: c.id, manualId: c.set.m.id, deviceId: c.set.d.id, device: c.set.d.name, more: c.set.more, page: c.page, section: c.section, text: c.text, ocr: !!(c.set.pages.find(p => p.n === c.page) || {}).ocr, marks: chosen.filter(u => u.chunk === c).map(u => ({ start: u.start - c.start, end: u.end - c.start, warn: u.warn })), warnMarks: unitsOf(c, c.set.pages.find(p => p.n === c.page).text).filter(u => u.warn).map(u => ({ start: u.start - c.start, end: u.end - c.start })) })),
     varningar,
     kallor,
     /* Modellen bedömer inte MT-kontakt i lokalt läge: den bedömningen är inte kontrollerad. */
@@ -9093,7 +9107,7 @@ async function searchPassages(question, deviceId, limit = 3) {
     const q = searchTerms(question, s.m.lang), foreign = isForeign(question, s.m.lang);
     rankPages(await pageIndex(s.m, s.pages), q).slice(0, limit).forEach(r => {
       const { text, ocr } = s.pages.find(p => p.n === r.n);
-      hits.push({ d: s.d, m: s.m, n: r.n, score: r.score, text, range: foreign ? groupRange(text, q) : wordRange(text, words), ocr: !!ocr });
+      hits.push({ d: s.d, more: s.more, m: s.m, n: r.n, score: r.score, text, range: foreign ? groupRange(text, q) : wordRange(text, words), ocr: !!ocr });
     });
     await breathe();
   }
@@ -9136,23 +9150,23 @@ function numberedSteps(text) {
 }
 async function alarmEvidence(input, deviceId) {
   const canon = canonCode(input);
-  const targets = (deviceId ? [deviceById(deviceId)].filter(Boolean) : devices()).filter(d => manualFor(d));
-  const results = [], textHits = [], re = codeRegex(canon), sets = await manualTexts(targets);
-  for (const { d, m, pages } of sets) {
+  const devs = deviceId ? [deviceById(deviceId)].filter(Boolean) : devices();
+  const results = [], textHits = [], re = codeRegex(canon), sets = await manualTexts(devs);
+  for (const { d, more, m, pages } of sets) {
     const hit = matchAlarm(alarmsOf(m), input), ps = [];
-    if (hit) { results.push({ device: d, manual: m, key: hit.key, entry: hit.entry, source: 'register', block: alarmText(pages, hit.entry, hit.key), lost: !pages.length }); await breathe(); continue; }
+    if (hit) { results.push({ device: d, more, manual: m, key: hit.key, entry: hit.entry, source: 'register', block: alarmText(pages, hit.entry, hit.key), lost: !pages.length }); await breathe(); continue; }
     for (const p of pages) {
       if (re.test(p.text)) ps.push(p);
       if (ps.length === 4) break;
       await breathe();
     }
-    if (ps.length) textHits.push({ device: d, manual: m, pages: ps });
+    if (ps.length) textHits.push({ device: d, more, manual: m, pages: ps });
   }
   if (!results.length && !textHits.length) {
     if (sets.length && !sets.some(s => s.pages.length)) throw localErr('no_text');
-    return { canon, results, notFound: true, targets };
+    return { canon, results, notFound: true };
   }
-  return textHits.length ? { canon, results, textHits, targets } : { canon, results, targets };
+  return textHits.length ? { canon, results, textHits } : { canon, results };
 }
 async function lookupAlarm(input, deviceId, { evidence } = {}) {
   return evidence || alarmEvidence(input, deviceId);
@@ -9456,11 +9470,16 @@ function openSteps({ title, sub = '', steps, m = null }) {
 
 /* ----- Hänvisning till medicinteknik -----
    Knappen Anmäl till MT öppnar ett förifyllt ärende (14-tickets.js). mid är chattsvaret som kortet hör till,
-   source varifrån anmälan kommer: saknas (det står inte i manualen) eller larm. */
+   source varifrån anmälan kommer: saknas (det står inte i manualen) eller larm. more är hur många enheter till som har
+   samma manual. Då vet ingen vilken av dem det gäller: personen väljer enhet i formuläret, och kortet visar kontakten bara
+   om den är densamma för alla. */
 const REPORT_CTX = new Map();
-function mtCard(dev, { why = '', soft = false, code = '', steps = [], mid = '', source = 'knapp', label = '', mt = false } = {}) {
-  const c = contactsOf(dev), ctx = uid();
-  REPORT_CTX.set(ctx, { deviceId: dev ? dev.id : '', code, steps, mid, source, label, mt });
+const sameContact = devs => (devs.every(d => canon(contactsOf(d)) === canon(contactsOf(devs[0]))) ? devs[0] : null);
+function mtCard(dev, { why = '', soft = false, code = '', steps = [], mid = '', source = 'knapp', label = '', mt = false, more = 0 } = {}) {
+  const m = manualFor(dev), ctx = uid();
+  REPORT_CTX.set(ctx, { deviceId: dev && !more ? dev.id : '', code, steps, mid, source, label, mt, from: m ? [m] : [] });
+  if (more) dev = sameContact(devicesOf(m));
+  const c = contactsOf(dev);
   return html`<div class="mtcard ${soft ? 'soft' : ''}">
     <div class="mtcard-h">${icon('wrench')}${T('ui.contactMt')}</div>
     ${why ? html`<p>${why}</p>` : ''}
@@ -9483,10 +9502,10 @@ function alarmCard(r, { shown = '', mid = '' } = {}) {
   return html`<article class="alarm-card ${pr ? pr.cls : ''}">
     <div class="alarm-top"><span class="alarm-code">${code}</span>
       <div class="grow"><h2 class="alarm-label" ${head ? inLang(m) : ''}>${head || T('common.alarm')}</h2>
-        <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${dev.name}</span></div></div></div>
+        <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${andMore(dev.name, r.more)}</span></div></div></div>
     ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">${T('ui.fromPage', { page: b.page })}</span>${b.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</div><div class="excerpt-text" ${inLang(m)}>${b.text}</div></div>`
       : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? noText() : html`${T('ui.noBlock', { page: e.sida || '?' })}`}</div></div>`}
-    ${e.mt ? mtCard(dev, { why: T('ui.needsTech'), code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
+    ${e.mt ? mtCard(dev, { why: T('ui.needsTech'), code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true, more: r.more }) : ''}
     ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>${T('ui.notVerified')}</div></div>` : ''}
     <div class="alarm-foot">
       <button class="btn btn-s" data-act="alarmSrc" data-ctx="${ctx}">${icon('book', 'ic-s')}${T('ui.readPage', { page: e.sida || '?' })}</button>
@@ -9508,12 +9527,12 @@ ACT.alarmSrc = async el => {
   if (!range) for (const p of pages) { const rg = tryPage(p); if (rg) { page = p.n; range = rg; break; } }
   openSource({ manualId: r.manual.id, page, range });
 };
-ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: T('ui.stepsSub', { device: r.device.name, page: r.block ? r.block.page : r.entry.sida }) + (r.block && r.block.ocr ? ` (${T('ui.ocrPage')})` : ''), steps: r.block ? r.block.steps : [], m: r.manual }); };
+ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: T('ui.stepsSub', { device: andMore(r.device.name, r.more), page: r.block ? r.block.page : r.entry.sida }) + (r.block && r.block.ocr ? ` (${T('ui.ocrPage')})` : ''), steps: r.block ? r.block.steps : [], m: r.manual }); };
 ACT.alarmReport = el => {
   const r = ALARM_CTX.get(el.dataset.ctx), m = el.dataset.mid ? findMsg(el.dataset.mid) : null;
   if (!r) return;
   const code = el.dataset.code || r.key;
-  openReport({ deviceId: r.device.id, code, steps: r.block ? r.block.steps : [], source: 'larm',
+  openReport({ deviceId: r.more ? '' : r.device.id, code, steps: r.block ? r.block.steps : [], source: 'larm', from: [r.manual],
     did: m ? chatTried(m.key, m) : [lookedUp(code)], what: alarmWhat(code, r.block ? r.block.head || r.entry.label || '' : r.entry.label || '', { source: 'larm' }) });
 };
 function alarmResultTpl(res, { deviceId = null, code = '', mid = '', lost = [] } = {}) {
@@ -9523,7 +9542,7 @@ function alarmResultTpl(res, { deviceId = null, code = '', mid = '', lost = [] }
       ${hits.map(h => h.pages.slice(0, 2).map(p => {
         const m = p.text.match(codeRegex(code)), i = m ? m.index + m[1].length : 0;
         const rg = m ? (alarmBlock(p.text, p.text.slice(i, i + m[2].length)) || { start: i, end: i + m[2].length }) : null;
-        return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${T('ui.devPage', { device: h.device.name, page: p.n })}${p.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.manual)}>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
+        return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${T('ui.devPage', { device: andMore(h.device.name, h.more), page: p.n })}${p.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.manual)}>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
   /* Utan registerträff ramar anroparen in texten. Med registerträffar får texten en egen ruta. */
   const textPart = textInner && res.results.length ? html`<article class="msg-a">${textInner}</article>` : textInner;
   if (res.results.length) return html`${unreadTpl(lost)}${res.results.map(r => alarmCard(r, { shown: code, mid }))}${textPart}`;
@@ -9549,8 +9568,8 @@ async function runAlarm(code, deviceId, out) {
   const lost = deviceId ? [] : unreadNames();
   const ref = quiet ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
   /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
-  const r0 = res.results[0], devs = new Set(res.results.map(r => r.device.id));
-  const ctx = solvedCtx({ ref, deviceId: deviceId || (devs.size === 1 ? r0.device.id : ''), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
+  const r0 = res.results[0];
+  const ctx = solvedCtx({ ref, deviceId: deviceId || (res.results.length === 1 && !r0.more ? r0.device.id : ''), from: res.results.map(r => r.manual), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
     label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   const body = html`${alarmResultTpl(res, { deviceId, code: shown, lost })}${solvedTpl({ ctx })}`;
   setHTML(out, res.results.length ? body : html`<article class="msg-a">${body}</article>`);
@@ -9648,20 +9667,23 @@ function chatEmptyTpl(key) {
 }
 function usedLine(r) {
   if (!r.used || !r.used.length) return '';
-  const ms = r.used.map(u => manualById(u.manualId)).filter(Boolean);
-  const stale = ms.filter(m => manualStatus(m).key === 'stale');
-  const cited = [...new Set(r.kallor.map(k => k.manualId))].map(manualById).filter(Boolean);
-  const show = cited.length ? cited : (ms.length === 1 ? ms : []);
-  /* Versionen som svaret byggde på, inte den som gäller nu (de skiljer sig om manualen bytts ut). */
-  const ver = m => { const u = r.used.find(x => x.manualId === m.id); return u && u.rev != null && !sameRev(u.rev, m) ? T('ui.replacedVer', { version: u.version || T('ui.earlierVer') }) : verLine(m); };
-  return html`<span>${show.length ? T('ui.basedOn', { docs: listText(show.map(m => `${m.title || T('ui.ifuIn')}, ${ver(m)}`)) }) : T('ui.searchedIn', { n: ms.length })}</span>
-    ${show.some(m => stale.includes(m)) ? html`<span class="badge b-warn">${icon('clock')}${T('ui.olderThan', { n: S.settings.staleMonths })}</span>` : ''}`;
+  const used = r.used.map(u => ({ u, m: manualById(u.manualId) })), cited = used.filter(x => r.kallor.some(k => k.manualId === x.u.manualId));
+  const show = cited.length ? cited : used.length === 1 ? used : [];
+  /* Versionen som svaret byggde på, inte den som gäller nu (de skiljer sig om manualen bytts ut). Är manualen borttagen
+     finns titeln och versionen kvar i svaret. */
+  const ver = ({ u, m }) => (!m ? u.version || T('ui.earlierVer') : u.rev != null && !sameRev(u.rev, m) ? T('ui.replacedVer', { version: u.version || T('ui.earlierVer') }) : verLine(m));
+  return html`<span>${show.length ? T('ui.basedOn', { docs: listText(show.map(x => `${(x.m || x.u).title || T('ui.ifuIn')}, ${ver(x)}`)) }) : T('ui.searchedIn', { n: used.length })}</span>
+    ${show.some(x => manualStatus(x.m).key === 'stale') ? html`<span class="badge b-warn">${icon('clock')}${T('ui.olderThan', { n: S.settings.staleMonths })}</span>` : ''}`;
 }
 /* Lokalt läge: manualens egna stycken visas ordagrant, med det kontrollerade citatet markerat.
    Ett klick öppnar sidan i manualen. */
 const revOf = (r, manualId) => { const u = (r.used || []).find(x => x.manualId === manualId); return u && u.rev != null ? u.rev : ''; };
-/* Har någon manual som svaret byggde på laddats upp på nytt sedan dess? */
-const staleRev = r => (r.used || []).some(u => u.rev != null && manualById(u.manualId) && !sameRev(u.rev, manualById(u.manualId)));
+/* Har någon manual som svaret byggde på bytts ut sedan dess? Frågan kan ha ställts till en viss enhet (deviceId). Då räknas
+   manualen som den enheten har nu: den gamla kan vara kvar hos en annan. */
+const staleRev = (r, deviceId) => (r.used || []).some(u => {
+  const m = (!deviceId && manualById(u.manualId)) || manualFor(deviceById(deviceId || u.deviceId));
+  return u.rev != null && !!m && !sameRev(u.rev, m);
+});
 function excerptTpl(r) {
   if (!r.utdrag || !r.utdrag.length) return r.svar ? html`<p>${r.svar}</p>` : '';
   return html`<div class="excerpts">${r.utdrag.map(u => {
@@ -9675,7 +9697,7 @@ function excerptTpl(r) {
     const man = manualById(u.manualId), used = (r.used || []).find(x => x.manualId === u.manualId);
     const lang = inLang(man), doc = [man && man.title ? man.title : T('ui.ifu'), used && used.version ? used.version : ''].filter(Boolean).join(', ');
     return html`<button class="excerpt" data-act="openPage" data-m="${u.manualId}" data-r="${revOf(r, u.manualId)}" data-p="${u.page}" data-s="${k ? k.range.start : ''}" data-e="${k ? k.range.end : ''}">
-      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? html` · <span ${lang}>${u.section}</span>` : ''}</span></span>
+      <span class="ex-ref"><span class="ex-dev">${andMore(u.device, u.more)}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? html` · <span ${lang}>${u.section}</span>` : ''}</span></span>
       ${u.ocr ? html`<span class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</span>` : ''}
       <span class="excerpt-text" ${lang}>${parts}</span></button>`;
   })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}"><span ${inLang(manualById(v.manualId))}>${v.text}</span> <span class="muted small">(${T('ui.pageIn', { page: v.page })})</span>${v.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</button>`)}</div></div>` : ''}
@@ -9685,17 +9707,19 @@ function excerptTpl(r) {
 function answerTpl(m) {
   const r = m.res;
   const dev = (m.deviceId && deviceById(m.deviceId)) || (r.kallor[0] && deviceById(r.kallor[0].deviceId)) || null;
-  const okTips = dev ? tips().filter(t => t.deviceId === dev.id && t.status === 'approved').length : 0;
+  /* Tipsen hör till en enhet. Har flera enheter samma manual visas den första som har tips. */
+  const nTips = d => tips().filter(t => t.deviceId === d.id && t.status === 'approved').length;
+  const tipDev = [dev, ...(dev && !m.deviceId ? devicesOf(manualFor(dev)) : [])].find(d => d && nTips(d));
   const none = r.status === 'saknas';
   return html`
     ${none ? html`<div class="a-status saknas">${icon('search-x')}${r.noManual ? T('ui.noManual') : r.partial ? T('ui.noneInPart') : T('ui.noneFound')}</div>` : ''}
     ${r.status === 'avvisad' ? html`<div class="a-status avvisad">${icon('shield')}${T('ui.noClinical')}</div><p>${LOCAL_TEXT.avvisad}</p>` : ''}
     ${r.status === 'besvarad' ? excerptTpl(r) : ''}
-    ${staleRev(r) ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.replacedSince')}</strong>${T('ui.replacedSinceInfo')}</div></div>` : ''}
+    ${staleRev(r, m.deviceId) ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.replacedSince')}</strong>${T('ui.replacedSinceInfo')}</div></div>` : ''}
     ${none && m.hits && m.hits.length ? html`<details class="hits-more"><summary>${T('ui.searchSelf', { n: m.hits.length })}</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
     ${none && !r.noManual ? mtCard(dev, { soft: true, why: T('ui.readOrCall'), mid: m.id, source: 'saknas' }) : ''}
     ${r.status === 'besvarad' && m.hits && m.hits.length ? html`<details class="hits-more"><summary>${T('ui.moreHits', { n: m.hits.length })}</summary><div class="hits-live">${m.hits.map(hitTpl)}</div></details>` : ''}
-    <div class="a-meta">${usedLine(r)}${okTips ? html`<button class="linkbtn" data-act="devTab" data-id="${dev.id}" data-tab="tips">${T('ui.tipsForDev', { n: okTips })}</button>` : ''}</div>
+    <div class="a-meta">${usedLine(r)}${tipDev ? html`<button class="linkbtn" data-act="devTab" data-id="${tipDev.id}" data-tab="tips">${T('ui.tipsForDev', { n: nTips(tipDev) })}</button>` : ''}</div>
     <div class="a-actions">
       <button class="btn btn-s btn-icon ${m.fb === 1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="1" aria-label="${T('ui.rightSec')}" aria-pressed="${String(m.fb === 1)}">${icon('thumb-up', 'ic-s')}</button>
       <button class="btn btn-s btn-icon ${m.fb === -1 ? 'is-on' : ''}" data-act="fb" data-mid="${m.id}" data-v="-1" aria-label="${T('ui.wrongSec')}" aria-pressed="${String(m.fb === -1)}">${icon('thumb-down', 'ic-s')}</button>
@@ -9704,7 +9728,7 @@ function answerTpl(m) {
       ${r.status === 'besvarad' ? html`<button class="btn btn-s btn-icon" data-act="copyMsg" data-mid="${m.id}" aria-label="${T('ui.copyEx')}">${icon('copy', 'ic-s')}</button>` : ''}
     </div>`;
 }
-const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${T('ui.devPage', { device: h.d.name, page: h.n })}${h.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.m)}>${snippetAround(h.text, h.range, 240)}</span></button>`;
+const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${T('ui.devPage', { device: andMore(h.d.name, h.more), page: h.n })}${h.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.m)}>${snippetAround(h.text, h.range, 240)}</span></button>`;
 function msgTpl(m) {
   if (m.role === 'q') return html`<div class="msg-q" role="group" aria-label="${T('ui.yourQ')}">${m.text}</div>`;
   let inner;
@@ -9878,13 +9902,13 @@ ACT.copyMsg = el => {
   const m = findMsg(el.dataset.mid);
   if (!m || !m.res) return;
   const r = m.res, out = [];
-  if (staleRev(r)) out.push(T('ui.copyReplaced'), '');
+  if (staleRev(r, m.deviceId)) out.push(T('ui.copyReplaced'), '');
   if (r.status === 'besvarad') {
     for (const u of r.utdrag || []) {
       const used = (r.used || []).find(x => x.manualId === u.manualId), man = manualById(u.manualId);
-      out.push(`${[u.device, (used && used.title) || (man && man.title) || T('ui.ifuIn'), used && used.version, T('ui.pageIn', { page: u.page }), u.section].filter(Boolean).join(', ')}${u.ocr ? ` (${T('ui.ocrScan')})` : ''}:`, u.text, '');
+      out.push(`${[andMore(u.device, u.more), (used && used.title) || (man && man.title) || T('ui.ifuIn'), used && used.version, T('ui.pageIn', { page: u.page }), u.section].filter(Boolean).join(', ')}${u.ocr ? ` (${T('ui.ocrScan')})` : ''}:`, u.text, '');
     }
-    if (r.varningar && r.varningar.length) out.push(T('ui.sameWarnings') + ':', ...r.varningar.map(v => `- ${v.text} (${T('ui.devPage', { device: v.device, page: v.page })}${v.ocr ? ', ' + T('common.ocr') : ''})`), '');
+    if (r.varningar && r.varningar.length) out.push(T('ui.sameWarnings') + ':', ...r.varningar.map(v => `- ${v.text} (${T('ui.devPage', { device: andMore(v.device, v.more), page: v.page })}${v.ocr ? ', ' + T('common.ocr') : ''})`), '');
     out.push([...(r.utdrag || []), ...(r.varningar || [])].some(u => u.ocr) ? T('ui.copyOcr') : T('ui.copyPlain'));
   } else out.push(r.status === 'avvisad' ? LOCAL_TEXT.avvisad : r.noManual ? T('ui.noManual') + '.' : r.partial ? T('ui.noneInPart') + '.' : LOCAL_TEXT.saknas);
   copyText(out.join('\n').trim(), T('ui.copiedEx'));
@@ -11426,7 +11450,7 @@ function openUpload(deviceId) {
     } else {
       const d = deviceById(st.savedId), many = st.courses > 1;
       setHTML(root, html`${head()}<div class="modal-b">${steps()}
-        <div class="notice ok">${icon('check')}<div><strong>${T('upload.savedTitle')}</strong>${T('upload.savedInfo', { device: andMore(d ? d.name : T('upload.theDevice'), st.n), version: st.meta.version })}</div></div>
+        <div class="notice ok">${icon('check')}<div><strong>${T('upload.savedTitle')}</strong>${T('upload.savedInfo', { device: andMore(d ? d.name : T('upload.theDevice'), st.n - 1), version: st.meta.version })}</div></div>
         ${st.courses || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>${many ? T('share.redo', { n: st.courses }) : T('upload.redoTitle')}</strong>${st.lost ? (st.n > 1 ? T('batch.certsLost', { n: st.lost }) : T('upload.certsLost', { n: st.lost, version: oldM.version || T('upload.lastVer') })) + ' ' : ''}${st.courses ? T('upload.redoCourse', { n: st.courses }) : T('upload.newCourse')}<br>${st.n > 1 ? html`<a class="btn btn-s" href="#kompetens" data-act="kompOpen" data-tab="kurser">${T('certs.toCourses')}</a>` : html`<a class="btn btn-s" href="#kursadmin-${st.savedId}">${T('upload.toCourse')}</a>`}</div></div>` : ''}
         <p>${T('upload.nextStep')}</p>
         <div class="rowflex"><button type="button" class="btn btn-s" data-u="twin">${icon('plus', 'ic-s')}${T('share.addLike')}</button><span class="hint">${T('share.addLikeHint')}</span></div></div>
@@ -13289,7 +13313,7 @@ ACT.solvedReport = el => {
   const m = el.dataset.mid ? findMsg(el.dataset.mid) : null, s = SOLVED.get(el.dataset.ctx);
   if (m) { openReport(ticketFromMsg(m, 'nej')); return; }
   if (!s) { openReport({ source: 'nej' }); return; }
-  openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej',
+  openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej', from: s.from,
     did: s.code ? [lookedUp(s.code) + ' ' + T('tk.notSolved')] : s.did || [],
     what: s.code ? alarmWhat(s.code, s.label, { source: s.found ? 'nej' : 'saknas' }) : '' });
 };
@@ -14135,30 +14159,31 @@ function msgWhat(m, source) {
   return alarmWhat(code, r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', { source: r0 ? source : 'saknas', mt: !!(r0 && r0.entry.mt) });
 }
 function ticketFromMsg(m, source) {
-  const alarm = m.state === 'alarm', r0 = alarm ? m.alarm.results[0] : null, k = !alarm && m.res && m.res.kallor && m.res.kallor[0];
-  return { deviceId: m.deviceId || (r0 ? r0.device.id : '') || (k ? k.deviceId : ''), code: alarm ? m.code || String(m.q || '').toUpperCase() : '',
-    steps: r0 && r0.block ? r0.block.steps : [], did: chatTried(m.key, m), what: msgWhat(m, source), source };
+  const alarm = m.state === 'alarm', r0 = alarm ? m.alarm.results[0] : null, k = !alarm && m.res && m.res.kallor && m.res.kallor[0], hit = r0 || k;
+  return { deviceId: m.deviceId || (!hit || hit.more ? '' : r0 ? r0.device.id : k.deviceId), code: alarm ? m.code || String(m.q || '').toUpperCase() : '',
+    steps: r0 && r0.block ? r0.block.steps : [], from: [r0 ? r0.manual : k && manualById(k.manualId)].filter(Boolean), did: chatTried(m.key, m), what: msgWhat(m, source), source };
 }
 
 /* ----- Formuläret -----
-   Utan känd enhet (till exempel en fråga över alla enheter) väljer personen enhet i formuläret.
-   did är det personen redan har gjort i appen och är förkryssat. steps är manualens åtgärder, som personen
+   Utan känd enhet (till exempel en fråga över alla enheter) väljer personen enhet i formuläret. from är manualerna som
+   svaret kom ur, och enheterna som har dem står först i listan.
+   did är det personen redan har gjort i appen och är förkryssat. steps är åtgärderna ur den första manualen, som personen
    själv kryssar i. */
 function acuteTpl(dev, on) {
   const c = contactsOf(dev), name = c.mt.name || T('common.mtOnCall'), tel = c.mt.phone ? html`<a class="code tk-tel" href="${telHref(c.mt.phone)}">${c.mt.phone}</a>` : '';
   if (!on) return html`<p class="hint">${tel ? T('tk.ifUrgentCall', { name, tel }) : T('tk.ifUrgent', { name })}</p>`;
   return html`<div class="notice crit">${icon('phone')}<div><strong>${T('tk.urgentFault', { name })}${tel ? html`, ${tel}` : ''}</strong>${T('tk.notInstead')}</div></div>`;
 }
-function openReport({ deviceId = '', code = '', what = '', did = [], steps = [], source = 'knapp' } = {}) {
-  const dev = deviceById(deviceId), devs = devices();
+function openReport({ deviceId = '', code = '', what = '', did = [], steps = [], source = 'knapp', from = [] } = {}) {
+  const dev = deviceById(deviceId), devs = devices(), near = devs.filter(d => from.some(m => devicesOf(m).includes(d)));
   if (!dev && !devs.length) return;
   const me = S.prefs.me || {}, dept = me.dept || (dev && dev.dept) || '', serial = dev ? dev.inventoryNo || '' : '';
-  const rest = (steps || []).filter(s => !did.includes(s));
+  const rest = (steps || []).filter(s => !did.includes(s)), opts = list => list.map(d => html`<option value="${d.id}">${labelOf(d)}</option>`);
   modal(html`<form data-form="report" data-id="${dev ? dev.id : ''}" data-source="${TICKET_SOURCE[source] ? source : 'knapp'}" data-autoserial="${serial}" data-autodept="${dept}">
     <div class="modal-h"><h2 class="h2">${T('tk.formTitle')}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b">
-      ${dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${[makerLine(dev), dev.dept].filter(Boolean).join(', ')}</div></div></div>`
-        : html`<div class="field"><label for="rpDev">${T('common.device')}</label><select class="select" id="rpDev" name="dev" required data-change="rpDev"><option value="">${T('tk.pickDevice')}</option>${devs.map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`}
+      ${dev ? html`<div class="filecard">${devIcon(dev)}<div class="grow"><strong>${dev.name}</strong><div class="small muted">${[makerLine(dev), whereOf(dev)].filter(Boolean).join(', ')}</div></div></div>`
+        : html`<div class="field"><label for="rpDev">${T('common.device')}</label><select class="select" id="rpDev" name="dev" required data-change="rpDev"><option value="">${T('tk.pickDevice')}</option>${near.length && near.length < devs.length ? html`<optgroup label="${T('tk.near')}">${opts(near)}</optgroup><optgroup label="${T('tk.others')}">${opts(devs.filter(d => !near.includes(d)))}</optgroup>` : opts(devs)}</select></div>`}
       <div class="formgrid">
         <div class="field"><label for="rpSerial">${T('tk.serial')}</label><input class="input" id="rpSerial" name="serial" value="${serial}" maxlength="60" autocomplete="off"><span class="hint">${T('tk.serialHint')}</span></div>
         <div class="field"><label for="rpDept">${T('common.dept')}</label><input class="input" id="rpDept" name="dept" value="${dept}" list="rpDepts" required maxlength="60" autocomplete="off"><datalist id="rpDepts">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
@@ -14167,7 +14192,7 @@ function openReport({ deviceId = '', code = '', what = '', did = [], steps = [],
         <div class="field full"><label for="rpWhat">${T('tk.short')}</label><textarea class="textarea" id="rpWhat" name="what" required maxlength="800" placeholder="${T('tk.shortPh')}">${what}</textarea></div>
         ${did.length || rest.length ? html`<div class="field full" role="group" aria-labelledby="rpTriedL"><span class="label" id="rpTriedL">${T('tk.whatTried')}</span>
           ${did.map(t => html`<label class="check"><input type="checkbox" name="tried" value="${t}" checked><span>${t}</span></label>`)}
-          ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check" ${inLang(manualFor(dev))}><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
+          ${rest.length ? html`<span class="hint">${T('tk.stepsHint')}</span>${rest.map(t => html`<label class="check" ${inLang(manualFor(dev) || from[0])}><input type="checkbox" name="tried" value="${t}"><span>${t}</span></label>`)}` : ''}</div>` : ''}
         <div class="field full"><label for="rpMore">${T('tk.otherTried')}</label><input class="input" id="rpMore" name="more" maxlength="300"></div>
         <fieldset class="field full tk-urg" data-change="rpUrg"><legend class="label">${T('tk.howUrgent')}</legend>
           <div class="tk-urg-opts">${Object.entries(URGENCY).map(([k, l]) => html`<label class="tk-opt u-${k}"><input type="radio" name="urgency" value="${k}" ${k === 'today' ? 'checked' : ''}><span>${l}</span></label>`)}</div>
@@ -14221,7 +14246,7 @@ ACT.report = el => {
   if (!c) return;
   const m = c.mid ? findMsg(c.mid) : null;
   openReport({ deviceId: c.deviceId, code: c.code, steps: c.steps, source: c.source,
-    did: m ? chatTried(m.key, m) : c.code ? [lookedUp(c.code)] : [],
+    from: c.from, did: m ? chatTried(m.key, m) : c.code ? [lookedUp(c.code)] : [],
     what: c.code ? alarmWhat(c.code, c.label, { source: c.source, mt: c.mt }) : m ? msgWhat(m, c.source) : '' });
 };
 /* Knappen på enhetens sida: den senaste frågan eller larmkoden i chatten fylls i, om den inte redan är löst. En fråga
@@ -14921,7 +14946,7 @@ function cardNote(it, st) {
   const x = it.meta, box = (cls, ic, title, text) => html`<div class="notice ${cls}">${icon(ic)}<div>${title ? html`<strong>${title}</strong>` : ''}${text}</div></div>`;
   if (st === 'done') {
     const { lost, courses, deviceId, ids } = it.done, d = deviceById(deviceId);
-    return html`<div class="rowflex"><span class="grow">${T('batch.savedFor', { device: andMore(d ? d.name : T('batch.theDevice'), ids.length) })}</span><a class="btn btn-s" href="#enhet-${deviceId}">${T('batch.toDevice')}</a></div>
+    return html`<div class="rowflex"><span class="grow">${T('batch.savedFor', { device: andMore(d ? d.name : T('batch.theDevice'), ids.length - 1) })}</span><a class="btn btn-s" href="#enhet-${deviceId}">${T('batch.toDevice')}</a></div>
       ${lost || courses ? box('warn', 'award', courses > 1 ? T('share.redo', { n: courses }) : T('upload.redoTitle'), html`${lost ? T('batch.certsLost', { n: lost }) : ''}<br>${ids.length > 1 ? html`<a class="btn btn-s" href="#kompetens" data-act="kompOpen" data-tab="kurser">${T('certs.toCourses')}</a>` : html`<a class="btn btn-s" href="#kursadmin-${deviceId}">${T('upload.toCourse')}</a>`}`) : ''}`;
   }
   if (!it.pages) return '';
@@ -15668,8 +15693,6 @@ function uploadPlan({ dev, x, pick, saved = '', skip = [] }) {
 const uploadInfo = (d, x) => { const m = manualFor(d); return m ? T(m.issued && x.issued && m.issued > x.issued ? 'share.newer' : 'share.has', { version: verLine(m) }) : T('share.none'); };
 /* Beskedet när filen redan finns i appen som manualen m. dev är enheten som den laddas upp för. */
 const savedNote = (m, dev) => html`<div class="notice">${icon('info')}<div><strong>${T('share.savedTitle')}</strong>${dev && manualFor(dev) === m ? T('share.savedOwn') : T('share.savedFor', { list: txText(namesOf(devicesOf(m), 4)) })}</div></div>`;
-/* Enheten som manualen laddades upp för, och hur många till som har fått den. */
-const andMore = (name, n) => (n > 1 ? T('share.more', { name, n: n - 1 }) : name);
 
 /* ----- Enhetens sida ----- */
 /* Under Manual: vilka andra enheter som har samma manual. Är den ensam om den ser bara ansvariga rutan. */

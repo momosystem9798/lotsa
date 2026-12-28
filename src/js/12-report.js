@@ -41,7 +41,7 @@ ACT.solvedReport = el => {
   const m = el.dataset.mid ? findMsg(el.dataset.mid) : null, s = SOLVED.get(el.dataset.ctx);
   if (m) { openReport(ticketFromMsg(m, 'nej')); return; }
   if (!s) { openReport({ source: 'nej' }); return; }
-  openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej',
+  openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej', from: s.from,
     did: s.code ? [lookedUp(s.code) + ' ' + T('tk.notSolved')] : s.did || [],
     what: s.code ? alarmWhat(s.code, s.label, { source: s.found ? 'nej' : 'saknas' }) : '' });
 };

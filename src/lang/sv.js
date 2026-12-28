@@ -1037,7 +1037,9 @@ LANGS.sv = {
     mailNeeded: 'Lägg in minst en e-postadress till MT först.',
     setNotSaved: 'Inställningen kunde inte sparas.',
     setSaved: 'Utskicket är sparat.',
-    nShown: { one: '{n} ärende visas', other: '{n} ärenden visas' }
+    nShown: { one: '{n} ärende visas', other: '{n} ärenden visas' },
+    near: 'Enheter som svaret gäller',
+    others: 'Andra enheter'
   },
   /* Värderapporten (12-report.js) */
   rep: {
