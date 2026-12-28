@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { phone, visit, tap, asRole, measure, STAFF, ADMIN, SOLO } from './mobil.mjs';
+import { accessible, listen } from './a11y.mjs';
 import { pdfFile, textFile, broken, locked, batchFiles, bigManual, holdPdf, UNIK } from './filer.mjs';
 import { LANG_CODES, SAVED, appBox, langTexts, formsOf, namesIn, codeUse, wordsOf, shownText, strange, swedishInCode } from './sprak.mjs';
 
@@ -173,9 +174,9 @@ await test('a456-enhet', async () => {
     deviceById: () => device,
     addDoc: () => { throw new Error('Felanmälan får inte sparas med personnummer i kodfältet'); }
   });
-  vm.runInNewContext('toast = msg => messages.push(msg)', Object.assign(box, { messages }));
-  await vm.runInNewContext("FORM.report({ dataset: { id: 'test' } })", box);
-  expect(messages.some(msg => msg.includes('personnummer')), 'felanmälans kodfält kontrolleras före lagring');
+  vm.runInNewContext('badField = (el, msg) => messages.push(el.name + ": " + msg)', Object.assign(box, { messages, elements: [...fields].map(([name, value]) => ({ name, value })) }));
+  await vm.runInNewContext("FORM.report({ dataset: { id: 'test' }, elements })", box);
+  expect(messages.length === 1 && messages[0].startsWith('code: ') && messages[0].includes('personnummer'), 'felanmälans kodfält kontrolleras före lagring: ' + messages);
   expect(!isCodeQuery('Flow 300'), 'modellen behandlas som enhet');
   expect((await alarmEvidence('E7')).textHits?.length === 1, 'en kod i manualen räcker som belägg');
   expect((await alarmEvidence('E8')).notFound, 'saknad kod ger inget belägg');
@@ -2157,17 +2158,20 @@ await test('rapport-siffror', async () => {
   expect((await txt(page, '.rep-formula')).replace(/\s+/g, ' ').includes('4 ärenden lösta utan MT × 20 min × 450 kr/h'), 'formeln och antagandena visas: ' + await txt(page, '.rep-formula'));
   expect(/E-23\s*Testpump X1\s*2/.test(await txt(page, '[data-k="codes"]')), 'E-23 och E23 räknas som samma larmkod: ' + await txt(page, '[data-k="codes"]'));
   const devs = await txt(page, '[data-k="devs"]');
-  expect(/Testpump X1\s*5[\s\S]*Testsug S2\s*3/.test(devs), 'frågor per enhet: ' + devs);
+  expect(/Testpump X1\s*75 % lösta utan MT\s*5[\s\S]*Testsug S2\s*50 % lösta utan MT\s*3/.test(devs), 'frågor per enhet, och hur många av dem som löstes: ' + devs);
   await page.screenshot({ path: SHOTS + '/52-rapport.png' });
-  /* Diagrammet är en grupp, så att varje stapel kan läsas upp för sig. */
-  const bars = page.getByRole('group', { name: 'Frågor per dag, 30 staplar. Totalt 8 frågor, 4 lösta utan MT och 2 inte lösta.' }).getByRole('img');
-  expect(await bars.count() === 30, 'varje stapel har en egen text för skärmläsare: ' + await bars.count());
-  /* Tabellvyn summerar till samma antal. */
+  /* En skärmläsare får en sammanfattning av diagrammet. Siffrorna för varje dag står i tabellen. */
+  expect(await page.getByRole('img', { name: 'Frågor per dag, 30 staplar. Totalt 8 frågor, 4 lösta utan MT och 2 inte lösta.', exact: true }).count() === 1, 'diagrammet läses upp som en sammanfattning');
+  expect(await page.locator('[data-rchart] .hit').count() === 30, 'en stapel för varje dag');
+  /* Tabellvyn har en rad för varje dag och summerar till samma antal. */
   await page.click('.chart:has([data-rchart]) [data-act="vizTable"]');
-  const tot = await page.$$eval('.chart:has([data-rchart]) .chart-table tbody tr', trs => trs.reduce((a, tr) => a + Number(tr.children[1].textContent), 0));
-  expect(tot === 8, 'tabellen summerar till 8: ' + tot);
-  /* 90 dagar tar med frågan för 40 dagar sedan. */
+  const perDay = await page.$$eval('.chart:has([data-rchart]) .chart-table tbody tr', trs => trs.map(tr => Number(tr.children[1].textContent)));
+  expect(perDay.length === 30 && perDay.reduce((a, n) => a + n, 0) === 8, 'tabellen har alla dagar och summerar till 8: ' + perDay.join(' '));
+  /* 90 dagar tar med frågan för 40 dagar sedan. Tabellen är kvar när perioden byts, tills man väljer diagrammet igen. */
   await page.click('[data-act="repDays"][data-n="90"]');
+  await page.waitForFunction(() => document.querySelector('[data-k="n"] .kpi-value').textContent.trim() === '9');
+  expect(await page.isVisible('.chart:has([data-rchart]) .chart-table'), 'tabellvalet är kvar när perioden byts');
+  await page.click('.chart:has([data-rchart]) [data-act="vizTable"]');
   await page.waitForSelector('[data-rchart] svg');
   expect(await kv('n') === '9' && await save() === '750kr', '90 dagar: nio frågor och 750 kr: ' + await kv('n') + ' ' + await save());
   /* Egen period runt frågan för 100 dagar sedan. */
@@ -2707,7 +2711,7 @@ await test('dubbelklick', async () => {
   /* Det personalen gör loggas utan person, och ärendet säger inte vem som anmälde. */
   const own = [...await auditOf(page, 'report'), ...await auditOf(page, 'flag')], [t] = await savedTickets(page);
   expect(own.length === 2 && own.every(e => e.by === ''), 'händelseloggen är utan person: ' + JSON.stringify(own));
-  expect(Object.keys(t).sort().join() === 'code,createdAt,deviceId,dept,id,outOfService,serial,source,status,tried,updatedAt,urgency,what'.split(',').sort().join(), 'ärendet har inget fält för personen: ' + Object.keys(t).sort());
+  expect(Object.keys(t).sort().join() === 'code,createdAt,deviceId,dept,id,lang,outOfService,serial,source,status,tried,triedLang,updatedAt,urgency,what'.split(',').sort().join(), 'ärendet har inget fält för personen: ' + Object.keys(t).sort());
   await asAdmin(page);
   await go(page, '#kompetens');
   await page.click('[data-act="kompAdd"]');
@@ -2880,7 +2884,7 @@ await test('felanmalan-i-foljd', async () => {
   await page.waitForTimeout(400);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
-  expect(await focusOn(page) === 'tkTab', 'raden har lämnat listan: fokus går till fliken: ' + await focusOn(page));
+  expect(await focusOn(page) === 'tkTabs-open', 'raden har lämnat listan: fokus går till fliken: ' + await focusOn(page));
   await ctx.close();
 });
 
@@ -3056,7 +3060,7 @@ const demoStep = async (page, n, lang = 'sv') => {
   await page.waitForTimeout(80);
   const s = await page.evaluate(() => {
     const $ = q => document.querySelector(q), box = q => { const b = $(q).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
-    return { title: $('.tour-pop h3').textContent, badge: $('.tour-pop .badge').textContent, banner: $('#banner').textContent.trim(), pop: box('.tour-pop'), hole: box('.tour-hole'), text: document.body.innerText,
+    return { title: $('.tour-pop h2').textContent, badge: $('.tour-pop .badge').textContent, banner: $('#banner').textContent.trim(), pop: box('.tour-pop'), hole: box('.tour-hole'), text: document.body.innerText,
       btns: [...document.querySelectorAll('.tour-pop .btn')].map(b => b.getBoundingClientRect()).map(b => [Math.round(b.top), Math.round(b.height)]),
       fits: document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && $('#main').scrollWidth <= $('#main').clientWidth, w: innerWidth, h: innerHeight };
   });
@@ -4181,17 +4185,17 @@ await test('ryms-pa-skarmen', async () => {
   }
 });
 
-/* Mobilgenomgången (mobil.mjs): varje scen visas, sparas som skärmbild och mäts. Varje fel blir en egen rad i resultatet.
-   check är en kontroll till, som svarar med felet eller med en tom text. */
-const walk = async (page, scenes, prefix = 'mobil', check = null) => {
+/* Genomgången av scenerna i mobil.mjs: varje scen visas, sparas som skärmbild och kontrolleras. fits är måtten för en
+   telefon och accessible det som går att mäta av tillgängligheten (a11y.mjs). En kontroll svarar med en lista med fel eller
+   med ett fel som text, och varje fel blir en egen rad i resultatet. */
+const fits = page => page.evaluate(measure);
+const walk = async (page, scenes, prefix = 'mobil', checks = [fits, accessible]) => {
   await page.addStyleTag({ content: '*{-webkit-tap-highlight-color:transparent}' }); /* annars syns det senaste trycket på bilden */
   for (const [name, steps] of scenes) {
     try { await steps(page); } catch (e) { throw new Error(`Scenen ${name} gick inte att visa. ${e.message}`); }
     await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
     await page.screenshot({ path: `${SHOTS}/${prefix}-${name}.png` });
-    (await page.evaluate(measure)).forEach(x => errors.push(`${name}: ${x}`));
-    const more = check && await check(page);
-    if (more) errors.push(`${name}: ${more}`);
+    for (const check of checks) for (const x of [await check(page)].flat()) if (x) errors.push(`${name}: ${x}`);
   }
 };
 for (const [name, role, scenes] of [['mobil-personal', 'staff', STAFF], ['mobil-ansvarig', 'admin', ADMIN], ['mobil-fristaende', '', SOLO]]) {
@@ -4203,16 +4207,16 @@ for (const [name, role, scenes] of [['mobil-personal', 'staff', STAFF], ['mobil-
   });
 }
 
-/* Samma scener en gång till på engelska: varje sida, dialog och läge i appen. Engelska ord är ibland längre än de svenska,
-   så måtten mäts igen, och varje ord på skärmen ska vara engelskt. TYPED är det som scenerna och den simulerade AI:n själva
+/* Samma scener en gång till på engelska, i mörkt läge: varje sida, dialog och läge i appen. Engelska ord är ibland längre än
+   de svenska, så måtten mäts igen, och varje ord på skärmen ska vara engelskt. TYPED är det som scenerna och den simulerade AI:n själva
    skriver. kurs-utan-text är inte med: den behöver den svenska exempelmanualens utgåva. */
 const TYPED = ['zzzz', 'What dose should I give?', 'The display is black.', 'Testa Testsson', 'Testpump X1', 'testpump.pdf', 'Fingera Medical', 'Lux 7', '230 V ~ 50 Hz, 90 VA'];
 for (const [name, role, scenes] of [['mobil-engelska-personal', 'staff', STAFF], ['mobil-engelska-ansvarig', 'admin', ADMIN], ['mobil-engelska-fristaende', '', SOLO]]) {
   await test(name, async () => {
     const files = (await batchFiles()).map(f => f.name), known = [...files, ...TYPED];
-    const { ctx, page } = await open(browser, { noClaude: !role, ctx: await phone(browser, { locale: 'en-GB' }) });
+    const { ctx, page } = await open(browser, { noClaude: !role, ctx: await phone(browser, { locale: 'en-GB', colorScheme: 'dark' }) });
     if (role) await asRole(page, role);
-    await walk(page, scenes.filter(([scene]) => scene !== 'kurs-utan-text'), 'mobil-en', p => notEnglish(p, known));
+    await walk(page, scenes.filter(([scene]) => scene !== 'kurs-utan-text'), 'mobil-en', [fits, p => notEnglish(p, known), accessible]);
     await ctx.close();
   });
 }
@@ -4226,6 +4230,33 @@ await test('mobil-bredder', async () => {
     await ctx.close();
   }
 });
+
+/* Samma scener i ett brett fönster på en dator, utan måtten för en telefon. Menyn Mer finns bara i mobilen. Ansvariga ser
+   appen i mörkt läge, så att båda lägenas färger mäts även här. */
+for (const [name, role, scenes, colorScheme] of [['dator-personal', 'staff', STAFF, 'light'], ['dator-ansvarig', 'admin', ADMIN, 'dark']]) {
+  await test(name, async () => {
+    const { ctx, page } = await open(browser, { ctx: await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 900 }, hasTouch: true, reducedMotion: 'reduce', colorScheme }) });
+    await asRole(page, role);
+    await walk(page, scenes.filter(([scene]) => !/mer$/.test(scene)), 'dator', [accessible]);
+    await ctx.close();
+  });
+}
+
+/* Texten större (WCAG 1.4.10 och 1.4.12). En dator med appen förstorad till 400 % har plats för 320 x 256 px, och den som läser
+   lättare med mer luft kan öka avståndet mellan rader, ord och bokstäver. Allt ska ändå få plats, utan att rullas i sidled.
+   Tabeller med siffror får rullas i sin egen ruta. Exempeltexten i ett fält får kortas av, för fältet har också en etikett. */
+const roomy = async page => (await fits(page)).filter(x => !/har inte plats för|chart-table|saknar knapp längst ner/.test(x));
+const AIR = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
+for (const [name, scale, role, scenes, device, style] of [['personal', 'forstorad', 'staff', STAFF, { width: 320, height: 256 }], ['ansvarig', 'forstorad', 'admin', ADMIN, { width: 320, height: 256 }],
+  ['personal', 'textavstand', 'staff', STAFF, { locale: 'en-GB' }, AIR], ['ansvarig', 'textavstand', 'admin', ADMIN, { locale: 'en-GB' }, AIR]]) {
+  await test(`mobil-${scale}-${name}`, async () => {
+    const { ctx, page } = await open(browser, { ctx: await phone(browser, device) });
+    await asRole(page, role);
+    if (style) await page.addStyleTag({ content: style });
+    await walk(page, scenes.filter(([scene]) => !device.locale || scene !== 'kurs-utan-text'), scale, [roomy]);
+    await ctx.close();
+  });
+}
 
 /* Med en hand och tangentbordet framme: det man letar efter syns utan att man rullar, och knapparna ligger vid tummen.
    430 px är ungefär det som blir kvar av höjden när tangentbordet är uppe. */
@@ -4306,6 +4337,495 @@ await test('mobil-en-hand', async () => {
   }, 'data:image/png;base64,' + (await small.page.screenshot({ path: SHOTS + '/mobil-340-arende.png' })).toString('base64'));
   expect(!holes, `hela skärmen är målad, även dialogens hörn: ${holes} omålade bildpunkter`);
   await small.ctx.close();
+});
+
+/* ----- Tangentbord och skärmläsare -----
+   Det som går att mäta på en stillastående sida ligger i a11y.mjs och körs i varje scen. Här prövas det som händer när någon
+   trycker, tabbar och skriver. */
+const press = async (page, sel, key = 'Enter') => { await page.locator(sel).first().focus(); await page.keyboard.press(key); await page.waitForTimeout(120); };
+const holder = page => page.evaluate(() => { const a = document.activeElement; return `${a.tagName} ${(a.getAttribute('aria-label') || a.textContent).replace(/\s+/g, ' ').trim()}`.slice(0, 70); });
+
+/* Den första tabben visar knappen som hoppar förbi menyn. På en ny sida får rubriken fokus, så att skärmläsaren säger
+   vilken sida det är, och webbläsarens flik heter som sidan. */
+await test('tangentbord-sidor', async () => {
+  const { ctx, page } = await open(browser);
+  await page.keyboard.press('Tab');
+  const skip = await page.evaluate(() => { const a = document.activeElement, b = a.getBoundingClientRect(); return { act: a.dataset.act, seen: a.checkVisibility({ opacityProperty: true }) && b.top >= 0 && b.left >= 0, h: b.height }; });
+  expect(skip.act === 'skip' && skip.seen && skip.h >= 44, 'den första tabben visar Hoppa till innehållet: ' + JSON.stringify(skip));
+  await page.keyboard.press('Enter');
+  expect(await holder(page) === 'H1 Vad behöver du hjälp med?', 'knappen går till rubriken: ' + await holder(page));
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.querySelector('#view').contains(document.activeElement)), 'nästa tabb går vidare i innehållet: ' + await holder(page));
+  await press(page, '#nav [href="#larm"]');
+  expect(await holder(page) === 'H1 Larmkod' && await page.title() === 'Larmkod – Cleamu', `Enter i menyn går till sidans rubrik: ${await holder(page)}, ${await page.title()}`);
+  await asAdmin(page);
+  const titles = [], bad = [];
+  for (const r of ALL_ROUTES) {
+    await go(page, '#' + r);
+    const s = await page.evaluate(() => {
+      const h = [...document.querySelectorAll('#view h1')].filter(x => x.getClientRects().length), name = h[0] && (h[0].dataset.title || h[0].textContent.trim());
+      return { n: h.length, name, focus: document.activeElement === h[0], title: document.title, here: [...document.querySelectorAll('.rail [aria-current]')].map(x => x.getAttribute('aria-current') + ' ' + x.hash) };
+    });
+    titles.push(s.title);
+    if (s.n !== 1 || !s.focus) bad.push(`#${r}: ${s.n} rubriker, fokus på ${await holder(page)}`);
+    if (r === 'hem' ? !s.title.startsWith('Cleamu – ') : s.title !== s.name + ' – Cleamu') bad.push(`#${r}: titeln är ${s.title}`);
+    if (s.here.length !== 1 || (s.here[0] !== 'page #' + r && !s.here[0].startsWith('true '))) bad.push(`#${r}: platsen i menyn är ${s.here.join(', ') || 'inte markerad'}`);
+  }
+  expect(!bad.length, bad.join('\n'));
+  expect(new Set(titles).size === titles.length, 'alla sidor har olika titlar: ' + titles.join(' | '));
+  await ctx.close();
+});
+
+/* Varje sorts dialog öppnas med Enter. Den har ett namn, sidan under går inte att nå, Tab stannar i dialogen och når allt som
+   går att trycka på, och Esc stänger. Fokus går tillbaka till knappen som öppnade den. */
+const DIALOGS = [
+  ['larm', '#view [data-act="photo"]'],
+  ['enhet-flow300', '#devHead [data-act="ticketNew"]'],
+  ['enhet-flow300', '#devHead [data-act="editDevice"]'],
+  ['enhet-flow300', '#devTabs [data-tab="kort"]', '#devPanel [data-act="cardSteps"]'],
+  ['enhet-flow300', '#devTabs [data-tab="kort"]', '#devPanel [data-act="cardSrc"]'],
+  ['arenden', '#tkList [data-act="ticketOpen"]'],
+  ['granska', '#revTabs [data-tab="gaps"]', '#revBody [data-act="gapTip"]'],
+  ['kompetens', '[data-act="kompAdd"]'],
+  ['kompetens', '[data-act="kompRemove"]'],
+  ['manualer', '#view .page-head [data-act="upload"]'],
+  ['installningar', '[data-act="resetDemo"]']
+];
+await test('tangentbord-dialoger', async () => {
+  const { ctx, page } = await open(browser), bad = [];
+  await asAdmin(page);
+  for (const [route, ...way] of DIALOGS) {
+    const opener = way.at(-1), say = s => bad.push(`#${route} ${opener}: ${s}`);
+    await go(page, '#' + route);
+    for (const sel of way) await press(page, sel);
+    await page.waitForSelector('#overlays [role="dialog"]');
+    await page.waitForTimeout(150);
+    const d = await page.evaluate(() => {
+      const box = document.querySelector('#overlays [role="dialog"]'), name = box.getAttribute('aria-label') || (document.getElementById(box.getAttribute('aria-labelledby')) || { textContent: '' }).textContent;
+      window.__stops = [...box.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]')].filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.checkVisibility({ visibilityProperty: true }));
+      /* Bara den valda knappen i en grupp nås med Tab. Pilarna går mellan de andra. */
+      const group = el => el.type === 'radio' && window.__stops.filter(x => x.type === 'radio' && x.name === el.name);
+      window.__stops = window.__stops.filter(el => !group(el) || el === (group(el).find(x => x.checked) || group(el)[0]));
+      return { name: name.trim(), modal: box.getAttribute('aria-modal'), inert: document.querySelector('#app').inert, inside: box.contains(document.activeElement), n: window.__stops.length + 4 * box.querySelectorAll('[type="date"]').length }; /* i ett datumfält stannar Tab på dag, månad och år */
+    });
+    if (!d.name || d.modal !== 'true' || !d.inert || !d.inside) say('namn, modal, spärrad sida och fokus: ' + JSON.stringify(d));
+    for (const key of ['Tab', 'Shift+Tab']) {
+      await page.evaluate(() => { window.__met = new Set(); });
+      let out = 0;
+      for (let i = 0; i < d.n + 1; i++) {
+        await page.keyboard.press(key);
+        if (!await page.evaluate(() => { window.__met.add(document.activeElement); return document.querySelector('#overlays [role="dialog"]').contains(document.activeElement); })) out++;
+      }
+      const missed = await page.evaluate(() => window.__stops.filter(x => !window.__met.has(x)).map(x => x.outerHTML.slice(0, 80)));
+      if (out || missed.length) say(`${key} lämnar dialogen ${out} gånger och missar ${missed.join(', ') || 'inget'}`);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(60);
+    const back = await page.evaluate(sel => ({ open: document.querySelector('#overlays').children.length, inert: document.querySelector('#app').inert, back: document.activeElement === document.querySelector(sel) }), opener);
+    if (back.open || back.inert || !back.back) say(`Esc stänger och fokus går tillbaka: ${JSON.stringify(back)}, ${await holder(page)}`);
+  }
+  expect(!bad.length, bad.join('\n'));
+  await ctx.close();
+});
+
+/* Pilarna, Home och End går mellan flikarna utan att välja. Enter väljer, fokus är kvar på fliken och innehållet heter som
+   den valda fliken. */
+await test('tangentbord-flikar', async () => {
+  const { ctx, page } = await open(browser), bad = [];
+  await asAdmin(page);
+  for (const [route, list] of [['enhet-flow300', 'devTabs'], ['granska', 'revTabs'], ['kompetens', 'kompTabs'], ['arenden', 'tkTabs'], ['logg', 'logTabs']]) {
+    await go(page, '#' + route);
+    const look = () => page.evaluate(id => {
+      const box = document.getElementById(id), tabs = [...box.querySelectorAll('[role="tab"]')], a = document.activeElement, name = document.getElementById(box.getAttribute('aria-labelledby')), panel = document.querySelector('#view [role="tabpanel"]');
+      return { n: tabs.length, at: tabs.indexOf(a), on: tabs.map((t, i) => (t.getAttribute('aria-selected') === 'true' ? i : -1)).filter(i => i >= 0).join(), list: name && name.textContent.trim(), panel: panel && tabs.findIndex(t => t.id === panel.getAttribute('aria-labelledby') && t.getAttribute('aria-controls') === panel.id) };
+    }, list);
+    const step = async key => { await page.keyboard.press(key); await page.waitForTimeout(80); return look(); };
+    await page.locator(`#${list} [role="tab"]`).first().focus();
+    const s0 = await look(), last = s0.n - 1;
+    const s1 = await step('ArrowRight'), s2 = await step('End'), s3 = await step('ArrowRight'), s4 = await step('ArrowLeft'), s5 = await step('Home'), s6 = await step('ArrowRight'), s7 = await step('Enter');
+    if ([s1, s2, s3, s4, s5, s6].map(s => s.at).join() !== [1, last, 0, last, 0, 1].join()) bad.push(`#${list}: pilarna går till ${[s1, s2, s3, s4, s5, s6].map(s => s.at).join()}`);
+    if (s0.on !== '0' || s6.on !== '0' || s7.on !== '1' || s7.at !== 1) bad.push(`#${list}: vald flik är ${s0.on}, ${s6.on} efter pilarna och ${s7.on} efter Enter, fokus på ${s7.at}`);
+    if (!s0.list || s0.panel !== 0 || s7.panel !== 1) bad.push(`#${list}: heter ${s0.list}, och innehållet hör till flik ${s0.panel} och sedan ${s7.panel}`);
+  }
+  expect(!bad.length, bad.join('\n'));
+  await ctx.close();
+});
+
+/* När sidan ritas om efter ett tryck är fokus kvar på samma sak. Försvinner den går fokus till raden som tog platsen, men
+   aldrig till en knapp i den: den som trycker Enter två gånger ska inte godkänna eller ta bort nästa rad av misstag. */
+await test('tangentbord-rader', async () => {
+  const { ctx, page } = await open(browser, { hash: '#enheter' });
+  const row = () => page.evaluate(() => { const a = document.activeElement; return { act: a.dataset.act || '', id: a.dataset.id || '', name: a.getAttribute('aria-label') || a.textContent.trim(), tag: a.tagName, group: a.getAttribute('role') === 'group' }; });
+  /* Favoriterna ligger först i listan, så enheten flyttar sig. */
+  const star = page.locator('#devList [data-act="fav"][aria-pressed="false"]').last(), id = await star.getAttribute('data-id');
+  await star.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(x => document.querySelector(`#devList [data-act="fav"][data-id="${x}"]`).getAttribute('aria-pressed') === 'true', id);
+  let at = await row();
+  expect(at.act === 'fav' && at.id === id, 'stjärnan på samma enhet har fokus: ' + JSON.stringify(at));
+
+  await asAdmin(page);
+  await go(page, '#granska');
+  const tips = () => page.locator('#revBody [data-act="tipDecide"][data-v="approved"]').count();
+  const n = await tips(), next = await page.locator('#revBody .row').nth(1).locator('strong').first().innerText();
+  await press(page, '#revBody [data-act="tipDecide"][data-v="approved"]');
+  await page.waitForFunction(k => document.querySelectorAll('#revBody [data-act="tipDecide"][data-v="approved"]').length === k, n - 1);
+  at = await row();
+  expect(!at.act && at.group && at.name === next, `nästa tips (${next}) har fokus, men inte dess knappar: ${JSON.stringify(at)}`);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  expect(await tips() === n - 1, 'ett tryck till på Enter godkänner inte nästa tips');
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(name => document.activeElement.closest('.row').textContent.includes(name), next), 'nästa tabb går till knapparna i samma rad: ' + await holder(page));
+
+  await go(page, '#kompetens');
+  const people = () => page.$$eval('[data-act="kompRemove"]', l => l.map(b => b.getAttribute('aria-label')));
+  const before = await people();
+  await press(page, '[data-act="kompRemove"]');
+  await page.waitForSelector('.modal [data-x="yes"]');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(k => document.querySelectorAll('[data-act="kompRemove"]').length === k, before.length - 1);
+  await page.waitForTimeout(100);
+  at = await row();
+  expect(at.act !== 'kompRemove' && at.tag !== 'BODY', 'fokus går till raden som tog platsen, inte till dess knapp: ' + JSON.stringify(at));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  expect((await people()).length === before.length - 1 && !(await page.locator('.modal').count()), 'ett tryck till på Enter tar inte bort någon');
+  await ctx.close();
+});
+
+/* Varje sorts knapp och länk på varje sida trycks med Enter, och varje sorts knapp i dialogen som öppnas. Efteråt har något
+   fokus, och det syns. Annars får den som använder tangentbord börja om överst på sidan. */
+for (const [name, role] of [['tangentbord-knappar-personal', 'staff'], ['tangentbord-knappar-ansvarig', 'admin']]) {
+  await test(name, async () => {
+    const { ctx, page } = await open(browser), bad = [];
+    let n = 0;
+    page.on('filechooser', () => {}); /* annars öppnas webbläsarens egen ruta */
+    await (role === 'admin' ? asAdmin : asStaff)(page);
+    await page.evaluate(() => {
+      window.__kinds = area => {
+        const root = area ? document.querySelector(area) : [...document.querySelectorAll('#overlays > *')].at(-1), out = new Map();
+        for (const el of root ? root.querySelectorAll('button,a[href],summary') : []) {
+          const href = el.getAttribute('href') || '', kind = el.dataset.act || Object.entries(el.dataset).map(x => x.join('=')).join() || href.replace(/-.*/, '') || el.textContent.trim();
+          if (!out.has(kind) && !el.disabled && el.tabIndex >= 0 && el.checkVisibility({ visibilityProperty: true }) && !/^(?:tel|mailto|http)/.test(href)) out.set(kind, el);
+        }
+        return out;
+      };
+      /* Klart när inget har ändrats på 90 ms. */
+      window.__calm = () => new Promise(done => {
+        let t = 0;
+        const end = () => { o.disconnect(); clearTimeout(t); clearTimeout(max); done(); }, wait = () => { clearTimeout(t); t = setTimeout(end, 90); }, o = new MutationObserver(wait), max = setTimeout(end, 900);
+        o.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true }); wait();
+      });
+    });
+    const calm = () => page.evaluate(() => window.__calm());
+    const visitAgain = async route => {
+      for (let i = 0; i < 6 && await page.evaluate(() => document.querySelector('#overlays').children.length || document.querySelector('.tour-pop')); i++) { await page.keyboard.press('Escape'); await calm(); }
+      await page.evaluate(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); location.hash = '#om'; });
+      await page.waitForTimeout(30);
+      await page.evaluate(h => { location.hash = h; }, '#' + route);
+      await calm();
+    };
+    const hit = async (area, kind) => {
+      const ok = await page.evaluate(([a, k]) => { const el = window.__kinds(a).get(k); if (el) el.focus(); return !!el; }, [area, kind]);
+      if (ok) { await page.keyboard.press('Enter'); await calm(); }
+      return ok;
+    };
+    const check = async what => {
+      n++;
+      const s = await page.evaluate(() => {
+        const a = document.activeElement, b = a.getBoundingClientRect(), top = document.querySelector('.tour-pop') || [...document.querySelectorAll('#overlays > *')].at(-1);
+        return a === document.body ? 'inget har fokus' : top && !top.contains(a) ? 'fokus ligger utanför dialogen' : b.bottom < 0 || b.top > innerHeight ? 'det som har fokus syns inte' : '';
+      });
+      if (s) bad.push(`${what}: ${s}`);
+    };
+    for (const route of ALL_ROUTES.filter(r => role === 'admin' || !/^(?:oversikt|rapport|arenden|granska|kompetens|kursadmin.*|manualer|uppladdning|logg|installningar)$/.test(r))) {
+      await visitAgain(route);
+      for (const kind of await page.evaluate(() => [...window.__kinds('#view').keys()])) {
+        await visitAgain(route);
+        if (!await hit('#view', kind)) continue;
+        await check(`#${route}, ${kind}`);
+        if (/^(?:tour|demo)$/.test(kind)) continue; /* har egna tester */
+        for (const k of await page.evaluate(() => [...window.__kinds('').keys()])) {
+          await visitAgain(route);
+          if (await hit('#view', kind) && await hit('', k)) await check(`#${route}, ${kind} och sedan ${k}`);
+        }
+      }
+    }
+    expect(!bad.length, `${bad.length} av ${n} tryck:\n${bad.join('\n')}`);
+    expect(n > (role === 'admin' ? 100 : 35), 'alla knappar provas: ' + n);
+    await ctx.close();
+  });
+}
+
+/* Det som ändras på sidan utan att fokus flyttas dit ska sägas, och bara en gång. hear jämför det som sägs efter ett steg med
+   det som väntas: hela texten, eller ett mönster när den är lång. Efter ett tomt hear ska det vara tyst: då säger knappen
+   eller dialogen själv vad som hände. */
+const ears = async page => {
+  const said = await listen(page), wrong = [];
+  const hear = async (what, ...want) => {
+    const got = await said(want.length);
+    if (got.length !== want.length || want.some((w, i) => (w instanceof RegExp ? !w.test(got[i]) : w !== got[i]))) wrong.push(`${what}: ${JSON.stringify(got).slice(0, 300)}`);
+  };
+  return { said, hear, wrong, type: async (sel, text) => { await page.locator(sel).focus(); await page.keyboard.type(text, { delay: 40 }); } };
+};
+/* Fältet som har fokus: om det är märkt som fel, och texten som hör till det. */
+const fieldErr = page => page.evaluate(() => { const a = document.activeElement; return [a.id, a.getAttribute('aria-invalid') || '', (a.getAttribute('aria-describedby') || '').split(' ').filter(Boolean).map(i => document.getElementById(i).textContent.trim()).join(' ')].join('|'); });
+
+await test('skarmlasare-personal', async () => {
+  const { ctx, page } = await open(browser, { mock: { slow: 500 } }), { said, hear, wrong, type } = await ears(page);
+  await type('#omni', 'flow');
+  await hear('förslag i sökrutan', '2 förslag under sökrutan');
+  await page.fill('#omni', '19121212-1212'); await page.keyboard.press('Enter');
+  await hear('personnummer när fältet redan har fokus', 'Texten ser ut att innehålla ett personnummer. Ta bort det.');
+
+  await go(page, '#enheter'); await said();
+  await type('#devSearch', 'sug'); await hear('sök enhet', '1 enhet visas');
+  await page.fill('#devSearch', 'zzz'); await hear('sökning utan träff', 'Ingen utrustning matchar sökningen');
+  await page.click('[data-act="clearFilters"]'); await hear('rensa', '6 enheter visas');
+  await page.click('.chip:has-text("IVA")'); await hear('filter', '2 enheter visas');
+  await page.click('#devList [data-act="fav"] >> nth=0'); await hear('favorit');
+
+  await go(page, '#enhet-flow300'); await said();
+  await page.click('.shortcut >> nth=0'); await hear('fråga till AI:n', 'Söker i manualen', /^Infusionspump Flow 300 .*Rev D Sida \d/);
+  await page.click('[data-act="fb"][data-v="1"]'); await hear('tummen upp');
+  await page.fill('.composer textarea', 'Patient 19121212-1212 har larm'); await page.keyboard.press('Enter');
+  await hear('personnummer i chatten', 'Frågan skickades inte. Texten ser ut att innehålla ett personnummer. Ta bort alla patientuppgifter och ställ frågan igen.');
+  await page.fill('.composer textarea', 'Vilken dos ska jag ge?'); await page.keyboard.press('Enter');
+  await hear('fråga om en patient', /^Ingen klinisk bedömning\. Cleamu gör inga kliniska bedömningar\./);
+  await page.fill('.composer textarea', 'E-23'); await page.keyboard.press('Enter'); await hear('larmkod i chatten', /^E-23 OCKLUSION NEDSTRÖMS/);
+  await page.click('[data-tab="larm"]'); await said();
+  await page.click('#devPanel .codechip'); await hear('larmkod på fliken', 'Slår upp E-07', /^E-07 LUFT I SLANG/);
+  await page.click('[data-tab="manual"]'); await said();
+  await type('[data-input="manualSearch"]', 'batteri'); await hear('sök i manualen', '3 sidor med träff');
+  await page.click('[data-tab="kort"]'); await said();
+  await page.click('[data-act="cardSteps"]'); await hear('steg för steg öppnas');
+  expect((await fieldErr(page)).startsWith('||') && await page.evaluate(() => document.getElementById(document.querySelector('.steps').getAttribute('aria-describedby')).textContent.includes('Steg 1 av 7')), 'dialogens beskrivning är det första steget');
+  await page.click('.steps [data-s="n"]'); await hear('nästa steg', /^Steg 2 av 7 Tryck på PÅ\/AV/);
+  await page.keyboard.press('Escape'); await said();
+  await page.click('[data-act="cardSrc"] >> nth=0'); await page.waitForSelector('.drawer .paper'); await said();
+  await page.click('.drawer [data-pg="1"]'); await hear('nästa sida i manualen', 'Sida 5');
+  await page.keyboard.press('Escape');
+
+  await go(page, '#natt'); await said();
+  await page.click('.nbtn[data-k="start"]'); await hear('nattläget, starta', /^Anslut nätkabeln/);
+  await page.click('.nbtn[data-k="alarm"]'); await hear('nattläget, larm: fältet får fokus');
+  await page.fill('#nCode', 'E-23'); await page.keyboard.press('Enter'); await hear('nattläget, larmkod', 'Slår upp E-23', /^E-23 OCKLUSION/);
+  await page.fill('#nQ', 'Hur låser jag knapparna?'); await page.keyboard.press('Enter'); await hear('nattläget, fråga', 'Söker i manualen', /^Infusionspump Flow 300/);
+
+  await go(page, '#larm'); await said();
+  await page.fill('#alCode', 'E-23'); await page.keyboard.press('Enter'); await hear('larmkod', 'Slår upp E-23', /^E-23 OCKLUSION/);
+  await page.click('[data-act="alarmReport"]'); await hear('felanmälan öppnas');
+  await page.click('.tk-opt.u-acute'); await hear('akut fel', /^Akut fel: ring MT-jour, .*08-465 004 10/);
+  /* Ett fel i ett fält läses upp av fältet självt. Det får fokus och är märkt tills texten ändras. */
+  await page.fill('#rpWhat', 'Patient 19121212-1212'); await page.click('.modal .btn-primary'); await hear('fel i ett fält');
+  expect(await fieldErr(page) === 'rpWhat|true|Texten ser ut att innehålla ett personnummer. Ta bort det och försök igen.', 'fältet är märkt: ' + await fieldErr(page));
+  await page.keyboard.press('End'); await page.keyboard.type('x');
+  expect(await fieldErr(page) === 'rpWhat||' && !await page.locator('.field-err').count(), 'märkningen försvinner när texten ändras: ' + await fieldErr(page));
+  await page.fill('#rpWhat', 'Displayen är svart'); await page.click('.modal .btn-primary'); await page.waitForSelector('.modal .h2:has-text("Felanmälan sparad")');
+  expect(await page.evaluate(() => document.querySelector('.modal').contains(document.activeElement)), 'fokus ligger i dialogen som säger att anmälan är sparad');
+  expect(!wrong.length, wrong.join('\n'));
+  await ctx.close();
+});
+
+await test('skarmlasare-ansvarig', async () => {
+  const { ctx, page } = await open(browser), { said, hear, wrong, type } = await ears(page);
+  await asAdmin(page);
+  await go(page, '#granska'); await said();
+  await page.click('#revBody [data-act="tipDecide"][data-v="approved"]'); await hear('tips godkänt', 'Tipset är godkänt och visas nu för personalen.');
+  await page.click('#revTabs [data-tab="flags"]'); await said();
+  await page.click('#revBody [data-act="flagResolve"]'); await page.fill('#noteTxt', 'Kontrollerat.'); await page.click('.modal .btn-primary'); await hear('flagga åtgärdad', 'Flaggan är åtgärdad.');
+  await page.click('#revTabs [data-tab="gaps"]'); await said();
+  await page.click('#revBody [data-act="gapDone"]'); await hear('kunskapslucka', 'Frågan är avfärdad.');
+
+  await go(page, '#arenden'); await said();
+  await type('#tkSearch', 'sug'); await hear('sök ärende', '1 ärende visas');
+  await page.click('[data-act="ticketOpen"]'); await said();
+  await page.click('[data-act="ticketSet"][data-v="doing"]'); await hear('ärendets status', 'Ärendet har status Pågår.');
+  await page.keyboard.press('Escape');
+
+  await go(page, '#kompetens'); await page.click('[data-act="kompAdd"]'); await said();
+  await page.fill('#kaName', 'Testa Testsson'); await page.fill('#kaDept', 'IVA 19121212-1212'); await page.click('.modal .btn-primary'); await hear('personnummer i avdelningen');
+  expect(/^kaDept\|true\|.*personnummer/.test(await fieldErr(page)), 'fältet som är fel är märkt: ' + await fieldErr(page));
+  await page.fill('#kaDept', 'IVA'); await page.click('.modal .btn-primary'); await hear('person tillagd', 'Testa Testsson är tillagd.');
+
+  await go(page, '#logg'); await said();
+  await page.selectOption('#view [data-change="logDev"]', 'arc200'); await hear('loggen, en enhet', /^\d+ fråg(?:a|or)$/);
+  await go(page, '#rapport'); await said();
+  await page.click('[data-act="repDays"][data-n="30"]'); await hear('rapportens period', /^\d+ \S+ \d{4} – \d+ \S+ \d{4}$/);
+  await go(page, '#installningar'); await said();
+  await page.click('form[data-form="settings"] .btn-primary'); await hear('inställningar', 'Inställningarna är sparade.');
+
+  /* Guiden läser upp vad som hände med filen, en mening för varje rad. */
+  await go(page, '#manualer'); await page.click('#view .page-head [data-act="upload"]'); await said();
+  await page.setInputFiles('#upFile', join(TEST, 'testpump.pdf'));
+  await hear('filen är läst', 'Läser testpump.pdf', '1 sida saknar sökbar text. Sidan ser ut att vara en skannad bild. OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ditt Claude-konto. Tolka 1 sida med OCR. 3 av 4 sidor har text som går att söka i.');
+  await page.click('[data-u="next"]'); await hear('nästa steg');
+  expect(await holder(page) === 'H2 Lägg till enhet. Steg 2 av 3', 'rubriken med steget har fokus: ' + await holder(page));
+  for (const [id, v] of [['Name', 'Testpump X1'], ['Dept', 'IVA'], ['Ver', 'Rev A'], ['Iss', '2025-01-01']]) await page.fill('#up' + id, v);
+  await page.click('.up-root form .btn-primary'); await hear('sparad', /^Manualen är sparad\. Testpump X1 kan nu besvara frågor ur Rev A\./);
+  await page.keyboard.press('Escape');
+  await go(page, '#uppladdning'); await page.setInputFiles('#bFile', await batchFiles());
+  await page.waitForFunction(() => document.querySelector('.bcard') && !document.querySelector('.bcard .typing'), null, { timeout: 30000 });
+  const last = (await said(1)).at(-1);
+  expect(/^4 klara att spara, 1 saknar uppgifter, 1 kunde inte läsas\./.test(last), 'flera filer, det sista som sägs: ' + last);
+  expect(!wrong.length, wrong.join('\n'));
+  await ctx.close();
+});
+
+/* Manualens text är märkt med manualens språk när appen visas på ett annat. Scenerna i mobil.mjs handlar mest om den svenska
+   manualen, så här är det den engelska: svaret, larmet, stegen, källan, kursen och felanmälan. accessible hittar raderna. */
+await test('manualens-sprak', async () => {
+  const { ctx, page } = await open(browser, { ctx: await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' }) }), bad = [];
+  const look = async (what, sel) => {
+    if (!await page.locator(sel).count()) bad.push(`${what}: ${sel} finns inte`);
+    await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+    bad.push(...(await accessible(page)).map(x => `${what}: ${x}`));
+  };
+  await asAdmin(page); /* ser också utkastet till kurs */
+  await go(page, '#enhet-arc200');
+  await askChat(page, 'Hur rengör jag apparaten?'); await look('svaret', '.excerpt-text[lang="en"]');
+  await look('avsnittet', '.ex-page [lang="en"]');
+  await page.click('.msg-a .excerpt'); await page.waitForSelector('.drawer .paper'); await look('källan', '.drawer .paper[lang="en"]');
+  await page.keyboard.press('Escape');
+  await page.click('.msg-a [data-act="flag"]'); await page.click('.modal .btn-primary'); await page.waitForFunction(() => !document.querySelector('.modal'));
+  await page.click('#devTabs [data-tab="kort"]'); await look('snabbkortet', '#devPanel li [lang="en"], #devPanel li[lang="en"], #devPanel ol[lang="en"]');
+  await go(page, '#larm'); await page.fill('#alCode', 'Err 11'); await page.keyboard.press('Enter'); await page.waitForSelector('#alOut .alarm-card'); await look('larmet', '.alarm-label[lang="en"]');
+  await page.click('#alOut [data-act="alarmReport"]'); await page.waitForSelector('#rpWhat'); await look('manualens åtgärder i felanmälan', '.check[lang="en"]');
+  await page.locator('.check[lang="en"] input').first().check(); await page.fill('#rpMore', 'Bytt eluttag'); await page.click('.modal .btn-primary'); await page.waitForSelector('.modal .h2:has-text("Felanmälan sparad")');
+  await page.keyboard.press('Escape');
+  await go(page, '#arenden'); await page.click('#tkList [data-act="ticketOpen"]:has-text("Diatermi Arc 200")'); await page.waitForSelector('.tk-tried'); await look('ärendet', '.tk-tried li[lang="en"]');
+  expect(await page.locator('.tk-tried li:not([lang])').count() >= 1 && await page.locator('.tk-tried li:not([lang]):has-text("Bytt eluttag")').count() === 1, 'personens egna rader är inte märkta');
+  await page.keyboard.press('Escape');
+  await go(page, '#granska'); await page.click('[data-act="revTab"][data-tab="flags"]'); await look('det flaggade svaret', '#revBody .kv dd > [lang="en"]');
+  await go(page, '#kurs-arc200'); await page.click('[data-act="kStart"]'); await page.waitForSelector('.mtext'); await look('modulen', '.mtext[lang="en"]');
+  while (await page.locator('[data-act="kNext"]').count()) await page.click('[data-act="kNext"]');
+  await page.click('.opt >> nth=0'); await page.waitForSelector('.kfb'); await look('citatet i provet', '.mquote[lang="en"]');
+  expect(!bad.length, bad.join('\n'));
+  await ctx.close();
+
+  /* Åt andra hållet: en svensk manual i den engelska appen. Språket hittas i texten när manualen läses in. */
+  const b = await open(browser, { hash: '#manualer', locale: 'en-GB' }), p = b.page;
+  await asAdmin(p); await go(p, '#manualer'); await p.click('.page-head [data-act="upload"]');
+  await p.setInputFiles('#upFile', join(TEST, 'testpump.pdf')); await p.waitForSelector('.up-root .filecard');
+  await p.click('[data-u="next"]'); await p.fill('#upName', 'Testpump X1'); await p.fill('#upVer', 'Rev A'); await p.fill('#upDept', 'Ward 24');
+  expect(await p.inputValue('#upLang') === 'sv', 'språket: ' + await p.inputValue('#upLang'));
+  await p.click('.up-root form .btn-primary'); await p.click('[data-u="open"][data-tab="kort"]'); await p.click('#devTabs [data-tab="fraga"]');
+  await askChat(p, 'Hur rengör jag pumpen?');
+  expect(await p.locator('.excerpt-text').count() >= 1 && !await p.locator('.excerpt-text:not([lang="sv"])').count(), 'utdragen är inte märkta med svenska');
+  await b.ctx.close();
+});
+
+/* Linjen på översikten går att gå längs med piltangenterna. Varje dag läses upp och är samma siffra som i tabellen. Esc
+   stänger rutan med värdet. Knappen Tabell byter vy, och valet ligger kvar när sidan ritas om. */
+await test('tangentbord-diagram', async () => {
+  const { ctx, page } = await open(browser), bad = [], days = [];
+  await asAdmin(page);
+  await go(page, '#oversikt');
+  const look = () => page.evaluate(() => {
+    const s = document.querySelector('.viz-line'), t = document.querySelector('#vizTip');
+    return { now: Number(s.getAttribute('aria-valuenow')), max: Number(s.getAttribute('aria-valuemax')), text: s.getAttribute('aria-valuetext'), focus: document.activeElement === s, tip: t.hidden ? '' : [...t.childNodes].map(n => n.textContent).join(', ') };
+  });
+  const step = async key => { await page.keyboard.press(key); return look(); };
+  await page.locator('.viz-line').focus();
+  const today = await look();
+  expect(today.max === 30 && today.now === 30 && /^\d+ frågor, I dag$/.test(today.text) && today.tip === today.text, 'fokus visar den senaste dagen: ' + JSON.stringify(today));
+  for (let s = await step('Home'), i = 1; i <= 30; i++) {
+    if (s.now !== i || !s.focus || s.tip !== s.text) bad.push(`dag ${i}: ${JSON.stringify(s)}`);
+    days.push(s.text);
+    s = await step('ArrowRight');
+    if (i === 30 && s.now !== 30) bad.push('pilen går förbi den sista dagen');
+  }
+  expect(!bad.length, bad.join('\n'));
+  expect((await step('ArrowLeft')).now === 29 && (await step('End')).now === 30, 'vänsterpilen går en dag bakåt och End till den senaste');
+  const shut = await step('Escape');
+  expect(!shut.tip && shut.focus, 'Esc stänger rutan, och fokus är kvar i diagrammet: ' + JSON.stringify(shut));
+  expect((await step('ArrowLeft')).tip, 'nästa pil visar rutan igen');
+  expect(!(await step('Tab')).tip, 'rutan försvinner när man går vidare');
+
+  await press(page, '#ch-day-b');
+  expect(await holder(page) === 'BUTTON Diagram' && await page.evaluate(() => document.querySelector('.viz-line').getClientRects().length === 0), 'knappen byter till tabellen och har kvar fokus: ' + await holder(page));
+  const rows = await page.$$eval('.chart:has(#ch-day-b) tbody tr', l => l.map(r => [...r.cells].map(c => c.textContent)).reverse());
+  const same = rows.length === 30 && rows.every(([d, n], i) => days[i].startsWith(n + ' fråg') && (i === 29 || days[i].includes(` ${Number(d.slice(8))} `)));
+  expect(same, `tabellen har samma siffror som linjen: ${JSON.stringify(rows.slice(-3))} och ${JSON.stringify(days.slice(-3))}`);
+  await page.click('[data-act="dashDays"][data-n="7"]');
+  await page.waitForFunction(() => document.querySelectorAll('.chart:has(#ch-day-b) tbody tr').length === 7);
+  expect(await page.evaluate(() => { const c = document.querySelector('.chart:has(#ch-day-b)'); return c.querySelector('.table').getClientRects().length > 0 && !c.querySelector('.chart-b').getClientRects().length; }), 'tabellen är kvar när perioden byts');
+  await press(page, '#ch-day-b');
+  expect(await page.evaluate(() => { const s = document.querySelector('.viz-line'); return s.getClientRects().length > 0 && s.getAttribute('aria-valuemax') === '7'; }), 'Diagram visar linjen igen, med sju dagar');
+
+  /* I ett smalare fönster är loggens tabell bredare än rutan. Då går den att tabba till och rulla med pilarna. */
+  await go(page, '#logg');
+  const wrap = () => page.evaluate(() => { const b = document.querySelector('#view .table-wrap'), n = document.getElementById(b.getAttribute('aria-labelledby')); return { tab: b.tabIndex, role: b.getAttribute('role'), name: n && n.textContent, left: b.scrollLeft }; });
+  const wide = await wrap();
+  expect(wide.tab === -1 && !wide.role, 'tabellen är inget tabbstopp när den får plats: ' + JSON.stringify(wide));
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.waitForFunction(() => document.querySelector('#view .table-wrap').tabIndex === 0);
+  await page.locator('#view .table-wrap').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('#view .table-wrap').scrollLeft > 0);
+  const small = await wrap();
+  expect(small.role === 'region' && small.name, 'rutan är en namngiven region: ' + JSON.stringify(small));
+  await ctx.close();
+});
+
+/* Den som har valt mindre rörelse i sitt system får ingen alls. Samma steg utan valet visar att det finns rörelser att ta bort. */
+await test('mindre-rorelse', async () => {
+  const moved = {};
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const { ctx, page } = await open(browser, { mock: { slow: 500 }, ctx: await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 900 }, reducedMotion }) });
+    await page.evaluate(() => { window.__moved = new Set(); for (const ev of ['animationstart', 'transitionrun']) document.addEventListener(ev, e => window.__moved.add(e.animationName || e.propertyName), true); });
+    await asAdmin(page); /* avisering */
+    await go(page, '#enhet-flow300');
+    await page.click('.shortcut'); await page.waitForSelector('.typing'); await page.waitForSelector('.msg-a .excerpt'); /* prickarna */
+    await page.click('.msg-a .excerpt'); await page.waitForSelector('.drawer .paper'); await page.waitForTimeout(100); await page.keyboard.press('Escape');
+    await page.click('#devHead [data-act="editDevice"]'); await page.waitForTimeout(100); await page.keyboard.press('Escape');
+    await go(page, '#installningar'); for (let i = 0; i < 2; i++) { await page.click('.switch'); await page.waitForTimeout(100); }
+    await page.click('[data-act="tour"]:visible'); await page.waitForSelector('.tour-pop'); await page.click('.tour-pop [data-t="next"]'); await page.waitForTimeout(400);
+    moved[reducedMotion] = await page.evaluate(() => [...window.__moved].sort());
+    await ctx.close();
+  }
+  expect(!moved.reduce.length, 'det som rör sig: ' + moved.reduce.join(', '));
+  expect(['dot', 'fade', 'pop', 'slide', 'top', 'transform'].every(k => moved['no-preference'].includes(k)), 'rörelserna finns annars: ' + moved['no-preference'].join(', '));
+});
+
+/* Hög kontrast i Windows byter ut appens färger mot några få. Det som är valt ska ändå skilja sig från det som inte är det, och
+   en dialog ska ha en kant mot sidan bakom. */
+await test('hog-kontrast', async () => {
+  const { ctx, page } = await open(browser, { ctx: await browser.newContext({ locale: 'sv-SE', viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', forcedColors: 'active' }) }), bad = [], kinds = new Set();
+  const look = async at => {
+    await page.mouse.move(0, 0); /* knappen under pekaren och den som har fokus får en egen kant av webbläsaren */
+    const found = await page.evaluate(() => {
+      document.activeElement.blur();
+      const ON = '[aria-pressed="true"],[aria-selected="true"],[aria-current],input:checked', out = [];
+      const css = getComputedStyle, kind = el => el.className.replace('is-on', '').trim();
+      const under = el => { let p = el; while (p.parentElement && /, 0\)$/.test(css(p).backgroundColor)) p = p.parentElement; return css(p).backgroundColor; };
+      const paint = el => { const s = css(el), i = el.querySelector('.ic'); return [s.color, under(el), ...['Top', 'Bottom'].map(x => parseFloat(s[`border${x}Width`]) && s[`border${x}Color`]), i && css(i).fill].join(' '); };
+      const drawn = el => el.checkVisibility({ visibilityProperty: true }) && !(el.matches('input') && css(el).appearance !== 'none'); /* vanliga kryssrutor ritas av webbläsaren */
+      for (const el of [...document.querySelectorAll(ON)].filter(drawn)) {
+        const twin = [...document.querySelectorAll(el.tagName)].find(x => !x.matches(ON) && drawn(x) && kind(x) === kind(el) && x.parentElement.className === el.parentElement.className);
+        if (twin) out.push([el.parentElement.className.split(' ')[0] || el.parentElement.id, paint(el) !== paint(twin)]);
+      }
+      return out;
+    });
+    for (const [kind, ok] of found) { kinds.add(kind); if (!ok) bad.push(`${at}: det valda i .${kind} ser ut som det andra`); }
+  };
+  await asAdmin(page);
+  for (const r of ['enheter', 'enhet-flow300', 'oversikt', 'arenden', 'granska', 'kompetens']) { await go(page, '#' + r); await look('#' + r); }
+  await go(page, '#natt'); await page.click('.nbtn[data-k="start"]'); await page.waitForSelector('#nOut ol'); await look('nattläget');
+  await go(page, '#enhet-flow300'); await askChat(page, 'Hur länge räcker batteriet?'); await page.click('.msg-a [data-act="fb"][data-v="1"]'); await look('tummen');
+  for (const [btn, box] of [['.msg-a .excerpt', '.drawer'], ['#devHead [data-act="editDevice"]', '.modal']]) {
+    await page.click(btn); await page.waitForSelector(box);
+    if (await page.evaluate(q => parseFloat(getComputedStyle(document.querySelector(q)).borderTopWidth), box) < 1) bad.push(`${box} har ingen kant`);
+    await page.keyboard.press('Escape');
+  }
+  await go(page, '#installningar');
+  const knob = () => page.evaluate(() => { const i = document.querySelector('.switch input'); return [getComputedStyle(i).backgroundColor, getComputedStyle(i, '::after').backgroundColor].join(' '); }), on = await knob();
+  await page.click('.switch'); await page.waitForTimeout(100);
+  if (await knob() === on) bad.push('reglaget ser likadant ut av och på');
+  expect(!bad.length, bad.join('\n'));
+  expect([...kinds].sort().join() === 'a-actions,chips,nav,ngrid,seg,tabs,tile', 'sorterna som prövas: ' + [...kinds].sort().join());
+  await ctx.close();
 });
 
 await test('om-ljust', async () => {

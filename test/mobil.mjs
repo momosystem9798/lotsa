@@ -1,6 +1,7 @@
-/* Mobilgenomgången: alla sidor, flikar, dialoger och lägen i appen, och måtten som ska hålla i mobilbredd.
-   Testerna mobil-* i run.mjs visar scenerna i ordning, sparar en skärmbild av var och en (test/shots/mobil-<namn>.png)
-   och mäter dem med measure(). Tillkommer en sida, en dialog eller ett läge: lägg till en rad här. */
+/* Genomgången: alla sidor, flikar, dialoger och lägen i appen, och måtten som ska hålla i mobilbredd.
+   Testerna mobil-* och dator-* i run.mjs visar scenerna i ordning, sparar en skärmbild av var och en
+   (test/shots/mobil-<namn>.png) och kontrollerar dem med measure() och med accessible() i a11y.mjs.
+   Tillkommer en sida, en dialog eller ett läge: lägg till en rad här. */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { batchFiles, holdPdf } from './filer.mjs';
@@ -41,6 +42,13 @@ const loseText = (p, id) => p.evaluate(async mid => {
   const db = await window.claude.use('db'), { pages, ...m } = window.LOTSA_DEMO.manuals.find(x => x.id === mid), lang = document.documentElement.lang;
   await db.doc('manuals/' + mid + (lang === 'sv' ? '' : '-' + lang)).set({ ...m, bundled: false, textPages: pages.length });
 }, id);
+/* En enhet vars manual är inskannad och tolkad med OCR. Texten följer språket som visas. */
+const scanned = async p => p.evaluate(async ([name, title, version, ...text]) => {
+  const db = await window.claude.use('db');
+  await db.doc('devices/skannad').set({ name, category: 'pump', dept: '' });
+  await db.doc('manuals/m-skannad').set({ deviceId: 'skannad', title, version, lang: document.documentElement.lang, uploadedAt: 5, issued: '2019-01-01', pageCount: text.length, ocrPages: text.length, pages: text.map((t, i) => ({ n: i + 1, text: t, ocr: true })) });
+}, await say(p, ['Pumpen i förrådet', 'Pumpen i förrådet, bruksanvisning', 'Utgåva 1', '1 Säkerhet\n\nVARNING! Använd inte pumpen nära brandfarliga gaser.', '2 Skötsel\n\nTorka av höljet med en fuktig duk efter varje rengöring. Använd aldrig aceton.'],
+  ['Pump in the store room', 'Pump in the store room, instructions for use', 'Issue 1', '1 Safety\n\nWARNING! Do not use the pump near flammable gases.', '2 Care\n\nWipe the casing with a damp cloth after each use. Never use acetone.']));
 const lookUp = async (p, code) => {
   await visit(p, '#larm');
   await p.fill('#alCode', code);
@@ -97,6 +105,7 @@ export const STAFF = [
   ['enhet-felanmald', p => visit(p, '#enhet-vistam5')],
   ['enhet-gammal-manual', p => visit(p, '#enhet-vac20')],
   ['enhet-utan-manual', p => visit(p, '#enhet-cardio12')],
+  ['enhet-saknas', p => visit(p, '#enhet-finns-inte')],
   ['fraga', p => visit(p, '#fraga')],
   ['fraga-svar', p => ask(p, 'Hur länge räcker batteriet?', 'How long does the battery last?')],
   ['fraga-larmkod', p => ask(p, 'E-23')],
@@ -134,8 +143,11 @@ export const STAFF = [
   ['kurs-godkand', async p => { await tap(p, '[data-act="kRetry"]'); await finishCourse(p, true); }],
   ['kurs-intyg', async p => { await p.fill('#kcName', 'Testa Testsson'); await p.fill('#kcDept', await say(p, 'IVA', 'ICU')); await tap(p, '[data-form="kCert"] .btn-primary'); await see(p, '[data-act="certPdf"]'); }],
   ['korkort-mina', p => visit(p, '#korkort')],
+  ['kurs-granskas', p => visit(p, '#kurs-arc200')],
+  ['skannad-svar', async p => { await scanned(p); await visit(p, '#enhet-skannad'); await p.fill('.composer textarea', await say(p, 'Hur rengör jag pumpen?', 'How do I clean the pump?')); await p.keyboard.press('Enter'); await see(p, '.ex-ocr'); await rest(p, 200); }],
+  ['skannad-kalla', async p => { await tap(p, '.msg-a .excerpt'); await see(p, '.drawer .paper'); }],
   ['om', p => visit(p, '#om')],
-  ['rundtur', async p => { await tap(p, '#topbar [data-act="tour"]'); await see(p, '.tour-pop'); await tap(p, '.tour-pop [data-t="next"]'); await p.waitForFunction(() => document.querySelector('.tour-pop .tour-prog').textContent.startsWith('2 ')); await rest(p, 200); }]
+  ['rundtur', async p => { await tap(p, '[data-act="tour"]:visible'); await see(p, '.tour-pop'); await tap(p, '.tour-pop [data-t="next"]'); await p.waitForFunction(() => document.querySelector('.tour-pop .tour-prog').textContent.startsWith('2 ')); await rest(p, 200); }]
 ];
 
 export const ADMIN = [
@@ -147,6 +159,7 @@ export const ADMIN = [
   ['ansvarig-manual', p => tab(p, '#enhet-flow300', 'manual')],
   ['ansvarig-qr', p => tab(p, '#enhet-flow300', 'info')],
   ['ansvarig-snabbkort', p => tab(p, '#enhet-vac20', 'kort')],
+  ['kort-utkast', p => tab(p, '#enhet-arc200', 'kort')],
   ['ansvarig-utan-manual', p => visit(p, '#enhet-cardio12')],
   ['redigera-enhet', async p => { await visit(p, '#enhet-flow300'); await tap(p, '#devHead [data-act="editDevice"]'); }],
   ['oversikt', async p => { await visit(p, '#oversikt'); await see(p, '[data-chart="line"] svg'); await rest(p, 150); }],
@@ -197,7 +210,11 @@ export const SOLO = [
   ['fristaende-hem', p => visit(p, '#hem')],
   ['fristaende-nyckel', p => tap(p, '#banner [data-act="apiKey"]')],
   ['fristaende-fraga', p => ask(p, 'Hur länge räcker batteriet?', 'How long does the battery last?')],
-  ['fristaende-foto', p => photo(p)]
+  ['fristaende-foto', p => photo(p)],
+  /* Utan exempeldata och utan egna enheter: så ser appen ut när någon börjar på riktigt. */
+  ['tomt-hem', async p => { await asRole(p, 'admin'); await visit(p, '#installningar'); await tap(p, '.switch:has([data-change="demoMode"])'); await visit(p, '#hem'); }],
+  ['tomt-manualer', p => visit(p, '#manualer')],
+  ['tomt-oversikt', async p => { await visit(p, '#oversikt'); await see(p, '[data-chart="line"] svg'); await rest(p, 150); }]
 ];
 
 /* Körs i webbläsaren och mäter det som ligger överst: en dialog, menyn, rundturens ruta eller hela sidan.
