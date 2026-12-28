@@ -188,9 +188,10 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **Larmuppslag:** byter man enhet i väljaren eller ändrar koden utan att söka på nytt står det gamla resultatet kvar. Enhetens namn står i kortet.
 - **Apparatkörkortets frågor** formuleras av AI:n. Kontrollen ser att citatet står i manualen och att rätt svar inte säger emot det, men inte att frågan är bra eller att fel alternativ verkligen är fel. Det är granskarens uppgift.
 - **Kompetensintyg** sparas med det namn personen skriver. Det finns ingen inloggning, så vem som helst kan skriva vilket namn som helst.
+- **Påminnelserna om intyg** på startsidan gäller den vars namn senast skrevs in i webbläsaren. På en delad dator kan det vara en kollega, och därför står namnet i påminnelsen. Den som aldrig har skrivit in sitt namn får ingen påminnelse, men syns i de ansvarigas lista om det finns ett intyg.
 - **Fotoavläsningen** kan läsa fel, så personen ska jämföra fälten med apparaten. Matchning på enbart larmkod eller larmtext använder larmregistret. En uppladdad manual utan larmregister hittas bara på tillverkare och modell, eller genom att personen väljer själv. Personnummerspärren ser bara det som modellen svarar. Ett personnummer i bilden som modellen varken skriver av eller markerar upptäcks inte, och därför visas påminnelsen innan fotot tas.
 - **Felanmälan fristående:** varje dator har sin egen data, så en felanmälan som görs på en dator syns inte i ärendekön på en annan. Där behövs e-postutskicket, eller en egen backend. Bekräftelsen säger det till personen, och ärendekön säger det till den ansvariga.
-- **Kompetensmatrisen och Värderapporten fristående** räknar av samma skäl bara det som har gjorts i den egna webbläsaren. Det står på sidorna och i PDF:erna (`onlyHere` i `src/js/02-store.js`), men inte i matrisens CSV-fil.
+- **Kompetensmatrisen, listan Att förnya och Värderapporten fristående** räknar av samma skäl bara det som har gjorts i den egna webbläsaren. Det står på sidorna och i PDF:erna (`onlyHere` i `src/js/02-store.js`), men inte i matrisens CSV-fil.
 - **Personnummerspärren** känner igen personnummer men inte namn eller andra patientuppgifter. Därför påminner chatten och formulären om att inte skriva patientuppgifter.
 - **E-postutskicket** öppnar personens e-postprogram med ifylld text. Appen skickar inte mejlet och vet inte om det skickades. Windows öppnar inte länkar som är längre än 2 048 tecken, så appen kortar mejlet när det behövs och säger till. Andra program kan ha lägre gränser.
 - **Värderapportens besparing** är en uppskattning. Den bygger på att personen själv svarar Ja eller Nej, och den antar att varje ja annars hade blivit ett ärende för MT. Många svarar inte alls, och då räknas frågan inte som löst.
@@ -208,6 +209,10 @@ Ett apparatkörkort är en kort kurs om en enhet, gjord ur enhetens bruksanvisni
 - **Kompetensintyget** sparar bara namn, avdelning, enhet, manualversion, datum och giltighetstid, inte provresultatet. Det kan hämtas som PDF (jsPDF), också när namnet har bokstäver som PDF-typsnittet saknar, till exempel ş, ł och č (`pdfPut` i `src/js/08-files.js` ritar dem som bild). Händelseloggen sparar att ett intyg har utfärdats, men inte för vem. Kan visningen inte spara säger appen det, och i fristående läge säger den att intyget bara finns i den här webbläsaren. Giltighetstiden är 12 månader och ställs in under Inställningar, eller per kurs.
 - **Ny manualversion:** kursen och intygen hör till en viss uppladdning av manualen (`rev`, från `manRev` i `src/js/01-util.js`). För en uppladdad manual är det uppladdningstiden. Exempelmanualerna har i stället ett fast tal som räknas ur texten, eftersom deras uppladdningstid räknas om från dagens datum varje gång appen startar. Snabbkort och svar använder samma `rev`. När en ny version laddas upp blir intygen "Ogiltigt efter ny manual", kursen döljs för personalen tills den har skapats om och godkänts, och uppladdningen visar hur många intyg som slutade gälla. Personalen ser det under Mina intyg och på startsidan.
 - **Status i matrisen:** Giltigt, Går ut inom 30 dagar, Utgånget, Ogiltigt efter ny manual, Saknas (kursen krävs för avdelningen men intyg saknas) och streck (krävs inte). Matrisen filtreras per avdelning och kan hämtas som CSV och PDF.
+- **Påminnelser** (`src/js/18-reminders.js`): appen visar när ett intyg går ut inom 30 dagar, har gått ut eller har slutat gälla efter en ny manual. Den skickar inga mejl.
+  - *Personalen* ser sina egna på startsidan, överst i Mina intyg och som en siffra vid Apparatkörkort i menyn (under **Mer** i mobilen). Där räknas också kurser som krävs för avdelningen men inte är gjorda. Påminnelserna börjar när personen har fyllt i sitt namn under Apparatkörkort.
+  - *Ansvariga* ser hur många intyg som behöver förnyas på startsidan och i Översikt. Vilka det är står under **Kompetens**, fliken **Att förnya**, samlat per enhet och med samma filter på avdelning som matrisen. Väntar en kurs på granskning står enheten först, eftersom ingen kan förnya sitt intyg förrän kursen är godkänd.
+  - Påminnelserna räknas ur intygen varje gång sidan ritas, och inget sparas. När kursen är gjord på nytt försvinner påminnelsen av sig själv.
 - **Personal:** matrisen visar alla med ett intyg och alla som lagts till med **Lägg till person**. "Mina intyg" kommer ihåg namn och avdelning i webbläsaren (`prefs.me`). Rollbytet och namnfältet finns bara i prototypen: i en skarp tjänst kommer namnet från inloggningen.
 - **Lagring:** samlingarna `courses`, `certs` och `staff` i samma databas som resten av appen. Exempeldatan (`courses`, `certs`, `staff` i `src/demo.js`) innehåller fyra godkända kurser, ett utkast, 15 påhittade anställda på tre avdelningar och intyg med alla statusar. Exempelkursernas moduler och citat byggs ur manualtexten när appen startar (`hydrateCourseDemo`).
 
@@ -386,6 +391,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Språkfilerna i lis
 | `src/js/15-demo.js` | Demon: de tolv stegen, sandlådan, start och slut |
 | `src/js/16-batch.js` | Flera manualer på en gång: ett kort per fil, förslag på enhet, köerna för läsning och AI |
 | `src/js/17-words.js` | Ordlistan för frågor på ett annat språk än manualens |
+| `src/js/18-reminders.js` | Påminnelser om kompetensintyg: personalens egna på startsidan, och de ansvarigas lista och ruta i Översikt |
 | `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
 
 ## Namnet
@@ -432,7 +438,7 @@ node run.mjs
 - `node run.mjs sprak` och `node run.mjs engelska` kör testerna för språken.
 - `DEL=1/4 node run.mjs` kör en fjärdedel av testerna. Kör `DEL=1/4` till `DEL=4/4` samtidigt i var sitt fönster så blir sviten klar snabbare. I PowerShell: `$env:DEL='1/4'; node run.mjs`.
 
-**Mobilen.** Testerna `mobil-*` visar appen i en telefon som är 360 px bred. Varje sida, flik, dialog och läge är en rad i `test/mobil.mjs`, drygt 120 stycken. Var och en sparas som en skärmbild (`test/shots/mobil-<namn>.png`) och mäts:
+**Mobilen.** Testerna `mobil-*` visar appen i en telefon som är 360 px bred. Varje sida, flik, dialog och läge är en rad i `test/mobil.mjs`, drygt 130 stycken. Var och en sparas som en skärmbild (`test/shots/mobil-<namn>.png`) och mäts:
 
 - allt som går att trycka på, utom länkar mitt i en mening, är minst 44 x 44 px och täcks inte av något annat
 - inget sticker ut utanför skärmen, måste dras i sidled eller är avklippt

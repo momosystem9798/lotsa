@@ -204,7 +204,7 @@ LANGS.sv = {
     f7Text: 'Ersätter de tejpade lapparna och skrivs ut med QR-kod.',
     f8Title: 'Lokala tips',
     f8Text: 'Från personalen, tydligt märkta och godkända av ansvarig.',
-    f9Text: 'Korta kurser ur manualen med prov och kompetensintyg som PDF. Granskas av ansvarig.',
+    f9Text: 'Korta kurser ur manualen med prov och kompetensintyg som PDF. Granskas av ansvarig. Appen påminner när ett intyg behöver förnyas.',
     f10Title: 'Felanmälan till MT',
     f10Text: 'Förifylld med enhet, larmkod och det som redan har provats. MT följer ärendet i en ärendekö med status och kommentarer.',
     f11Text: 'Frågor, sparad tid, utbildningsbehov och manualer att se över.',
@@ -603,6 +603,7 @@ LANGS.sv = {
     todoFlags: { one: 'flaggat svar att granska', other: 'flaggade svar att granska' },
     todoReports: { one: 'ny felanmälan', other: 'nya felanmälningar' },
     todoManuals: { one: 'manual att se över', other: 'manualer att se över' },
+    todoRenew: 'intyg att förnya',
     todoCourses: { one: 'kurs att granska', other: 'kurser att granska' },
     lookUp: 'Slå upp larmkoden {code}',
     title: 'Vad behöver du hjälp med?',
@@ -1201,6 +1202,27 @@ LANGS.sv = {
     nothing: 'Det finns inget att skriva ut.',
     pdfTitle: 'Kompetensintyg, apparatkörkort',
     oneComputer: 'Bara intyg från en dator'
+  },
+  /* Påminnelser om kompetensintyg (18-reminders.js) */
+  remind: {
+    today: 'Går ut i dag',
+    tomorrow: 'Går ut i morgon',
+    inDays: { one: 'Går ut om {n} dag', other: 'Går ut om {n} dagar' },
+    signUp: '{brand} påminner dig på startsidan när ett intyg behöver förnyas.',
+    showAll: 'Visa alla {n}',
+    title: 'Intyg att förnya',
+    tab: 'Att förnya',
+    nLost: '{n} gäller inte längre',
+    nSoon: '{n} går ut inom 30 dagar',
+    expiredOn: 'Gick ut {date}.',
+    showCourse: 'Visa kursen',
+    reviewCourse: 'Granska kursen',
+    blocked: 'Personalen kan inte förnya sina intyg förrän kursen är godkänd.',
+    none: 'Inga intyg behöver förnyas',
+    noneIn: 'Inga intyg på {dept} behöver förnyas',
+    noneInfo: 'Här visas intyg som går ut inom 30 dagar, har gått ut eller har slutat gälla efter en ny manual.',
+    noneNow: 'Inga intyg behöver förnyas.',
+    info: 'Personalen ser sina egna påminnelser på startsidan när de har fyllt i sitt namn under Apparatkörkort. {brand} skickar inga mejl. Har någon slutat tar du bort personen under fliken Intyg, som också visar vilka som saknar intyg.'
   },
   /* QR-koder och filer att spara (08-files.js) */
   files: {

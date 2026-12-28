@@ -251,7 +251,8 @@ function dashTpl(st) {
         ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
       <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
         ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${T('dash.times', { n: q.miss })}</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">${T('dash.noGaps')}</p>`}</div>
-      <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('review.flags')}</h2><a href="#granska" data-act="revTab" data-tab="flags">${T('nav.pages.granska')}</a></div>
+      ${renewPanel()}
+      <div class="panel w12"><div class="panel-h"><h2 class="h3">${T('review.flags')}</h2><a href="#granska" data-act="revTab" data-tab="flags">${T('nav.pages.granska')}</a></div>
         ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(txText(f.q), 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">${T('dash.noFlags')}</p>`}</div>
     </div>
     <p class="assume">${st.demo ? T('dash.demoMix') + ' ' : ''}${T('dash.assume', { min: S.settings.minutesPerAnswer, report: html`<a href="#rapport">${T('dash.theReport')}</a>` })}</p>`;

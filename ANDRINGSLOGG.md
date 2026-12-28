@@ -28,9 +28,29 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 
 ## 2026-12-28 – Påminnelser om kompetensintyg
 **Gren:** `auto/2026-12-28-paminnelser-intyg` (från `auto/2026-12-27-tillganglighet`, pull request 16) · **Av:** Claude, nattlig byggkörning
-**Vad:** punkten "Påminnelser om kompetensintyg" i `BACKLOG.md`. *Pågår.*
-- **Rättat på vägen, ett fel från pull request 16:** rutan med dagens siffra i Översiktens linjediagram kunde lägga sig under muspekaren. Då följde diagrammet inte längre med när man flyttade musen (`vizTip` och `wireLine` i `src/js/07-admin.js`). Rutan läggs nu ovanför både punkten och pekaren, och den går fortfarande att peka på. Testet `admin-vyer` föll på felet, men bara vissa datum, för exempeldatans siffror räknas om från i dag. Det nya testet `diagram-mus` provar hela bredden på fyra höjder: 34 av 120 lägen var fel före rättningen.
+**Vad:** punkten "Påminnelser om kompetensintyg" i `BACKLOG.md`. Appen visar när ett intyg går ut inom 30 dagar, har gått ut eller har slutat gälla efter en ny manual. Den skickar inga mejl. Inget om påminnelserna sparas: de räknas ur intygen varje gång sidan ritas, i den nya filen `src/js/18-reminders.js`.
+- **Personalen** ser sina egna påminnelser på startsidan, med namn, antal dagar som är kvar och en knapp till kursen. Kurser som krävs för avdelningen men inte är gjorda räknas också. Samma antal står vid Apparatkörkort i menyn (under Mer i telefonen), och i Mina intyg står det som ska göras först.
+- **Ansvariga** ser antalet på startsidan och i en ny ruta i Översikt. Båda öppnar den nya fliken **Att förnya** under Kompetens. Den visar vilka personer det gäller, per enhet och med filter på avdelning. Väntar enhetens kurs på granskning står enheten först, med knappen "Granska kursen", för innan dess kan personalen inte förnya sina intyg.
+- **Ändrad layout:** de ansvarigas startsida har sex rutor i stället för fem, och i Översikt ligger "Flaggade svar" nu längst ner i full bredd.
+- **Rättat på vägen, två fel som fanns före punkten:**
+  - Rutan med dagens siffra i Översiktens linjediagram kunde lägga sig under muspekaren (från pull request 16). Då följde diagrammet inte längre med när man flyttade musen (`vizTip` och `wireLine` i `src/js/07-admin.js`). Rutan läggs nu ovanför både punkten och pekaren, och den går fortfarande att peka på. Testet `admin-vyer` föll på felet, men bara vissa datum, för exempeldatans siffror räknas om från i dag. Det nya testet `diagram-mus` provar hela bredden på fyra höjder: 34 av 120 lägen var fel före rättningen.
+  - Märket "Ogiltigt efter ny manual" klipptes av i Mina intyg när appen var förstorad till 400 % eller texten hade större avstånd. Långa märken bryter nu rad (`src/styles.css`).
 - **Test som föll ibland:** `skarmlasare-ansvarig` väntade sig att "Läser testpump.pdf" sägs, men på en snabb dator är filen läst innan texten hinner sägas. Testet håller nu filen tills texten har hörts (`holdPdf` i `test/filer.mjs`).
+
+`README.md` beskriver påminnelserna i avsnittet "Apparatkörkort och kompetensintyg" och under "Kända begränsningar".
+**Varför:** ägarens punkt i backloggen. Tidigare stod det en mening på personalens startsida, utan datum, och de ansvariga fick själva leta i matrisen.
+**Testat:** `node build.mjs` och hela testsviten, där alla 123 tester gick igenom (119 i pull request 16).
+- `paminnelser-enhet` provar antalet dagar, gränsen på 30 dagar, ordningen och att antalen är desamma som i matrisen. `paminnelse-personal` och `paminnelse-ansvarig` följer påminnelserna från startsidan till kursen, och `kurs-ogiltig` provar dem efter en ny manual. `test/mobil.mjs` har sju nya rader, som mäts i telefon på båda språken och på dator.
+- 26 fel är inlagda ett i taget i en kopia för att pröva testerna. Alla hittades, två av dem först sedan testerna hade skärpts.
+- Skärmbilder är granskade i telefon och dator, på båda språken och i ljust och mörkt läge.
+- Med 10 000 påhittade intyg räknas listan på mindre än 40 ms på testdatorn.
+- *Inte testat:* på en riktig telefon eller i Safari och Firefox.
+**Kvar att göra / att veta:**
+- Slå ihop pull request 16 först. Den här grenen bygger på den.
+- Påminnelsen på startsidan gäller den vars namn senast skrevs in i webbläsaren. På en delad dator kan det vara en kollega, och därför står namnet där. Den som aldrig har skrivit in sitt namn får ingen påminnelse. Med inloggning försvinner båda problemen.
+- Gränsen är 30 dagar, samma som i matrisen, och går inte att ställa in.
+- Står appen orörd på en skärm över midnatt ändras antalet dagar först när någon byter sida eller något annat ritas om.
+- Enhetens egen sida visar ingen påminnelse. Det kan vara ett nästa steg om ägaren vill.
 
 ---
 

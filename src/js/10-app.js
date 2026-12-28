@@ -33,8 +33,8 @@ const langRows = () => LANG_CODES.filter(c => c !== I18N.code).map(c => html`<bu
 const langBtn = () => { const c = LANG_CODES[(LANG_CODES.indexOf(I18N.code) + 1) % LANG_CODES.length]; return html`<button class="btn btn-s btn-quiet" data-act="lang" data-lang="${c}" lang="${c}">${c.toUpperCase()}<span class="sr">, ${LANGS[c].switchTo}</span></button>`; };
 const demoLink = () => (S.settings.demoMode ? html`<button data-act="demo">${icon('play')}${T('nav.demo')}</button>` : '');
 function drawShell() {
-  const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready && admin ? adminCounts() : {};
-  repaint($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
+  const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready ? { ...staffCounts(), ...(admin ? adminCounts() : {}) } : {};
+  repaint($('#nav'), html`${navLinks(NAV_STAFF, cur, counts)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
   repaint($('#railFoot'), html`<div class="role"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}<span class="role-label">${T('nav.language')}</span>${langSeg()}</div>
     <nav class="nav" aria-label="${T('common.more')}">${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om"${hereAt('om', cur)}>${icon('info')}${T('nav.pages.om')}</a></nav>`);
   repaint($('#topbarRight'), html`${langBtn()}<button class="btn btn-s" data-act="tour">${icon('steps', 'ic-s')}${T('nav.tour')}</button>`);
@@ -185,10 +185,10 @@ function myLang() {
   return own.find(c => LANG_CODES.includes(c)) || 'sv';
 }
 ACT.more = () => {
-  const admin = isAdmin(), counts = admin ? adminCounts() : {}, cur = NAV_PARENT[ROUTE.name] || ROUTE.name;
+  const admin = isAdmin(), counts = { ...staffCounts(), ...(admin ? adminCounts() : {}) }, cur = NAV_PARENT[ROUTE.name] || ROUTE.name;
   const w = document.createElement('div');
   setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${T('common.more')}">
-    <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
+    <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur, counts)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
       <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om"${hereAt('om', cur)}>${icon('info')}${T('nav.pages.om')}</a>${langRows()}</nav>
     <div class="role" style="margin-top:12px"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}</div>
     <button class="btn btn-block sheet-x" data-act="closeOverlay">${T('common.close')}</button></div>`);

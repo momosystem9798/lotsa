@@ -27,6 +27,17 @@ export const asRole = async (p, role) => { await p.evaluate(r => document.queryS
 /* Det som skrivs i ett fält följer språket som visas, precis som när någon använder appen. */
 const say = (p, sv, en) => p.evaluate(([a, b]) => (document.documentElement.lang === 'sv' ? a : b), [sv, en]);
 const tab = async (p, hash, name) => { await visit(p, hash); await tap(p, `#view [data-tab="${name}"]`); };
+/* Byter person under Mina intyg. Personen hör till IVA. */
+const signIn = async (p, name) => {
+  await visit(p, '#korkort');
+  if (await p.locator('[data-act="meForget"]').count()) await tap(p, '[data-act="meForget"]');
+  await p.fill('#meName', name);
+  await p.fill('#meDept', await say(p, 'IVA', 'ICU'));
+  await tap(p, '[data-form="me"] .btn-primary');
+  await see(p, '#kkMe .rows');
+};
+/* Påminnelserna på startsidan, mitt på skärmen så att de syns på bilden. */
+const homeDue = async (p, sel) => { await visit(p, '#hem'); await see(p, '#hemDue ' + sel); await p.evaluate(() => document.querySelector('#hemDue').scrollIntoView({ block: 'center' })); };
 const ask = async (p, sv, en = sv) => {
   await visit(p, '#fraga');
   await p.fill('.composer textarea', await say(p, sv, en));
@@ -143,6 +154,10 @@ export const STAFF = [
   ['kurs-godkand', async p => { await tap(p, '[data-act="kRetry"]'); await finishCourse(p, true); }],
   ['kurs-intyg', async p => { await p.fill('#kcName', 'Testa Testsson'); await p.fill('#kcDept', await say(p, 'IVA', 'ICU')); await tap(p, '[data-form="kCert"] .btn-primary'); await see(p, '[data-act="certPdf"]'); }],
   ['korkort-mina', p => visit(p, '#korkort')],
+  ['korkort-att-gora', p => signIn(p, 'Johan Ek')],
+  ['hem-att-gora', p => homeDue(p, '.b-crit')],
+  ['hem-snart', async p => { await signIn(p, 'Sara Lindqvist'); await homeDue(p, '.b-warn'); }],
+  ['hem-visa-alla', async p => { await signIn(p, 'Oskar Dahl'); await homeDue(p, '.sect-head a'); }],
   ['kurs-granskas', p => visit(p, '#kurs-arc200')],
   ['skannad-svar', async p => { await scanned(p); await visit(p, '#enhet-skannad'); await p.fill('.composer textarea', await say(p, 'Hur rengör jag pumpen?', 'How do I clean the pump?')); await p.keyboard.press('Enter'); await see(p, '.ex-ocr'); await rest(p, 200); }],
   ['skannad-kalla', async p => { await tap(p, '.msg-a .excerpt'); await see(p, '.drawer .paper'); }],
@@ -176,6 +191,7 @@ export const ADMIN = [
   ['kompetens', p => visit(p, '#kompetens')],
   ['kompetens-lagg-till', p => tap(p, '[data-act="kompAdd"]')],
   ['kompetens-ta-bort', async p => { await visit(p, '#kompetens'); await tap(p, '[data-act="kompRemove"]'); }],
+  ['kompetens-fornya', p => tab(p, '#kompetens', 'fornya')],
   ['kompetens-kurser', p => tab(p, '#kompetens', 'kurser')],
   ['kurs-publicerad', async p => { await visit(p, '#kursadmin-flow300'); await see(p, '.kactions'); }],
   ['kurs-utkast', async p => { await visit(p, '#kursadmin-arc200'); await see(p, '.kactions'); }],
@@ -197,6 +213,7 @@ export const ADMIN = [
   ['flera-fraga', p => tap(p, '[data-act="batchSave"]')],
   ['flera-sparfel', async p => { await mock(p, { failWrite: '^manuals/m-flow300(-en)?$' }); await tap(p, '[data-x="yes"]'); await p.waitForFunction(() => !document.querySelector('.modal') && document.querySelectorAll('.bcard a.btn').length > 2, null, { timeout: 9000 }); await mock(p, { failWrite: '' }); await rest(p, 150); }],
   ['flera-klar', async p => { while (await p.locator('.bcard .b-warn').count()) await tap(p, '.bcard:has(.b-warn) [data-act="batchDrop"]').then(async () => { if (await p.locator('.modal [data-x="yes"]').count()) await tap(p, '.modal [data-x="yes"]'); }); await tap(p, '[data-act="batchSave"]'); await tap(p, '[data-x="yes"]'); await see(p, '#bTools .notice.ok'); await rest(p, 150); }],
+  ['kompetens-fornya-vantar', async p => { await tab(p, '#kompetens', 'fornya'); await see(p, '#kompBody .notice.warn'); }],
   ['fraga-oklar', async p => { await loseText(p, 'm-flow300'); await ask(p, 'Hur länge räcker batteriet?', 'How long does the battery last?'); await see(p, '.msg-a .notice.warn'); }],
   ['kurs-utan-text', async p => { await loseText(p, 'm-vac20'); await visit(p, '#kursadmin-vac20'); await see(p, '[data-act="kaReload"]'); }],
   ['logg', p => visit(p, '#logg')],
@@ -214,6 +231,7 @@ export const SOLO = [
   /* Utan exempeldata och utan egna enheter: så ser appen ut när någon börjar på riktigt. */
   ['tomt-hem', async p => { await asRole(p, 'admin'); await visit(p, '#installningar'); await tap(p, '.switch:has([data-change="demoMode"])'); await visit(p, '#hem'); }],
   ['tomt-manualer', p => visit(p, '#manualer')],
+  ['tomt-fornya', p => tab(p, '#kompetens', 'fornya')],
   ['tomt-oversikt', async p => { await visit(p, '#oversikt'); await see(p, '[data-chart="line"] svg'); await rest(p, 150); }]
 ];
 
