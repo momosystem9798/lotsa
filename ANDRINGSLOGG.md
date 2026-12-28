@@ -26,7 +26,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 ---
 
 ## 2026-12-28 – En manual för flera enheter
-**Gren:** `auto/2026-12-27-manual-flera-enheter` (från `main`), pull request NN · **Av:** Claude, extra byggkörning startad av ägaren
+**Gren:** `auto/2026-12-27-manual-flera-enheter` (från `main`), [pull request 19](https://github.com/momosystem9798/lotsa/pull/19) · **Av:** Claude, extra byggkörning startad av ägaren
 **Vad:** punkten "En manual för flera enheter" i `BACKLOG.md`. Fem likadana pumpar kan ha samma manual, och den laddas bara upp en gång. Varje enhet pekar på sin manual med `manualId` (`manualMap` i `src/js/02-store.js`). Enheter som är sparade före ändringen saknar fältet och fungerar som förut. Resten av det nya ligger i `src/js/19-share.js`.
 - **Vid uppladdningen** föreslår appen alla enheter av samma modell, både i guiden och på korten för flera filer. De som saknar manual eller har en äldre är valda från början, och ansvarig kryssar i och ur. En enhet som har en annan manual som är lika ny eller nyare är inte vald.
 - **En ny version** ersätter den gamla på alla valda enheter. Innan något sparas står det hur många apparatkörkort som behöver göras om och hur många kompetensintyg som slutar gälla.
