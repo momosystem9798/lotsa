@@ -259,34 +259,56 @@ async function ocrInto(pages, doc, nums, onStep, signal) {
 }
 
 /* ----- Spara ----- */
-/* Sparar manualen, och enheten om den är ny (dev saknas). Texten skrivs först och manualen sist, så att en halv manual
-   aldrig syns. Går något fel tas det som hann sparas bort igen. Då finns ingen tom enhet kvar, och nästa försök skapar
-   ingen dubblett. x är uppgifterna och pages är alla sidor, även de utan text. */
-async function saveManual({ dev, x, fileName, pages: all }) {
-  const now = Date.now(), oldM = dev ? manualFor(dev) : null;
-  const deviceId = dev ? dev.id : slug(x.name) + '-' + uid().slice(0, 4), manualId = oldM ? oldM.id : 'm-' + deviceId;
-  const pages = all.filter(p => p.text.trim()).map(p => ({ n: p.n, text: p.text, ...(p.ocr ? { ocr: true } : {}) })), ocr = pages.filter(p => p.ocr).length;
-  /* Kompetensintygen hör till den gamla uppladdningen och slutar gälla nu. Räknas före sparandet. */
-  const lost = oldM ? certsLostBy(oldM) : 0, hadCourse = oldM ? !!courseFor(deviceId) : false, note = oldM ? await codeDiff(oldM, all) : '';
-  const history = oldM ? [{ version: oldM.version || '', issued: oldM.issued || '', replacedAt: now, note }, ...(oldM.history || []).map(h => ({ version: h.version || '', issued: h.issued || '', replacedAt: h.replacedAt || 0, note: h.note || '' }))].slice(0, 12) : [];
-  let made = false;
+/* Sidorna som sparas: de som har någon text. */
+const textOnly = pages => pages.filter(p => p.text.trim()).map(p => ({ n: p.n, text: p.text, ...(p.ocr ? { ocr: true } : {}) }));
+/* Sparar manualen för enheten dev och för enheterna i also, som ska ha samma manual (19-share.js). Saknas dev skapas en ny
+   enhet av uppgifterna i x. pages är alla sidor, även de utan text. Finns manualen redan i appen kopplas enheterna till
+   den, och ingen kopia sparas.
+   Texten skrivs först, sedan manualen och sist kopplingarna. En halv manual syns därför aldrig, och varje enhet har hela
+   tiden antingen den gamla eller den nya. Går något fel tas det som hann sparas bort igen. Då finns ingen tom enhet kvar,
+   och nästa försök skapar ingen dubblett.
+   Svarar med antalet kompetensintyg som slutade gälla (lost) och kurser som behöver göras om (courses). */
+async function saveManual({ dev, also = [], x, fileName, pages: all }) {
+  const now = Date.now(), devs = [dev, ...also].filter(Boolean), deviceId = dev ? dev.id : slug(x.name) + '-' + uid().slice(0, 4);
+  const addDevice = link => store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now, ...(link ? { manualId: link } : {}) });
+  const same = savedAs(await findSaved(all, dev), x), change = same ? devs.filter(d => manualFor(d) !== same) : devs;
+  /* Kompetensintygen hör till den gamla uppladdningen och slutar gälla nu. Räknas innan något ändras. */
+  const lost = certsLostBy(change), courses = coursesLostBy(change);
+  if (same) {
+    const names = namesOf([...(dev ? [] : [x]), ...change]);
+    if (!dev) await addDevice(linkId(same.id));
+    await linkManual(change, same);
+    if ((same.lang || '') !== x.lang) await store.update(`manuals/${same.id}`, { lang: x.lang });
+    if (names) audit('manual', deviceId, [tx('log.ev.linked', { version: x.version, list: names }), ...lostNote(courses, lost)]);
+    return { deviceId, lost, courses, same: true };
+  }
+  const pages = textOnly(all), ocr = pages.filter(p => p.ocr).length, cur = manualFor(dev), olds = manualsOn(devs);
+  const history = await historyOf(olds, all, now), { id, over, home, link, move, gone } = placeFor(devs, deviceId);
+  const path = `manuals/${id}`, was = over ? mergedColl('manuals').get(id) : null, undo = [];
   try {
-    await writeParts(manualId, pages, now);
-    if (!dev) { made = true; await store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now }); }
-    await store.set(`manuals/${manualId}`, { deviceId, title: fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), fileName, version: x.version, issued: x.issued, lang: x.lang || '', pageCount: all.length, textPages: pages.length, ocrPages: ocr, chars: sum(pages.map(p => p.text.length)), uploadedAt: now, bundled: false, alarms: {}, card: null, history });
+    undo.push(async () => { for (const [k, p] of await store.list(path + '/parts')) if (p.rev === now) await store.del(`${path}/parts/${k}`); });
+    await writeParts(id, pages, now);
+    if (!dev) { undo.push(() => store.del(`devices/${deviceId}`)); await addDevice(home === deviceId ? '' : link); }
+    await store.set(path, { deviceId: home, title: fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), fileName, version: x.version, issued: x.issued, lang: x.lang || '', pageCount: all.length, textPages: pages.length, ocrPages: ocr, chars: sum(pages.map(p => p.text.length)), uploadedAt: now, bundled: false, alarms: {}, card: null, history });
+    undo.push(() => (was ? store.set(path, was) : store.del(path)));
+    for (const d of move) {
+      await store.update(`devices/${d.id}`, { manualId: link });
+      undo.push(() => store.update(`devices/${d.id}`, { manualId: d.manualId || '' }));
+    }
   } catch (e) {
-    try {
-      if (made) await store.del(`devices/${deviceId}`);
-      for (const [id, p] of await store.list(`manuals/${manualId}/parts`)) if (p.rev === now) await store.del(`manuals/${manualId}/parts/${id}`);
-    } catch (e2) { console.warn('Städning efter fel:', e2); }
+    /* Baklänges, och bara fram till nästa fel. Då pekar ingen enhet på en manual utan text. */
+    try { for (const back of undo.reverse()) await back(); } catch (e2) { console.warn('Städning efter fel:', e2); }
     throw e;
   }
-  /* Manualen är sparad. Den gamla texten används inte längre, så det gör inget om den inte går att ta bort nu. */
-  await deleteParts(manualId, now).catch(e => console.warn('Gammal manualtext:', e));
-  forgetText(manualId);
-  audit('manual', deviceId, oldM ? [tx('log.ev.verNew', { version: x.version, old: oldM.version || tx('ui.earlierVer') }), note, tx('log.ev.reset'), hadCourse && tx('log.ev.redoCourse'), lost && tx('log.ev.certsLost', { n: lost })]
-    : tx(ocr ? 'log.ev.uploadedOcr' : 'log.ev.uploaded', { version: x.version, n: all.length, ocr }));
-  return { deviceId, lost, hadCourse };
+  /* Allt är sparat. De gamla texterna används inte längre, så det gör inget om de inte går att ta bort nu. */
+  try {
+    await deleteParts(id, now);
+    for (const m of gone) await removeManual(m);
+  } catch (e) { console.warn('Gammal manualtext:', e); }
+  forgetText(id);
+  audit('manual', deviceId, [cur ? tx('log.ev.verNew', { version: x.version, old: cur.version || tx('ui.earlierVer') }) : tx(ocr ? 'log.ev.uploadedOcr' : 'log.ev.uploaded', { version: x.version, n: all.length, ocr }),
+    also.length && tx('log.ev.alsoFor', { list: namesOf(also) }), cur && history[0].note, olds.length && tx('log.ev.reset'), ...lostNote(courses, lost)]);
+  return { deviceId, lost, courses };
 }
 const saveFail = e => T(e && e.code === 'quota_exceeded' ? 'upload.full' : 'upload.notSaved');
 
@@ -295,7 +317,7 @@ ACT.upload = el => openUpload(el.dataset.id || '');
 function openUpload(deviceId) {
   if (!isAdmin()) { toast(T('upload.onlyAdmin')); return; }
   const dev = deviceId ? deviceById(deviceId) : null, oldM = dev ? manualFor(dev) : null;
-  const st = { step: 1, dev, oldM, file: null, pages: null, pdf: null, scanned: [], masked: [], bad: [], busy: '', prog: 0, progText: '', err: '', ctl: null, link: null, moved: false, note: '', savedId: '', closed: false,
+  const st = { step: 1, dev, oldM, file: null, pages: null, pdf: null, scanned: [], masked: [], bad: [], busy: '', prog: 0, progText: '', err: '', ctl: null, link: null, moved: false, note: '', saved: '', pick: new Map(), likes: '', savedId: '', closed: false,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
   /* En läsning som har lämnats över till sidan för flera manualer går vidare när guiden stängs. */
   const m = modal(html`<div class="up-root"></div>`, { wide: true, onClose: () => { st.closed = true; if (st.moved && st.link) return; if (st.ctl) st.ctl.abort(); shut(); } });
@@ -318,7 +340,8 @@ function openUpload(deviceId) {
         ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${T('upload.fileInfo', { n: st.pages.length, chars: nf(chars), lang: langName(st.meta.lang) })}</div></div><button class="btn btn-s" data-u="reset">${T('upload.otherFile')}</button></div>
           ${maskedNote(st.masked)}${badNote(st.bad)}
           ${scannedNote(st.scanned, t => html`<button class="btn btn-s btn-primary" data-u="ocr">${t}</button>`)}
-          ${textN ? html`<div class="notice ok">${icon('check')}<div>${T(ocrN ? 'upload.textOcr' : 'upload.text', { n: st.pages.length, some: nf(textN), ocr: nf(ocrN) })}</div></div>` : html`<div class="notice crit">${icon('warn')}<div>${T('upload.noText')}</div></div>`}` : ''}
+          ${textN ? html`<div class="notice ok">${icon('check')}<div>${T(ocrN ? 'upload.textOcr' : 'upload.text', { n: st.pages.length, some: nf(textN), ocr: nf(ocrN) })}</div></div>` : html`<div class="notice crit">${icon('warn')}<div>${T('upload.noText')}</div></div>`}
+          ${manualById(st.saved) ? savedNote(manualById(st.saved), dev) : ''}` : ''}
         </div><div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary" data-u="next" ${st.pages && !st.busy && textN ? '' : 'disabled'}>${T('upload.next')}</button></div>`);
     } else if (st.step === 2) {
       const x = st.meta;
@@ -337,16 +360,40 @@ function openUpload(deviceId) {
           <div class="field"><label for="upIss">${T('upload.issued')}</label><input class="input" id="upIss" name="issued" type="date" value="${x.issued}" required max="${dayKey()}"></div>
           <div class="field"><label for="upLang">${T('upload.lang')}</label><select class="select" id="upLang" name="lang">${langOptions().map(([v, t]) => html`<option value="${v}" ${x.lang === v ? 'selected' : ''}>${t}</option>`)}</select><span class="hint">${T('upload.langInfo')}</span></div>
         </div>
-        ${st.note ? html`<div class="notice">${icon('info')}<div><strong>${T('upload.compared', { version: oldM.version || T('upload.lastVer') })}</strong>${txText(st.note)} ${T('upload.reset')}</div></div>` : ''}
-        </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" ${st.busy ? 'disabled' : ''}>${T('upload.save')}</button></div></form>`);
+        <div id="upNote" hidden></div><div class="stack" id="upAlso" data-picks></div>
+        </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" id="upSave" ${st.busy ? 'disabled' : ''}></button></div></form>`);
+      drawAlso();
     } else {
-      const d = deviceById(st.savedId);
+      const d = deviceById(st.savedId), many = st.courses > 1;
       setHTML(root, html`${head()}<div class="modal-b">${steps()}
-        <div class="notice ok">${icon('check')}<div><strong>${T('upload.savedTitle')}</strong>${T('upload.savedInfo', { device: d ? d.name : T('upload.theDevice'), version: st.meta.version })}</div></div>
-        ${st.hadCourse || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>${T('upload.redoTitle')}</strong>${st.lost ? T('upload.certsLost', { n: st.lost, version: oldM.version || T('upload.lastVer') }) + ' ' : ''}${T(st.hadCourse ? 'upload.redoCourse' : 'upload.newCourse')}<br><a class="btn btn-s" href="#kursadmin-${st.savedId}">${T('upload.toCourse')}</a></div></div>` : ''}
-        <p>${T('upload.nextStep')}</p></div>
+        <div class="notice ok">${icon('check')}<div><strong>${T('upload.savedTitle')}</strong>${T('upload.savedInfo', { device: andMore(d ? d.name : T('upload.theDevice'), st.n), version: st.meta.version })}</div></div>
+        ${st.courses || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>${many ? T('share.redo', { n: st.courses }) : T('upload.redoTitle')}</strong>${st.lost ? (st.n > 1 ? T('batch.certsLost', { n: st.lost }) : T('upload.certsLost', { n: st.lost, version: oldM.version || T('upload.lastVer') })) + ' ' : ''}${st.courses ? T('upload.redoCourse', { n: st.courses }) : T('upload.newCourse')}<br>${st.n > 1 ? html`<a class="btn btn-s" href="#kompetens" data-act="kompOpen" data-tab="kurser">${T('certs.toCourses')}</a>` : html`<a class="btn btn-s" href="#kursadmin-${st.savedId}">${T('upload.toCourse')}</a>`}</div></div>` : ''}
+        <p>${T('upload.nextStep')}</p>
+        <div class="rowflex"><button type="button" class="btn btn-s" data-u="twin">${icon('plus', 'ic-s')}${T('share.addLike')}</button><span class="hint">${T('share.addLikeHint')}</span></div></div>
         <div class="modal-f"><button class="btn" data-act="closeOverlay">${T('common.close')}</button><button class="btn" data-u="open" data-tab="info">${icon('qr')}${T('upload.qrLabel')}</button><button class="btn btn-primary" data-u="open" data-tab="kort">${icon('card')}${T('upload.toCard')}</button></div>`);
     }
+  };
+  /* Vilka enheter som får manualen, vad den ersätter och hur många den sparas för. Ändras medan man skriver och kryssar. */
+  const plan = () => uploadPlan({ dev, x: st.meta, pick: st.pick, saved: st.saved });
+  const drawSave = () => { const n = plan().also.length + 1; $('#upSave', root).textContent = n > 1 ? T('share.saveN', { n }) : T('upload.save'); };
+  const drawAlso = () => {
+    keep();
+    const p = plan(), note = $('#upNote', root), likes = p.list.map(d => d.id).join();
+    note.hidden = !p.same && !st.note;
+    repaint(note, p.same ? savedNote(p.same, dev) : st.note ? html`<div class="notice">${icon('info')}<div><strong>${T('upload.compared', { version: oldM.version || T('upload.lastVer') })}</strong>${txText(st.note)} ${T('upload.reset')}</div></div>` : '');
+    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => effectsOf(plan().change), after: drawSave });
+    drawSave();
+    if (likes !== st.likes && likes) announce(T('share.found', { n: p.list.length }), 700);
+    st.likes = likes;
+  };
+  /* Finns manualen redan i appen fylls uppgifterna i som de är där, och en ny enhet får samma namn och modell som den som
+     har manualen. */
+  const findIt = async () => {
+    st.saved = await findSaved(st.pages, dev);
+    const m = manualById(st.saved), d = m && devicesOf(m)[0], x = st.meta;
+    if (!m) return;
+    Object.assign(x, { version: m.version || x.version, issued: m.issued || x.issued, lang: m.lang || x.lang });
+    if (!dev) Object.assign(x, { name: x.name || d.name, manufacturer: x.manufacturer || d.manufacturer || '', model: x.model || d.model || '', category: x.category === 'other' ? d.category || 'other' : x.category });
   };
   const step = (k, text) => {
     st.prog = Math.round(k * 100); st.progText = text;
@@ -370,6 +417,7 @@ function openUpload(deviceId) {
       st.meta.lang = r.lang;
       st.meta.version = st.meta.version || r.version; st.meta.issued = st.meta.issued || r.issued;
       if (oldM) st.note = await codeDiff(oldM, r.pages);
+      await findIt();
     } catch (e) { if (st.moved) return; shut(); st.pages = null; st.err = fileFail(e); console.warn('Uppladdning:', e); }
     st.busy = ''; st.ctl = null; drawDone();
   };
@@ -388,6 +436,8 @@ function openUpload(deviceId) {
     st.scanned = blankPages(st.pages);
     if (!st.meta.lang) st.meta.lang = detectLang(st.pages.map(p => p.text).join(' '));
     if (st.moved) { batchTake(st, nums.filter(n => st.scanned.includes(n))); return; }
+    if (oldM) st.note = await codeDiff(oldM, st.pages);
+    await findIt();
     st.busy = ''; st.ctl = null; drawDone();
   };
   /* Läsningen lämnas över som den är. OCR avbryts här och fortsätter där med sidorna som är kvar (runOcr). */
@@ -403,10 +453,12 @@ function openUpload(deviceId) {
     keep();
     const x = st.meta, bad = pnrField($('form', root));
     if (bad) { badField(bad, T('common.pnrText')); return; }
+    if (dev && !deviceById(dev.id)) { toast(T('device.notFound'), 'crit'); return; }
+    const { also } = plan();
     st.err = ''; st.busy = 'save'; st.progText = T('upload.saving'); draw();
     try {
-      const r = await saveManual({ dev, x, fileName: st.file.name, pages: st.pages });
-      Object.assign(st, { savedId: r.deviceId, lost: r.lost, hadCourse: r.hadCourse, step: 3 });
+      const r = await saveManual({ dev, also, x, fileName: st.file.name, pages: st.pages });
+      Object.assign(st, { savedId: r.deviceId, lost: r.lost, courses: r.courses, n: also.length + 1, step: 3 });
     } catch (e) { console.warn('Spara manual:', e); st.err = saveFail(e); }
     st.busy = ''; drawDone();
   };
@@ -415,16 +467,18 @@ function openUpload(deviceId) {
   root.addEventListener('dragleave', e => { const d = e.target.closest('#upDrop'); if (d) d.classList.remove('is-over'); });
   root.addEventListener('drop', e => { const d = e.target.closest('#upDrop'); if (!d) return; e.preventDefault(); if (e.dataTransfer) handleFiles(e.dataTransfer.files); });
   root.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); if (!st.busy) save(); });
+  root.addEventListener('input', e => { if (e.target.name && $('#upAlso', root)) drawAlso(); });
   root.addEventListener('click', async e => {
     const b = e.target.closest('[data-u]');
     if (!b || b.tagName === 'FORM') return;
     const a = b.dataset.u;
     if (a === 'stop') { if (st.ctl) st.ctl.abort(); }
     else if (a === 'later') later();
-    else if (a === 'reset') { shut(); Object.assign(st, { pages: null, file: null, scanned: [], err: '' }); draw(); }
+    else if (a === 'reset') { shut(); Object.assign(st, { pages: null, file: null, scanned: [], err: '', note: '', saved: '' }); draw(); }
     else if (a === 'ocr') runOcr();
     else if (a === 'next') { st.step = 2; st.err = ''; draw(); }
     else if (a === 'back') { keep(); st.step = 1; st.err = ''; draw(); }
+    else if (a === 'twin') { m.close(); ACT.twinNew({ dataset: { id: st.savedId } }); }
     else if (a === 'open') { m.close(); UI.devTab[st.savedId] = b.dataset.tab; if (ROUTE.name === 'enhet' && ROUTE.id === st.savedId) setDevTab(st.savedId, b.dataset.tab); else location.hash = '#enhet-' + st.savedId; }
     else if (a === 'autofill') {
       keep(); st.busy = 'ai'; st.progText = T('upload.aiReading'); st.err = ''; draw(); announce(st.progText);

@@ -627,7 +627,7 @@ await test('flera-manualer-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext(readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch', '17-words']) vm.runInContext(srcOf(file), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch', '17-words', '19-share']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext('({ hydrateDemo, findVersion, guessIssued, guessName, matchDevice, fileFail, batchItem, batchState, batchNeeds, batchGuess, txText, BATCH, S })', box);
   K.hydrateDemo();
   const table = (what, fn, rows) => rows.forEach(([input, want]) => { const got = fn(input); expect(got === want, `${what} ur ${JSON.stringify(input)}: ${JSON.stringify(got)}, inte ${JSON.stringify(want)}`); });
@@ -686,7 +686,7 @@ await test('stora-manualer-enhet', async () => {
   box.window = box;
   vm.createContext(box);
   vm.runInContext('Date.now = tick;' + readFileSync(join(ROOT, 'src/demo.js'), 'utf8'), box);
-  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch', '17-words']) vm.runInContext(srcOf(file), box);
+  for (const file of ['01-util', '02-store', '03-text', '04-ai', '05-ui', '07-admin', '08-files', '11-courses', '16-batch', '17-words', '19-share']) vm.runInContext(srcOf(file), box);
   const K = vm.runInContext(`({ hydrateDemo, terms, pageIndex, rankPages, chunksSoon, chunksOf, chunkIndex, pagesOf, forgetText, unreadNames, writeParts, maskPages, manualFor, deviceById, searchPassages, alarmEvidence, buildLocalContext, codeDiff, MEM,
     add(id, name, pages) {
       MEM.set('devices/' + id, { name, model: name, dept: 'IVA' });

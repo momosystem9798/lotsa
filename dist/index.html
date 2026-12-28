@@ -710,6 +710,15 @@ a.kpi:hover{background:var(--brand-soft)}
 .bmore{grid-column:1/-1}
 .bmore summary{width:max-content;cursor:pointer;font-weight:600;color:var(--brand)}
 .bmore .bform{margin-top:10px}
+/* Rutan där ansvarig väljer enheter (19-share.js) */
+.bwide{grid-column:1/-1}
+.picks{border:1px solid var(--line);border-radius:var(--r-m);padding:12px 14px;display:grid;gap:4px;min-width:0}
+.picks legend{padding:0 6px;margin-left:-6px}
+.picks .check>span{display:grid;gap:2px;overflow-wrap:anywhere;min-width:0}
+.picks .check small{color:var(--ink-2);font-size:14.5px}
+.picks .btn{justify-self:start;margin:4px 0}
+.picks-say{font-weight:600}
+.picks-new{margin:4px 0 0;padding-left:20px}
 .bneed{display:flex;gap:8px;color:var(--warn);font-weight:600}
 .bneed .ic{margin-top:4px}
 .blist{display:grid;gap:10px;padding:0;list-style:none}
@@ -4068,6 +4077,12 @@ LANGS.sv = {
       verNew: 'Ny manualversion: {version} ersätter {old}.',
       reset: 'Larmregister och snabbkort nollställda.',
       redoCourse: 'Apparatkörkortet behöver göras om.',
+      redoCourses: { one: '{n} apparatkörkort behöver göras om.', other: '{n} apparatkörkort behöver göras om.' },
+      linked: 'Manualen {version} kopplad till {list}.',
+      unlinked: 'Manualen {version} bortkopplad från {list}.',
+      alsoFor: 'Gäller också {list}.',
+      andMore: '{list} och {n} till',
+      twin: 'Enheten {device} tillagd med en manual som redan fanns: {version}.',
       certsLost: { one: '{n} kompetensintyg gäller inte längre.', other: '{n} kompetensintyg gäller inte längre.' },
       codesUnread: 'Larmkoderna kunde inte jämföras, eftersom den nuvarande manualens text inte gick att läsa in.',
       codesNone: 'Inga larmkoder kunde jämföras.',
@@ -4327,7 +4342,7 @@ LANGS.sv = {
     theDevice: 'Enheten',
     savedInfo: '{device} kan nu besvara frågor ur {version}. Texten finns kvar nästa gång appen öppnas.',
     certsLost: { one: '{n} kompetensintyg för {version} gäller inte längre.', other: '{n} kompetensintyg för {version} gäller inte längre.' },
-    redoCourse: 'Kursen byggde på den gamla manualen och visas inte för personalen förrän du har skapat om den och godkänt den.',
+    redoCourse: { one: 'Kursen byggde på den gamla manualen och visas inte för personalen förrän du har skapat om den och godkänt den.', other: 'Kurserna byggde på den gamla manualen och visas inte för personalen förrän du har skapat om dem och godkänt dem.' },
     newCourse: 'Skapa en kurs ur den nya manualen.',
     onlyAdmin: 'Byt till ansvarig för att ladda upp manualer.',
     stepInfo: 'Uppgifter',
@@ -4416,9 +4431,8 @@ LANGS.sv = {
     sameVer: 'Enheten har redan den versionen. Kontrollera att filen är nyare.',
     older: 'Filen är äldre än den nuvarande manualen.',
     reset: 'Larmregistret och snabbkortet nollställs.',
-    redoCourse: 'Apparatkörkortet behöver göras om.',
     certsEnd: { one: '{n} kompetensintyg slutar gälla.', other: '{n} kompetensintyg slutar gälla.' },
-    twin: 'Det finns redan en enhet som heter {name}. Hör manualen till den väljer du den under Kopplas till.',
+    twin: 'Det finns redan en enhet som heter {name}. Hör manualen till den väljer du den under Kopplas till, så att ingen ny enhet skapas.',
     twinFile: 'Det finns redan en enhet som heter {name} bland filerna. Hör manualen till den väljer du den under Kopplas till.',
     infoFor: 'Uppgifter för {name}',
     nSaved: { one: 'Manualen är sparad', other: '{n} manualer är sparade' },
@@ -4445,7 +4459,7 @@ LANGS.sv = {
     noText: 'Filen har ingen sökbar text. Tolka sidorna med OCR eller ta bort filen.',
     pickDevice: 'Välj vilken enhet manualen hör till.',
     deviceGone: 'Enheten har tagits bort. Välj en annan.',
-    twice: 'Flera filer är kopplade till samma enhet. En enhet har en manual, så välj en annan enhet eller ta bort en av filerna.',
+    twice: 'Flera filer är kopplade till samma enhet. En enhet har en manual, så välj en annan enhet, avmarkera den på ett av korten eller ta bort en av filerna.',
     checkIssued: 'Kontrollera utgivningsdatumet.',
     progress: 'Förlopp',
     choose: 'Välj enhet',
@@ -4463,10 +4477,57 @@ LANGS.sv = {
     showNext: 'Visa nästa som saknar uppgifter',
     resume: 'Fortsätt uppladdningen',
     title: 'Ladda upp flera manualer',
-    intro: 'Välj tillverkarens bruksanvisningar, en fil per enhet. Går en fil inte att läsa fortsätter de andra. Inget sparas förrän du har kontrollerat vilken enhet varje manual hör till.',
+    intro: 'Välj tillverkarens bruksanvisningar. Likadana enheter behöver bara en fil. Går en fil inte att läsa fortsätter de andra. Inget sparas förrän du har kontrollerat vilka enheter varje manual hör till.',
     dropTitle: 'Ta bort filen?',
     checkEach: 'Kontrollera att varje manual hör till rätt enhet.',
     folders: 'Mappar kan inte läsas. Öppna mappen och välj filerna i den.'
+  },
+  share: {
+    title: 'Fler enheter som får manualen',
+    hint: 'Likadana enheter som har en äldre manual, eller ingen, är valda från början. Avmarkera dem som inte ska ha den här.',
+    nOn: '{n} av {total} valda',
+    all: 'Välj alla',
+    clear: 'Avmarkera alla',
+    others: 'Andra enheter ({n})',
+    none: 'Saknar manual',
+    has: 'Har {version}',
+    newer: 'Har en nyare manual: {version}',
+    hasThis: 'Har den här manualen',
+    found: { one: '{n} enhet av samma modell finns i appen. Den står under uppgifterna.', other: '{n} enheter av samma modell finns i appen. De står under uppgifterna.' },
+    redo: { one: 'Apparatkörkortet behöver göras om.', other: '{n} apparatkörkort behöver göras om.' },
+    without: { one: '{n} enhet blir utan manual.', other: '{n} enheter blir utan manual.' },
+    savedTitle: 'Manualen finns redan i appen',
+    savedOwn: 'Enheten har den redan, så inget byts ut.',
+    savedFor: 'Den används för {list}. Ingen kopia sparas, utan enheterna får samma manual.',
+    saveN: 'Spara för {n} enheter',
+    more: '{name} och {n} till',
+    also: 'Får också manualen: {list}',
+    replacesN: 'Ersätter {n} olika manualer',
+    users: 'Enheter med samma manual',
+    usersInfo: 'Larmregistret och snabbkortet är gemensamma. Tips, felanmälningar, kurser och kompetensintyg hör till var sin enhet.',
+    onlyOne: 'Bara den här enheten har manualen.',
+    showMore: 'Visa {n} till',
+    choose: 'Välj enheter',
+    chooseTitle: 'Välj enheter för manualen',
+    chooseInfo: 'Det gäller {version}. En enhet som du avmarkerar blir utan manual. De andra påverkas inte.',
+    atLeast: 'Minst en enhet behöver ha manualen.',
+    manualGone: 'Manualen eller enheten har tagits bort. Stäng rutan och försök igen.',
+    changed: 'Enheterna är uppdaterade.',
+    addLike: 'Lägg till en likadan enhet',
+    addLikeHint: 'Den får samma manual utan att filen laddas upp igen.',
+    addLikeInfo: 'Enheten får samma tillverkare, modell och manual som {device}: {version}. Filen behöver inte laddas upp igen.',
+    sampleInfo: 'Manualen är exempeldata. Stängs exempeldatan av blir enheten utan manual.',
+    nAdded: { one: '{n} enhet är tillagd', other: '{n} enheter är tillagda' },
+    added: '{device} är tillagd.',
+    dupNo: 'Inventarienumret finns redan: {device}.',
+    dupName: 'Det finns redan en enhet med det namnet på avdelningen. Fyll i inventarienumret, så att de går att skilja åt.',
+    use: 'Använd en manual som redan finns',
+    useInfo: 'Välj manualen för {device}. Kontrollera att den gäller enhetens modell.',
+    pickManual: 'Välj manual',
+    used: 'Enheten har nu {version}.',
+    sameAs: { one: 'Samma manual som {n} enhet till.', other: 'Samma manual som {n} enheter till.' },
+    forAll: 'Versionen och datumet hör till manualen. De ändras därför för alla {n} enheter som har den.',
+    removeText: { one: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enhet till har den. Frågeloggen behålls. Det går inte att ångra.', other: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enheter till har den. Frågeloggen behålls. Det går inte att ångra.' }
   },
   /* Apparatkörkort: kurser och prov (11-courses.js) */
   course: {
@@ -5905,6 +5966,12 @@ LANGS.en = {
       verNew: 'New manual version: {version} replaces {old}.',
       reset: 'Alarm register and quick card reset.',
       redoCourse: 'The device training needs to be made again.',
+      redoCourses: { one: 'The device training for {n} device needs to be made again.', other: 'The device training for {n} devices needs to be made again.' },
+      linked: 'Manual {version} linked to {list}.',
+      unlinked: 'Manual {version} unlinked from {list}.',
+      alsoFor: 'Also applies to {list}.',
+      andMore: '{list} and {n} more',
+      twin: 'Device {device} added with a manual that was already there: {version}.',
       certsLost: { one: '{n} competence certificate is no longer valid.', other: '{n} competence certificates are no longer valid.' },
       codesUnread: 'The alarm codes could not be compared, because the text of the current manual could not be loaded.',
       codesNone: 'No alarm codes could be compared.',
@@ -6158,7 +6225,7 @@ LANGS.en = {
     theDevice: 'The device',
     savedInfo: '{device} can now answer questions from {version}. The text will still be here the next time you open the app.',
     certsLost: { one: '{n} competence certificate for {version} is no longer valid.', other: '{n} competence certificates for {version} are no longer valid.' },
-    redoCourse: 'The course was based on the old manual and is not shown to staff until you have created it again and approved it.',
+    redoCourse: { one: 'The course was based on the old manual and is not shown to staff until you have created it again and approved it.', other: 'The courses were based on the old manual and are not shown to staff until you have created them again and approved them.' },
     newCourse: 'Create a course from the new manual.',
     onlyAdmin: 'Switch to manager to upload manuals.',
     stepInfo: 'Details',
@@ -6246,9 +6313,8 @@ LANGS.en = {
     sameVer: 'The device already has this version. Check that the file is newer.',
     older: 'The file is older than the current manual.',
     reset: 'The alarm register and the quick card are reset.',
-    redoCourse: 'The device training needs to be redone.',
     certsEnd: { one: '{n} competence certificate will no longer be valid.', other: '{n} competence certificates will no longer be valid.' },
-    twin: 'There is already a device called {name}. If the manual belongs to it, choose it under Belongs to.',
+    twin: 'There is already a device called {name}. If the manual belongs to it, choose it under Belongs to, so that no new device is created.',
     twinFile: 'There is already a device called {name} among the files. If the manual belongs to it, choose it under Belongs to.',
     infoFor: 'Details for {name}',
     nSaved: { one: 'The manual has been saved', other: '{n} manuals have been saved' },
@@ -6275,7 +6341,7 @@ LANGS.en = {
     noText: 'The file has no searchable text. Read the pages with OCR or remove the file.',
     pickDevice: 'Choose which device the manual belongs to.',
     deviceGone: 'The device has been removed. Choose another one.',
-    twice: 'Several files are linked to the same device. A device has one manual, so choose another device or remove one of the files.',
+    twice: 'Several files are linked to the same device. A device has one manual, so choose another device, clear it on one of the cards or remove one of the files.',
     checkIssued: 'Check the issue date.',
     progress: 'Progress',
     choose: 'Choose a device',
@@ -6293,10 +6359,57 @@ LANGS.en = {
     showNext: 'Show the next one with details missing',
     resume: 'Continue the upload',
     title: 'Upload several manuals',
-    intro: "Choose the manufacturers' instructions for use, one file per device. If a file cannot be read, the others continue. Nothing is saved until you have checked which device each manual belongs to.",
+    intro: "Choose the manufacturers' instructions for use. Identical devices only need one file. If a file cannot be read, the others continue. Nothing is saved until you have checked which devices each manual belongs to.",
     dropTitle: 'Remove the file?',
     checkEach: 'Check that each manual belongs to the right device.',
     folders: 'Folders cannot be read. Open the folder and choose the files in it.'
+  },
+  share: {
+    title: 'Other devices that get the manual',
+    hint: 'Identical devices with an older manual, or none, are selected from the start. Clear the ones that should not have this one.',
+    nOn: '{n} of {total} selected',
+    all: 'Select all',
+    clear: 'Clear all',
+    others: 'Other devices ({n})',
+    none: 'No manual',
+    has: 'Has {version}',
+    newer: 'Has a newer manual: {version}',
+    hasThis: 'Has this manual',
+    found: { one: '{n} device of the same model is already in the app. It is listed below the details.', other: '{n} devices of the same model are already in the app. They are listed below the details.' },
+    redo: { one: 'The device training needs to be redone.', other: 'The device training for {n} devices needs to be redone.' },
+    without: { one: '{n} device will have no manual.', other: '{n} devices will have no manual.' },
+    savedTitle: 'The manual is already in the app',
+    savedOwn: 'The device already has it, so nothing is replaced.',
+    savedFor: 'It is used for {list}. No copy is saved. The devices get the same manual.',
+    saveN: 'Save for {n} devices',
+    more: '{name} and {n} more',
+    also: 'Also gets the manual: {list}',
+    replacesN: 'Replaces {n} different manuals',
+    users: 'Devices with the same manual',
+    usersInfo: 'They share the alarm register and the quick card. Tips, fault reports, courses and competence certificates belong to each device.',
+    onlyOne: 'Only this device has the manual.',
+    showMore: 'Show {n} more',
+    choose: 'Choose devices',
+    chooseTitle: 'Choose devices for the manual',
+    chooseInfo: 'This is about {version}. A device that you clear will have no manual. The others are not affected.',
+    atLeast: 'At least one device needs to have the manual.',
+    manualGone: 'The manual or the device has been removed. Close this window and try again.',
+    changed: 'The devices are updated.',
+    addLike: 'Add an identical device',
+    addLikeHint: 'It gets the same manual without the file being uploaded again.',
+    addLikeInfo: 'The device gets the same manufacturer, model and manual as {device}: {version}. The file does not need to be uploaded again.',
+    sampleInfo: 'The manual is sample data. If the sample data is turned off, the device will have no manual.',
+    nAdded: { one: '{n} device added', other: '{n} devices added' },
+    added: '{device} has been added.',
+    dupNo: 'The asset number is already used: {device}.',
+    dupName: 'There is already a device with that name in the department. Fill in the asset number, so that you can tell them apart.',
+    use: 'Use a manual that is already in the app',
+    useInfo: 'Choose the manual for {device}. Check that it covers the model of the device.',
+    pickManual: 'Choose a manual',
+    used: 'The device now has {version}.',
+    sameAs: { one: 'Same manual as {n} other device.', other: 'Same manual as {n} other devices.' },
+    forAll: 'The version and the date belong to the manual. They therefore change for all {n} devices that have it.',
+    removeText: { one: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other device has it. The question log is kept. This cannot be undone.', other: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other devices have it. The question log is kept. This cannot be undone.' }
   },
   course: {
     makeInfo: 'AI picks out the most important sections of the manual and writes test questions in English, the language {brand} is shown in now. Each question is checked against a quote from the manual. You review and approve the course before the staff see it.',
@@ -7767,7 +7880,7 @@ function demoMerge(a, b) {
 /* Är rev en av enhetens exempelmanualer, på något språk? Exempelmanualen är samma manual även om språket byts. */
 const sampleRev = (rev, deviceId) => Object.values(DEMO_SETS).some(d => d.manuals.some(m => m.deviceId === deviceId && sameRev(rev, m)));
 /* Det som sparats om ett exempel gäller på det språk där ändringen gjordes. Undantagen gäller på alla språk: exemplet är
-   borttaget, eller så har enheten fått en egen manual eller en kurs gjord ur den. En enhet har alltid en manual. */
+   borttaget, eller så har enheten fått en egen manual eller en kurs gjord ur den. En enhet har högst en manual. */
 const replacesDemo = (coll, deviceId, o) => !!o && (!!o.deleted || (coll === 'manuals' && o.bundled === false) || (coll === 'courses' && !!o.rev && !sampleRev(o.rev, deviceId)));
 /* Ett sådant dokument som sparades när ett annat språk visades. */
 function demoElsewhere(coll, b, over) {
@@ -7816,8 +7929,11 @@ function all(coll) {
         else if (!o.deleted) out.push(coll === 'manuals' ? mergeManual(b, o) : { ...b, ...o, id: b.id, demo: true });
       }
     }
+    /* En egen manual för en exempelenhet ligger på exemplets plats. En egen enhet kan ha samma manual, så den är kvar
+       också när exempeldatan är avstängd. */
+    const kept = o => coll === 'manuals' && o.bundled === false && !S.settings.demoMode;
     for (const [id, o] of over) {
-      if (DEMO_IDS[coll].has(id) || o.deleted) continue;
+      if (o.deleted || (DEMO_IDS[coll].has(id) && !kept(o))) continue;
       out.push({ ...o, id });
     }
     return out;
@@ -7825,9 +7941,30 @@ function all(coll) {
 }
 const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => byText(a.name, b.name)));
 const deviceById = id => devices().find(d => d.id === id) || null;
-const manuals = () => memo('manuals', () => { const ids = new Set(devices().map(d => d.id)); return all('manuals').filter(m => ids.has(m.deviceId)); });
-const manualFor = dev => (dev ? manuals().find(m => m.deviceId === dev.id) || null : null);
+/* Flera enheter kan ha samma manual, till exempel fem likadana pumpar. Enheten pekar på sin manual med manualId.
+   - Saknas manualId, som på enheter från äldre versioner av appen, gäller manualen vars deviceId är enhetens id. Samma
+     sak om manualen som enheten pekar på är borttagen. Så visas exempelmanualen igen när en egen manual har raderats.
+   - NO_MANUAL betyder att enheten är bortkopplad och står utan manual.
+   - En exempelmanual har ett id per språk (demoId). Enheten pekar på det svenska, vilket språk som än visas. */
+const NO_MANUAL = 'none';
+const manualMap = () => memo('manualMap', () => {
+  const byId = new Map(), home = new Map();
+  for (const m of all('manuals')) { byId.set(m.id, m); if (!home.has(m.deviceId)) home.set(m.deviceId, m); }
+  const at = id => (DEMO_IDS.manuals.has(id) ? LANG_CODES.map(c => byId.get(demoId(id, c))).find(Boolean) : byId.get(id));
+  return new Map(devices().map(d => [d.id, d.manualId === NO_MANUAL ? null : (d.manualId && at(d.manualId)) || home.get(d.id) || null]));
+});
+const manualFor = dev => (dev && manualMap().get(dev.id)) || null;
+/* Manualerna som någon enhet har, var och en en gång. */
+const manuals = () => memo('manuals', () => { const used = new Set(manualMap().values()); return all('manuals').filter(m => used.has(m)); });
 const manualById = id => manuals().find(m => m.id === id) || null;
+/* Enheterna som har manualen. */
+const manualUsers = () => memo('manualUsers', () => { const by = new Map(); for (const d of devices()) { const m = manualFor(d); if (m) by.set(m.id, [...(by.get(m.id) || []), d]); } return by; });
+const devicesOf = m => (m && manualUsers().get(m.id)) || [];
+/* Enhetens namn i en lista. Heter flera enheter likadant står också avdelning och inventarienummer. */
+const nameCount = () => memo('nameCount', () => { const n = new Map(); for (const d of devices()) n.set(d.name, (n.get(d.name) || 0) + 1); return n; });
+const fullName = d => [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ');
+const isTwin = d => nameCount().get(d.name) > 1;
+const labelOf = d => (isTwin(d) ? fullName(d) : d.name);
 const forDevices = coll => memo('fd:' + coll, () => { const ids = new Set(devices().map(d => d.id)); return all(coll).filter(x => ids.has(x.deviceId)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); });
 const tips = () => forDevices('tips');
 const flags = () => forDevices('flags');
@@ -7876,8 +8013,8 @@ async function pagesOf(m) {
     return whole ? arr : [];
   });
 }
-/* Enheterna vars manual senast inte gick att läsa in. */
-const unreadNames = () => (unread.size ? devices().filter(d => unread.has((manualFor(d) || {}).id)).map(d => d.name) : []);
+/* Enheterna vars manual senast inte gick att läsa in. Likadana enheter nämns en gång. */
+const unreadNames = () => (unread.size ? [...new Set(devices().filter(d => unread.has((manualFor(d) || {}).id)).map(d => d.name))] : []);
 /* Släpper en manuals text och sökindex ur minnet, eller alla manualers utan id. */
 function forgetText(id = '') {
   for (const c of [pageCache, indexCache, chunkCache]) for (const k of [...c.keys()]) if (!id || k.startsWith(id + ':') || k.startsWith(id + '#')) c.delete(k);
@@ -7996,21 +8133,26 @@ function demoTimes(coll, id) {
 }
 const saveDoc = (coll, id, patch) => store.update(`${coll}/${id}`, deepMerge(demoTimes(coll, id), patch));
 async function addDoc(coll, data, id = uid()) { await store.set(`${coll}/${id}`, { ...data, createdAt: data.createdAt || Date.now() }); return id; }
+async function removeManual(m) { await deleteParts(m.id); await store.del(`manuals/${m.id}`); forgetText(m.id); }
+/* Tar bort enheten och det som hör till den. Manualen är kvar så länge någon annan enhet har den. */
 async function removeDevice(id) {
-  const m = manuals().find(x => x.deviceId === id);
-  if (m) { await deleteParts(m.id); await store.del(`manuals/${m.id}`); forgetText(m.id); }
+  const m = manualFor(deviceById(id));
+  if (m && !m.demo && devicesOf(m).length === 1) await removeManual(m);
   for (const coll of ['tips', 'flags', 'reports', 'courses', 'certs']) for (const x of all(coll)) if (x.deviceId === id && !x.demo) await store.del(`${coll}/${x.id}`);
   await store.del(`devices/${id}`);
 }
-/* Återställer exempeldatan: allt som ändrats i exemplen går tillbaka till ursprungsläget. */
+/* Återställer exempeldatan: allt som ändrats i exemplen går tillbaka till ursprungsläget. En egen manual som bara
+   exempelenheter har används inte efter det, så den tas också bort. Har en egen enhet den är den kvar. */
 async function resetDemo() {
+  const own = manuals().filter(m => !m.demo), held = new Set(own.filter(m => devicesOf(m).some(d => !d.demo)).map(m => m.id));
   for (const coll of COLLS) {
     for (const id of mergedColl(coll).keys()) {
-      if (!DEMO_IDS[coll].has(id)) continue;
+      if (!DEMO_IDS[coll].has(id) || held.has(id)) continue;
       if (coll === 'manuals') await deleteParts(id);
       await store.del(`${coll}/${id}`);
     }
   }
+  for (const m of own) if (!held.has(m.id)) await removeManual(m);
   forgetText();
 }
 /* Raderar allt som lagts till i appen: egna enheter, manualer, tips, flaggor, felanmälningar, kurser,
@@ -9802,12 +9944,12 @@ function deviceTile(d) {
     ${devIcon(d)}
     <div><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="tile-sub">${makerLine(d) || T('device.noMaker')}</span></div>
     <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${T('device.fav', { device: d.name })}" aria-pressed="${String(fav)}">${icon('star')}</button>
-    <div class="tile-meta"><span class="badge">${d.dept || T('device.noDept')}</span>
+    <div class="tile-meta"><span class="badge">${d.dept || T('device.noDept')}</span>${isTwin(d) && d.inventoryNo ? html`<span class="badge">${d.inventoryNo}</span>` : ''}
       ${st.key !== 'ok' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}
       ${rep ? html`<span class="badge b-crit">${icon('warn')}${T('device.openReport')}</span>` : ''}${demoBadge(d)}</div>
   </div>`;
 }
-const deviceRow = d => html`<div class="row">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="row-sub">${[makerLine(d), d.dept].filter(Boolean).join(', ')}</span></div>${icon('right')}</div>`;
+const deviceRow = d => html`<div class="row">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="row-sub">${[makerLine(d), d.dept, isTwin(d) && d.inventoryNo].filter(Boolean).join(', ')}</span></div>${icon('right')}</div>`;
 
 /* ----- Hem ----- */
 V.hem = {
@@ -9942,7 +10084,7 @@ ACT.devTab = el => {
   UI.devTab[id] = el.dataset.tab;
   if (ROUTE.name === 'enhet' && ROUTE.id === id) setDevTab(id, el.dataset.tab); else location.hash = '#enhet-' + id;
 };
-const noManualTpl = d => html`<div class="empty"><h2 class="h3">${T('device.noManualTitle')}</h2><p>${T('device.noManualInfo', { device: d.name })}</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload" data-id="${d.id}">${icon('upload')}${T('device.uploadManual')}</button>` : html`<p class="hint">${T('device.askAdmin')}</p>`}</div>`;
+const noManualTpl = d => html`<div class="empty"><h2 class="h3">${T('device.noManualTitle')}</h2><p>${T('device.noManualInfo', { device: d.name })}</p>${isAdmin() ? html`<div class="rowflex"><button class="btn btn-primary" data-act="upload" data-id="${d.id}">${icon('upload')}${T('device.uploadManual')}</button>${manuals().length ? html`<button class="btn" data-act="shareUse" data-id="${d.id}">${icon('book')}${T('share.use')}</button>` : ''}</div>` : html`<p class="hint">${T('device.askAdmin')}</p>`}</div>`;
 function drawDevHead(d) {
   const m = manualFor(d), st = manualStatus(m), reps = openReportsFor(d.id), rep = reps[0], fav = favorites().includes(d.id), c = contactsOf(d);
   repaint($('#devHead'), html`
@@ -10170,6 +10312,7 @@ function manualPanel(d, m) {
         ${hist.length ? html`<div class="stack">${hist.map(h => html`<div>${h.issued ? T('store.verIssued', { version: html`<strong>${h.version || T('man.earlier')}</strong>`, date: fmtDate(h.issued) }) : html`<strong>${h.version || T('man.earlier')}</strong>`}<div class="small muted">${T('man.replacedOn', { date: fmtDate(h.replacedAt) })}${h.note ? '. ' + txText(h.note) : ''}</div></div>`)}</div>` : html`<p class="muted">${T('man.noHistory')}</p>`}
         <p class="hint mt14">${T('man.historyInfo')}</p></div>
     </div>
+    ${sharedTpl(d, m)}
     <section class="sect"><div class="sect-head"><h2 class="h2">${T('man.search')}</h2></div>
       <div class="searchbox">${icon('search')}<input class="input" type="search" id="ms-${d.id}" placeholder="${T('man.searchPh')}" data-input="manualSearch" data-id="${d.id}" aria-label="${T('man.search')}"></div>
       <div id="msOut-${d.id}" class="stack mt14"></div></section>`;
@@ -10736,10 +10879,11 @@ V.manualer = {
     const el = $('#manList');
     if (!el) return;
     batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
+    const shared = m => { const n = devicesOf(m).length - 1; return n > 0 ? ' ' + T('share.sameAs', { n }) : ''; };
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     repaint(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
-      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? `${verAge(m, s)}. ${T(m.ocrPages ? 'manuals.pagesOcr' : 'manuals.pagesIn', { n: m.pageCount || (m.pages ? m.pages.length : 0), lang: langName(m.lang), ocr: m.ocrPages })}` : T('manuals.none') + '.'}</span></div>
-      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}${srFor(d.name)}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: d.name })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h2 class="h3">${T('home.noDevices')}</h2><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
+      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${labelOf(d)}</a><span class="row-sub">${m ? `${verAge(m, s)}. ${T(m.ocrPages ? 'manuals.pagesOcr' : 'manuals.pagesIn', { n: m.pageCount || (m.pages ? m.pages.length : 0), lang: langName(m.lang), ocr: m.ocrPages })}${shared(m)}` : T('manuals.none') + '.'}</span></div>
+      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}${srFor(labelOf(d))}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: labelOf(d) })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h2 class="h3">${T('home.noDevices')}</h2><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
   }
 };
 
@@ -10864,7 +11008,7 @@ ACT.wipeOwn = async () => {
 ACT.editDevice = el => {
   const d = deviceById(el.dataset.id);
   if (!d) return;
-  const m = manualFor(d), c = d.contacts || {}, mt = c.mt || {}, sp = c.support || {};
+  const m = manualFor(d), users = devicesOf(m).length, c = d.contacts || {}, mt = c.mt || {}, sp = c.support || {};
   modal(html`<form data-form="device" data-id="${d.id}">
     <div class="modal-h"><h2 class="h2">${T('edit.title', { name: d.name })}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b"><div class="formgrid">
@@ -10875,7 +11019,7 @@ ACT.editDevice = el => {
       <div class="field"><label for="edDept">${T('common.dept')}</label><input class="input" id="edDept" name="dept" value="${d.dept || ''}" list="deptList" required maxlength="60"><datalist id="deptList">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
       <div class="field full"><label for="edInv">${T('device.assetNo')}</label><input class="input" id="edInv" name="inventoryNo" value="${d.inventoryNo || ''}" maxlength="40"></div>
       ${m ? html`<div class="field"><label for="edVer">${T('edit.version')}</label><input class="input" id="edVer" name="version" value="${m.version || ''}" maxlength="40"></div>
-      <div class="field"><label for="edIss">${T('edit.issued')}</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>` : ''}
+      <div class="field"><label for="edIss">${T('edit.issued')}</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>${users > 1 ? html`<p class="hint full">${T('share.forAll', { n: users })}</p>` : ''}` : ''}
       <div class="field"><label for="edMtN">${T('edit.mtName')}</label><input class="input" id="edMtN" name="mtName" value="${mt.name || ''}" maxlength="60"></div>
       <div class="field"><label for="edMtP">${T('edit.mtPhone')}</label><input class="input" id="edMtP" name="mtPhone" value="${mt.phone || ''}" inputmode="tel" maxlength="30"></div>
       <div class="field"><label for="edSpN">${T('edit.spName')}</label><input class="input" id="edSpN" name="spName" value="${sp.name || ''}" maxlength="60"></div>
@@ -10905,10 +11049,11 @@ FORM.device = async f => {
 ACT.deleteDevice = async el => {
   const d = deviceById(el.dataset.id);
   if (!d) return;
-  if (!await confirmBox({ title: T('edit.removeTitle', { name: d.name }), text: T('edit.removeText'), ok: T('common.remove'), danger: true })) return;
+  const others = devicesOf(manualFor(d)).length - 1, name = labelOf(d);
+  if (!await confirmBox({ title: T('edit.removeTitle', { name }), text: others > 0 ? T('share.removeText', { n: others }) : T('edit.removeText'), ok: T('common.remove'), danger: true })) return;
   closeAllOverlays();
   await removeDevice(d.id);
-  audit('device', d.id, tx('log.ev.deviceGone', { name: d.name }));
+  audit('device', d.id, tx('log.ev.deviceGone', { name }));
   toast(T('edit.removed'));
   if (ROUTE.name === 'enhet') location.hash = '#enheter';
 };
@@ -11174,34 +11319,56 @@ async function ocrInto(pages, doc, nums, onStep, signal) {
 }
 
 /* ----- Spara ----- */
-/* Sparar manualen, och enheten om den är ny (dev saknas). Texten skrivs först och manualen sist, så att en halv manual
-   aldrig syns. Går något fel tas det som hann sparas bort igen. Då finns ingen tom enhet kvar, och nästa försök skapar
-   ingen dubblett. x är uppgifterna och pages är alla sidor, även de utan text. */
-async function saveManual({ dev, x, fileName, pages: all }) {
-  const now = Date.now(), oldM = dev ? manualFor(dev) : null;
-  const deviceId = dev ? dev.id : slug(x.name) + '-' + uid().slice(0, 4), manualId = oldM ? oldM.id : 'm-' + deviceId;
-  const pages = all.filter(p => p.text.trim()).map(p => ({ n: p.n, text: p.text, ...(p.ocr ? { ocr: true } : {}) })), ocr = pages.filter(p => p.ocr).length;
-  /* Kompetensintygen hör till den gamla uppladdningen och slutar gälla nu. Räknas före sparandet. */
-  const lost = oldM ? certsLostBy(oldM) : 0, hadCourse = oldM ? !!courseFor(deviceId) : false, note = oldM ? await codeDiff(oldM, all) : '';
-  const history = oldM ? [{ version: oldM.version || '', issued: oldM.issued || '', replacedAt: now, note }, ...(oldM.history || []).map(h => ({ version: h.version || '', issued: h.issued || '', replacedAt: h.replacedAt || 0, note: h.note || '' }))].slice(0, 12) : [];
-  let made = false;
+/* Sidorna som sparas: de som har någon text. */
+const textOnly = pages => pages.filter(p => p.text.trim()).map(p => ({ n: p.n, text: p.text, ...(p.ocr ? { ocr: true } : {}) }));
+/* Sparar manualen för enheten dev och för enheterna i also, som ska ha samma manual (19-share.js). Saknas dev skapas en ny
+   enhet av uppgifterna i x. pages är alla sidor, även de utan text. Finns manualen redan i appen kopplas enheterna till
+   den, och ingen kopia sparas.
+   Texten skrivs först, sedan manualen och sist kopplingarna. En halv manual syns därför aldrig, och varje enhet har hela
+   tiden antingen den gamla eller den nya. Går något fel tas det som hann sparas bort igen. Då finns ingen tom enhet kvar,
+   och nästa försök skapar ingen dubblett.
+   Svarar med antalet kompetensintyg som slutade gälla (lost) och kurser som behöver göras om (courses). */
+async function saveManual({ dev, also = [], x, fileName, pages: all }) {
+  const now = Date.now(), devs = [dev, ...also].filter(Boolean), deviceId = dev ? dev.id : slug(x.name) + '-' + uid().slice(0, 4);
+  const addDevice = link => store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now, ...(link ? { manualId: link } : {}) });
+  const same = savedAs(await findSaved(all, dev), x), change = same ? devs.filter(d => manualFor(d) !== same) : devs;
+  /* Kompetensintygen hör till den gamla uppladdningen och slutar gälla nu. Räknas innan något ändras. */
+  const lost = certsLostBy(change), courses = coursesLostBy(change);
+  if (same) {
+    const names = namesOf([...(dev ? [] : [x]), ...change]);
+    if (!dev) await addDevice(linkId(same.id));
+    await linkManual(change, same);
+    if ((same.lang || '') !== x.lang) await store.update(`manuals/${same.id}`, { lang: x.lang });
+    if (names) audit('manual', deviceId, [tx('log.ev.linked', { version: x.version, list: names }), ...lostNote(courses, lost)]);
+    return { deviceId, lost, courses, same: true };
+  }
+  const pages = textOnly(all), ocr = pages.filter(p => p.ocr).length, cur = manualFor(dev), olds = manualsOn(devs);
+  const history = await historyOf(olds, all, now), { id, over, home, link, move, gone } = placeFor(devs, deviceId);
+  const path = `manuals/${id}`, was = over ? mergedColl('manuals').get(id) : null, undo = [];
   try {
-    await writeParts(manualId, pages, now);
-    if (!dev) { made = true; await store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now }); }
-    await store.set(`manuals/${manualId}`, { deviceId, title: fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), fileName, version: x.version, issued: x.issued, lang: x.lang || '', pageCount: all.length, textPages: pages.length, ocrPages: ocr, chars: sum(pages.map(p => p.text.length)), uploadedAt: now, bundled: false, alarms: {}, card: null, history });
+    undo.push(async () => { for (const [k, p] of await store.list(path + '/parts')) if (p.rev === now) await store.del(`${path}/parts/${k}`); });
+    await writeParts(id, pages, now);
+    if (!dev) { undo.push(() => store.del(`devices/${deviceId}`)); await addDevice(home === deviceId ? '' : link); }
+    await store.set(path, { deviceId: home, title: fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), fileName, version: x.version, issued: x.issued, lang: x.lang || '', pageCount: all.length, textPages: pages.length, ocrPages: ocr, chars: sum(pages.map(p => p.text.length)), uploadedAt: now, bundled: false, alarms: {}, card: null, history });
+    undo.push(() => (was ? store.set(path, was) : store.del(path)));
+    for (const d of move) {
+      await store.update(`devices/${d.id}`, { manualId: link });
+      undo.push(() => store.update(`devices/${d.id}`, { manualId: d.manualId || '' }));
+    }
   } catch (e) {
-    try {
-      if (made) await store.del(`devices/${deviceId}`);
-      for (const [id, p] of await store.list(`manuals/${manualId}/parts`)) if (p.rev === now) await store.del(`manuals/${manualId}/parts/${id}`);
-    } catch (e2) { console.warn('Städning efter fel:', e2); }
+    /* Baklänges, och bara fram till nästa fel. Då pekar ingen enhet på en manual utan text. */
+    try { for (const back of undo.reverse()) await back(); } catch (e2) { console.warn('Städning efter fel:', e2); }
     throw e;
   }
-  /* Manualen är sparad. Den gamla texten används inte längre, så det gör inget om den inte går att ta bort nu. */
-  await deleteParts(manualId, now).catch(e => console.warn('Gammal manualtext:', e));
-  forgetText(manualId);
-  audit('manual', deviceId, oldM ? [tx('log.ev.verNew', { version: x.version, old: oldM.version || tx('ui.earlierVer') }), note, tx('log.ev.reset'), hadCourse && tx('log.ev.redoCourse'), lost && tx('log.ev.certsLost', { n: lost })]
-    : tx(ocr ? 'log.ev.uploadedOcr' : 'log.ev.uploaded', { version: x.version, n: all.length, ocr }));
-  return { deviceId, lost, hadCourse };
+  /* Allt är sparat. De gamla texterna används inte längre, så det gör inget om de inte går att ta bort nu. */
+  try {
+    await deleteParts(id, now);
+    for (const m of gone) await removeManual(m);
+  } catch (e) { console.warn('Gammal manualtext:', e); }
+  forgetText(id);
+  audit('manual', deviceId, [cur ? tx('log.ev.verNew', { version: x.version, old: cur.version || tx('ui.earlierVer') }) : tx(ocr ? 'log.ev.uploadedOcr' : 'log.ev.uploaded', { version: x.version, n: all.length, ocr }),
+    also.length && tx('log.ev.alsoFor', { list: namesOf(also) }), cur && history[0].note, olds.length && tx('log.ev.reset'), ...lostNote(courses, lost)]);
+  return { deviceId, lost, courses };
 }
 const saveFail = e => T(e && e.code === 'quota_exceeded' ? 'upload.full' : 'upload.notSaved');
 
@@ -11210,7 +11377,7 @@ ACT.upload = el => openUpload(el.dataset.id || '');
 function openUpload(deviceId) {
   if (!isAdmin()) { toast(T('upload.onlyAdmin')); return; }
   const dev = deviceId ? deviceById(deviceId) : null, oldM = dev ? manualFor(dev) : null;
-  const st = { step: 1, dev, oldM, file: null, pages: null, pdf: null, scanned: [], masked: [], bad: [], busy: '', prog: 0, progText: '', err: '', ctl: null, link: null, moved: false, note: '', savedId: '', closed: false,
+  const st = { step: 1, dev, oldM, file: null, pages: null, pdf: null, scanned: [], masked: [], bad: [], busy: '', prog: 0, progText: '', err: '', ctl: null, link: null, moved: false, note: '', saved: '', pick: new Map(), likes: '', savedId: '', closed: false,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
   /* En läsning som har lämnats över till sidan för flera manualer går vidare när guiden stängs. */
   const m = modal(html`<div class="up-root"></div>`, { wide: true, onClose: () => { st.closed = true; if (st.moved && st.link) return; if (st.ctl) st.ctl.abort(); shut(); } });
@@ -11233,7 +11400,8 @@ function openUpload(deviceId) {
         ${st.pages && !st.busy ? html`<div class="filecard">${icon('book', 'ic-l')}<div class="grow"><strong>${st.file.name}</strong><div class="small muted">${T('upload.fileInfo', { n: st.pages.length, chars: nf(chars), lang: langName(st.meta.lang) })}</div></div><button class="btn btn-s" data-u="reset">${T('upload.otherFile')}</button></div>
           ${maskedNote(st.masked)}${badNote(st.bad)}
           ${scannedNote(st.scanned, t => html`<button class="btn btn-s btn-primary" data-u="ocr">${t}</button>`)}
-          ${textN ? html`<div class="notice ok">${icon('check')}<div>${T(ocrN ? 'upload.textOcr' : 'upload.text', { n: st.pages.length, some: nf(textN), ocr: nf(ocrN) })}</div></div>` : html`<div class="notice crit">${icon('warn')}<div>${T('upload.noText')}</div></div>`}` : ''}
+          ${textN ? html`<div class="notice ok">${icon('check')}<div>${T(ocrN ? 'upload.textOcr' : 'upload.text', { n: st.pages.length, some: nf(textN), ocr: nf(ocrN) })}</div></div>` : html`<div class="notice crit">${icon('warn')}<div>${T('upload.noText')}</div></div>`}
+          ${manualById(st.saved) ? savedNote(manualById(st.saved), dev) : ''}` : ''}
         </div><div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary" data-u="next" ${st.pages && !st.busy && textN ? '' : 'disabled'}>${T('upload.next')}</button></div>`);
     } else if (st.step === 2) {
       const x = st.meta;
@@ -11252,16 +11420,40 @@ function openUpload(deviceId) {
           <div class="field"><label for="upIss">${T('upload.issued')}</label><input class="input" id="upIss" name="issued" type="date" value="${x.issued}" required max="${dayKey()}"></div>
           <div class="field"><label for="upLang">${T('upload.lang')}</label><select class="select" id="upLang" name="lang">${langOptions().map(([v, t]) => html`<option value="${v}" ${x.lang === v ? 'selected' : ''}>${t}</option>`)}</select><span class="hint">${T('upload.langInfo')}</span></div>
         </div>
-        ${st.note ? html`<div class="notice">${icon('info')}<div><strong>${T('upload.compared', { version: oldM.version || T('upload.lastVer') })}</strong>${txText(st.note)} ${T('upload.reset')}</div></div>` : ''}
-        </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" ${st.busy ? 'disabled' : ''}>${T('upload.save')}</button></div></form>`);
+        <div id="upNote" hidden></div><div class="stack" id="upAlso" data-picks></div>
+        </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" id="upSave" ${st.busy ? 'disabled' : ''}></button></div></form>`);
+      drawAlso();
     } else {
-      const d = deviceById(st.savedId);
+      const d = deviceById(st.savedId), many = st.courses > 1;
       setHTML(root, html`${head()}<div class="modal-b">${steps()}
-        <div class="notice ok">${icon('check')}<div><strong>${T('upload.savedTitle')}</strong>${T('upload.savedInfo', { device: d ? d.name : T('upload.theDevice'), version: st.meta.version })}</div></div>
-        ${st.hadCourse || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>${T('upload.redoTitle')}</strong>${st.lost ? T('upload.certsLost', { n: st.lost, version: oldM.version || T('upload.lastVer') }) + ' ' : ''}${T(st.hadCourse ? 'upload.redoCourse' : 'upload.newCourse')}<br><a class="btn btn-s" href="#kursadmin-${st.savedId}">${T('upload.toCourse')}</a></div></div>` : ''}
-        <p>${T('upload.nextStep')}</p></div>
+        <div class="notice ok">${icon('check')}<div><strong>${T('upload.savedTitle')}</strong>${T('upload.savedInfo', { device: andMore(d ? d.name : T('upload.theDevice'), st.n), version: st.meta.version })}</div></div>
+        ${st.courses || st.lost ? html`<div class="notice warn">${icon('award')}<div><strong>${many ? T('share.redo', { n: st.courses }) : T('upload.redoTitle')}</strong>${st.lost ? (st.n > 1 ? T('batch.certsLost', { n: st.lost }) : T('upload.certsLost', { n: st.lost, version: oldM.version || T('upload.lastVer') })) + ' ' : ''}${st.courses ? T('upload.redoCourse', { n: st.courses }) : T('upload.newCourse')}<br>${st.n > 1 ? html`<a class="btn btn-s" href="#kompetens" data-act="kompOpen" data-tab="kurser">${T('certs.toCourses')}</a>` : html`<a class="btn btn-s" href="#kursadmin-${st.savedId}">${T('upload.toCourse')}</a>`}</div></div>` : ''}
+        <p>${T('upload.nextStep')}</p>
+        <div class="rowflex"><button type="button" class="btn btn-s" data-u="twin">${icon('plus', 'ic-s')}${T('share.addLike')}</button><span class="hint">${T('share.addLikeHint')}</span></div></div>
         <div class="modal-f"><button class="btn" data-act="closeOverlay">${T('common.close')}</button><button class="btn" data-u="open" data-tab="info">${icon('qr')}${T('upload.qrLabel')}</button><button class="btn btn-primary" data-u="open" data-tab="kort">${icon('card')}${T('upload.toCard')}</button></div>`);
     }
+  };
+  /* Vilka enheter som får manualen, vad den ersätter och hur många den sparas för. Ändras medan man skriver och kryssar. */
+  const plan = () => uploadPlan({ dev, x: st.meta, pick: st.pick, saved: st.saved });
+  const drawSave = () => { const n = plan().also.length + 1; $('#upSave', root).textContent = n > 1 ? T('share.saveN', { n }) : T('upload.save'); };
+  const drawAlso = () => {
+    keep();
+    const p = plan(), note = $('#upNote', root), likes = p.list.map(d => d.id).join();
+    note.hidden = !p.same && !st.note;
+    repaint(note, p.same ? savedNote(p.same, dev) : st.note ? html`<div class="notice">${icon('info')}<div><strong>${T('upload.compared', { version: oldM.version || T('upload.lastVer') })}</strong>${txText(st.note)} ${T('upload.reset')}</div></div>` : '');
+    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => effectsOf(plan().change), after: drawSave });
+    drawSave();
+    if (likes !== st.likes && likes) announce(T('share.found', { n: p.list.length }), 700);
+    st.likes = likes;
+  };
+  /* Finns manualen redan i appen fylls uppgifterna i som de är där, och en ny enhet får samma namn och modell som den som
+     har manualen. */
+  const findIt = async () => {
+    st.saved = await findSaved(st.pages, dev);
+    const m = manualById(st.saved), d = m && devicesOf(m)[0], x = st.meta;
+    if (!m) return;
+    Object.assign(x, { version: m.version || x.version, issued: m.issued || x.issued, lang: m.lang || x.lang });
+    if (!dev) Object.assign(x, { name: x.name || d.name, manufacturer: x.manufacturer || d.manufacturer || '', model: x.model || d.model || '', category: x.category === 'other' ? d.category || 'other' : x.category });
   };
   const step = (k, text) => {
     st.prog = Math.round(k * 100); st.progText = text;
@@ -11285,6 +11477,7 @@ function openUpload(deviceId) {
       st.meta.lang = r.lang;
       st.meta.version = st.meta.version || r.version; st.meta.issued = st.meta.issued || r.issued;
       if (oldM) st.note = await codeDiff(oldM, r.pages);
+      await findIt();
     } catch (e) { if (st.moved) return; shut(); st.pages = null; st.err = fileFail(e); console.warn('Uppladdning:', e); }
     st.busy = ''; st.ctl = null; drawDone();
   };
@@ -11303,6 +11496,8 @@ function openUpload(deviceId) {
     st.scanned = blankPages(st.pages);
     if (!st.meta.lang) st.meta.lang = detectLang(st.pages.map(p => p.text).join(' '));
     if (st.moved) { batchTake(st, nums.filter(n => st.scanned.includes(n))); return; }
+    if (oldM) st.note = await codeDiff(oldM, st.pages);
+    await findIt();
     st.busy = ''; st.ctl = null; drawDone();
   };
   /* Läsningen lämnas över som den är. OCR avbryts här och fortsätter där med sidorna som är kvar (runOcr). */
@@ -11318,10 +11513,12 @@ function openUpload(deviceId) {
     keep();
     const x = st.meta, bad = pnrField($('form', root));
     if (bad) { badField(bad, T('common.pnrText')); return; }
+    if (dev && !deviceById(dev.id)) { toast(T('device.notFound'), 'crit'); return; }
+    const { also } = plan();
     st.err = ''; st.busy = 'save'; st.progText = T('upload.saving'); draw();
     try {
-      const r = await saveManual({ dev, x, fileName: st.file.name, pages: st.pages });
-      Object.assign(st, { savedId: r.deviceId, lost: r.lost, hadCourse: r.hadCourse, step: 3 });
+      const r = await saveManual({ dev, also, x, fileName: st.file.name, pages: st.pages });
+      Object.assign(st, { savedId: r.deviceId, lost: r.lost, courses: r.courses, n: also.length + 1, step: 3 });
     } catch (e) { console.warn('Spara manual:', e); st.err = saveFail(e); }
     st.busy = ''; drawDone();
   };
@@ -11330,16 +11527,18 @@ function openUpload(deviceId) {
   root.addEventListener('dragleave', e => { const d = e.target.closest('#upDrop'); if (d) d.classList.remove('is-over'); });
   root.addEventListener('drop', e => { const d = e.target.closest('#upDrop'); if (!d) return; e.preventDefault(); if (e.dataTransfer) handleFiles(e.dataTransfer.files); });
   root.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); if (!st.busy) save(); });
+  root.addEventListener('input', e => { if (e.target.name && $('#upAlso', root)) drawAlso(); });
   root.addEventListener('click', async e => {
     const b = e.target.closest('[data-u]');
     if (!b || b.tagName === 'FORM') return;
     const a = b.dataset.u;
     if (a === 'stop') { if (st.ctl) st.ctl.abort(); }
     else if (a === 'later') later();
-    else if (a === 'reset') { shut(); Object.assign(st, { pages: null, file: null, scanned: [], err: '' }); draw(); }
+    else if (a === 'reset') { shut(); Object.assign(st, { pages: null, file: null, scanned: [], err: '', note: '', saved: '' }); draw(); }
     else if (a === 'ocr') runOcr();
     else if (a === 'next') { st.step = 2; st.err = ''; draw(); }
     else if (a === 'back') { keep(); st.step = 1; st.err = ''; draw(); }
+    else if (a === 'twin') { m.close(); ACT.twinNew({ dataset: { id: st.savedId } }); }
     else if (a === 'open') { m.close(); UI.devTab[st.savedId] = b.dataset.tab; if (ROUTE.name === 'enhet' && ROUTE.id === st.savedId) setDevTab(st.savedId, b.dataset.tab); else location.hash = '#enhet-' + st.savedId; }
     else if (a === 'autofill') {
       keep(); st.busy = 'ai'; st.progText = T('upload.aiReading'); st.err = ''; draw(); announce(st.progText);
@@ -12137,8 +12336,9 @@ function certStatus(z, m, now = Date.now()) {
   if (z.validUntil - now <= 30 * 864e5) return CERT_ST.soon;
   return CERT_ST.ok;
 }
-/* Intyg som en ny uppladdning av manualen gör ogiltiga (räknas före uppladdningen). */
-const certsLostBy = m => certs().filter(z => z.deviceId === m.deviceId && certFits(z, m) && certStatus(z, m).key !== 'expired').length;
+/* Intyg som slutar gälla, och kurser som behöver göras om, när enheterna får en annan manual. Räknas före bytet. */
+const certsLostBy = devs => sum(devs.map(d => { const m = manualFor(d); return m ? certs().filter(z => z.deviceId === d.id && certFits(z, m) && certStatus(z, m).key !== 'expired').length : 0; }));
+const coursesLostBy = devs => devs.filter(d => manualFor(d) && courseFor(d.id)).length;
 
 /* ----- Personal: bara namn och avdelning ----- */
 const normKey = s => kstr(s).toLocaleLowerCase('sv');
@@ -14462,12 +14662,32 @@ function batchItem(file) {
   const pnr = findPNR(file.name).length > 0;
   return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name, T('upload.maskMark')).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
     err: pnr ? 'pnr' : '', again: false, note: '', saveErr: '', pages: null, bad: [], masked: [], scanned: [],
-    target: '', hint: '', guess: { target: '' }, diff: '', diffKey: '', saving: false, done: null,
+    target: '', hint: '', guess: { target: '' }, pick: new Map(), saved: '', diff: '', diffKey: '', saving: false, done: null,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
 }
 /* Kortets läge: done (sparad), save (sparas), busy (arbetar), wait (väntar på sin tur), fail (kunde inte läsas),
    todo (något saknas) eller ok (klar att spara). */
 const batchState = it => (it.done ? 'done' : it.saving ? 'save' : it.on ? 'busy' : it.job ? 'wait' : !it.pages ? 'fail' : batchNeeds(it).length ? 'todo' : 'ok');
+/* Enheterna som kortets manual gäller (uploadPlan i 19-share.js): den som är vald under Kopplas till, och de som är valda i
+   listan med likadana enheter. Enheter som en annan fil hör till föreslås inte. */
+let batchMemo = null;
+/* Alla kort jämförs med varandra. Därför räknas varje kort en gång medan fn körs. */
+function batchOnce(fn) { batchMemo = new Map(); try { return fn(); } finally { batchMemo = null; } }
+function batchPlan(it) {
+  if (batchMemo && batchMemo.has(it)) return batchMemo.get(it);
+  const skip = BATCH.items.flatMap(o => (o === it ? [] : o.done ? o.done.ids : [o.target]));
+  const p = uploadPlan({ dev: it.target === 'new' ? null : deviceById(it.target) || undefined, x: it.meta, pick: it.pick, saved: it.saved, skip });
+  if (batchMemo) batchMemo.set(it, p);
+  return p;
+}
+const batchIds = it => [it.target, ...(it.pages ? batchPlan(it).also.map(d => d.id) : [])].filter(deviceById);
+/* Enheterna som är valda för fler än en av filerna. En enhet har en manual. */
+function batchClash() {
+  if (batchMemo && batchMemo.has('clash')) return batchMemo.get('clash');
+  const ids = BATCH.items.filter(o => !o.done).flatMap(batchIds), twice = new Set(ids.filter((id, i) => ids.indexOf(id) !== i));
+  if (batchMemo) batchMemo.set('clash', twice);
+  return twice;
+}
 /* Vad som saknas innan manualen kan sparas. */
 function batchNeeds(it) {
   const x = it.meta, miss = [], out = [];
@@ -14475,7 +14695,7 @@ function batchNeeds(it) {
   if (!it.target) out.push(T('batch.pickDevice'));
   else if (it.target === 'new') { if (!x.name.trim()) miss.push(T('batch.need.name')); if (!x.dept.trim()) miss.push(T('batch.need.dept')); }
   else if (!deviceById(it.target)) out.push(T('batch.deviceGone'));
-  else if (BATCH.items.some(o => o !== it && !o.done && o.target === it.target)) out.push(T('batch.twice'));
+  if (batchIds(it).some(id => batchClash().has(id))) out.push(T('batch.twice'));
   if (!x.version.trim()) miss.push(T('batch.need.version'));
   if (!x.issued) miss.push(T('batch.need.issued')); else if (x.issued > dayKey() || x.issued < '1950') out.push(T('batch.checkIssued'));
   if (Object.values(x).some(v => findPNR(v).length)) out.push(T('common.pnrText'));
@@ -14488,8 +14708,8 @@ const batchUnsaved = () => BATCH.items.filter(x => !x.done && (x.job || x.pages)
 /* ----- Vilken enhet hör manualen till? -----
    Modellen eller enhetens namn ska stå som egna ord i filnamnet eller på manualens två första sidor. "Flow300" och
    "flow-300" är Flow 300, men "Flow 3000" är en annan modell. Tillverkaren ska också stå där, utom när modellen har både
-   bokstäver och siffror och står i filnamnet. Kan flera enheter stämma väljs ingen: en manual på fel enhet är värre än
-   en manual som någon får peka ut själv. */
+   bokstäver och siffror och står i filnamnet. Kan flera modeller stämma väljs ingen enhet: en manual på fel enhet är värre
+   än en manual som någon får peka ut själv. Är enheterna likadana väljs en av dem, och de andra föreslås i listan. */
 const plainWords = s => ' ' + (String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\p{L}+|\d+(?:[.,]\d+)*/gu) || []).join(' ') + ' ';
 function matchDevice(fileName, pages) {
   const inName = plainWords(fileName.replace(/\.[^.]+$/, '')), inText = plainWords(pages.slice(0, 2).map(p => p.text).join('\n'));
@@ -14503,7 +14723,8 @@ function matchDevice(fileName, pages) {
   /* "Vista M5 Plus" går före "Vista M5" när den längre modellen står på samma ställen. */
   const best = hits.filter(b => !hits.some(a => a.key !== b.key && a.key.includes(b.key) && (a.file || !b.file) && (a.text || !b.text)));
   const sure = best.filter(x => x.sure), top = sure.filter(x => x.score === Math.max(...sure.map(y => y.score)));
-  if (top.length === 1 && (top[0].text || !sure.some(x => x !== top[0] && x.text))) return { target: top[0].d.id, hint: () => T(top[0].file ? 'batch.hint.file' : 'batch.hint.text') };
+  const one = top.find(x => manualFor(x.d)) || top[0], like = x => x === one || likeModel(modelKey(x.d), modelKey(one.d));
+  if (one && top.every(like) && (one.text || !sure.some(x => !like(x) && x.text))) return { target: one.d.id, hint: () => T(one.file ? 'batch.hint.file' : 'batch.hint.text') };
   const some = (sure.length ? sure : best).slice(0, 4).map(x => nameOf(x.d));
   if (some.length) return { target: '', hint: () => T('batch.hint.some', { n: some.length, names: listText(some) }) };
   return { target: 'new', hint: devices().length ? () => T('batch.hint.none') : '' };
@@ -14532,12 +14753,14 @@ function guessName(fileName, pages) {
   const front = pages.length && TITLE_PAGE.test(pages[0].text) ? pages[0].text.split('\n').map(l => l.trim()).filter(l => l.length > 3 && l.length < 61 && !/[.!?:]$/.test(l)) : [];
   return cleanName(s) || front.map(cleanName).find(v => v && !/^(?:sida|page|innehåll|contents|table of contents|kapitel|chapter)(?!\p{L})/iu.test(v)) || '';
 }
-/* Gissningarna görs om efter OCR. De ersätter bara tomma fält och tidigare gissningar, aldrig det personen har skrivit. */
-function batchGuess(it, g) {
+/* Gissningarna görs om efter OCR. De ersätter bara tomma fält och tidigare gissningar, aldrig det personen har skrivit.
+   Finns manualen redan i appen (it.saved) gäller uppgifterna som står där, och en enhet som har den. */
+function batchGuess(it, read) {
+  const was = manualById(it.saved), home = was && devicesOf(was)[0], g = was || read;
   const put = (o, k, v) => { if (v && (!o[k] || o[k] === it.guess[k])) { o[k] = v; it.guess[k] = v; } };
   put(it.meta, 'version', g.version || findVersion(it.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ')));
-  put(it.meta, 'issued', g.issued); put(it.meta, 'lang', g.lang); put(it.meta, 'name', guessName(it.name, it.pages));
-  if (it.target === it.guess.target) { const m = matchDevice(it.name, it.pages); it.target = it.guess.target = m.target; it.hint = m.hint; }
+  put(it.meta, 'issued', g.issued); put(it.meta, 'lang', g.lang); put(it.meta, 'name', home ? home.name : guessName(it.name, it.pages));
+  if (it.target === it.guess.target) { const m = home ? { target: home.id, hint: '' } : matchDevice(it.name, it.pages); it.target = it.guess.target = m.target; it.hint = m.hint; }
 }
 
 /* ----- Arbetet -----
@@ -14553,7 +14776,8 @@ const JOBS = {
       it.link = null; /* Försök igen läser filen från början */
       const r = await link.p;
       if (r.doc) r.doc.destroy();
-      Object.assign(it, { pages: r.pages, bad: r.bad, masked: r.masked, scanned: r.scanned });
+      const saved = await findSaved(r.pages, deviceById(it.target));
+      Object.assign(it, { pages: r.pages, bad: r.bad, masked: r.masked, scanned: r.scanned, saved });
       batchGuess(it, r);
     },
     fail(it, e) { it.err = fileFail(e) && fileCode(e); it.again = ['lib', 'slow', 'gone', 'read'].includes(it.err); } },
@@ -14566,6 +14790,7 @@ const JOBS = {
       } finally { it.left = []; if (doc) doc.destroy(); }
       it.masked = [...new Set([...it.masked, ...await maskPages(it.pages)])];
       it.scanned = blankPages(it.pages);
+      it.saved = await findSaved(it.pages, deviceById(it.target));
       batchGuess(it, { ...guessVersion(it.pages), lang: detectLang(it.pages.map(p => p.text).join(' ')) });
     },
     fail(it, e) { it.note = fileFail(e) && (() => fileFail(e)); } },
@@ -14626,7 +14851,7 @@ function batchOpen(files) { location.hash = '#uppladdning'; batchAdd(files); }
    pågår (link) eller sidorna som är lästa, där nums är de som är kvar att tolka. Det som är ifyllt följer med. */
 function batchTake(st, nums = []) {
   const it = batchItem(st.file);
-  it.target = st.dev ? st.dev.id : '';
+  Object.assign(it, { target: st.dev ? st.dev.id : '', pick: st.pick, saved: st.saved });
   if (st.link) {
     Object.assign(it, { link: st.link, ctl: st.link.ctl });
     st.link.p.then(r => { if (r.doc) r.doc.destroy(); r.doc = null; }, () => { /* felet visas på kortet */ });
@@ -14641,7 +14866,7 @@ function batchTake(st, nums = []) {
 }
 /* Vilka larmkoder skiljer den nya manualen från den som ersätts? Räknas om när enheten byts eller sidor har tolkats. */
 function batchDiff(it) {
-  const m = it.pages && !it.done && it.target !== 'new' ? manualFor(deviceById(it.target)) : null, key = m ? [m.id, manRev(m), it.pages.filter(p => p.ocr).length].join() : '';
+  const m = it.pages && !it.done ? manualsOn(batchPlan(it).change)[0] : null, key = m ? [m.id, manRev(m), it.pages.filter(p => p.ocr).length].join() : '';
   if (key === it.diffKey) return;
   Object.assign(it, { diffKey: key, diff: '' });
   if (key) codeDiff(m, it.pages).then(t => { if (it.diffKey === key) { it.diff = t; batchSoon(); } }).catch(e => console.warn('Larmkoder:', e));
@@ -14678,11 +14903,9 @@ function cardWork(it, st) {
   return html`<div class="stack"><div class="typing">${st === 'busy' ? dots() : ''}<span data-r="text">${JOBS[it.job].label[st === 'busy' ? 'text' : 'wait']}</span><span class="sp"></span>${it.job === 'ocr' ? html`<button type="button" class="btn btn-s" data-act="batchStop" data-id="${it.id}">${T('common.cancel')}</button>` : ''}</div>
     ${st === 'busy' && it.job !== 'fill' ? html`<div class="progress" role="progressbar" aria-label="${T('batch.progress')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0"></i></div>` : ''}</div>`;
 }
-/* Listan är densamma på alla kort. Har två enheter samma namn visas också avdelning och inventarienummer. */
+/* Listan är densamma på alla kort. */
 const batchOptions = () => memo('batchOptions', () => {
-  const ds = devices(), count = {};
-  ds.forEach(d => { count[d.name] = (count[d.name] || 0) + 1; });
-  const group = (label, list) => (list.length ? html`<optgroup label="${label}">${list.map(d => html`<option value="${d.id}">${count[d.name] < 2 ? d.name : [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ')}</option>`)}</optgroup>` : '');
+  const ds = devices(), group = (label, list) => (list.length ? html`<optgroup label="${label}">${list.map(d => html`<option value="${d.id}">${labelOf(d)}</option>`)}</optgroup>` : '');
   return html`<option value="">${T('batch.choose')}</option><option value="new">${T('batch.newDevice')}</option>${group(T('batch.without'), ds.filter(d => !manualFor(d)))}${group(T('batch.with'), ds.filter(d => manualFor(d)))}`;
 });
 const cardLink = it => html`<div class="field w2"><label for="b-target-${it.id}">${T('batch.belongs')}</label><select class="select" id="b-target-${it.id}" data-change="batchTarget" data-id="${it.id}" required>${batchOptions()}</select>${it.hint ? html`<span class="hint">${txText(it.hint)}</span>` : ''}</div>`;
@@ -14697,12 +14920,12 @@ function cardForm(it) {
 function cardNote(it, st) {
   const x = it.meta, box = (cls, ic, title, text) => html`<div class="notice ${cls}">${icon(ic)}<div>${title ? html`<strong>${title}</strong>` : ''}${text}</div></div>`;
   if (st === 'done') {
-    const d = deviceById(it.done.deviceId), { lost, hadCourse, deviceId } = it.done;
-    return html`<div class="rowflex"><span class="grow">${T('batch.savedFor', { device: d ? d.name : T('batch.theDevice') })}</span><a class="btn btn-s" href="#enhet-${deviceId}">${T('batch.toDevice')}</a></div>
-      ${lost || hadCourse ? box('warn', 'award', T('upload.redoTitle'), html`${lost ? T('batch.certsLost', { n: lost }) : ''}<br><a class="btn btn-s" href="#kursadmin-${deviceId}">${T('upload.toCourse')}</a>`) : ''}`;
+    const { lost, courses, deviceId, ids } = it.done, d = deviceById(deviceId);
+    return html`<div class="rowflex"><span class="grow">${T('batch.savedFor', { device: andMore(d ? d.name : T('batch.theDevice'), ids.length) })}</span><a class="btn btn-s" href="#enhet-${deviceId}">${T('batch.toDevice')}</a></div>
+      ${lost || courses ? box('warn', 'award', courses > 1 ? T('share.redo', { n: courses }) : T('upload.redoTitle'), html`${lost ? T('batch.certsLost', { n: lost }) : ''}<br>${ids.length > 1 ? html`<a class="btn btn-s" href="#kompetens" data-act="kompOpen" data-tab="kurser">${T('certs.toCourses')}</a>` : html`<a class="btn btn-s" href="#kursadmin-${deviceId}">${T('upload.toCourse')}</a>`}`) : ''}`;
   }
   if (!it.pages) return '';
-  const dev = it.target && it.target !== 'new' ? deviceById(it.target) : null, old = dev ? manualFor(dev) : null, lost = old ? certsLostBy(old) : 0, course = !!old && !!courseFor(dev.id);
+  const dev = deviceById(it.target), plan = batchPlan(it), olds = plan.same ? [] : manualsOn(plan.change), old = olds[0], own = !!old && old === manualFor(dev);
   const same = v => String(v || '').trim().toLowerCase(), needs = st === 'todo' ? batchNeeds(it) : [];
   const twin = it.target === 'new' && same(x.name) && (devices().find(d => same(d.name) === same(x.name)) || BATCH.items.find(o => o !== it && !o.done && o.target === 'new' && same(o.meta.name) === same(x.name)));
   const others = it.target === 'new' && x.dept.trim() ? BATCH.items.filter(o => o !== it && !o.done && o.target === 'new' && o.pages && !o.meta.dept.trim()).length : 0;
@@ -14710,7 +14933,8 @@ function cardNote(it, st) {
     ${others ? html`<div><button type="button" class="btn btn-s" data-act="batchDept" data-id="${it.id}">${T('batch.sameDept', { dept: x.dept.trim() })}</button></div>` : ''}
     ${it.note ? box('warn', 'warn', '', txText(it.note)) : ''}
     ${maskedNote(it.masked)}${badNote(it.bad)}${it.job === 'ocr' ? '' : scannedNote(it.scanned, t => html`<button type="button" class="btn btn-s" data-act="batchOcr" data-id="${it.id}" ${it.job || it.saving ? 'disabled' : ''}>${t}</button>`)}
-    ${old ? box(same(old.version) === same(x.version) || (x.issued && old.issued && x.issued < old.issued) ? 'warn' : '', 'info', T('batch.replaces', { version: verLine(old) }), [same(old.version) === same(x.version) ? T('batch.sameVer') : x.issued && old.issued && x.issued < old.issued ? T('batch.older') : '', txText(it.diff), T('batch.reset'), course && T('batch.redoCourse'), lost && T('batch.certsEnd', { n: lost })].filter(Boolean).join(' ')) : ''}
+    ${plan.same ? savedNote(plan.same, dev) : ''}
+    ${old ? box(own && (same(old.version) === same(x.version) || (x.issued && old.issued && x.issued < old.issued)) ? 'warn' : '', 'info', olds.length > 1 ? T('share.replacesN', { n: olds.length }) : T('batch.replaces', { version: verLine(old) }), [own && (same(old.version) === same(x.version) ? T('batch.sameVer') : x.issued && old.issued && x.issued < old.issued ? T('batch.older') : ''), txText(it.diff), T('batch.reset')].filter(Boolean).join(' ')) : ''}
     ${twin ? box('warn', 'info', '', T(twin.meta ? 'batch.twinFile' : 'batch.twin', { name: x.name.trim() })) : ''}`;
 }
 /* Kortets skal och fält finns kvar så länge kortet finns. Värdena skrivs in i fälten bara när de skiljer sig, så att
@@ -14720,7 +14944,7 @@ function drawCard(it) {
   if (!c) {
     c = document.createElement('article');
     c.id = 'b-' + it.id; c.className = 'panel bcard'; c.setAttribute('aria-labelledby', 'b-n-' + it.id);
-    setHTML(c, html`<div data-r="head"></div><div data-r="work"></div><fieldset class="bform" data-r="fields" hidden><legend class="sr">${T('batch.infoFor', { name: it.name })}</legend><div class="bpart" data-r="link"></div><div class="bpart" data-r="form"></div></fieldset><div class="stack" data-r="note"></div>`);
+    setHTML(c, html`<div data-r="head"></div><div data-r="work"></div><fieldset class="bform" data-r="fields" hidden><legend class="sr">${T('batch.infoFor', { name: it.name })}</legend><div class="bpart" data-r="link"></div><div class="bpart" data-r="form"></div><div class="stack bwide" data-r="also" data-picks></div></fieldset><div class="stack" data-r="note"></div>`);
     $('#bList').append(c);
   }
   batchDiff(it);
@@ -14741,6 +14965,8 @@ function drawCard(it) {
       el.value = v;
       if (el.value !== v) { it.meta[el.name] = el.value; batchSoon(); } /* ett datum som inte finns, till exempel 31 februari */
     }
+    const p = batchPlan(it);
+    drawPicks(r('also'), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: it.pick, def: p.def, info: d => uploadInfo(d, it.meta), say: () => effectsOf(batchPlan(it).change), after: batchSoon });
   }
   repaint(r('note'), cardNote(it, st));
 }
@@ -14759,6 +14985,9 @@ function batchDraw() {
   const list = $('#bList');
   if (!list) { batchNotice(); return; }
   const n = { wait: 0, busy: 0, fail: 0, todo: 0, ok: 0, save: 0, done: 0 };
+  batchOnce(() => batchPaint(list, n));
+}
+function batchPaint(list, n) {
   BATCH.items.forEach(it => { n[batchState(it)]++; });
   repaint($('#bTools'), batchTools(n));
   [...list.children].forEach(c => { if (!BATCH.items.some(it => 'b-' + it.id === c.id)) c.remove(); });
@@ -14830,14 +15059,14 @@ ACT.batchNext = () => {
 };
 /* Sparar en manual i taget. Går en inte att spara fortsätter de andra, utom när lagringen är full. */
 ACT.batchSave = async () => {
-  const ready = BATCH.items.filter(x => batchState(x) === 'ok');
+  const ready = batchOnce(() => BATCH.items.filter(x => batchState(x) === 'ok'));
   if (BATCH.saving || !ready.length) return;
   const row = it => {
-    const d = it.target === 'new' ? null : deviceById(it.target), old = d ? manualFor(d) : null, v = it.meta.version.trim();
-    return html`<li><strong>${d ? nameOf(d) : `${it.meta.name.trim()} (${it.meta.dept.trim()})`}</strong><span>${d ? '' : T('batch.newDevice') + '. '}${old ? T('batch.willReplace', { version: v, old: old.version || T('batch.nowManual') }) : v}</span><span class="small muted">${it.name}</span></li>`;
+    const d = deviceById(it.target), { also, same } = batchPlan(it), old = d && !same ? manualFor(d) : null, v = it.meta.version.trim();
+    return html`<li><strong>${d ? nameOf(d) : `${it.meta.name.trim()} (${it.meta.dept.trim()})`}</strong><span>${d ? '' : T('batch.newDevice') + '. '}${old ? T('batch.willReplace', { version: v, old: old.version || T('batch.nowManual') }) : v}</span>${also.length ? html`<span>${T('share.also', { list: txText(namesOf(also)) })}</span>` : ''}<span class="small muted">${it.name}</span></li>`;
   };
   const yes = await confirmBox({ title: T('batch.saveTitle', { n: ready.length }), text: html`<p>${T('batch.checkEach')}</p><ul class="blist">${ready.map(row)}</ul>`, ok: T('common.save') });
-  const todo = ready.filter(x => BATCH.items.includes(x) && batchState(x) === 'ok');
+  const todo = batchOnce(() => ready.filter(x => BATCH.items.includes(x) && batchState(x) === 'ok'));
   if (!yes || BATCH.saving || !todo.length) return;
   BATCH.saving = true;
   todo.forEach(it => { it.saving = true; it.saveErr = ''; });
@@ -14846,7 +15075,8 @@ ACT.batchSave = async () => {
   for (const it of todo) {
     if (!full && !batchNeeds(it).length) {
       try {
-        it.done = await saveManual({ dev: it.target === 'new' ? null : deviceById(it.target), x: Object.fromEntries(Object.entries(it.meta).map(([k, v]) => [k, v.trim()])), fileName: it.file.name, pages: it.pages });
+        const { also } = batchPlan(it), r = await saveManual({ dev: deviceById(it.target), also, x: Object.fromEntries(Object.entries(it.meta).map(([k, v]) => [k, v.trim()])), fileName: it.file.name, pages: it.pages });
+        it.done = { ...r, ids: [r.deviceId, ...also.map(d => d.id)] };
         it.pages = it.file = null; ok++;
       } catch (e) { console.warn('Spara manual:', e); it.saveErr = () => saveFail(e); full = !!e && e.code === 'quota_exceeded'; }
     }
@@ -15265,6 +15495,277 @@ function renewPanel() {
   return html`<div class="panel w5" id="dashRenew"><div class="panel-h"><h2 class="h3">${T('remind.title')}</h2><a href="#kompetens" data-act="kompOpen" data-tab="fornya">${T('home.showAllShort')}${srFor(T('remind.title'))}</a></div>
     ${list.length ? html`<div class="stack">${list.slice(0, 5).map(g => html`<div class="rowflex"><span class="grow"><strong>${g.d.name}</strong><div class="small muted">${renewSum(g)}</div></span><span class="badge num ${g.lost ? 'b-crit' : 'b-warn'}">${icon(g.lost ? 'warn' : 'clock')}${g.list.length}</span></div>`)}</div>` : html`<p class="muted">${T('remind.noneNow')}</p>`}</div>`;
 }
+
+/* ===== Cleamu: en manual för flera enheter =====
+   Fem likadana pumpar har samma bruksanvisning, och den laddas bara upp en gång. Enheterna pekar på manualen med manualId
+   (se manualMap i 02-store.js).
+   - Larmregistret och snabbkortet hör till manualen och är därför gemensamma.
+   - Kursen, kompetensintygen, tipsen och felanmälningarna hör till var sin enhet.
+   En enhet har alltid en hel manual eller ingen. Därför skrivs manualen före kopplingen, och en manual tas bort först när
+   ingen enhet har den längre. */
+
+/* ----- Vilka enheter är likadana? -----
+   Två enheter är av samma modell när tillverkaren och modellen stämmer. Tillverkaren får vara skriven på två sätt, som
+   Demovia och Demovia Medical, eller saknas på den ena. Saknas modellen på en av dem jämförs den andras modell med namnet.
+   Kan det vara en annan modell föreslås enheten inte: en manual på fel enhet är värre än en som någon får kryssa i själv. */
+const modelKey = x => [x.manufacturer, x.model, x.name].map(plainWords);
+const modelKeys = () => memo('modelKeys', () => new Map(devices().map(d => [d.id, modelKey(d)])));
+function likeModel([makerA, modelA, nameA], [makerB, modelB, nameB]) {
+  const some = k => k.trim() !== '';
+  if (some(makerA) && some(makerB) && !makerA.includes(makerB) && !makerB.includes(makerA)) return false;
+  if (some(modelA) && some(modelB)) return modelA === modelB;
+  return (some(nameA) && nameA === nameB) || (some(modelA) && modelA === nameB) || (some(modelB) && modelB === nameA);
+}
+/* Enheterna som föreslås när en manual laddas upp för enheten dev, eller för en ny enhet med uppgifterna x: de som är av
+   samma modell, och de som redan har samma manual som dev eller någon av dem. */
+const likeDevices = (dev, x = dev) => (x === dev ? memo('like:' + dev.id, () => findLike(dev, dev)) : findLike(dev, x));
+function findLike(dev, x) {
+  const key = modelKey(x), like = devices().filter(d => likeModel(key, modelKeys().get(d.id)));
+  const ids = new Set([...like, ...[dev, ...like].flatMap(d => devicesOf(manualFor(d)))].map(d => d.id));
+  return devices().filter(d => ids.has(d.id) && !(dev && d.id === dev.id));
+}
+
+/* Enheterna i en rad, för händelseloggen. Namnen har kommatecken och skiljs därför åt med semikolon. */
+function namesOf(devs, max = 40) {
+  const list = devs.slice(0, max).map(fullName).join('; ');
+  return devs.length > max ? tx('log.ev.andMore', { list, n: devs.length - max }) : list;
+}
+
+/* ----- Koppla till och från ----- */
+/* Manualerna som enheterna har i dag, var och en en gång. */
+const manualsOn = devs => [...new Set(devs.map(manualFor).filter(Boolean))];
+/* Har bara de här enheterna manualen? Då behövs den inte när de får en annan. */
+const onlyOf = (m, devs) => devicesOf(m).every(d => devs.some(x => x.id === d.id));
+/* Ett ledigt id för enhetens manual. Enhetens förra manual kan vara kvar hos andra enheter, och den får inte skrivas över.
+   Exempelmanualernas platser är inte lediga: det som ligger där försvinner när exempeldatan återställs. */
+function freeManualId(deviceId) {
+  const id = 'm-' + deviceId;
+  return DEMO_IDS.manuals.has(id) || all('manuals').some(m => m.id === id) ? `${id}-${uid().slice(0, 4)}` : id;
+}
+/* Det id som enheten pekar på. En exempelmanual har ett id per språk, och då är det det svenska. */
+function linkId(id) {
+  const set = Object.values(DEMO_SETS).find(s => s.manuals.some(m => m.id === id));
+  return set ? DEMO_SETS.sv.manuals[set.manuals.findIndex(m => m.id === id)].id : id;
+}
+/* Var en ny manual för enheterna devs sparas. deviceId är enheten som den laddas upp för.
+   - over är en manual som bara de här enheterna har. Den nya skrivs då över den, och alla dess enheter byter manual på en
+     gång. Ett exempels plats används bara för exempelenheten själv, eftersom den nollställs med exempeldatan.
+   - home är enheten som hittar manualen utan manualId. De andra, i move, behöver peka om.
+   - gone är de andra manualerna som ingen enhet har efteråt. */
+function placeFor(devs, deviceId) {
+  const alone = manualsOn(devs).filter(m => onlyOf(m, devs)), samples = devs.some(d => d.id === deviceId) && devs.every(d => d.demo);
+  const over = alone.find(m => !DEMO_IDS.manuals.has(m.id) || (samples && m.deviceId === deviceId));
+  const id = over ? over.id : freeManualId(deviceId), link = linkId(id), home = over && devs.some(d => d.id === over.deviceId) ? over.deviceId : deviceId;
+  const move = devs.filter(d => (d.manualId ? d.manualId !== link : d.id !== home || (manualFor(d) && manualFor(d) !== over)));
+  return { id, over, home, link, move, gone: alone.filter(m => m !== over && !m.demo) };
+}
+/* Raderna i händelseloggen om kurser som behöver göras om och intyg som slutade gälla. */
+const lostNote = (courses, lost) => [courses && (courses > 1 ? tx('log.ev.redoCourses', { n: courses }) : tx('log.ev.redoCourse')), lost && tx('log.ev.certsLost', { n: lost })];
+/* Kopplar enheterna till en manual som redan är sparad, eller bort från den som de har när m saknas. Egna manualer som
+   ingen enhet har efteråt tas bort. */
+async function linkManual(devs, m) {
+  const gone = manualsOn(devs).filter(o => !o.demo && !(m && o.id === m.id) && onlyOf(o, devs));
+  for (const d of devs) await store.update(`devices/${d.id}`, { manualId: m ? linkId(m.id) : NO_MANUAL });
+  for (const o of gone) await removeManual(o);
+}
+
+/* ----- Samma fil igen ----- */
+/* Finns manualen redan i appen, med exakt samma text? Då kopplas enheterna till den i stället för att en kopia sparas. En
+   kopia skulle göra kompetensintygen ogiltiga fast inget är nytt. pages är alla sidor i filen. Svarar med manualens id.
+   Har dev samma text räknas dess egen manual före en likadan som någon annan enhet har. */
+async function findSaved(pages, dev) {
+  const text = textOnly(pages), chars = sum(text.map(p => p.text.length));
+  for (const m of [manualFor(dev), ...manuals()]) {
+    if (!m || m.demo || m.pageCount !== pages.length || m.textPages !== text.length || m.chars !== chars) continue;
+    const was = await pagesOf(m);
+    if (was.length === text.length && was.every((p, i) => p.n === text[i].n && p.text === text[i].text)) return m.id;
+  }
+  return '';
+}
+/* Har någon skrivit en annan version eller ett annat datum är det ändå en ny manual. */
+const savedAs = (id, x) => { const m = id ? manualById(id) : null; return m && (m.version || '') === x.version.trim() && (m.issued || '') === x.issued ? m : null; };
+
+/* Versionshistoriken i en ny manual: de som ersätts nu, och sedan deras egen historik. Hade enheterna olika manualer
+   nämns varje version en gång. */
+async function historyOf(olds, pages, now) {
+  const out = [], has = h => out.some(o => o.version === (h.version || '') && o.issued === (h.issued || ''));
+  const line = (h, replacedAt, note) => ({ version: h.version || '', issued: h.issued || '', replacedAt, note });
+  for (const [i, m] of olds.entries()) {
+    if (!i || !has(m)) out.push(line(m, now, await codeDiff(m, pages)));
+    out.push(...(m.history || []).filter(h => !i || !has(h)).map(h => line(h, h.replacedAt || 0, h.note || '')));
+  }
+  return out.sort((a, b) => b.replacedAt - a.replacedAt).slice(0, 12);
+}
+
+/* ----- Rutan där ansvarig väljer enheter -----
+   Samma ruta i guiden, på korten för flera manualer och i dialogen på enhetens sida.
+   - list är förslagen och rest de andra enheterna, som ligger i en hopfälld lista.
+   - pick är det som någon har kryssat i eller ur: enhetens id och true eller false. För de andra gäller def, så att en
+     enhet som kommer till medan man skriver kan vara vald från början.
+   - info är raden under namnet. say säger vad som händer med valen som de är nu. after anropas efter varje tryck.
+   Raderna ritas bara om när de ändras. Kryssen och texterna ställs för sig, så att inget byts ut under fingret. */
+const PICKS = new WeakMap(), PICK_FEW = 6; /* är förslagen fler är också de hopfällda, men antalet syns */
+const pickOn = (p, d) => (p.pick.has(d.id) ? p.pick.get(d.id) : p.def(d));
+function drawPicks(box, { title, hint, list, rest = [], pick, def, info, say, after, whole }) {
+  const row = d => html`<label class="check"><input type="checkbox" data-change="pick" value="${d.id}"><span>${fullName(d)}<small>${info(d)}</small></span></label>`;
+  const rows = html`${list.length > 2 ? html`<button type="button" class="btn btn-s" data-act="pickAll"></button>` : ''}${list.map(row)}`;
+  const open = $$('details', box).map(x => x.open);
+  const drawn = repaint(box, html`${list.length + rest.length ? html`<fieldset class="picks"><legend class="label">${title}</legend>${hint ? html`<p class="hint">${hint}</p>` : ''}
+    ${list.length > PICK_FEW && !whole ? html`<details class="bmore"><summary data-r="n"></summary>${rows}</details>` : rows}
+    ${rest.length ? html`<details class="bmore"><summary>${T('share.others', { n: rest.length })}</summary>
+      ${rest.length > 12 ? html`<input class="input" type="search" data-input="pickFind" placeholder="${T('devices.searchPh')}" aria-label="${T('devices.searchLabel')}">` : ''}<div>${rest.map(row)}</div></details>` : ''}</fieldset>` : ''}<p class="picks-say" data-r="say" hidden></p>`);
+  if (drawn) $$('details', box).forEach((x, i) => { x.open = !!open[i]; });
+  PICKS.set(box, { list, rest, pick, def, say, after });
+  syncPicks(box);
+}
+function syncPicks(box) {
+  const p = PICKS.get(box), by = new Map([...p.list, ...p.rest].map(d => [d.id, d])), n = p.list.filter(d => pickOn(p, d)).length;
+  for (const i of $$('[data-change="pick"]', box)) i.checked = pickOn(p, by.get(i.value));
+  const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; }, line = $('[data-r="say"]', box), text = p.say();
+  put($('[data-r="n"]', box), T('share.nOn', { n, total: p.list.length }));
+  put($('[data-act="pickAll"]', box), T(n === p.list.length ? 'share.clear' : 'share.all'));
+  put(line, text); line.hidden = !text;
+}
+/* Det nya läget sägs också högt: hur många som är valda, om alla byttes på en gång, och vad som händer. */
+function picked(el, count) {
+  const box = el.closest('[data-picks]'), p = PICKS.get(box);
+  syncPicks(box);
+  if (p.after) p.after();
+  announce([count && count + '.', p.say()].filter(Boolean).join(' '));
+}
+CHANGE.pick = el => { PICKS.get(el.closest('[data-picks]')).pick.set(el.value, el.checked); picked(el); };
+ACT.pickAll = el => {
+  const p = PICKS.get(el.closest('[data-picks]')), on = !p.list.every(d => pickOn(p, d));
+  p.list.forEach(d => p.pick.set(d.id, on));
+  picked(el, T('share.nOn', { n: on ? p.list.length : 0, total: p.list.length }));
+};
+INPUT.pickFind = el => {
+  const q = el.value.trim().toLowerCase(), rows = $$('.check', el.parentElement);
+  rows.forEach(r => { r.hidden = !r.textContent.toLowerCase().includes(q); });
+  const n = rows.filter(r => !r.hidden).length;
+  announce(n ? T('devices.nShown', { n }) : T('devices.noMatch'), 700);
+};
+/* Det som händer när enheterna i devs får en annan manual och de i gone blir utan. */
+function effectsOf(devs, gone = []) {
+  const courses = coursesLostBy(devs), lost = certsLostBy([...devs, ...gone]);
+  return [gone.length && T('share.without', { n: gone.length }), courses && T('share.redo', { n: courses }), lost && T('batch.certsEnd', { n: lost })].filter(Boolean).join(' ');
+}
+
+/* ----- Vid uppladdning ----- */
+/* Vilka enheter får manualen? dev är enheten som den laddas upp för, null för en ny och undefined om ingen är vald än.
+   x är uppgifterna som är ifyllda, pick det som är kryssat, saved manualens id om filen redan finns i appen och skip
+   enheter som inte ska föreslås.
+   En enhet av samma modell är vald från början, om den inte har en manual som är lika ny eller nyare. En enhet som har samma
+   manual som dev i dag är alltid vald: en ny version gäller alla som hade den gamla.
+   I svaret är list förslagen, also de valda, same manualen om den redan finns och change enheterna som byter manual. */
+function uploadPlan({ dev, x, pick, saved = '', skip = [] }) {
+  const same = savedAs(saved, x), mine = manualFor(dev);
+  const list = dev === undefined ? [] : likeDevices(dev, dev || x).filter(d => !(same && manualFor(d) === same) && !skip.includes(d.id));
+  const def = d => { const m = manualFor(d); return !m || m === mine || !m.issued || !x.issued || m.issued < x.issued; };
+  const also = list.filter(d => pickOn({ pick, def }, d)), devs = [dev, ...also].filter(Boolean);
+  return { list, def, also, same, change: devs.filter(d => !same || manualFor(d) !== same) };
+}
+const uploadInfo = (d, x) => { const m = manualFor(d); return m ? T(m.issued && x.issued && m.issued > x.issued ? 'share.newer' : 'share.has', { version: verLine(m) }) : T('share.none'); };
+/* Beskedet när filen redan finns i appen som manualen m. dev är enheten som den laddas upp för. */
+const savedNote = (m, dev) => html`<div class="notice">${icon('info')}<div><strong>${T('share.savedTitle')}</strong>${dev && manualFor(dev) === m ? T('share.savedOwn') : T('share.savedFor', { list: txText(namesOf(devicesOf(m), 4)) })}</div></div>`;
+/* Enheten som manualen laddades upp för, och hur många till som har fått den. */
+const andMore = (name, n) => (n > 1 ? T('share.more', { name, n: n - 1 }) : name);
+
+/* ----- Enhetens sida ----- */
+/* Under Manual: vilka andra enheter som har samma manual. Är den ensam om den ser bara ansvariga rutan. */
+function sharedTpl(d, m) {
+  const others = devicesOf(m).filter(x => x.id !== d.id), admin = isAdmin();
+  if (!others.length && !admin) return '';
+  return html`<section class="sect" id="devShared"><div class="sect-head"><h2 class="h2">${T('share.users')}</h2></div>
+    ${others.length ? html`<p class="muted">${T('share.usersInfo')}</p><div class="rows mt14">${others.slice(0, 5).map(deviceRow)}</div>
+      ${others.length > 5 ? html`<details class="bmore mt8"><summary>${T('share.showMore', { n: others.length - 5 })}</summary><div class="rows">${others.slice(5).map(deviceRow)}</div></details>` : ''}` : html`<p class="muted">${T('share.onlyOne')}</p>`}
+    ${admin ? html`<div class="rowflex mt14"><button class="btn btn-s" data-act="shareEdit" data-id="${d.id}">${icon('edit', 'ic-s')}${T('share.choose')}</button><button class="btn btn-s" data-act="twinNew" data-id="${d.id}">${icon('plus', 'ic-s')}${T('share.addLike')}</button></div>` : ''}</section>`;
+}
+const dialogHead = title => html`<div class="modal-h"><h2 class="h2">${title}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>`;
+/* Kopplar enheter till och från en manual som redan finns. Valen räknas mot läget när man sparar, för en annan ansvarig kan
+   ha ändrat något medan dialogen var öppen. */
+ACT.shareEdit = el => {
+  const dev = deviceById(el.dataset.id), m = manualFor(dev);
+  if (!m || !isAdmin()) return;
+  const has = devicesOf(m), list = [...new Set([dev, ...has, ...likeDevices(dev)])], rest = devices().filter(d => !list.includes(d));
+  const p = { pick: new Map(), def: d => has.includes(d) };
+  const now = () => {
+    const all = [...list, ...rest].filter(d => deviceById(d.id)), on = all.filter(d => pickOn(p, d));
+    return { on, add: on.filter(d => (manualFor(d) || {}).id !== m.id), gone: all.filter(d => !on.includes(d) && (manualFor(d) || {}).id === m.id) };
+  };
+  const box = modal(html`<form>${dialogHead(T('share.chooseTitle'))}
+    <div class="modal-b"><p>${T('share.chooseInfo', { version: verLine(m) })}</p><div class="stack" data-picks></div></div>
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div></form>`, { wide: true });
+  drawPicks($('[data-picks]', box.body), { title: T('share.chooseTitle'), list, rest, ...p, whole: true,
+    info: d => { const o = manualFor(d); return !o ? T('share.none') : o.id === m.id ? T('share.hasThis') : T('share.has', { version: verLine(o) }); },
+    say: () => { const x = now(); return x.on.length ? effectsOf(x.add, x.gone) : T('share.atLeast'); } });
+  $('form', box.body).addEventListener('submit', async e => {
+    e.preventDefault(); e.stopPropagation();
+    const x = now(), cur = manualById(m.id);
+    if (!x.on.length) { toast(T('share.atLeast'), 'crit'); return; }
+    if (!cur) { toast(T('share.manualGone'), 'crit'); return; }
+    if (!x.add.length && !x.gone.length) { box.close(); return; }
+    const version = cur.version || tx('card.noVersion'), courses = coursesLostBy(x.add), lost = certsLostBy([...x.add, ...x.gone]);
+    try { await linkManual(x.add, cur); await linkManual(x.gone, null); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
+    audit('manual', dev.id, [x.add.length && tx('log.ev.linked', { version, list: namesOf(x.add) }), x.gone.length && tx('log.ev.unlinked', { version, list: namesOf(x.gone) }), ...lostNote(courses, lost)]);
+    box.close();
+    toast(T('share.changed'));
+  });
+};
+/* Lägger till en enhet som är likadan som en som finns, med samma manual. Rutan är öppen tills man stänger den, så att
+   fem pumpar går att lägga till efter varandra. */
+ACT.twinNew = el => {
+  const dev = deviceById(el.dataset.id), m = manualFor(dev);
+  if (!m || !isAdmin()) return;
+  const added = [];
+  const box = modal(html`<form>${dialogHead(T('share.addLike'))}
+    <div class="modal-b"><p>${T('share.addLikeInfo', { device: dev.name, version: verLine(m) })}${m.demo ? ' ' + T('share.sampleInfo') : ''}</p>
+      <div class="formgrid"><div class="field full"><label for="twName">${T('upload.devName')}</label><input class="input" id="twName" name="name" value="${dev.name}" required maxlength="80"></div>
+        <div class="field"><label for="twDept">${T('common.dept')}</label><input class="input" id="twDept" name="dept" value="${dev.dept || ''}" list="twDepts" required maxlength="60"><datalist id="twDepts">${depts().map(v => html`<option value="${v}"></option>`)}</datalist></div>
+        <div class="field"><label for="twInv">${T('device.assetNo')}</label><input class="input" id="twInv" name="inventoryNo" maxlength="40" autocomplete="off"></div></div>
+      <div data-r="added"></div></div>
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.close')}</button><button class="btn btn-primary">${T('certs.add')}</button></div></form>`);
+  const form = $('form', box.body), inv = $('#twInv', form);
+  let busy = false;
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); e.stopPropagation();
+    if (busy) return;
+    const x = formData(form), same = (a, b) => String(a || '').trim().toLowerCase() === b.toLowerCase(), bad = pnrField(form), cur = manualFor(deviceById(dev.id));
+    if (bad) { badField(bad, T('common.pnrText')); return; }
+    const twin = x.inventoryNo ? devices().find(d => same(d.inventoryNo, x.inventoryNo)) : devices().find(d => same(d.name, x.name) && same(d.dept, x.dept));
+    if (twin) { badField(inv, x.inventoryNo ? T('share.dupNo', { device: fullName(twin) }) : T('share.dupName')); return; }
+    if (!cur) { toast(T('share.manualGone'), 'crit'); return; }
+    busy = true;
+    const id = slug(x.name) + '-' + uid().slice(0, 4), d = { ...x, manufacturer: dev.manufacturer || '', model: dev.model || '', category: dev.category || 'other', contacts: clone(dev.contacts || {}), createdAt: Date.now(), manualId: linkId(cur.id) };
+    try { await store.set(`devices/${id}`, d); }
+    catch (err) { console.warn('Ny enhet:', err); toast(T('edit.notSaved'), 'crit'); return; }
+    finally { busy = false; }
+    audit('device', id, tx('log.ev.twin', { device: fullName(d), version: cur.version || tx('card.noVersion') }));
+    added.push({ id, name: fullName(d) });
+    setHTML($('[data-r="added"]', form), html`<div class="notice ok">${icon('check')}<div><strong>${T('share.nAdded', { n: added.length })}</strong><ul class="picks-new">${added.map(a => html`<li><a href="#enhet-${a.id}">${a.name}</a></li>`)}</ul></div></div>`);
+    inv.value = ''; inv.focus();
+    announce(T('share.added', { device: fullName(d) }));
+  });
+};
+/* En enhet utan manual kan få en som redan finns. Manualer för samma modell står först. */
+ACT.shareUse = el => {
+  const dev = deviceById(el.dataset.id), like = dev ? manualsOn(likeDevices(dev)) : [], list = [...new Set([...like, ...manuals()])];
+  if (!dev || !isAdmin() || !list.length) return;
+  const box = modal(html`<form>${dialogHead(T('share.use'))}
+    <div class="modal-b"><p>${T('share.useInfo', { device: fullName(dev) })}</p>
+      <div class="field"><label for="useM">${T('common.manual')}</label><select class="select" id="useM" name="m" required><option value="">${T('share.pickManual')}</option>${list.map(m => html`<option value="${m.id}" ${m === like[0] ? 'selected' : ''}>${devicesOf(m)[0].name}: ${verLine(m)}</option>`)}</select></div></div>
+    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div></form>`);
+  $('form', box.body).addEventListener('submit', async e => {
+    e.preventDefault(); e.stopPropagation();
+    const m = manualById($('#useM', box.body).value), d = deviceById(dev.id);
+    if (!m || !d) { toast(T('share.manualGone'), 'crit'); return; }
+    const old = manualFor(d), courses = old === m ? 0 : coursesLostBy([d]), lost = old === m ? 0 : certsLostBy([d]);
+    try { await linkManual([d], m); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
+    audit('manual', d.id, [tx('log.ev.linked', { version: m.version || tx('card.noVersion'), list: fullName(d) }), ...lostNote(courses, lost)]);
+    box.close();
+    toast(T('share.used', { version: verLine(m) }));
+  });
+};
 
 /* ===== Cleamu: start =====
    Körs sist i bygget (se build.mjs), när alla vyer och åtgärder i de andra filerna finns. */

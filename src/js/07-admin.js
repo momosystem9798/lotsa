@@ -374,10 +374,11 @@ V.manualer = {
     const el = $('#manList');
     if (!el) return;
     batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
+    const shared = m => { const n = devicesOf(m).length - 1; return n > 0 ? ' ' + T('share.sameAs', { n }) : ''; };
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     repaint(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
-      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? `${verAge(m, s)}. ${T(m.ocrPages ? 'manuals.pagesOcr' : 'manuals.pagesIn', { n: m.pageCount || (m.pages ? m.pages.length : 0), lang: langName(m.lang), ocr: m.ocrPages })}` : T('manuals.none') + '.'}</span></div>
-      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}${srFor(d.name)}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: d.name })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h2 class="h3">${T('home.noDevices')}</h2><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
+      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${labelOf(d)}</a><span class="row-sub">${m ? `${verAge(m, s)}. ${T(m.ocrPages ? 'manuals.pagesOcr' : 'manuals.pagesIn', { n: m.pageCount || (m.pages ? m.pages.length : 0), lang: langName(m.lang), ocr: m.ocrPages })}${shared(m)}` : T('manuals.none') + '.'}</span></div>
+      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}${srFor(labelOf(d))}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: labelOf(d) })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h2 class="h3">${T('home.noDevices')}</h2><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
   }
 };
 
@@ -502,7 +503,7 @@ ACT.wipeOwn = async () => {
 ACT.editDevice = el => {
   const d = deviceById(el.dataset.id);
   if (!d) return;
-  const m = manualFor(d), c = d.contacts || {}, mt = c.mt || {}, sp = c.support || {};
+  const m = manualFor(d), users = devicesOf(m).length, c = d.contacts || {}, mt = c.mt || {}, sp = c.support || {};
   modal(html`<form data-form="device" data-id="${d.id}">
     <div class="modal-h"><h2 class="h2">${T('edit.title', { name: d.name })}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b"><div class="formgrid">
@@ -513,7 +514,7 @@ ACT.editDevice = el => {
       <div class="field"><label for="edDept">${T('common.dept')}</label><input class="input" id="edDept" name="dept" value="${d.dept || ''}" list="deptList" required maxlength="60"><datalist id="deptList">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
       <div class="field full"><label for="edInv">${T('device.assetNo')}</label><input class="input" id="edInv" name="inventoryNo" value="${d.inventoryNo || ''}" maxlength="40"></div>
       ${m ? html`<div class="field"><label for="edVer">${T('edit.version')}</label><input class="input" id="edVer" name="version" value="${m.version || ''}" maxlength="40"></div>
-      <div class="field"><label for="edIss">${T('edit.issued')}</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>` : ''}
+      <div class="field"><label for="edIss">${T('edit.issued')}</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>${users > 1 ? html`<p class="hint full">${T('share.forAll', { n: users })}</p>` : ''}` : ''}
       <div class="field"><label for="edMtN">${T('edit.mtName')}</label><input class="input" id="edMtN" name="mtName" value="${mt.name || ''}" maxlength="60"></div>
       <div class="field"><label for="edMtP">${T('edit.mtPhone')}</label><input class="input" id="edMtP" name="mtPhone" value="${mt.phone || ''}" inputmode="tel" maxlength="30"></div>
       <div class="field"><label for="edSpN">${T('edit.spName')}</label><input class="input" id="edSpN" name="spName" value="${sp.name || ''}" maxlength="60"></div>
@@ -543,10 +544,11 @@ FORM.device = async f => {
 ACT.deleteDevice = async el => {
   const d = deviceById(el.dataset.id);
   if (!d) return;
-  if (!await confirmBox({ title: T('edit.removeTitle', { name: d.name }), text: T('edit.removeText'), ok: T('common.remove'), danger: true })) return;
+  const others = devicesOf(manualFor(d)).length - 1, name = labelOf(d);
+  if (!await confirmBox({ title: T('edit.removeTitle', { name }), text: others > 0 ? T('share.removeText', { n: others }) : T('edit.removeText'), ok: T('common.remove'), danger: true })) return;
   closeAllOverlays();
   await removeDevice(d.id);
-  audit('device', d.id, tx('log.ev.deviceGone', { name: d.name }));
+  audit('device', d.id, tx('log.ev.deviceGone', { name }));
   toast(T('edit.removed'));
   if (ROUTE.name === 'enhet') location.hash = '#enheter';
 };

@@ -76,8 +76,9 @@ function certStatus(z, m, now = Date.now()) {
   if (z.validUntil - now <= 30 * 864e5) return CERT_ST.soon;
   return CERT_ST.ok;
 }
-/* Intyg som en ny uppladdning av manualen gör ogiltiga (räknas före uppladdningen). */
-const certsLostBy = m => certs().filter(z => z.deviceId === m.deviceId && certFits(z, m) && certStatus(z, m).key !== 'expired').length;
+/* Intyg som slutar gälla, och kurser som behöver göras om, när enheterna får en annan manual. Räknas före bytet. */
+const certsLostBy = devs => sum(devs.map(d => { const m = manualFor(d); return m ? certs().filter(z => z.deviceId === d.id && certFits(z, m) && certStatus(z, m).key !== 'expired').length : 0; }));
+const coursesLostBy = devs => devs.filter(d => manualFor(d) && courseFor(d.id)).length;
 
 /* ----- Personal: bara namn och avdelning ----- */
 const normKey = s => kstr(s).toLocaleLowerCase('sv');

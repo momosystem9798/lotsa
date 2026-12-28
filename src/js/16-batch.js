@@ -11,12 +11,32 @@ function batchItem(file) {
   const pnr = findPNR(file.name).length > 0;
   return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name, T('upload.maskMark')).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
     err: pnr ? 'pnr' : '', again: false, note: '', saveErr: '', pages: null, bad: [], masked: [], scanned: [],
-    target: '', hint: '', guess: { target: '' }, diff: '', diffKey: '', saving: false, done: null,
+    target: '', hint: '', guess: { target: '' }, pick: new Map(), saved: '', diff: '', diffKey: '', saving: false, done: null,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
 }
 /* Kortets läge: done (sparad), save (sparas), busy (arbetar), wait (väntar på sin tur), fail (kunde inte läsas),
    todo (något saknas) eller ok (klar att spara). */
 const batchState = it => (it.done ? 'done' : it.saving ? 'save' : it.on ? 'busy' : it.job ? 'wait' : !it.pages ? 'fail' : batchNeeds(it).length ? 'todo' : 'ok');
+/* Enheterna som kortets manual gäller (uploadPlan i 19-share.js): den som är vald under Kopplas till, och de som är valda i
+   listan med likadana enheter. Enheter som en annan fil hör till föreslås inte. */
+let batchMemo = null;
+/* Alla kort jämförs med varandra. Därför räknas varje kort en gång medan fn körs. */
+function batchOnce(fn) { batchMemo = new Map(); try { return fn(); } finally { batchMemo = null; } }
+function batchPlan(it) {
+  if (batchMemo && batchMemo.has(it)) return batchMemo.get(it);
+  const skip = BATCH.items.flatMap(o => (o === it ? [] : o.done ? o.done.ids : [o.target]));
+  const p = uploadPlan({ dev: it.target === 'new' ? null : deviceById(it.target) || undefined, x: it.meta, pick: it.pick, saved: it.saved, skip });
+  if (batchMemo) batchMemo.set(it, p);
+  return p;
+}
+const batchIds = it => [it.target, ...(it.pages ? batchPlan(it).also.map(d => d.id) : [])].filter(deviceById);
+/* Enheterna som är valda för fler än en av filerna. En enhet har en manual. */
+function batchClash() {
+  if (batchMemo && batchMemo.has('clash')) return batchMemo.get('clash');
+  const ids = BATCH.items.filter(o => !o.done).flatMap(batchIds), twice = new Set(ids.filter((id, i) => ids.indexOf(id) !== i));
+  if (batchMemo) batchMemo.set('clash', twice);
+  return twice;
+}
 /* Vad som saknas innan manualen kan sparas. */
 function batchNeeds(it) {
   const x = it.meta, miss = [], out = [];
@@ -24,7 +44,7 @@ function batchNeeds(it) {
   if (!it.target) out.push(T('batch.pickDevice'));
   else if (it.target === 'new') { if (!x.name.trim()) miss.push(T('batch.need.name')); if (!x.dept.trim()) miss.push(T('batch.need.dept')); }
   else if (!deviceById(it.target)) out.push(T('batch.deviceGone'));
-  else if (BATCH.items.some(o => o !== it && !o.done && o.target === it.target)) out.push(T('batch.twice'));
+  if (batchIds(it).some(id => batchClash().has(id))) out.push(T('batch.twice'));
   if (!x.version.trim()) miss.push(T('batch.need.version'));
   if (!x.issued) miss.push(T('batch.need.issued')); else if (x.issued > dayKey() || x.issued < '1950') out.push(T('batch.checkIssued'));
   if (Object.values(x).some(v => findPNR(v).length)) out.push(T('common.pnrText'));
@@ -37,8 +57,8 @@ const batchUnsaved = () => BATCH.items.filter(x => !x.done && (x.job || x.pages)
 /* ----- Vilken enhet hör manualen till? -----
    Modellen eller enhetens namn ska stå som egna ord i filnamnet eller på manualens två första sidor. "Flow300" och
    "flow-300" är Flow 300, men "Flow 3000" är en annan modell. Tillverkaren ska också stå där, utom när modellen har både
-   bokstäver och siffror och står i filnamnet. Kan flera enheter stämma väljs ingen: en manual på fel enhet är värre än
-   en manual som någon får peka ut själv. */
+   bokstäver och siffror och står i filnamnet. Kan flera modeller stämma väljs ingen enhet: en manual på fel enhet är värre
+   än en manual som någon får peka ut själv. Är enheterna likadana väljs en av dem, och de andra föreslås i listan. */
 const plainWords = s => ' ' + (String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\p{L}+|\d+(?:[.,]\d+)*/gu) || []).join(' ') + ' ';
 function matchDevice(fileName, pages) {
   const inName = plainWords(fileName.replace(/\.[^.]+$/, '')), inText = plainWords(pages.slice(0, 2).map(p => p.text).join('\n'));
@@ -52,7 +72,8 @@ function matchDevice(fileName, pages) {
   /* "Vista M5 Plus" går före "Vista M5" när den längre modellen står på samma ställen. */
   const best = hits.filter(b => !hits.some(a => a.key !== b.key && a.key.includes(b.key) && (a.file || !b.file) && (a.text || !b.text)));
   const sure = best.filter(x => x.sure), top = sure.filter(x => x.score === Math.max(...sure.map(y => y.score)));
-  if (top.length === 1 && (top[0].text || !sure.some(x => x !== top[0] && x.text))) return { target: top[0].d.id, hint: () => T(top[0].file ? 'batch.hint.file' : 'batch.hint.text') };
+  const one = top.find(x => manualFor(x.d)) || top[0], like = x => x === one || likeModel(modelKey(x.d), modelKey(one.d));
+  if (one && top.every(like) && (one.text || !sure.some(x => !like(x) && x.text))) return { target: one.d.id, hint: () => T(one.file ? 'batch.hint.file' : 'batch.hint.text') };
   const some = (sure.length ? sure : best).slice(0, 4).map(x => nameOf(x.d));
   if (some.length) return { target: '', hint: () => T('batch.hint.some', { n: some.length, names: listText(some) }) };
   return { target: 'new', hint: devices().length ? () => T('batch.hint.none') : '' };
@@ -81,12 +102,14 @@ function guessName(fileName, pages) {
   const front = pages.length && TITLE_PAGE.test(pages[0].text) ? pages[0].text.split('\n').map(l => l.trim()).filter(l => l.length > 3 && l.length < 61 && !/[.!?:]$/.test(l)) : [];
   return cleanName(s) || front.map(cleanName).find(v => v && !/^(?:sida|page|innehåll|contents|table of contents|kapitel|chapter)(?!\p{L})/iu.test(v)) || '';
 }
-/* Gissningarna görs om efter OCR. De ersätter bara tomma fält och tidigare gissningar, aldrig det personen har skrivit. */
-function batchGuess(it, g) {
+/* Gissningarna görs om efter OCR. De ersätter bara tomma fält och tidigare gissningar, aldrig det personen har skrivit.
+   Finns manualen redan i appen (it.saved) gäller uppgifterna som står där, och en enhet som har den. */
+function batchGuess(it, read) {
+  const was = manualById(it.saved), home = was && devicesOf(was)[0], g = was || read;
   const put = (o, k, v) => { if (v && (!o[k] || o[k] === it.guess[k])) { o[k] = v; it.guess[k] = v; } };
   put(it.meta, 'version', g.version || findVersion(it.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ')));
-  put(it.meta, 'issued', g.issued); put(it.meta, 'lang', g.lang); put(it.meta, 'name', guessName(it.name, it.pages));
-  if (it.target === it.guess.target) { const m = matchDevice(it.name, it.pages); it.target = it.guess.target = m.target; it.hint = m.hint; }
+  put(it.meta, 'issued', g.issued); put(it.meta, 'lang', g.lang); put(it.meta, 'name', home ? home.name : guessName(it.name, it.pages));
+  if (it.target === it.guess.target) { const m = home ? { target: home.id, hint: '' } : matchDevice(it.name, it.pages); it.target = it.guess.target = m.target; it.hint = m.hint; }
 }
 
 /* ----- Arbetet -----
@@ -102,7 +125,8 @@ const JOBS = {
       it.link = null; /* Försök igen läser filen från början */
       const r = await link.p;
       if (r.doc) r.doc.destroy();
-      Object.assign(it, { pages: r.pages, bad: r.bad, masked: r.masked, scanned: r.scanned });
+      const saved = await findSaved(r.pages, deviceById(it.target));
+      Object.assign(it, { pages: r.pages, bad: r.bad, masked: r.masked, scanned: r.scanned, saved });
       batchGuess(it, r);
     },
     fail(it, e) { it.err = fileFail(e) && fileCode(e); it.again = ['lib', 'slow', 'gone', 'read'].includes(it.err); } },
@@ -115,6 +139,7 @@ const JOBS = {
       } finally { it.left = []; if (doc) doc.destroy(); }
       it.masked = [...new Set([...it.masked, ...await maskPages(it.pages)])];
       it.scanned = blankPages(it.pages);
+      it.saved = await findSaved(it.pages, deviceById(it.target));
       batchGuess(it, { ...guessVersion(it.pages), lang: detectLang(it.pages.map(p => p.text).join(' ')) });
     },
     fail(it, e) { it.note = fileFail(e) && (() => fileFail(e)); } },
@@ -175,7 +200,7 @@ function batchOpen(files) { location.hash = '#uppladdning'; batchAdd(files); }
    pågår (link) eller sidorna som är lästa, där nums är de som är kvar att tolka. Det som är ifyllt följer med. */
 function batchTake(st, nums = []) {
   const it = batchItem(st.file);
-  it.target = st.dev ? st.dev.id : '';
+  Object.assign(it, { target: st.dev ? st.dev.id : '', pick: st.pick, saved: st.saved });
   if (st.link) {
     Object.assign(it, { link: st.link, ctl: st.link.ctl });
     st.link.p.then(r => { if (r.doc) r.doc.destroy(); r.doc = null; }, () => { /* felet visas på kortet */ });
@@ -190,7 +215,7 @@ function batchTake(st, nums = []) {
 }
 /* Vilka larmkoder skiljer den nya manualen från den som ersätts? Räknas om när enheten byts eller sidor har tolkats. */
 function batchDiff(it) {
-  const m = it.pages && !it.done && it.target !== 'new' ? manualFor(deviceById(it.target)) : null, key = m ? [m.id, manRev(m), it.pages.filter(p => p.ocr).length].join() : '';
+  const m = it.pages && !it.done ? manualsOn(batchPlan(it).change)[0] : null, key = m ? [m.id, manRev(m), it.pages.filter(p => p.ocr).length].join() : '';
   if (key === it.diffKey) return;
   Object.assign(it, { diffKey: key, diff: '' });
   if (key) codeDiff(m, it.pages).then(t => { if (it.diffKey === key) { it.diff = t; batchSoon(); } }).catch(e => console.warn('Larmkoder:', e));
@@ -227,11 +252,9 @@ function cardWork(it, st) {
   return html`<div class="stack"><div class="typing">${st === 'busy' ? dots() : ''}<span data-r="text">${JOBS[it.job].label[st === 'busy' ? 'text' : 'wait']}</span><span class="sp"></span>${it.job === 'ocr' ? html`<button type="button" class="btn btn-s" data-act="batchStop" data-id="${it.id}">${T('common.cancel')}</button>` : ''}</div>
     ${st === 'busy' && it.job !== 'fill' ? html`<div class="progress" role="progressbar" aria-label="${T('batch.progress')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0"></i></div>` : ''}</div>`;
 }
-/* Listan är densamma på alla kort. Har två enheter samma namn visas också avdelning och inventarienummer. */
+/* Listan är densamma på alla kort. */
 const batchOptions = () => memo('batchOptions', () => {
-  const ds = devices(), count = {};
-  ds.forEach(d => { count[d.name] = (count[d.name] || 0) + 1; });
-  const group = (label, list) => (list.length ? html`<optgroup label="${label}">${list.map(d => html`<option value="${d.id}">${count[d.name] < 2 ? d.name : [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ')}</option>`)}</optgroup>` : '');
+  const ds = devices(), group = (label, list) => (list.length ? html`<optgroup label="${label}">${list.map(d => html`<option value="${d.id}">${labelOf(d)}</option>`)}</optgroup>` : '');
   return html`<option value="">${T('batch.choose')}</option><option value="new">${T('batch.newDevice')}</option>${group(T('batch.without'), ds.filter(d => !manualFor(d)))}${group(T('batch.with'), ds.filter(d => manualFor(d)))}`;
 });
 const cardLink = it => html`<div class="field w2"><label for="b-target-${it.id}">${T('batch.belongs')}</label><select class="select" id="b-target-${it.id}" data-change="batchTarget" data-id="${it.id}" required>${batchOptions()}</select>${it.hint ? html`<span class="hint">${txText(it.hint)}</span>` : ''}</div>`;
@@ -246,12 +269,12 @@ function cardForm(it) {
 function cardNote(it, st) {
   const x = it.meta, box = (cls, ic, title, text) => html`<div class="notice ${cls}">${icon(ic)}<div>${title ? html`<strong>${title}</strong>` : ''}${text}</div></div>`;
   if (st === 'done') {
-    const d = deviceById(it.done.deviceId), { lost, hadCourse, deviceId } = it.done;
-    return html`<div class="rowflex"><span class="grow">${T('batch.savedFor', { device: d ? d.name : T('batch.theDevice') })}</span><a class="btn btn-s" href="#enhet-${deviceId}">${T('batch.toDevice')}</a></div>
-      ${lost || hadCourse ? box('warn', 'award', T('upload.redoTitle'), html`${lost ? T('batch.certsLost', { n: lost }) : ''}<br><a class="btn btn-s" href="#kursadmin-${deviceId}">${T('upload.toCourse')}</a>`) : ''}`;
+    const { lost, courses, deviceId, ids } = it.done, d = deviceById(deviceId);
+    return html`<div class="rowflex"><span class="grow">${T('batch.savedFor', { device: andMore(d ? d.name : T('batch.theDevice'), ids.length) })}</span><a class="btn btn-s" href="#enhet-${deviceId}">${T('batch.toDevice')}</a></div>
+      ${lost || courses ? box('warn', 'award', courses > 1 ? T('share.redo', { n: courses }) : T('upload.redoTitle'), html`${lost ? T('batch.certsLost', { n: lost }) : ''}<br>${ids.length > 1 ? html`<a class="btn btn-s" href="#kompetens" data-act="kompOpen" data-tab="kurser">${T('certs.toCourses')}</a>` : html`<a class="btn btn-s" href="#kursadmin-${deviceId}">${T('upload.toCourse')}</a>`}`) : ''}`;
   }
   if (!it.pages) return '';
-  const dev = it.target && it.target !== 'new' ? deviceById(it.target) : null, old = dev ? manualFor(dev) : null, lost = old ? certsLostBy(old) : 0, course = !!old && !!courseFor(dev.id);
+  const dev = deviceById(it.target), plan = batchPlan(it), olds = plan.same ? [] : manualsOn(plan.change), old = olds[0], own = !!old && old === manualFor(dev);
   const same = v => String(v || '').trim().toLowerCase(), needs = st === 'todo' ? batchNeeds(it) : [];
   const twin = it.target === 'new' && same(x.name) && (devices().find(d => same(d.name) === same(x.name)) || BATCH.items.find(o => o !== it && !o.done && o.target === 'new' && same(o.meta.name) === same(x.name)));
   const others = it.target === 'new' && x.dept.trim() ? BATCH.items.filter(o => o !== it && !o.done && o.target === 'new' && o.pages && !o.meta.dept.trim()).length : 0;
@@ -259,7 +282,8 @@ function cardNote(it, st) {
     ${others ? html`<div><button type="button" class="btn btn-s" data-act="batchDept" data-id="${it.id}">${T('batch.sameDept', { dept: x.dept.trim() })}</button></div>` : ''}
     ${it.note ? box('warn', 'warn', '', txText(it.note)) : ''}
     ${maskedNote(it.masked)}${badNote(it.bad)}${it.job === 'ocr' ? '' : scannedNote(it.scanned, t => html`<button type="button" class="btn btn-s" data-act="batchOcr" data-id="${it.id}" ${it.job || it.saving ? 'disabled' : ''}>${t}</button>`)}
-    ${old ? box(same(old.version) === same(x.version) || (x.issued && old.issued && x.issued < old.issued) ? 'warn' : '', 'info', T('batch.replaces', { version: verLine(old) }), [same(old.version) === same(x.version) ? T('batch.sameVer') : x.issued && old.issued && x.issued < old.issued ? T('batch.older') : '', txText(it.diff), T('batch.reset'), course && T('batch.redoCourse'), lost && T('batch.certsEnd', { n: lost })].filter(Boolean).join(' ')) : ''}
+    ${plan.same ? savedNote(plan.same, dev) : ''}
+    ${old ? box(own && (same(old.version) === same(x.version) || (x.issued && old.issued && x.issued < old.issued)) ? 'warn' : '', 'info', olds.length > 1 ? T('share.replacesN', { n: olds.length }) : T('batch.replaces', { version: verLine(old) }), [own && (same(old.version) === same(x.version) ? T('batch.sameVer') : x.issued && old.issued && x.issued < old.issued ? T('batch.older') : ''), txText(it.diff), T('batch.reset')].filter(Boolean).join(' ')) : ''}
     ${twin ? box('warn', 'info', '', T(twin.meta ? 'batch.twinFile' : 'batch.twin', { name: x.name.trim() })) : ''}`;
 }
 /* Kortets skal och fält finns kvar så länge kortet finns. Värdena skrivs in i fälten bara när de skiljer sig, så att
@@ -269,7 +293,7 @@ function drawCard(it) {
   if (!c) {
     c = document.createElement('article');
     c.id = 'b-' + it.id; c.className = 'panel bcard'; c.setAttribute('aria-labelledby', 'b-n-' + it.id);
-    setHTML(c, html`<div data-r="head"></div><div data-r="work"></div><fieldset class="bform" data-r="fields" hidden><legend class="sr">${T('batch.infoFor', { name: it.name })}</legend><div class="bpart" data-r="link"></div><div class="bpart" data-r="form"></div></fieldset><div class="stack" data-r="note"></div>`);
+    setHTML(c, html`<div data-r="head"></div><div data-r="work"></div><fieldset class="bform" data-r="fields" hidden><legend class="sr">${T('batch.infoFor', { name: it.name })}</legend><div class="bpart" data-r="link"></div><div class="bpart" data-r="form"></div><div class="stack bwide" data-r="also" data-picks></div></fieldset><div class="stack" data-r="note"></div>`);
     $('#bList').append(c);
   }
   batchDiff(it);
@@ -290,6 +314,8 @@ function drawCard(it) {
       el.value = v;
       if (el.value !== v) { it.meta[el.name] = el.value; batchSoon(); } /* ett datum som inte finns, till exempel 31 februari */
     }
+    const p = batchPlan(it);
+    drawPicks(r('also'), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: it.pick, def: p.def, info: d => uploadInfo(d, it.meta), say: () => effectsOf(batchPlan(it).change), after: batchSoon });
   }
   repaint(r('note'), cardNote(it, st));
 }
@@ -308,6 +334,9 @@ function batchDraw() {
   const list = $('#bList');
   if (!list) { batchNotice(); return; }
   const n = { wait: 0, busy: 0, fail: 0, todo: 0, ok: 0, save: 0, done: 0 };
+  batchOnce(() => batchPaint(list, n));
+}
+function batchPaint(list, n) {
   BATCH.items.forEach(it => { n[batchState(it)]++; });
   repaint($('#bTools'), batchTools(n));
   [...list.children].forEach(c => { if (!BATCH.items.some(it => 'b-' + it.id === c.id)) c.remove(); });
@@ -379,14 +408,14 @@ ACT.batchNext = () => {
 };
 /* Sparar en manual i taget. Går en inte att spara fortsätter de andra, utom när lagringen är full. */
 ACT.batchSave = async () => {
-  const ready = BATCH.items.filter(x => batchState(x) === 'ok');
+  const ready = batchOnce(() => BATCH.items.filter(x => batchState(x) === 'ok'));
   if (BATCH.saving || !ready.length) return;
   const row = it => {
-    const d = it.target === 'new' ? null : deviceById(it.target), old = d ? manualFor(d) : null, v = it.meta.version.trim();
-    return html`<li><strong>${d ? nameOf(d) : `${it.meta.name.trim()} (${it.meta.dept.trim()})`}</strong><span>${d ? '' : T('batch.newDevice') + '. '}${old ? T('batch.willReplace', { version: v, old: old.version || T('batch.nowManual') }) : v}</span><span class="small muted">${it.name}</span></li>`;
+    const d = deviceById(it.target), { also, same } = batchPlan(it), old = d && !same ? manualFor(d) : null, v = it.meta.version.trim();
+    return html`<li><strong>${d ? nameOf(d) : `${it.meta.name.trim()} (${it.meta.dept.trim()})`}</strong><span>${d ? '' : T('batch.newDevice') + '. '}${old ? T('batch.willReplace', { version: v, old: old.version || T('batch.nowManual') }) : v}</span>${also.length ? html`<span>${T('share.also', { list: txText(namesOf(also)) })}</span>` : ''}<span class="small muted">${it.name}</span></li>`;
   };
   const yes = await confirmBox({ title: T('batch.saveTitle', { n: ready.length }), text: html`<p>${T('batch.checkEach')}</p><ul class="blist">${ready.map(row)}</ul>`, ok: T('common.save') });
-  const todo = ready.filter(x => BATCH.items.includes(x) && batchState(x) === 'ok');
+  const todo = batchOnce(() => ready.filter(x => BATCH.items.includes(x) && batchState(x) === 'ok'));
   if (!yes || BATCH.saving || !todo.length) return;
   BATCH.saving = true;
   todo.forEach(it => { it.saving = true; it.saveErr = ''; });
@@ -395,7 +424,8 @@ ACT.batchSave = async () => {
   for (const it of todo) {
     if (!full && !batchNeeds(it).length) {
       try {
-        it.done = await saveManual({ dev: it.target === 'new' ? null : deviceById(it.target), x: Object.fromEntries(Object.entries(it.meta).map(([k, v]) => [k, v.trim()])), fileName: it.file.name, pages: it.pages });
+        const { also } = batchPlan(it), r = await saveManual({ dev: deviceById(it.target), also, x: Object.fromEntries(Object.entries(it.meta).map(([k, v]) => [k, v.trim()])), fileName: it.file.name, pages: it.pages });
+        it.done = { ...r, ids: [r.deviceId, ...also.map(d => d.id)] };
         it.pages = it.file = null; ok++;
       } catch (e) { console.warn('Spara manual:', e); it.saveErr = () => saveFail(e); full = !!e && e.code === 'quota_exceeded'; }
     }

@@ -8,12 +8,12 @@ function deviceTile(d) {
     ${devIcon(d)}
     <div><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="tile-sub">${makerLine(d) || T('device.noMaker')}</span></div>
     <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${T('device.fav', { device: d.name })}" aria-pressed="${String(fav)}">${icon('star')}</button>
-    <div class="tile-meta"><span class="badge">${d.dept || T('device.noDept')}</span>
+    <div class="tile-meta"><span class="badge">${d.dept || T('device.noDept')}</span>${isTwin(d) && d.inventoryNo ? html`<span class="badge">${d.inventoryNo}</span>` : ''}
       ${st.key !== 'ok' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}
       ${rep ? html`<span class="badge b-crit">${icon('warn')}${T('device.openReport')}</span>` : ''}${demoBadge(d)}</div>
   </div>`;
 }
-const deviceRow = d => html`<div class="row">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="row-sub">${[makerLine(d), d.dept].filter(Boolean).join(', ')}</span></div>${icon('right')}</div>`;
+const deviceRow = d => html`<div class="row">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="row-sub">${[makerLine(d), d.dept, isTwin(d) && d.inventoryNo].filter(Boolean).join(', ')}</span></div>${icon('right')}</div>`;
 
 /* ----- Hem ----- */
 V.hem = {
@@ -148,7 +148,7 @@ ACT.devTab = el => {
   UI.devTab[id] = el.dataset.tab;
   if (ROUTE.name === 'enhet' && ROUTE.id === id) setDevTab(id, el.dataset.tab); else location.hash = '#enhet-' + id;
 };
-const noManualTpl = d => html`<div class="empty"><h2 class="h3">${T('device.noManualTitle')}</h2><p>${T('device.noManualInfo', { device: d.name })}</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload" data-id="${d.id}">${icon('upload')}${T('device.uploadManual')}</button>` : html`<p class="hint">${T('device.askAdmin')}</p>`}</div>`;
+const noManualTpl = d => html`<div class="empty"><h2 class="h3">${T('device.noManualTitle')}</h2><p>${T('device.noManualInfo', { device: d.name })}</p>${isAdmin() ? html`<div class="rowflex"><button class="btn btn-primary" data-act="upload" data-id="${d.id}">${icon('upload')}${T('device.uploadManual')}</button>${manuals().length ? html`<button class="btn" data-act="shareUse" data-id="${d.id}">${icon('book')}${T('share.use')}</button>` : ''}</div>` : html`<p class="hint">${T('device.askAdmin')}</p>`}</div>`;
 function drawDevHead(d) {
   const m = manualFor(d), st = manualStatus(m), reps = openReportsFor(d.id), rep = reps[0], fav = favorites().includes(d.id), c = contactsOf(d);
   repaint($('#devHead'), html`
@@ -376,6 +376,7 @@ function manualPanel(d, m) {
         ${hist.length ? html`<div class="stack">${hist.map(h => html`<div>${h.issued ? T('store.verIssued', { version: html`<strong>${h.version || T('man.earlier')}</strong>`, date: fmtDate(h.issued) }) : html`<strong>${h.version || T('man.earlier')}</strong>`}<div class="small muted">${T('man.replacedOn', { date: fmtDate(h.replacedAt) })}${h.note ? '. ' + txText(h.note) : ''}</div></div>`)}</div>` : html`<p class="muted">${T('man.noHistory')}</p>`}
         <p class="hint mt14">${T('man.historyInfo')}</p></div>
     </div>
+    ${sharedTpl(d, m)}
     <section class="sect"><div class="sect-head"><h2 class="h2">${T('man.search')}</h2></div>
       <div class="searchbox">${icon('search')}<input class="input" type="search" id="ms-${d.id}" placeholder="${T('man.searchPh')}" data-input="manualSearch" data-id="${d.id}" aria-label="${T('man.search')}"></div>
       <div id="msOut-${d.id}" class="stack mt14"></div></section>`;
