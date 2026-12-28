@@ -3447,7 +3447,8 @@ LANGS.sv = {
     showAll: 'Visa all utrustning',
     showAllShort: 'Visa alla',
     askAll: 'Fråga manualerna: ”{q}”',
-    nSug: { one: '{n} förslag under sökrutan', other: '{n} förslag under sökrutan' }
+    nSug: { one: '{n} förslag under sökrutan', other: '{n} förslag under sökrutan' },
+    showHits: 'Visa alla {n} enheter'
   },
   /* Enhetens sida (06-staff.js) */
   device: {
@@ -4161,7 +4162,7 @@ LANGS.sv = {
     noAnswer: { one: '{n} fråga saknade svar i manualen', other: '{n} frågor saknade svar i manualen' },
     hours: 'timmar',
     perAnswer: '{n} svar à {min} min',
-    ofDevices: { one: 'av {n} enhet', other: 'av {n} enheter' },
+    ofDevices: { one: 'gäller {some} av {n} enhet', other: 'gäller {some} av {n} enheter' },
     lastDays: { one: 'Senaste {n} dagen', other: 'Senaste {n} dagarna' },
     notInManual: '{device}, saknas i manualen',
     kindTip: { one: '{kind}, {n} fråga', other: '{kind}, {n} frågor' },
@@ -4529,7 +4530,8 @@ LANGS.sv = {
     used: 'Enheten har nu {version}.',
     sameAs: { one: 'Samma manual som {n} enhet till.', other: 'Samma manual som {n} enheter till.' },
     forAll: 'Versionen och datumet hör till manualen. De ändras därför för alla {n} enheter som har den.',
-    removeText: { one: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enhet till har den. Frågeloggen behålls. Det går inte att ångra.', other: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enheter till har den. Frågeloggen behålls. Det går inte att ångra.' }
+    removeText: { one: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enhet till har den. Frågeloggen behålls. Det går inte att ångra.', other: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enheter till har den. Frågeloggen behålls. Det går inte att ångra.' },
+    listNew: 'Listan med likadana enheter har ändrats. Kontrollera den och spara igen.'
   },
   /* Apparatkörkort: kurser och prov (11-courses.js) */
   course: {
@@ -4547,12 +4549,12 @@ LANGS.sv = {
     genStep: 'Läser manualen: {what} ({i} av {n})',
     genQuestions: 'kunskapsfrågor',
     passedOn: 'Godkänd {date}, {version}.',
-    redoNew: 'En ny version av manualen har laddats upp, så kursen behöver göras om.',
+    redoNew: 'Manualen har bytts ut sedan dess, så kursen behöver göras om.',
     expired: 'Giltighetstiden har gått ut.',
     validTo: 'Giltigt till {date}.',
     requiredFor: 'Krävs för {depts}.',
     size: '{modules} och {questions}, cirka {min} minuter. Ur {version}.',
-    updatingInfo: 'En ny version av manualen har laddats upp. Kursen görs om och granskas innan den kan göras igen.',
+    updatingInfo: 'Manualen har bytts ut. Kursen görs om och granskas innan den kan göras igen.',
     plan: { one: 'Läs {n} kort avsnitt ur manualen och svara sedan på {questions}. Du behöver {need} rätt av {total} (80 %) för att bli godkänd. Det tar cirka {min} minuter.', other: 'Läs {n} korta avsnitt ur manualen och svara sedan på {questions}. Du behöver {need} rätt av {total} (80 %) för att bli godkänd. Det tar cirka {min} minuter.' },
     planInfo: 'Texten i avsnitten är tillverkarens egen, oförändrad. Efter varje fråga visas meningen i manualen som ger rätt svar. Kompetensintyget gäller i {months}, eller tills en ny version av manualen laddas upp.',
     from: 'Ur manualen, {place}. Texten är tillverkarens egen. Det markerade är det viktigaste.',
@@ -5354,7 +5356,8 @@ LANGS.en = {
     showAll: 'Show all equipment',
     showAllShort: 'Show all',
     askAll: 'Ask the manuals: “{q}”',
-    nSug: { one: '{n} suggestion below the search box', other: '{n} suggestions below the search box' }
+    nSug: { one: '{n} suggestion below the search box', other: '{n} suggestions below the search box' },
+    showHits: 'Show all {n} devices'
   },
   device: {
     manualVer: 'Manual {version}',
@@ -6051,7 +6054,7 @@ LANGS.en = {
     noAnswer: { one: '{n} question had no answer in the manual', other: '{n} questions had no answer in the manual' },
     hours: 'hours',
     perAnswer: { one: '{n} answer at {min} min', other: '{n} answers at {min} min each' },
-    ofDevices: { one: 'of {n} device', other: 'of {n} devices' },
+    ofDevices: { one: 'for {some} of {n} device', other: 'for {some} of {n} devices' },
     lastDays: { one: 'Last {n} day', other: 'Last {n} days' },
     notInManual: '{device}, not in the manual',
     kindTip: { one: '{kind}, {n} question', other: '{kind}, {n} questions' },
@@ -6413,7 +6416,8 @@ LANGS.en = {
     used: 'The device now has {version}.',
     sameAs: { one: 'Same manual as {n} other device.', other: 'Same manual as {n} other devices.' },
     forAll: 'The version and the date belong to the manual. They therefore change for all {n} devices that have it.',
-    removeText: { one: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other device has it. The question log is kept. This cannot be undone.', other: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other devices have it. The question log is kept. This cannot be undone.' }
+    removeText: { one: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other device has it. The question log is kept. This cannot be undone.', other: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other devices have it. The question log is kept. This cannot be undone.' },
+    listNew: 'The list of identical devices has changed. Check it and save again.'
   },
   course: {
     makeInfo: 'AI picks out the most important sections of the manual and writes test questions in English, the language {brand} is shown in now. Each question is checked against a quote from the manual. You review and approve the course before the staff see it.',
@@ -6430,12 +6434,12 @@ LANGS.en = {
     genStep: 'Reading the manual: {what} ({i} of {n})',
     genQuestions: 'test questions',
     passedOn: 'Passed {date}, {version}.',
-    redoNew: 'A new version of the manual has been uploaded, so the course has to be taken again.',
+    redoNew: 'The manual has been replaced since then, so the course has to be taken again.',
     expired: 'The validity period is over.',
     validTo: 'Valid until {date}.',
     requiredFor: 'Required for {depts}.',
     size: '{modules} and {questions}, about {min} minutes. From {version}.',
-    updatingInfo: 'A new version of the manual has been uploaded. The course is being remade and reviewed before it can be taken again.',
+    updatingInfo: 'The manual has been replaced. The course is being remade and reviewed before it can be taken again.',
     plan: { one: 'Read {n} short section from the manual and then answer {questions}. You need {need} correct answers out of {total} (80%) to pass. It takes about {min} minutes.', other: 'Read {n} short sections from the manual and then answer {questions}. You need {need} correct answers out of {total} (80%) to pass. It takes about {min} minutes.' },
     planInfo: "The text in the sections is the manufacturer's own, unchanged. After each question, the sentence in the manual that gives the correct answer is shown. The competence certificate is valid for {months}, or until a new version of the manual is uploaded.",
     from: "From the manual, {place}. The text is the manufacturer's own. The highlighted parts are the most important.",
@@ -7943,7 +7947,8 @@ function all(coll) {
     return out;
   });
 }
-const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => byText(a.name, b.name)));
+/* I namnordning. Likadana enheter ligger i ordning efter avdelning och inventarienummer. */
+const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => byText(a.name, b.name) || byText(a.dept || '', b.dept || '') || byText(a.inventoryNo || '', b.inventoryNo || '')));
 const deviceById = id => devices().find(d => d.id === id) || null;
 /* Flera enheter kan ha samma manual, till exempel fem likadana pumpar. Enheten pekar på sin manual med manualId.
    - Saknas manualId, som på enheter från äldre versioner av appen, gäller manualen vars deviceId är enhetens id. Samma
@@ -7969,8 +7974,11 @@ const nameCount = () => memo('nameCount', () => { const n = new Map(); for (cons
 const fullName = d => [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ');
 const isTwin = d => nameCount().get(d.name) > 1;
 const labelOf = d => (!d ? '' : isTwin(d) ? fullName(d) : d.name);
+const deviceName = id => labelOf(deviceById(id)) || T('common.unknownDevice');
 /* Det som står under namnet: avdelningen, och inventarienumret när flera enheter heter likadant. */
 const whereOf = d => [d.dept, isTwin(d) && d.inventoryNo].filter(Boolean).join(', ');
+/* Namnet i ett filnamn. Etiketterna för likadana enheter får var sitt. */
+const fileLabel = d => [d.name, isTwin(d) && (d.inventoryNo || d.dept)].filter(Boolean).map(slug).join('-');
 /* Namnet på en enhet när more till har samma manual: "Infusionspump Flow 300 och 4 till". */
 const andMore = (name, more) => (more > 0 ? T('share.more', { name, n: more }) : name);
 const forDevices = coll => memo('fd:' + coll, () => { const ids = new Set(devices().map(d => d.id)); return all(coll).filter(x => ids.has(x.deviceId)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); });
@@ -9967,13 +9975,13 @@ function deviceTile(d) {
   return html`<div class="tile">
     ${devIcon(d)}
     <div><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="tile-sub">${makerLine(d) || T('device.noMaker')}</span></div>
-    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${T('device.fav', { device: d.name })}" aria-pressed="${String(fav)}">${icon('star')}</button>
+    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${T('device.fav', { device: labelOf(d) })}" aria-pressed="${String(fav)}">${icon('star')}</button>
     <div class="tile-meta"><span class="badge">${d.dept || T('device.noDept')}</span>${isTwin(d) && d.inventoryNo ? html`<span class="badge">${d.inventoryNo}</span>` : ''}
       ${st.key !== 'ok' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}
       ${rep ? html`<span class="badge b-crit">${icon('warn')}${T('device.openReport')}</span>` : ''}${demoBadge(d)}</div>
   </div>`;
 }
-const deviceRow = d => html`<div class="row">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="row-sub">${[makerLine(d), d.dept, isTwin(d) && d.inventoryNo].filter(Boolean).join(', ')}</span></div>${icon('right')}</div>`;
+const deviceRow = d => html`<div class="row">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="row-sub">${[makerLine(d), whereOf(d)].filter(Boolean).join(', ')}</span></div>${icon('right')}</div>`;
 
 /* ----- Hem ----- */
 V.hem = {
@@ -10007,7 +10015,7 @@ V.hem = {
     </section>`);
     const devs = devices(), fav = favorites().map(deviceById).filter(Boolean), rec = recents().map(deviceById).filter(Boolean).filter(d => !fav.includes(d)).slice(0, 4);
     const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = newTickets(), renew = isAdmin() ? renewN(renewals()) : 0, toReview = isAdmin() ? courseTodo() : 0;
-    const old = devs.filter(d => manualStatus(manualFor(d)).key !== 'ok').length;
+    const old = manualsToCheck().length;
     repaint(body, html`
       ${isAdmin() ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('home.todo')}</h2></div><div class="todo">
         <a href="#granska"><b class="num">${pend}</b><span>${T('home.todoTips', { n: pend })}</span></a>
@@ -10029,8 +10037,7 @@ INPUT.omni = async el => {
   if (!out) return;
   setHTML(out, ''); announce('');
   if (!q || findPNR(q).length) return;
-  const low = q.toLowerCase();
-  const hits = devices().filter(d => [d.name, d.manufacturer, d.model, d.dept, d.inventoryNo].join(' ').toLowerCase().includes(low)).slice(0, 4);
+  const low = q.toLowerCase(), found = devices().filter(d => [d.name, d.manufacturer, d.model, d.dept, d.inventoryNo].join(' ').toLowerCase().includes(low)), hits = found.slice(0, 4);
   const now = () => out.isConnected && el.value.trim() === q;
   let evidence = null;
   if (!hits.length && isCodeQuery(q)) {
@@ -10041,9 +10048,10 @@ INPUT.omni = async el => {
   if (!now()) return;
   const codeHits = evidence ? evidence.results : [];
   setHTML(out, html`<div class="omni-sug">
-    ${codeHits.map(x => html`<button data-act="omniCode" data-code="${q}" data-id="${x.device.id}">${icon('bell')}<span><strong class="code">${x.key}</strong> <span ${inLang(x.manual)}>${x.block ? x.block.head : (x.entry.ai ? '' : x.entry.label || '')}</span></span><span class="sub">${x.device.name}</span></button>`)}
+    ${codeHits.map(x => html`<button data-act="omniCode" data-code="${q}" data-id="${x.more ? '' : x.device.id}">${icon('bell')}<span><strong class="code">${x.key}</strong> <span ${inLang(x.manual)}>${x.block ? x.block.head : (x.entry.ai ? '' : x.entry.label || '')}</span></span><span class="sub">${andMore(x.device.name, x.more)}</span></button>`)}
     ${evidence?.textHits ? html`<button data-act="omniCode" data-code="${q}">${icon('bell')}<span>${T('home.lookUp', { code: html`<strong class="code">${q.toUpperCase()}</strong>` })}</span><span class="sub">${T('common.allDevices')}</span></button>` : ''}
-    ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}</span><span class="sub">${d.dept || ''}</span></a>`)}
+    ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}</span><span class="sub">${whereOf(d)}</span></a>`)}
+    ${found.length > hits.length ? html`<button data-act="omniAll">${icon('grid')}<span>${T('home.showHits', { n: found.length })}</span></button>` : ''}
     ${!codeHits.length && !evidence?.textHits && q.length > 2 ? html`<button data-act="omniAsk">${icon('chat')}<span>${T('home.askAll', { q: trunc(q, 60) })}</span><span class="sub">${T('common.allDevices')}</span></button>` : ''}
   </div>`);
   revealResult(out, el.form);
@@ -10051,6 +10059,9 @@ INPUT.omni = async el => {
   if (n) announce(T('home.nSug', { n }), 700);
 };
 ACT.omniCode = el => { UI.pendingAlarm = { code: el.dataset.code, dev: el.dataset.id || '' }; location.hash = '#larm'; };
+/* Träffarna i listan med all utrustning, där de går att begränsa till en avdelning. */
+const showDevices = q => { UI.q = q; UI.dept = ''; location.hash = '#enheter'; };
+ACT.omniAll = () => showDevices($('#omni').value.trim());
 ACT.omniAsk = () => {
   const q = $('#omni').value.trim();
   if (!q || findPNR(q).length) return;
@@ -10062,6 +10073,8 @@ FORM.omni = async f => {
   if (findPNR(q).length) { badField(input, T('common.pnrText')); return; }
   const low = q.toLowerCase(), hits = devices().filter(d => [d.name, d.model].join(' ').toLowerCase().includes(low));
   if (hits.length === 1) { location.hash = '#enhet-' + hits[0].id; return; }
+  /* Är alla träffar av samma modell söker man en av flera likadana enheter. */
+  if (hits.length && hits.every(d => likeModel(modelKey(hits[0]), modelKey(d)))) { showDevices(q); return; }
   if (!hits.length && isCodeQuery(q)) {
     const evidence = await alarmEvidence(q).catch(() => null); /* går texten inte att läsa in säger nästa sida det */
     if (!input.isConnected || input.value.trim() !== q) return;
@@ -10404,7 +10417,7 @@ V.larm = {
       <div data-alarmbox data-tour="alarm">
         <form class="alarm-form ${photoOn() ? 'has-photo' : ''}" data-form="alarm" data-out="alOut">
           <div class="field"><label for="alCode">${T('alarm.field')}</label><input class="input alarm-input" id="alCode" name="code" placeholder="${T('alarm.eg', { code: 'E-23' })}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
-          <div class="field"><label for="alScope">${T('common.device')}</label><select class="select" id="alScope" name="scope" data-change="alarmScope" style="min-height:64px"><option value="">${T('common.allDevices')}</option>${withManual.map(d => html`<option value="${d.id}" ${UI.alarmDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select></div>
+          <div class="field"><label for="alScope">${T('common.device')}</label><select class="select" id="alScope" name="scope" data-change="alarmScope" style="min-height:64px"><option value="">${T('common.allDevices')}</option>${withManual.map(d => html`<option value="${d.id}" ${UI.alarmDev === d.id ? 'selected' : ''}>${labelOf(d)}</option>`)}</select></div>
           <button class="btn btn-primary btn-lg" style="min-height:64px">${T('alarm.lookUp')}</button>
           ${photoOn() ? html`<button type="button" class="btn btn-lg alarm-photo" style="min-height:64px" data-act="photo" data-from="larm" aria-label="${T('alarm.photo')}" title="${T('alarm.photo')}">${icon('camera')}<span class="lbl">${T('alarm.photoBtn')}</span></button>` : ''}
         </form>
@@ -10449,13 +10462,13 @@ function drawNight(el) {
   const head = html`<div class="nhead"><h1 class="h1">${icon('moon', 'ic-l')}${T('common.nightMode')}</h1><a class="btn" href="#hem">${T('night.exit')}</a></div>`;
   if (!d || NIGHT.picking) {
     setHTML(el, html`<div class="nview">${head}<h2 class="h2">${T('night.which')}</h2>
-      <div class="npick">${nightDevices().map(x => html`<button data-act="nPick" data-id="${x.id}">${devIcon(x)}<div>${x.name}<span>${x.dept || ''}</span></div></button>`)}</div>
+      <div class="npick">${nightDevices().map(x => html`<button data-act="nPick" data-id="${x.id}">${devIcon(x)}<div>${x.name}<span>${whereOf(x)}</span></div></button>`)}</div>
       ${!devices().length ? html`<div class="empty"><p>${T('night.noDevices')}</p></div>` : ''}</div>`);
     return;
   }
   const m = manualFor(d), c = contactsOf(d);
   setHTML(el, html`<div class="nview">${head}
-    <button class="ndev" data-act="nChange" data-tour="ndev">${devIcon(d)}<div><strong>${d.name}</strong><span>${d.dept || ''}</span></div><span class="chg">${T('night.change')}</span></button>
+    <button class="ndev" data-act="nChange" data-tour="ndev">${devIcon(d)}<div><strong>${d.name}</strong><span>${whereOf(d)}</span></div><span class="chg">${T('night.change')}</span></button>
     ${m ? html`<div class="ngrid" data-tour="ngrid">${[['start', 'power', 'night.start'], ['alarm', 'bell', 'ui.shortcuts.alarm'], ['clean', 'spray', 'ui.kinds.clean']].map(([k, ic, key]) => html`
       <button class="nbtn ${NIGHT.mode === k ? 'is-on' : ''}" data-act="nGo" data-k="${k}" aria-pressed="${String(NIGHT.mode === k)}">${icon(ic, 'ic-xl')}${T(key)}</button>`)}</div>` : html`<div class="notice warn">${icon('warn')}<div>${T('night.noManual', { device: d.name })}</div></div>`}
     <div class="nout" id="nOut" aria-live="polite"></div>
@@ -10736,12 +10749,24 @@ function chartCard({ id, title, sub = '', body, table = '', cls = '' }) {
 }
 /* Manualens version och ålder i en rad: "Rev D, utgiven 1 jan 2024, 2 år gammal". */
 const verAge = (m, s) => (s.months === null ? verLine(m) : T('manuals.verAge', { version: verLine(m), age: ageLabel(s.months) }));
+/* Manualerna att se över: de som är gamla eller saknar datum, och enheterna som är utan. En manual som flera enheter har
+   står en gång, för den byts också ut en gång. n är antalet enheter. */
+function manualsToCheck() {
+  const seen = new Set(), out = [];
+  for (const d of devices()) {
+    const m = manualFor(d), s = manualStatus(m);
+    if (s.key === 'ok' || (m && seen.has(m))) continue;
+    seen.add(m);
+    out.push({ d, m, s, n: m ? devicesOf(m).length : 1 });
+  }
+  return out;
+}
 function dashTpl(st) {
-  const devs = devices(), name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
+  const name = deviceName;
   const pct = st.total ? Math.round(st.answered / st.total * 100) : 0;
   const hours = st.answered * S.settings.minutesPerAnswer / 60;
   const openFlags = flags().filter(f => f.status === 'open');
-  const old = devs.map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).filter(x => x.s.key !== 'ok');
+  const old = manualsToCheck();
   const a7 = sum(st.perDay.slice(-8, -1)), b7 = st.days >= 15 ? sum(st.perDay.slice(-15, -8)) : 0, trend = b7 ? Math.round((a7 - b7) / b7 * 100) : null;
   const nightN = st.byHour.reduce((s, v, h) => s + (h >= 22 || h < 6 ? v : 0), 0), nightPct = st.total ? Math.round(nightN / st.total * 100) : 0;
   const byDev = [...st.byDev].sort((a, b) => b[1] - a[1]), maxDev = byDev.length ? byDev[0][1] : 1;
@@ -10756,7 +10781,7 @@ function dashTpl(st) {
       <div class="kpi"><span class="kpi-label">${T('dash.direct')}</span><span class="kpi-value">${pct}<small>%</small></span><span class="kpi-sub">${T('dash.noAnswer', { n: st.missing })}</span></div>
       <div class="kpi"><span class="kpi-label">${T('dash.timeSaved')}</span><span class="kpi-value">${hours >= 10 ? nf(Math.round(hours)) : nf(Math.round(hours * 10) / 10)}<small>${T('dash.hours')}</small></span><span class="kpi-sub">${T('dash.perAnswer', { n: st.answered, min: S.settings.minutesPerAnswer })}</span></div>
       <a class="kpi ${openFlags.length ? 'attn' : ''}" href="#granska"><span class="kpi-label">${T('dash.toReview')}</span><span class="kpi-value">${openFlags.length}</span><span class="kpi-sub">${T('rep.thumbs', { up: nf(st.up), down: nf(st.down) })}</span></a>
-      <a class="kpi ${old.length ? 'attn' : ''}" href="#manualer"><span class="kpi-label">${T('dash.toCheck')}</span><span class="kpi-value">${old.length}</span><span class="kpi-sub">${T('dash.ofDevices', { n: devs.length })}</span></a>
+      <a class="kpi ${old.length ? 'attn' : ''}" href="#manualer"><span class="kpi-label">${T('dash.toCheck')}</span><span class="kpi-value">${old.length}</span><span class="kpi-sub">${T('dash.ofDevices', { some: sum(old.map(x => x.n)), n: devices().length })}</span></a>
     </div>
     <div class="dash">
       ${chartCard({ id: 'day', cls: 'w7', title: T('dash.perDay'), sub: T('dash.lastDays', { n: st.days }), body: raw('<div data-chart="line"></div>'),
@@ -10777,7 +10802,7 @@ function dashTpl(st) {
         body: byDev.length ? html`<div class="heat-wrap"><table class="heat"><thead><tr><td></td>${kinds.map(k => html`<th scope="col">${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th scope="row">${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}">${v || raw('<span class="sr">0</span>')}</td>`; })}</tr>`)}</tbody></table></div>
           <div class="scale mt8" aria-hidden="true"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` : html`<p class="muted">${T('dash.none')}</p>` })}
       <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('dash.toCheck')}</h2><a href="#manualer">${T('dash.showManuals')}</a></div>
-        ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
+        ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.n > 1 ? andMore(x.d.name, x.n - 1) : labelOf(x.d)}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
       <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
         ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${T('dash.times', { n: q.miss })}</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">${T('dash.noGaps')}</p>`}</div>
       ${renewPanel()}
@@ -10840,7 +10865,7 @@ V.granska = {
   update() {
     const body = $('#revBody');
     if (!body) return;
-    const name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
+    const name = deviceName;
     const pend = tips().filter(t => t.status === 'pending'), fl = flags();
     const openF = fl.filter(f => f.status === 'open');
     const gaps = (UI.gaps || []).filter(q => !S.settings.gapsDone[q.key]).sort((a, b) => b.miss - a.miss);
@@ -10934,7 +10959,7 @@ V.logg = {
     await this.load();
   },
   async load() {
-    const name = id => (deviceById(id) || {}).name || (id ? T('log.goneDevice') : T('common.allDevices'));
+    const name = id => labelOf(deviceById(id)) || (id ? T('log.goneDevice') : T('common.allDevices'));
     if (UI.logTab === 'a') {
       const rows = await loadAudit(), body = $('#logBody');
       if (!body) return;
@@ -10948,7 +10973,7 @@ V.logg = {
     const rows = all.filter(r => (!UI.logDev || r.d === UI.logDev) && (!UI.logSt || r.st === UI.logSt));
     /* Filtren ritas en gång. Byts de ut medan man går igenom en lista med tangentbordet börjar skärmläsaren om. */
     if (!$('#logHits')) setHTML(body, html`<div class="rowflex" style="margin-bottom:12px">
-        <select class="select" style="width:auto" data-change="logDev" aria-label="${T('log.byDevice')}"><option value="">${T('common.allDevices')}</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select>
+        <select class="select" style="width:auto" data-change="logDev" aria-label="${T('log.byDevice')}"><option value="">${T('common.allDevices')}</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${labelOf(d)}</option>`)}</select>
         <select class="select" style="width:auto" data-change="logSt" aria-label="${T('log.byOutcome')}"><option value="">${T('log.allOutcomes')}</option>${Object.keys(ST_CLS).map(k => html`<option value="${k}" ${UI.logSt === k ? 'selected' : ''}>${ST_LABEL[k]}</option>`)}</select>
         <span class="muted small num" id="logN" role="status"></span></div><div id="logHits"></div>`);
     $('#logN').textContent = T('rep.nQuestions', { n: rows.length });
@@ -10969,7 +10994,7 @@ function csvCell(value) {
 ACT.logCsv = async () => {
   const rows = await logRows();
   const head = [T('log.time'), T('common.device'), T('common.question'), T('common.type'), T('log.outcome'), T('log.toMt'), T('log.rating'), T('common.sampleData')], yes = v => (v ? T('common.yes') : '');
-  const csv = '﻿' + [head.join(';')].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || KINDS.other, ST_LABEL[outcome(r)], yes(r.mt), r.fb === 1 ? T('log.up') : r.fb === -1 ? T('log.down') : '', yes(r.demo)].map(csvCell).join(';'))).join('\r\n');
+  const csv = '﻿' + [head.join(';')].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), labelOf(deviceById(r.d)), r.q, KINDS[r.k] || KINDS.other, ST_LABEL[outcome(r)], yes(r.mt), r.fb === 1 ? T('log.up') : r.fb === -1 ? T('log.down') : '', yes(r.demo)].map(csvCell).join(';'))).join('\r\n');
   saveFile(T('log.file'), csv, () => copyText(csv, T('log.copied')));
 };
 
@@ -11034,7 +11059,7 @@ ACT.editDevice = el => {
   if (!d) return;
   const m = manualFor(d), users = devicesOf(m).length, c = d.contacts || {}, mt = c.mt || {}, sp = c.support || {};
   modal(html`<form data-form="device" data-id="${d.id}">
-    <div class="modal-h"><h2 class="h2">${T('edit.title', { name: d.name })}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('edit.title', { name: labelOf(d) })}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b"><div class="formgrid">
       <div class="field full"><label for="edName">${T('common.name')}</label><input class="input" id="edName" name="name" value="${d.name}" required maxlength="80"></div>
       <div class="field"><label for="edMan">${T('common.maker')}</label><input class="input" id="edMan" name="manufacturer" value="${d.manufacturer || ''}" maxlength="60"></div>
@@ -11357,7 +11382,7 @@ async function saveManual({ dev, also = [], x, fileName, pages: all }) {
   const addDevice = link => store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now, ...(link ? { manualId: link } : {}) });
   const same = savedAs(await findSaved(all, dev), x), change = same ? devs.filter(d => manualFor(d) !== same) : devs;
   /* Kompetensintygen hör till den gamla uppladdningen och slutar gälla nu. Räknas innan något ändras. */
-  const lost = certsLostBy(change), courses = coursesLostBy(change);
+  const lost = certsLostBy(change), courses = coursesLostBy(change, same);
   if (same) {
     const names = namesOf([...(dev ? [] : [x]), ...change]);
     if (!dev) await addDevice(linkId(same.id));
@@ -11465,7 +11490,7 @@ function openUpload(deviceId) {
     const p = plan(), note = $('#upNote', root), likes = p.list.map(d => d.id).join();
     note.hidden = !p.same && !st.note;
     repaint(note, p.same ? savedNote(p.same, dev) : st.note ? html`<div class="notice">${icon('info')}<div><strong>${T('upload.compared', { version: oldM.version || T('upload.lastVer') })}</strong>${txText(st.note)} ${T('upload.reset')}</div></div>` : '');
-    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => effectsOf(plan().change), after: drawSave });
+    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => { const q = plan(); return effectsOf(q.change, [], q.same); }, after: drawSave });
     drawSave();
     if (likes !== st.likes && likes) announce(T('share.found', { n: p.list.length }), 700);
     st.likes = likes;
@@ -11538,7 +11563,9 @@ function openUpload(deviceId) {
     const x = st.meta, bad = pnrField($('form', root));
     if (bad) { badField(bad, T('common.pnrText')); return; }
     if (dev && !deviceById(dev.id)) { toast(T('device.notFound'), 'crit'); return; }
-    const { also } = plan();
+    const { list, also } = plan();
+    /* Har någon lagt till eller tagit bort en likadan enhet medan rutan var öppen? Då ska listan synas innan något sparas. */
+    if (list.map(d => d.id).join() !== st.likes) { drawAlso(); toast(T('share.listNew'), 'crit'); return; }
     st.err = ''; st.busy = 'save'; st.progText = T('upload.saving'); draw();
     try {
       const r = await saveManual({ dev, also, x, fileName: st.file.name, pages: st.pages });
@@ -11784,7 +11811,7 @@ ACT.cardPdf = async el => {
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(P(T('print.printed', { date: dayKey() })), M, H - 6);
       if (i < pages) { doc.setFont('helvetica', 'bold'); doc.text(P(T('print.next', { page: i + 1 })), M + 45, H - 6); }
     }
-    await saveFile(T('print.cardFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
+    await saveFile(T('print.cardFile', { name: fileLabel(d) }) + '.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast(T('print.failed'), 'crit'); }
   hold(el, false);
 };
@@ -11812,7 +11839,7 @@ ACT.labelPdf = async el => {
     if (c.mt.phone) { doc.setFontSize(9.5); doc.setTextColor(62, 89, 98); doc.text(doc.splitTextToSize(P(c.mt.name || T('common.mtOnCall')), cw)[0], x, y); doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(P(c.mt.phone), x, y + 6); }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2); doc.setTextColor(90, 116, 124);
     doc.text(doc.splitTextToSize(P(url), W - 22), 11, 84);
-    await saveFile(T('print.labelFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
+    await saveFile(T('print.labelFile', { name: fileLabel(d) }) + '.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast(T('print.labelFailed'), 'crit'); }
   hold(el, false);
 };
@@ -12320,7 +12347,9 @@ function addMonths(t, n) {
 const passMark = n => Math.ceil(n * COURSE.pass - 1e-9);
 
 /* ----- Data ----- */
-const courses = () => forDevices('courses');
+/* Kursen kräver en manual. Kopplas enheten bort från sin syns kursen inte, men den är kvar och gäller igen om enheten får
+   tillbaka samma manual. */
+const courses = () => memo('courses', () => forDevices('courses').filter(c => manualFor(deviceById(c.deviceId))));
 const courseFor = deviceId => courses().find(c => c.deviceId === deviceId) || null;
 /* En enhet har en kurs. En ny kurs skrivs över den som finns, även när den är en exempelkurs med annat id. */
 const courseIdFor = deviceId => (courseFor(deviceId) || {}).id || 'c-' + deviceId;
@@ -12360,9 +12389,10 @@ function certStatus(z, m, now = Date.now()) {
   if (z.validUntil - now <= 30 * 864e5) return CERT_ST.soon;
   return CERT_ST.ok;
 }
-/* Intyg som slutar gälla, och kurser som behöver göras om, när enheterna får en annan manual. Räknas före bytet. */
+/* Intyg som slutar gälla, och kurser som behöver göras om, när enheterna får en annan manual. Räknas före bytet. m är
+   manualen som de får, om den redan är sparad. En kurs som gjordes ur den gäller. */
 const certsLostBy = devs => sum(devs.map(d => { const m = manualFor(d); return m ? certs().filter(z => z.deviceId === d.id && certFits(z, m) && certStatus(z, m).key !== 'expired').length : 0; }));
-const coursesLostBy = devs => devs.filter(d => manualFor(d) && courseFor(d.id)).length;
+const coursesLostBy = (devs, m = null) => forDevices('courses').filter(c => (!m || courseStale(c, m)) && devs.some(d => d.id === c.deviceId)).length;
 
 /* ----- Personal: bara namn och avdelning ----- */
 const normKey = s => kstr(s).toLocaleLowerCase('sv');
@@ -12397,7 +12427,7 @@ function myStatuses() {
   if (!key) return [];
   const p = { key, dept: S.prefs.me.dept };
   return courses().map(c => ({ c, d: deviceById(c.deviceId), st: cellStatus(p, c) })).filter(x => x.d && x.st.key !== 'none')
-    .sort((a, b) => byDue(a.st, b.st) || byText(a.d.name, b.d.name));
+    .sort((a, b) => byDue(a.st, b.st) || byText(labelOf(a.d), labelOf(b.d)));
 }
 function personIssue(name, dept) {
   if (!name || !dept) return T('course.person.empty');
@@ -12646,10 +12676,10 @@ function meTpl() {
 function myRowTpl({ c, d, st }) {
   const z = st.z, live = courseLive(c);
   const sub = z ? T('course.passedOn', { date: fmtDate(z.at), version: z.version || T('card.theManual') }) + ' ' + (st.key === 'invalid' ? T('course.redoNew') : st.key === 'expired' ? T('course.expired') : T('course.validTo', { date: fmtDate(z.validUntil) })) : T('course.requiredFor', { depts: S.prefs.me.dept });
-  return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><strong>${d.name}</strong><span class="row-sub">${sub}</span></div>
+  return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><strong>${labelOf(d)}</strong><span class="row-sub">${sub}</span></div>
     <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span>
-      ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}${srFor(d.name)}</button>` : ''}
-      ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}${srFor(d.name)}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
+      ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}${srFor(labelOf(d))}</button>` : ''}
+      ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}${srFor(labelOf(d))}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
 }
 function courseListTpl() {
   const list = courses().filter(c => c.status === 'approved').map(c => ({ c, d: deviceById(c.deviceId), live: courseLive(c) })).filter(x => x.d);
@@ -12657,7 +12687,7 @@ function courseListTpl() {
   const key = meKey();
   return html`<div class="sect-head"><h2 class="h2">${T('certs.tabCourses')}</h2></div><div class="rows">${list.map(({ c, d, live }) => {
     const st = key ? cellStatus({ key, dept: S.prefs.me.dept }, c) : null;
-    return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main">${live ? html`<a class="tile-name" href="#kurs-${d.id}"><span class="stretch"></span>${d.name}</a>` : html`<strong>${d.name}</strong>`}
+    return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main">${live ? html`<a class="tile-name" href="#kurs-${d.id}"><span class="stretch"></span>${labelOf(d)}</a>` : html`<strong>${labelOf(d)}</strong>`}
       <span class="row-sub">${live ? T('course.size', { ...sizeOf(c), min: courseMinutes(c), version: c.version || T('card.theManual') }) : T('course.updatingInfo')}${neededBy(c)}</span></div>
       <div class="row-meta">${st && st.key !== 'none' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span>` : ''}${live ? icon('right') : html`<span class="badge b-warn">${icon('clock')}${T('course.beingUpdated')}</span>`}</div></div>`;
   })}</div>`;
@@ -12711,7 +12741,7 @@ function drawPlay(el) {
       return;
     }
     repaint(el, html`${back}
-      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1" data-title="${T('course.titleFor', { device: d.name })}">${d.name}</h1><p class="dev-sub">${m.title || T('ui.ifu')}, ${verLine(m)}</p></div></div>
+      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1" data-title="${T('course.titleFor', { device: d.name })}">${d.name}</h1><p class="dev-sub">${[isTwin(d) && whereOf(d), m.title || T('ui.ifu'), verLine(m)].filter(Boolean).join(', ')}</p></div></div>
       ${!live ? html`<div class="notice warn mt14">${icon('info')}<div><strong>${T('course.previewDraft')}</strong>${T('course.previewDraftInfo')}</div></div>` : ''}
       <div class="panel mt14 stack">
         <ol class="kplan">${c.modules.map(x => html`<li>${themeTitle(x.tema)} <span class="muted small">${T('ui.pageIn', { page: x.page })}</span></li>`)}<li>${T('course.testOf', sizeOf(c))}</li></ol>
@@ -12855,7 +12885,8 @@ async function certPdf(z, d) {
   let y = 60;
   doc.setTextColor(18, 112, 122); doc.setFontSize(11); doc.text(P(T('common.licence').toLocaleUpperCase(I18N.locale)), M, y);
   y += 11; put(d.name, 23, true, INK, 9, 2);
-  if (makerLine(d)) put(makerLine(d), 11, false, INK2, 14); else y += 8;
+  const which = [makerLine(d), isTwin(d) && whereOf(d)].filter(Boolean).join(', ');
+  if (which) put(which, 11, false, INK2, 14); else y += 8;
   doc.setFont('helvetica', 'normal'); doc.setTextColor(...INK2); doc.setFontSize(11.5); doc.text(P(T('course.pdf.shows')), M, y); y += 11;
   put(z.name, 21, true, INK, 8.5, 2);
   put(z.dept, 12.5, false, INK, 11);
@@ -12884,7 +12915,7 @@ UI.kompTab = 'intyg'; UI.kompDept = '';
 /* Kolumnerna: enheter med en publicerad kurs eller med utfärdade intyg. */
 function matrixRows(dept) {
   const cols = courses().filter(c => c.status === 'approved' || certs().some(z => z.deviceId === c.deviceId)).map(c => ({ c, d: deviceById(c.deviceId) })).filter(x => x.d)
-    .sort((a, b) => byText(a.d.name, b.d.name));
+    .sort((a, b) => byText(labelOf(a.d), labelOf(b.d)));
   const rows = people().filter(p => !dept || normKey(p.dept) === normKey(dept)).map(p => ({ p, cells: cols.map(x => cellStatus(p, x.c)) }));
   return { cols, rows };
 }
@@ -12923,8 +12954,8 @@ function matrixTpl() {
     ${!cols.length ? html`<div class="empty"><h2 class="h3">${T('certs.noCourses')}</h2><p>${T('certs.noCoursesInfo')}</p></div>`
       : !rows.length ? html`<div class="empty"><p>${UI.kompDept ? T('certs.noStaffIn', { dept: UI.kompDept }) : T('certs.noStaff')} ${T('certs.addStaff')}</p></div>`
       : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">${T('certs.caption')}</caption>
-        <thead><tr><th scope="col">${T('common.name')}</th><th scope="col">${T('common.dept')}</th>${cols.map(x => html`<th scope="col">${x.d.name}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? T('certs.newManual') : x.c.version}</span></th>`)}<th scope="col"><span class="sr">${T('common.remove')}</span></th></tr></thead>
-        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${cols[i].d.name}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">${T('certs.st.none')}</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || T('certs.older')) + ', ' + fmtDate(s.z.at) : T('certs.until', { date: fmtDate(s.z.validUntil) })}</span>` : ''}`}</td>`)}
+        <thead><tr><th scope="col">${T('common.name')}</th><th scope="col">${T('common.dept')}</th>${cols.map(x => html`<th scope="col">${labelOf(x.d)}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? T('certs.newManual') : x.c.version}</span></th>`)}<th scope="col"><span class="sr">${T('common.remove')}</span></th></tr></thead>
+        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${labelOf(cols[i].d)}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">${T('certs.st.none')}</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || T('certs.older')) + ', ' + fmtDate(s.z.at) : T('certs.until', { date: fmtDate(s.z.validUntil) })}</span>` : ''}`}</td>`)}
           <td><button class="btn btn-s btn-icon btn-quiet" data-act="kompRemove" data-key="${r.p.key}" aria-label="${T('certs.removeName', { name: r.p.name })}">${icon('x', 'ic-s')}</button></td></tr>`)}</tbody></table></div>`}
     <p class="hint mt8">${T('certs.missingInfo')} <span class="m-no">${T('certs.dashInfo')}</span><span class="m-only">${T('certs.hiddenInfo')}</span> ${T('certs.onlyName')}</p>`;
 }
@@ -12963,7 +12994,7 @@ ACT.kompCsv = () => {
   for (const r of rows) r.cells.forEach((s, i) => {
     if (s.key === 'none') return;
     const z = s.z;
-    out.push([r.p.name, r.p.dept, cols[i].d.name, s.label, z ? z.version : '', z ? dayKey(new Date(z.at)) : '', z ? dayKey(new Date(z.validUntil)) : ''].map(csvCell).join(';'));
+    out.push([r.p.name, r.p.dept, labelOf(cols[i].d), s.label, z ? z.version : '', z ? dayKey(new Date(z.at)) : '', z ? dayKey(new Date(z.validUntil)) : ''].map(csvCell).join(';'));
   });
   const csv = '\ufeff' + out.join('\r\n');
   saveFile(T('certs.file') + '.csv', csv, () => copyText(csv, T('certs.copied')));
@@ -12988,7 +13019,7 @@ ACT.kompPdf = async el => {
       y = 31;
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2);
       doc.text(P(T('common.name')), M, y); doc.text(P(T('common.dept')), M + nameW, y);
-      cols.forEach((x, i) => pdfPut(doc, x.d.name, M + nameW + deptW + i * colW, y - 3.4, { size: 8.2, bold: true, color: [62, 89, 98], max: colW - 2, lines: 2 }));
+      cols.forEach((x, i) => pdfPut(doc, labelOf(x.d), M + nameW + deptW + i * colW, y - 3.4, { size: 8.2, bold: true, color: [62, 89, 98], max: colW - 2, lines: 2 }));
       y += 2.6; doc.setDrawColor(150, 168, 170); doc.setLineWidth(0.35); doc.line(M, y, W - M, y); y += 5.4;
     };
     head();
@@ -13027,10 +13058,10 @@ function coursesAdminTpl() {
   if (!rows.length) return html`<div class="empty"><p>${T('course.needManual')}</p></div>`;
   return html`<div class="rows">${rows.map(({ d, m, c }) => {
     const st = courseState(c, m);
-    return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#kursadmin-${d.id}">${d.name}</a>
+    return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#kursadmin-${d.id}">${labelOf(d)}</a>
       <span class="row-sub">${c ? T('course.madeRow', { ...sizeOf(c), date: fmtDate(c.madeAt), version: c.version || T('card.theManual') }) + neededBy(c) : T('course.noneRow', { version: verLine(m) })}</span></div>
       <div class="row-meta"><span class="badge ${st.cls}">${st.ic ? icon(st.ic) : ''}${st.label}</span>${demoBadge(c)}
-        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : T('course.review')}${srFor(d.name)}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}${T('course.make')}${srFor(d.name)}</button>` : ''}</div></div>`;
+        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : T('course.review')}${srFor(labelOf(d))}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}${T('course.make')}${srFor(labelOf(d))}</button>` : ''}</div></div>`;
   })}</div>
   <p class="hint mt8">${T('course.makeInfo')}${aiReady() ? '' : html` ${aiWhyBtn()}`}</p>`;
 }
@@ -13064,7 +13095,7 @@ V.kursadmin = {
   }
 };
 function drawEditor(el, d, m) {
-  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="page-head"><h1 class="h1" data-title="${T('nav.pages.kompetens')}: ${d.name}">${T('course.titleFor', { device: d.name })}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? T('course.unsaved') : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
+  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="page-head"><h1 class="h1" data-title="${T('nav.pages.kompetens')}: ${labelOf(d)}">${T('course.titleFor', { device: labelOf(d) })}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? T('course.unsaved') : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
   if (GEN.busy && GEN.id === d.id) { setHTML(el, html`${head}<div id="kaGen"></div>`); drawGen(); return; }
   if (!c) {
     setHTML(el, html`${head}<div class="empty"><h2 class="h3">${T('course.noneYet')}</h2><p>${T('course.canMake', { min: COURSE.minMod, max: COURSE.maxMod, qmin: COURSE.minQ, qmax: COURSE.maxQ })}</p>
@@ -13511,7 +13542,7 @@ window.addEventListener('resize', debounce(() => { if (ROUTE.name === 'rapport')
 
 /* ----- Vyn ----- */
 function repTpl(st, prev) {
-  const name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
+  const name = deviceName;
   const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const devs = [...st.byDev].sort((a, b) => b[1].n - a[1].n).slice(0, 6), maxDev = devs.length ? devs[0][1].n : 1;
   const codes = [...st.byCode.values()].sort((a, b) => b.n - a.n).slice(0, 6), maxCode = codes.length ? codes[0].n : 1;
@@ -13623,7 +13654,7 @@ function pdfHatch(doc, x, y, w, h, step = 1.2) {
   }
 }
 async function reportPdf(st, prev) {
-  const P = pdfText, org = S.settings.orgName || '', name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
+  const P = pdfText, org = S.settings.orgName || '', name = deviceName;
   const doc = await newPdf('a4', 'portrait'), W = 210, H = 297, M = 16, CW = W - 2 * M;
   const INK = [13, 43, 51], INK2 = [62, 89, 98], LINE = [196, 208, 210];
   const COL = { yes: [0, 143, 161], no: [232, 112, 58], none: [197, 208, 210] };
@@ -13994,7 +14025,7 @@ function photoMatch(r) {
   list.sort((a, b) => rank(b) - rank(a));
   if (list.length > 1 && rank(list[0]) > rank(list[1])) list = [list[0]];
   if (list.length === 1) return { status: 'match', rows: list, sugg: [] };
-  if (list.length > 1) return { status: 'choose', rows: list.slice(0, 6), sugg: [] };
+  if (list.length > 1) return { status: 'choose', rows: list, sugg: [] };
   const sugg = rows.filter(x => x.maker || x.codeKey).sort((a, b) => rank(b) - rank(a)).slice(0, 4);
   return { status: 'none', rows: [], sugg };
 }
@@ -14007,8 +14038,9 @@ INPUT.photoField = debounce(() => { if (!PHOTO.o) return; PHOTO.read = photoFiel
 ACT.photoPick = el => { PHOTO.pick = el.dataset.id || ''; drawPhotoMatch(); const b = PHOTO.o && $('[data-ph-foot] .btn-primary', PHOTO.o.body); if (b) b.focus(); };
 CHANGE.photoPickSel = el => { if (el.value) ACT.photoPick({ dataset: { id: el.value } }); };
 
-const candTpl = x => html`<button type="button" class="photo-cand" data-act="photoPick" data-id="${x.d.id}">${devIcon(x.d)}<span class="grow"><strong>${x.d.name}</strong><span class="small muted">${[makerLine(x.d), x.d.dept].filter(Boolean).join(', ')}</span></span>${icon('right')}</button>`;
-const pickSelTpl = () => html`<div class="field"><label for="phPick">${T('photo.pickSelf')}</label><select class="select" id="phPick" data-change="photoPickSel"><option value="">${T('photo.pick')}</option>${devices().map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`;
+const candTpl = x => html`<button type="button" class="photo-cand" data-act="photoPick" data-id="${x.d.id}">${devIcon(x.d)}<span class="grow"><strong>${x.d.name}</strong><span class="small muted">${[makerLine(x.d), whereOf(x.d)].filter(Boolean).join(', ')}</span></span>${icon('right')}</button>`;
+const CAND_FEW = 6; /* fler än så, till exempel tio likadana pumpar, väljs i en lista */
+const pickSelTpl = (list = devices()) => html`<div class="field"><label for="phPick">${T('photo.pickSelf')}</label><select class="select" id="phPick" data-change="photoPickSel"><option value="">${T('photo.pick')}</option>${list.map(d => html`<option value="${d.id}">${labelOf(d)}</option>`)}</select></div>`;
 function whyText(x, r, picked) {
   if (picked) return T('photo.byYou');
   const d = x.d, codeRead = !!canonCode(r.code), codeHit = codeRead && x.codeKey && !x.viaText;
@@ -14042,7 +14074,7 @@ function drawPhotoMatch() {
     if (!x.manual) notes.push(T('photo.noManual'));
     const useCode = codeRead && x.viaText ? x.codeKey : code;
     setHTML(box, html`<h3 class="h3">${pd ? T('photo.chosenDevice') : T('photo.foundDevice')}</h3>
-      <div class="filecard">${devIcon(d)}<div class="grow"><strong>${d.name}</strong><div class="small muted">${[makerLine(d), d.dept].filter(Boolean).join(', ')}</div></div><span class="badge b-ok">${icon('check')}${pd ? T('photo.chosen') : T('photo.found')}</span></div>
+      <div class="filecard">${devIcon(d)}<div class="grow"><strong>${d.name}</strong><div class="small muted">${[makerLine(d), whereOf(d)].filter(Boolean).join(', ')}</div></div><span class="badge b-ok">${icon('check')}${pd ? T('photo.chosen') : T('photo.found')}</span></div>
       <p class="small">${whyText(x, r, !!pd)} ${notes.join(' ')} ${m.status !== 'match' || pd ? html`<button type="button" class="linkbtn" data-act="photoPick" data-id="">${T('photo.change')}</button>` : ''}</p>`);
     setHTML(foot, html`${again}${x.manual && useCode
       ? html`<button type="button" class="btn" data-act="photoGo" data-go="device" data-id="${d.id}">${T('photo.open')}</button><button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="${d.id}" data-code="${useCode}">${icon('bell')}${T('photo.lookUp', { code: useCode })}</button>`
@@ -14052,7 +14084,7 @@ function drawPhotoMatch() {
   const codeRead = !!canonCode(r.code);
   const allBtn = codeRead ? html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="" data-code="${r.code}">${icon('bell')}${T('photo.searchAll', { code: r.code })}</button>` : '';
   if (m.status === 'choose') {
-    setHTML(box, html`<h3 class="h3">${T('photo.several')}</h3><p class="small">${T('photo.severalInfo')}</p><div class="photo-cands">${m.rows.map(candTpl)}</div>`);
+    setHTML(box, html`<h3 class="h3">${T('photo.several')}</h3><p class="small">${T('photo.severalInfo')}</p><div class="photo-cands">${m.rows.slice(0, CAND_FEW).map(candTpl)}</div>${m.rows.length > CAND_FEW ? pickSelTpl(m.rows.map(x => x.d)) : ''}`);
     setHTML(foot, html`${again}${allBtn}`);
     return;
   }
@@ -14298,11 +14330,13 @@ function ticketPayload(r, dev) {
     device: { id: dev.id, name: dev.name, manufacturer: dev.manufacturer || '', model: dev.model || '', inventoryNo: dev.inventoryNo || '' },
     code: r.code || '', what: r.what, tried: r.tried || [], outOfService: !!r.outOfService, createdAt: new Date(r.createdAt).toISOString() };
 }
+/* Serienumret i anmälan. En äldre anmälan saknar fältet, och då gäller enhetens inventarienummer. */
+const ticketSerial = (r, d) => (r.serial === undefined ? d && d.inventoryNo : r.serial) || '';
 function ticketSummary(r, dev) {
   const line = (label, value) => `${label}: ${value}`;
   const head = [T('tk.sumTitle', { ref: ticketRef(r) }), line(T('tk.prio'), URGENCY[urgencyOf(r)]), line(T('tk.status'), TICKET_STATUS[ticketStatus(r)]),
     line(T('common.device'), dev.name + (makerLine(dev) ? ' (' + makerLine(dev) + ')' : '')),
-    line(T('tk.serial'), (r.serial === undefined ? dev.inventoryNo : r.serial) || T('tk.notGiven')),
+    line(T('tk.serial'), ticketSerial(r, dev) || T('tk.notGiven')),
     line(T('common.dept'), ticketDept(r) || T('tk.deptNotGiven')), line(T('tk.reported'), `${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`),
     r.code ? line(T('alarm.field'), r.code) : '', line(T('tk.outOfUse'), r.outOfService ? T('common.yes') : T('common.no'))].filter(Boolean);
   const tried = r.tried && r.tried.length ? ['', T('tk.tried') + ':', ...r.tried.map(t => '- ' + t)] : [];
@@ -14340,7 +14374,7 @@ const tkCounts = list => { const n = { new: 0, doing: 0, done: 0 }; list.forEach
 const tkSub = n => (n.new || n.doing ? [n.new ? T('tk.nNew', { n: n.new }) : '', n.doing ? T('tk.nDoing', { n: n.doing }) : '', n.done ? T('tk.nDone', { n: n.done }) : ''].filter(Boolean).join(', ') : n.done ? T('tk.allDone') : T('tk.nothing'));
 function ticketText(r) {
   const d = deviceById(r.deviceId) || {};
-  return [ticketRef(r), d.name, d.manufacturer, d.model, r.code, r.what, r.serial, ticketDept(r), ...(r.tried || []), ...Object.values(ticketComments(r)).map(c => c.text || '')].join(' ').toLowerCase();
+  return [ticketRef(r), d.name, d.manufacturer, d.model, r.code, r.what, ticketSerial(r, d), ticketDept(r), ...(r.tried || []), ...Object.values(ticketComments(r)).map(c => c.text || '')].join(' ').toLowerCase();
 }
 /* Öppna ärenden först, akuta överst och nyast först inom samma brådska. Klara ärenden efter senaste ändring. */
 function tkSort(a, b) {
@@ -14355,7 +14389,7 @@ function tkRow(r) {
   return html`<button type="button" class="row tk-row u-${urgencyOf(r)} ${ticketOpen(r) ? '' : 'is-done'}" data-act="ticketOpen" data-id="${r.id}">
     <span class="row-main"><strong>${d ? d.name : T('common.unknownDevice')}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>
       <span class="tk-what">${trunc(r.what, 150)}</span>
-      <span class="row-sub">${[ticketDept(r), ticketRef(r), T('tk.reportedOn', { when: fmtWhen(r.createdAt) }), n ? T('tk.nComments', { n }) : ''].filter(Boolean).join(', ')}</span></span>
+      <span class="row-sub">${[ticketDept(r), d && isTwin(d) && ticketSerial(r, d), ticketRef(r), T('tk.reportedOn', { when: fmtWhen(r.createdAt) }), n ? T('tk.nComments', { n }) : ''].filter(Boolean).join(', ')}</span></span>
     <span class="row-meta">${r.outOfService ? html`<span class="badge">${T('tk.outBadge')}</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
 }
 /* I fristående läge har varje webbläsare sin egen kö. Det ska synas där MT läser den. */
@@ -14376,7 +14410,7 @@ V.arenden = {
         <div class="searchbox">${icon('search')}<input class="input" id="tkSearch" type="search" placeholder="${T('tk.searchPh')}" value="${UI.tk.q}" data-input="tkSearch" aria-label="${T('tk.searchLabel')}"></div>
         <select class="select" id="tkUrg" data-change="tkFilter" data-k="urg" aria-label="${T('tk.prio')}">${opt('urg', '', T('tk.allPrios'))}${Object.keys(URGENCY_RANK).map(k => opt('urg', k, URGENCY[k]))}</select>
         <select class="select" id="tkDept" data-change="tkFilter" data-k="dept" aria-label="${T('common.dept')}">${opt('dept', '', T('common.allDepts'))}${ds.map(x => opt('dept', x, x))}</select>
-        <select class="select" id="tkDev" data-change="tkFilter" data-k="dev" aria-label="${T('common.device')}">${opt('dev', '', T('common.allDevices'))}${devs.map(d => opt('dev', d.id, d.name))}</select>
+        <select class="select" id="tkDev" data-change="tkFilter" data-k="dev" aria-label="${T('common.device')}">${opt('dev', '', T('common.allDevices'))}${devs.map(d => opt('dev', d.id, labelOf(d)))}</select>
       </div>
       <div id="tkList"></div>`);
     this.update();
@@ -14419,7 +14453,6 @@ function ticketLog(r) {
 }
 function ticketTpl(r) {
   const d = deviceById(r.deviceId), st = ticketStatus(r), to = S.settings.ticketMode === 'mail' && d ? mailFor(ticketDept(r)) : '';
-  const serial = r.serial === undefined ? (d && d.inventoryNo) || '' : r.serial;
   return html`
   <div class="modal-h"><div class="grow"><h2 class="h2">${d ? d.name : T('common.unknownDevice')}${r.code ? html` <span class="code">${r.code}</span>` : ''}</h2><p class="small muted">${T('tk.head', { ref: ticketRef(r), when: fmtWhen(r.createdAt) })}</p></div><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
   <div class="modal-b">
@@ -14427,7 +14460,7 @@ function ticketTpl(r) {
       ${tkUrgBadge(r)}${r.outOfService ? html`<span class="badge b-crit">${T('tk.outOfUse')}</span>` : ''}</div>
     <dl class="kv tk-kv">
       <dt>${T('common.dept')}</dt><dd>${ticketDept(r) || '–'}</dd>
-      <dt>${T('tk.serial')}</dt><dd>${serial || '–'}</dd>
+      <dt>${T('tk.serial')}</dt><dd>${ticketSerial(r, d) || '–'}</dd>
       ${d && makerLine(d) ? html`<dt>${T('tk.makerModel')}</dt><dd>${makerLine(d)}</dd>` : ''}
       <dt>${T('tk.prio')}</dt><dd>${URGENCY[urgencyOf(r)]}</dd>
       <dt>${T('tk.basis')}</dt><dd>${TICKET_SOURCE[r.source] || T('tk.report')}</dd>
@@ -14680,7 +14713,7 @@ function showStop() {
    Filerna finns bara i minnet tills de är sparade. De ligger kvar när man byter sida i appen. Därför sparas korten inga
    färdiga meningar: err är felets kod, och hint, note och saveErr är funktioner som visas med txText. */
 const BATCH = { items: [], lanes: new Set(), saving: false, seen: '', depts: new Set() };
-const nameOf = d => d.name + (d.dept ? ` (${d.dept})` : '');
+const nameOf = d => d.name + (whereOf(d) ? ` (${whereOf(d)})` : '');
 
 /* En fil vars namn innehåller ett personnummer läses aldrig, och namnet visas utan numret. */
 function batchItem(file) {
@@ -14991,7 +15024,7 @@ function drawCard(it) {
       if (el.value !== v) { it.meta[el.name] = el.value; batchSoon(); } /* ett datum som inte finns, till exempel 31 februari */
     }
     const p = batchPlan(it);
-    drawPicks(r('also'), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: it.pick, def: p.def, info: d => uploadInfo(d, it.meta), say: () => effectsOf(batchPlan(it).change), after: batchSoon });
+    drawPicks(r('also'), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: it.pick, def: p.def, info: d => uploadInfo(d, it.meta), say: () => { const q = batchPlan(it); return effectsOf(q.change, [], q.same); }, after: batchSoon });
   }
   repaint(r('note'), cardNote(it, st));
 }
@@ -15486,7 +15519,7 @@ function renewals(dept = '') {
   }
   const out = [...by.values()].filter(g => g.list.length);
   out.forEach(g => g.list.sort((a, b) => byDue(a, b) || byText(a.z.name, b.z.name)));
-  return out.sort((a, b) => a.live - b.live || b.lost - a.lost || b.list.length - a.list.length || byText(a.d.name, b.d.name));
+  return out.sort((a, b) => a.live - b.live || b.lost - a.lost || b.list.length - a.list.length || byText(labelOf(a.d), labelOf(b.d)));
 }
 const renewN = list => sum(list.map(g => g.list.length));
 /* Länkarna från startsidan och Översikt öppnar rätt flik, för alla avdelningar. */
@@ -15503,8 +15536,8 @@ function renewTpl() {
 /* Enheten med sin kurs och de som ska göra om den. */
 function renewGroup(g) {
   const live = g.live, cs = courseState(g.c, g.m);
-  return html`<div class="panel"><div class="panel-h">${devIcon(g.d)}<h2 class="h3">${g.d.name}<small>${renewSum(g)}</small></h2>
-      <span class="badge ${cs.cls}">${icon(cs.ic)}${cs.label}</span><a class="btn btn-s ${live ? '' : 'btn-primary'}" href="#kursadmin-${g.d.id}">${live ? T('remind.showCourse') : T('remind.reviewCourse')}${srFor(g.d.name)}</a></div>
+  return html`<div class="panel"><div class="panel-h">${devIcon(g.d)}<h2 class="h3">${labelOf(g.d)}<small>${renewSum(g)}</small></h2>
+      <span class="badge ${cs.cls}">${icon(cs.ic)}${cs.label}</span><a class="btn btn-s ${live ? '' : 'btn-primary'}" href="#kursadmin-${g.d.id}">${live ? T('remind.showCourse') : T('remind.reviewCourse')}${srFor(labelOf(g.d))}</a></div>
     ${live ? '' : html`<div class="notice warn">${icon('warn')}<p>${T('remind.blocked')}</p></div>`}
     <div class="rows">${g.list.map(renewRow)}</div></div>`;
 }
@@ -15518,7 +15551,7 @@ function renewRow(st) {
 function renewPanel() {
   const list = renewals();
   return html`<div class="panel w5" id="dashRenew"><div class="panel-h"><h2 class="h3">${T('remind.title')}</h2><a href="#kompetens" data-act="kompOpen" data-tab="fornya">${T('home.showAllShort')}${srFor(T('remind.title'))}</a></div>
-    ${list.length ? html`<div class="stack">${list.slice(0, 5).map(g => html`<div class="rowflex"><span class="grow"><strong>${g.d.name}</strong><div class="small muted">${renewSum(g)}</div></span><span class="badge num ${g.lost ? 'b-crit' : 'b-warn'}">${icon(g.lost ? 'warn' : 'clock')}${g.list.length}</span></div>`)}</div>` : html`<p class="muted">${T('remind.noneNow')}</p>`}</div>`;
+    ${list.length ? html`<div class="stack">${list.slice(0, 5).map(g => html`<div class="rowflex"><span class="grow"><strong>${labelOf(g.d)}</strong><div class="small muted">${renewSum(g)}</div></span><span class="badge num ${g.lost ? 'b-crit' : 'b-warn'}">${icon(g.lost ? 'warn' : 'clock')}${g.list.length}</span></div>`)}</div>` : html`<p class="muted">${T('remind.noneNow')}</p>`}</div>`;
 }
 
 /* ===== Cleamu: en manual för flera enheter =====
@@ -15670,9 +15703,9 @@ INPUT.pickFind = el => {
   const n = rows.filter(r => !r.hidden).length;
   announce(n ? T('devices.nShown', { n }) : T('devices.noMatch'), 700);
 };
-/* Det som händer när enheterna i devs får en annan manual och de i gone blir utan. */
-function effectsOf(devs, gone = []) {
-  const courses = coursesLostBy(devs), lost = certsLostBy([...devs, ...gone]);
+/* Det som händer när enheterna i devs får en annan manual och de i gone blir utan. m är manualen, om den redan är sparad. */
+function effectsOf(devs, gone = [], m = null) {
+  const courses = coursesLostBy(devs, m), lost = certsLostBy([...devs, ...gone]);
   return [gone.length && T('share.without', { n: gone.length }), courses && T('share.redo', { n: courses }), lost && T('batch.certsEnd', { n: lost })].filter(Boolean).join(' ');
 }
 
@@ -15721,14 +15754,14 @@ ACT.shareEdit = el => {
     <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div></form>`, { wide: true });
   drawPicks($('[data-picks]', box.body), { title: T('share.chooseTitle'), list, rest, ...p, whole: true,
     info: d => { const o = manualFor(d); return !o ? T('share.none') : o.id === m.id ? T('share.hasThis') : T('share.has', { version: verLine(o) }); },
-    say: () => { const x = now(); return x.on.length ? effectsOf(x.add, x.gone) : T('share.atLeast'); } });
+    say: () => { const x = now(); return x.on.length ? effectsOf(x.add, x.gone, m) : T('share.atLeast'); } });
   $('form', box.body).addEventListener('submit', async e => {
     e.preventDefault(); e.stopPropagation();
     const x = now(), cur = manualById(m.id);
     if (!x.on.length) { toast(T('share.atLeast'), 'crit'); return; }
     if (!cur) { toast(T('share.manualGone'), 'crit'); return; }
     if (!x.add.length && !x.gone.length) { box.close(); return; }
-    const version = cur.version || tx('card.noVersion'), courses = coursesLostBy(x.add), lost = certsLostBy([...x.add, ...x.gone]);
+    const version = cur.version || tx('card.noVersion'), courses = coursesLostBy(x.add, cur), lost = certsLostBy([...x.add, ...x.gone]);
     try { await linkManual(x.add, cur); await linkManual(x.gone, null); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
     audit('manual', dev.id, [x.add.length && tx('log.ev.linked', { version, list: namesOf(x.add) }), x.gone.length && tx('log.ev.unlinked', { version, list: namesOf(x.gone) }), ...lostNote(courses, lost)]);
     box.close();
@@ -15782,7 +15815,7 @@ ACT.shareUse = el => {
     e.preventDefault(); e.stopPropagation();
     const m = manualById($('#useM', box.body).value), d = deviceById(dev.id);
     if (!m || !d) { toast(T('share.manualGone'), 'crit'); return; }
-    const old = manualFor(d), courses = old === m ? 0 : coursesLostBy([d]), lost = old === m ? 0 : certsLostBy([d]);
+    const old = manualFor(d), courses = coursesLostBy([d], m), lost = old === m ? 0 : certsLostBy([d]);
     try { await linkManual([d], m); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
     audit('manual', d.id, [tx('log.ev.linked', { version: m.version || tx('card.noVersion'), list: fullName(d) }), ...lostNote(courses, lost)]);
     box.close();

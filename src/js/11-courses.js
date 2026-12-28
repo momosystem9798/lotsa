@@ -36,7 +36,9 @@ function addMonths(t, n) {
 const passMark = n => Math.ceil(n * COURSE.pass - 1e-9);
 
 /* ----- Data ----- */
-const courses = () => forDevices('courses');
+/* Kursen kräver en manual. Kopplas enheten bort från sin syns kursen inte, men den är kvar och gäller igen om enheten får
+   tillbaka samma manual. */
+const courses = () => memo('courses', () => forDevices('courses').filter(c => manualFor(deviceById(c.deviceId))));
 const courseFor = deviceId => courses().find(c => c.deviceId === deviceId) || null;
 /* En enhet har en kurs. En ny kurs skrivs över den som finns, även när den är en exempelkurs med annat id. */
 const courseIdFor = deviceId => (courseFor(deviceId) || {}).id || 'c-' + deviceId;
@@ -76,9 +78,10 @@ function certStatus(z, m, now = Date.now()) {
   if (z.validUntil - now <= 30 * 864e5) return CERT_ST.soon;
   return CERT_ST.ok;
 }
-/* Intyg som slutar gälla, och kurser som behöver göras om, när enheterna får en annan manual. Räknas före bytet. */
+/* Intyg som slutar gälla, och kurser som behöver göras om, när enheterna får en annan manual. Räknas före bytet. m är
+   manualen som de får, om den redan är sparad. En kurs som gjordes ur den gäller. */
 const certsLostBy = devs => sum(devs.map(d => { const m = manualFor(d); return m ? certs().filter(z => z.deviceId === d.id && certFits(z, m) && certStatus(z, m).key !== 'expired').length : 0; }));
-const coursesLostBy = devs => devs.filter(d => manualFor(d) && courseFor(d.id)).length;
+const coursesLostBy = (devs, m = null) => forDevices('courses').filter(c => (!m || courseStale(c, m)) && devs.some(d => d.id === c.deviceId)).length;
 
 /* ----- Personal: bara namn och avdelning ----- */
 const normKey = s => kstr(s).toLocaleLowerCase('sv');
@@ -113,7 +116,7 @@ function myStatuses() {
   if (!key) return [];
   const p = { key, dept: S.prefs.me.dept };
   return courses().map(c => ({ c, d: deviceById(c.deviceId), st: cellStatus(p, c) })).filter(x => x.d && x.st.key !== 'none')
-    .sort((a, b) => byDue(a.st, b.st) || byText(a.d.name, b.d.name));
+    .sort((a, b) => byDue(a.st, b.st) || byText(labelOf(a.d), labelOf(b.d)));
 }
 function personIssue(name, dept) {
   if (!name || !dept) return T('course.person.empty');
@@ -362,10 +365,10 @@ function meTpl() {
 function myRowTpl({ c, d, st }) {
   const z = st.z, live = courseLive(c);
   const sub = z ? T('course.passedOn', { date: fmtDate(z.at), version: z.version || T('card.theManual') }) + ' ' + (st.key === 'invalid' ? T('course.redoNew') : st.key === 'expired' ? T('course.expired') : T('course.validTo', { date: fmtDate(z.validUntil) })) : T('course.requiredFor', { depts: S.prefs.me.dept });
-  return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><strong>${d.name}</strong><span class="row-sub">${sub}</span></div>
+  return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><strong>${labelOf(d)}</strong><span class="row-sub">${sub}</span></div>
     <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span>
-      ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}${srFor(d.name)}</button>` : ''}
-      ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}${srFor(d.name)}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
+      ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}${srFor(labelOf(d))}</button>` : ''}
+      ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}${srFor(labelOf(d))}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
 }
 function courseListTpl() {
   const list = courses().filter(c => c.status === 'approved').map(c => ({ c, d: deviceById(c.deviceId), live: courseLive(c) })).filter(x => x.d);
@@ -373,7 +376,7 @@ function courseListTpl() {
   const key = meKey();
   return html`<div class="sect-head"><h2 class="h2">${T('certs.tabCourses')}</h2></div><div class="rows">${list.map(({ c, d, live }) => {
     const st = key ? cellStatus({ key, dept: S.prefs.me.dept }, c) : null;
-    return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main">${live ? html`<a class="tile-name" href="#kurs-${d.id}"><span class="stretch"></span>${d.name}</a>` : html`<strong>${d.name}</strong>`}
+    return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main">${live ? html`<a class="tile-name" href="#kurs-${d.id}"><span class="stretch"></span>${labelOf(d)}</a>` : html`<strong>${labelOf(d)}</strong>`}
       <span class="row-sub">${live ? T('course.size', { ...sizeOf(c), min: courseMinutes(c), version: c.version || T('card.theManual') }) : T('course.updatingInfo')}${neededBy(c)}</span></div>
       <div class="row-meta">${st && st.key !== 'none' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span>` : ''}${live ? icon('right') : html`<span class="badge b-warn">${icon('clock')}${T('course.beingUpdated')}</span>`}</div></div>`;
   })}</div>`;
@@ -427,7 +430,7 @@ function drawPlay(el) {
       return;
     }
     repaint(el, html`${back}
-      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1" data-title="${T('course.titleFor', { device: d.name })}">${d.name}</h1><p class="dev-sub">${m.title || T('ui.ifu')}, ${verLine(m)}</p></div></div>
+      <div class="dev-head">${devIcon(d, 'lg')}<div><p class="kicker">${T('common.licence')}</p><h1 class="h1" data-title="${T('course.titleFor', { device: d.name })}">${d.name}</h1><p class="dev-sub">${[isTwin(d) && whereOf(d), m.title || T('ui.ifu'), verLine(m)].filter(Boolean).join(', ')}</p></div></div>
       ${!live ? html`<div class="notice warn mt14">${icon('info')}<div><strong>${T('course.previewDraft')}</strong>${T('course.previewDraftInfo')}</div></div>` : ''}
       <div class="panel mt14 stack">
         <ol class="kplan">${c.modules.map(x => html`<li>${themeTitle(x.tema)} <span class="muted small">${T('ui.pageIn', { page: x.page })}</span></li>`)}<li>${T('course.testOf', sizeOf(c))}</li></ol>
@@ -571,7 +574,8 @@ async function certPdf(z, d) {
   let y = 60;
   doc.setTextColor(18, 112, 122); doc.setFontSize(11); doc.text(P(T('common.licence').toLocaleUpperCase(I18N.locale)), M, y);
   y += 11; put(d.name, 23, true, INK, 9, 2);
-  if (makerLine(d)) put(makerLine(d), 11, false, INK2, 14); else y += 8;
+  const which = [makerLine(d), isTwin(d) && whereOf(d)].filter(Boolean).join(', ');
+  if (which) put(which, 11, false, INK2, 14); else y += 8;
   doc.setFont('helvetica', 'normal'); doc.setTextColor(...INK2); doc.setFontSize(11.5); doc.text(P(T('course.pdf.shows')), M, y); y += 11;
   put(z.name, 21, true, INK, 8.5, 2);
   put(z.dept, 12.5, false, INK, 11);
@@ -600,7 +604,7 @@ UI.kompTab = 'intyg'; UI.kompDept = '';
 /* Kolumnerna: enheter med en publicerad kurs eller med utfärdade intyg. */
 function matrixRows(dept) {
   const cols = courses().filter(c => c.status === 'approved' || certs().some(z => z.deviceId === c.deviceId)).map(c => ({ c, d: deviceById(c.deviceId) })).filter(x => x.d)
-    .sort((a, b) => byText(a.d.name, b.d.name));
+    .sort((a, b) => byText(labelOf(a.d), labelOf(b.d)));
   const rows = people().filter(p => !dept || normKey(p.dept) === normKey(dept)).map(p => ({ p, cells: cols.map(x => cellStatus(p, x.c)) }));
   return { cols, rows };
 }
@@ -639,8 +643,8 @@ function matrixTpl() {
     ${!cols.length ? html`<div class="empty"><h2 class="h3">${T('certs.noCourses')}</h2><p>${T('certs.noCoursesInfo')}</p></div>`
       : !rows.length ? html`<div class="empty"><p>${UI.kompDept ? T('certs.noStaffIn', { dept: UI.kompDept }) : T('certs.noStaff')} ${T('certs.addStaff')}</p></div>`
       : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">${T('certs.caption')}</caption>
-        <thead><tr><th scope="col">${T('common.name')}</th><th scope="col">${T('common.dept')}</th>${cols.map(x => html`<th scope="col">${x.d.name}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? T('certs.newManual') : x.c.version}</span></th>`)}<th scope="col"><span class="sr">${T('common.remove')}</span></th></tr></thead>
-        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${cols[i].d.name}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">${T('certs.st.none')}</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || T('certs.older')) + ', ' + fmtDate(s.z.at) : T('certs.until', { date: fmtDate(s.z.validUntil) })}</span>` : ''}`}</td>`)}
+        <thead><tr><th scope="col">${T('common.name')}</th><th scope="col">${T('common.dept')}</th>${cols.map(x => html`<th scope="col">${labelOf(x.d)}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? T('certs.newManual') : x.c.version}</span></th>`)}<th scope="col"><span class="sr">${T('common.remove')}</span></th></tr></thead>
+        <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${labelOf(cols[i].d)}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">${T('certs.st.none')}</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || T('certs.older')) + ', ' + fmtDate(s.z.at) : T('certs.until', { date: fmtDate(s.z.validUntil) })}</span>` : ''}`}</td>`)}
           <td><button class="btn btn-s btn-icon btn-quiet" data-act="kompRemove" data-key="${r.p.key}" aria-label="${T('certs.removeName', { name: r.p.name })}">${icon('x', 'ic-s')}</button></td></tr>`)}</tbody></table></div>`}
     <p class="hint mt8">${T('certs.missingInfo')} <span class="m-no">${T('certs.dashInfo')}</span><span class="m-only">${T('certs.hiddenInfo')}</span> ${T('certs.onlyName')}</p>`;
 }
@@ -679,7 +683,7 @@ ACT.kompCsv = () => {
   for (const r of rows) r.cells.forEach((s, i) => {
     if (s.key === 'none') return;
     const z = s.z;
-    out.push([r.p.name, r.p.dept, cols[i].d.name, s.label, z ? z.version : '', z ? dayKey(new Date(z.at)) : '', z ? dayKey(new Date(z.validUntil)) : ''].map(csvCell).join(';'));
+    out.push([r.p.name, r.p.dept, labelOf(cols[i].d), s.label, z ? z.version : '', z ? dayKey(new Date(z.at)) : '', z ? dayKey(new Date(z.validUntil)) : ''].map(csvCell).join(';'));
   });
   const csv = '\ufeff' + out.join('\r\n');
   saveFile(T('certs.file') + '.csv', csv, () => copyText(csv, T('certs.copied')));
@@ -704,7 +708,7 @@ ACT.kompPdf = async el => {
       y = 31;
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2);
       doc.text(P(T('common.name')), M, y); doc.text(P(T('common.dept')), M + nameW, y);
-      cols.forEach((x, i) => pdfPut(doc, x.d.name, M + nameW + deptW + i * colW, y - 3.4, { size: 8.2, bold: true, color: [62, 89, 98], max: colW - 2, lines: 2 }));
+      cols.forEach((x, i) => pdfPut(doc, labelOf(x.d), M + nameW + deptW + i * colW, y - 3.4, { size: 8.2, bold: true, color: [62, 89, 98], max: colW - 2, lines: 2 }));
       y += 2.6; doc.setDrawColor(150, 168, 170); doc.setLineWidth(0.35); doc.line(M, y, W - M, y); y += 5.4;
     };
     head();
@@ -743,10 +747,10 @@ function coursesAdminTpl() {
   if (!rows.length) return html`<div class="empty"><p>${T('course.needManual')}</p></div>`;
   return html`<div class="rows">${rows.map(({ d, m, c }) => {
     const st = courseState(c, m);
-    return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#kursadmin-${d.id}">${d.name}</a>
+    return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#kursadmin-${d.id}">${labelOf(d)}</a>
       <span class="row-sub">${c ? T('course.madeRow', { ...sizeOf(c), date: fmtDate(c.madeAt), version: c.version || T('card.theManual') }) + neededBy(c) : T('course.noneRow', { version: verLine(m) })}</span></div>
       <div class="row-meta"><span class="badge ${st.cls}">${st.ic ? icon(st.ic) : ''}${st.label}</span>${demoBadge(c)}
-        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : T('course.review')}${srFor(d.name)}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}${T('course.make')}${srFor(d.name)}</button>` : ''}</div></div>`;
+        ${c ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${c.status === 'approved' && !courseStale(c, m) ? T('common.show') : T('course.review')}${srFor(labelOf(d))}</a>` : aiReady() ? html`<button class="btn btn-s btn-primary" data-act="courseMake" data-id="${d.id}">${icon('spark', 'ic-s')}${T('course.make')}${srFor(labelOf(d))}</button>` : ''}</div></div>`;
   })}</div>
   <p class="hint mt8">${T('course.makeInfo')}${aiReady() ? '' : html` ${aiWhyBtn()}`}</p>`;
 }
@@ -780,7 +784,7 @@ V.kursadmin = {
   }
 };
 function drawEditor(el, d, m) {
-  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="page-head"><h1 class="h1" data-title="${T('nav.pages.kompetens')}: ${d.name}">${T('course.titleFor', { device: d.name })}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? T('course.unsaved') : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
+  const c = ED.c, head = html`<a class="back" href="#kompetens">${icon('left', 'ic-s')}${T('nav.pages.kompetens')}</a><div class="page-head"><h1 class="h1" data-title="${T('nav.pages.kompetens')}: ${labelOf(d)}">${T('course.titleFor', { device: labelOf(d) })}</h1>${c && !(GEN.busy && GEN.id === d.id) ? html`<span class="badge ${courseState(c, m).cls}" id="kaState" tabindex="-1">${courseState(c, m).ic ? icon(courseState(c, m).ic) : ''}${ED.dirty ? T('course.unsaved') : courseState(c, m).label}</span>${demoBadge(c)}` : ''}</div>`;
   if (GEN.busy && GEN.id === d.id) { setHTML(el, html`${head}<div id="kaGen"></div>`); drawGen(); return; }
   if (!c) {
     setHTML(el, html`${head}<div class="empty"><h2 class="h3">${T('course.noneYet')}</h2><p>${T('course.canMake', { min: COURSE.minMod, max: COURSE.maxMod, qmin: COURSE.minQ, qmax: COURSE.maxQ })}</p>

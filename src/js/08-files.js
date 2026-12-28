@@ -273,7 +273,7 @@ async function saveManual({ dev, also = [], x, fileName, pages: all }) {
   const addDevice = link => store.set(`devices/${deviceId}`, { name: x.name, manufacturer: x.manufacturer, model: x.model, category: x.category, dept: x.dept, inventoryNo: x.inventoryNo, contacts: {}, createdAt: now, ...(link ? { manualId: link } : {}) });
   const same = savedAs(await findSaved(all, dev), x), change = same ? devs.filter(d => manualFor(d) !== same) : devs;
   /* Kompetensintygen hör till den gamla uppladdningen och slutar gälla nu. Räknas innan något ändras. */
-  const lost = certsLostBy(change), courses = coursesLostBy(change);
+  const lost = certsLostBy(change), courses = coursesLostBy(change, same);
   if (same) {
     const names = namesOf([...(dev ? [] : [x]), ...change]);
     if (!dev) await addDevice(linkId(same.id));
@@ -381,7 +381,7 @@ function openUpload(deviceId) {
     const p = plan(), note = $('#upNote', root), likes = p.list.map(d => d.id).join();
     note.hidden = !p.same && !st.note;
     repaint(note, p.same ? savedNote(p.same, dev) : st.note ? html`<div class="notice">${icon('info')}<div><strong>${T('upload.compared', { version: oldM.version || T('upload.lastVer') })}</strong>${txText(st.note)} ${T('upload.reset')}</div></div>` : '');
-    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => effectsOf(plan().change), after: drawSave });
+    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => { const q = plan(); return effectsOf(q.change, [], q.same); }, after: drawSave });
     drawSave();
     if (likes !== st.likes && likes) announce(T('share.found', { n: p.list.length }), 700);
     st.likes = likes;
@@ -454,7 +454,9 @@ function openUpload(deviceId) {
     const x = st.meta, bad = pnrField($('form', root));
     if (bad) { badField(bad, T('common.pnrText')); return; }
     if (dev && !deviceById(dev.id)) { toast(T('device.notFound'), 'crit'); return; }
-    const { also } = plan();
+    const { list, also } = plan();
+    /* Har någon lagt till eller tagit bort en likadan enhet medan rutan var öppen? Då ska listan synas innan något sparas. */
+    if (list.map(d => d.id).join() !== st.likes) { drawAlso(); toast(T('share.listNew'), 'crit'); return; }
     st.err = ''; st.busy = 'save'; st.progText = T('upload.saving'); draw();
     try {
       const r = await saveManual({ dev, also, x, fileName: st.file.name, pages: st.pages });
@@ -700,7 +702,7 @@ ACT.cardPdf = async el => {
       doc.setTextColor(62, 89, 98); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(P(T('print.printed', { date: dayKey() })), M, H - 6);
       if (i < pages) { doc.setFont('helvetica', 'bold'); doc.text(P(T('print.next', { page: i + 1 })), M + 45, H - 6); }
     }
-    await saveFile(T('print.cardFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
+    await saveFile(T('print.cardFile', { name: fileLabel(d) }) + '.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast(T('print.failed'), 'crit'); }
   hold(el, false);
 };
@@ -728,7 +730,7 @@ ACT.labelPdf = async el => {
     if (c.mt.phone) { doc.setFontSize(9.5); doc.setTextColor(62, 89, 98); doc.text(doc.splitTextToSize(P(c.mt.name || T('common.mtOnCall')), cw)[0], x, y); doc.setTextColor(13, 43, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(P(c.mt.phone), x, y + 6); }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2); doc.setTextColor(90, 116, 124);
     doc.text(doc.splitTextToSize(P(url), W - 22), 11, 84);
-    await saveFile(T('print.labelFile', { name: slug(d.name) }) + '.pdf', doc.output('blob'));
+    await saveFile(T('print.labelFile', { name: fileLabel(d) }) + '.pdf', doc.output('blob'));
   } catch (e) { console.warn('PDF:', e); toast(T('print.labelFailed'), 'crit'); }
   hold(el, false);
 };

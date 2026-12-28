@@ -629,7 +629,8 @@ LANGS.sv = {
     showAll: 'Visa all utrustning',
     showAllShort: 'Visa alla',
     askAll: 'Fråga manualerna: ”{q}”',
-    nSug: { one: '{n} förslag under sökrutan', other: '{n} förslag under sökrutan' }
+    nSug: { one: '{n} förslag under sökrutan', other: '{n} förslag under sökrutan' },
+    showHits: 'Visa alla {n} enheter'
   },
   /* Enhetens sida (06-staff.js) */
   device: {
@@ -1343,7 +1344,7 @@ LANGS.sv = {
     noAnswer: { one: '{n} fråga saknade svar i manualen', other: '{n} frågor saknade svar i manualen' },
     hours: 'timmar',
     perAnswer: '{n} svar à {min} min',
-    ofDevices: { one: 'av {n} enhet', other: 'av {n} enheter' },
+    ofDevices: { one: 'gäller {some} av {n} enhet', other: 'gäller {some} av {n} enheter' },
     lastDays: { one: 'Senaste {n} dagen', other: 'Senaste {n} dagarna' },
     notInManual: '{device}, saknas i manualen',
     kindTip: { one: '{kind}, {n} fråga', other: '{kind}, {n} frågor' },
@@ -1711,7 +1712,8 @@ LANGS.sv = {
     used: 'Enheten har nu {version}.',
     sameAs: { one: 'Samma manual som {n} enhet till.', other: 'Samma manual som {n} enheter till.' },
     forAll: 'Versionen och datumet hör till manualen. De ändras därför för alla {n} enheter som har den.',
-    removeText: { one: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enhet till har den. Frågeloggen behålls. Det går inte att ångra.', other: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enheter till har den. Frågeloggen behålls. Det går inte att ångra.' }
+    removeText: { one: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enhet till har den. Frågeloggen behålls. Det går inte att ångra.', other: 'Enheten, tipsen och felanmälningarna tas bort. Manualen är kvar, eftersom {n} enheter till har den. Frågeloggen behålls. Det går inte att ångra.' },
+    listNew: 'Listan med likadana enheter har ändrats. Kontrollera den och spara igen.'
   },
   /* Apparatkörkort: kurser och prov (11-courses.js) */
   course: {
@@ -1729,12 +1731,12 @@ LANGS.sv = {
     genStep: 'Läser manualen: {what} ({i} av {n})',
     genQuestions: 'kunskapsfrågor',
     passedOn: 'Godkänd {date}, {version}.',
-    redoNew: 'En ny version av manualen har laddats upp, så kursen behöver göras om.',
+    redoNew: 'Manualen har bytts ut sedan dess, så kursen behöver göras om.',
     expired: 'Giltighetstiden har gått ut.',
     validTo: 'Giltigt till {date}.',
     requiredFor: 'Krävs för {depts}.',
     size: '{modules} och {questions}, cirka {min} minuter. Ur {version}.',
-    updatingInfo: 'En ny version av manualen har laddats upp. Kursen görs om och granskas innan den kan göras igen.',
+    updatingInfo: 'Manualen har bytts ut. Kursen görs om och granskas innan den kan göras igen.',
     plan: { one: 'Läs {n} kort avsnitt ur manualen och svara sedan på {questions}. Du behöver {need} rätt av {total} (80 %) för att bli godkänd. Det tar cirka {min} minuter.', other: 'Läs {n} korta avsnitt ur manualen och svara sedan på {questions}. Du behöver {need} rätt av {total} (80 %) för att bli godkänd. Det tar cirka {min} minuter.' },
     planInfo: 'Texten i avsnitten är tillverkarens egen, oförändrad. Efter varje fråga visas meningen i manualen som ger rätt svar. Kompetensintyget gäller i {months}, eller tills en ny version av manualen laddas upp.',
     from: 'Ur manualen, {place}. Texten är tillverkarens egen. Det markerade är det viktigaste.',

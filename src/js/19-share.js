@@ -147,9 +147,9 @@ INPUT.pickFind = el => {
   const n = rows.filter(r => !r.hidden).length;
   announce(n ? T('devices.nShown', { n }) : T('devices.noMatch'), 700);
 };
-/* Det som händer när enheterna i devs får en annan manual och de i gone blir utan. */
-function effectsOf(devs, gone = []) {
-  const courses = coursesLostBy(devs), lost = certsLostBy([...devs, ...gone]);
+/* Det som händer när enheterna i devs får en annan manual och de i gone blir utan. m är manualen, om den redan är sparad. */
+function effectsOf(devs, gone = [], m = null) {
+  const courses = coursesLostBy(devs, m), lost = certsLostBy([...devs, ...gone]);
   return [gone.length && T('share.without', { n: gone.length }), courses && T('share.redo', { n: courses }), lost && T('batch.certsEnd', { n: lost })].filter(Boolean).join(' ');
 }
 
@@ -198,14 +198,14 @@ ACT.shareEdit = el => {
     <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div></form>`, { wide: true });
   drawPicks($('[data-picks]', box.body), { title: T('share.chooseTitle'), list, rest, ...p, whole: true,
     info: d => { const o = manualFor(d); return !o ? T('share.none') : o.id === m.id ? T('share.hasThis') : T('share.has', { version: verLine(o) }); },
-    say: () => { const x = now(); return x.on.length ? effectsOf(x.add, x.gone) : T('share.atLeast'); } });
+    say: () => { const x = now(); return x.on.length ? effectsOf(x.add, x.gone, m) : T('share.atLeast'); } });
   $('form', box.body).addEventListener('submit', async e => {
     e.preventDefault(); e.stopPropagation();
     const x = now(), cur = manualById(m.id);
     if (!x.on.length) { toast(T('share.atLeast'), 'crit'); return; }
     if (!cur) { toast(T('share.manualGone'), 'crit'); return; }
     if (!x.add.length && !x.gone.length) { box.close(); return; }
-    const version = cur.version || tx('card.noVersion'), courses = coursesLostBy(x.add), lost = certsLostBy([...x.add, ...x.gone]);
+    const version = cur.version || tx('card.noVersion'), courses = coursesLostBy(x.add, cur), lost = certsLostBy([...x.add, ...x.gone]);
     try { await linkManual(x.add, cur); await linkManual(x.gone, null); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
     audit('manual', dev.id, [x.add.length && tx('log.ev.linked', { version, list: namesOf(x.add) }), x.gone.length && tx('log.ev.unlinked', { version, list: namesOf(x.gone) }), ...lostNote(courses, lost)]);
     box.close();
@@ -259,7 +259,7 @@ ACT.shareUse = el => {
     e.preventDefault(); e.stopPropagation();
     const m = manualById($('#useM', box.body).value), d = deviceById(dev.id);
     if (!m || !d) { toast(T('share.manualGone'), 'crit'); return; }
-    const old = manualFor(d), courses = old === m ? 0 : coursesLostBy([d]), lost = old === m ? 0 : certsLostBy([d]);
+    const old = manualFor(d), courses = coursesLostBy([d], m), lost = old === m ? 0 : certsLostBy([d]);
     try { await linkManual([d], m); } catch (err) { console.warn('Koppla manual:', err); toast(T('edit.notSaved'), 'crit'); return; }
     audit('manual', d.id, [tx('log.ev.linked', { version: m.version || tx('card.noVersion'), list: fullName(d) }), ...lostNote(courses, lost)]);
     box.close();

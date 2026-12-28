@@ -323,7 +323,8 @@ function all(coll) {
     return out;
   });
 }
-const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => byText(a.name, b.name)));
+/* I namnordning. Likadana enheter ligger i ordning efter avdelning och inventarienummer. */
+const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => byText(a.name, b.name) || byText(a.dept || '', b.dept || '') || byText(a.inventoryNo || '', b.inventoryNo || '')));
 const deviceById = id => devices().find(d => d.id === id) || null;
 /* Flera enheter kan ha samma manual, till exempel fem likadana pumpar. Enheten pekar på sin manual med manualId.
    - Saknas manualId, som på enheter från äldre versioner av appen, gäller manualen vars deviceId är enhetens id. Samma
@@ -349,8 +350,11 @@ const nameCount = () => memo('nameCount', () => { const n = new Map(); for (cons
 const fullName = d => [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ');
 const isTwin = d => nameCount().get(d.name) > 1;
 const labelOf = d => (!d ? '' : isTwin(d) ? fullName(d) : d.name);
+const deviceName = id => labelOf(deviceById(id)) || T('common.unknownDevice');
 /* Det som står under namnet: avdelningen, och inventarienumret när flera enheter heter likadant. */
 const whereOf = d => [d.dept, isTwin(d) && d.inventoryNo].filter(Boolean).join(', ');
+/* Namnet i ett filnamn. Etiketterna för likadana enheter får var sitt. */
+const fileLabel = d => [d.name, isTwin(d) && (d.inventoryNo || d.dept)].filter(Boolean).map(slug).join('-');
 /* Namnet på en enhet när more till har samma manual: "Infusionspump Flow 300 och 4 till". */
 const andMore = (name, more) => (more > 0 ? T('share.more', { name, n: more }) : name);
 const forDevices = coll => memo('fd:' + coll, () => { const ids = new Set(devices().map(d => d.id)); return all(coll).filter(x => ids.has(x.deviceId)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); });

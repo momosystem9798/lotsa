@@ -617,7 +617,8 @@ LANGS.en = {
     showAll: 'Show all equipment',
     showAllShort: 'Show all',
     askAll: 'Ask the manuals: “{q}”',
-    nSug: { one: '{n} suggestion below the search box', other: '{n} suggestions below the search box' }
+    nSug: { one: '{n} suggestion below the search box', other: '{n} suggestions below the search box' },
+    showHits: 'Show all {n} devices'
   },
   device: {
     manualVer: 'Manual {version}',
@@ -1314,7 +1315,7 @@ LANGS.en = {
     noAnswer: { one: '{n} question had no answer in the manual', other: '{n} questions had no answer in the manual' },
     hours: 'hours',
     perAnswer: { one: '{n} answer at {min} min', other: '{n} answers at {min} min each' },
-    ofDevices: { one: 'of {n} device', other: 'of {n} devices' },
+    ofDevices: { one: 'for {some} of {n} device', other: 'for {some} of {n} devices' },
     lastDays: { one: 'Last {n} day', other: 'Last {n} days' },
     notInManual: '{device}, not in the manual',
     kindTip: { one: '{kind}, {n} question', other: '{kind}, {n} questions' },
@@ -1676,7 +1677,8 @@ LANGS.en = {
     used: 'The device now has {version}.',
     sameAs: { one: 'Same manual as {n} other device.', other: 'Same manual as {n} other devices.' },
     forAll: 'The version and the date belong to the manual. They therefore change for all {n} devices that have it.',
-    removeText: { one: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other device has it. The question log is kept. This cannot be undone.', other: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other devices have it. The question log is kept. This cannot be undone.' }
+    removeText: { one: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other device has it. The question log is kept. This cannot be undone.', other: 'The device, the tips and the fault reports are removed. The manual is kept, because {n} other devices have it. The question log is kept. This cannot be undone.' },
+    listNew: 'The list of identical devices has changed. Check it and save again.'
   },
   course: {
     makeInfo: 'AI picks out the most important sections of the manual and writes test questions in English, the language {brand} is shown in now. Each question is checked against a quote from the manual. You review and approve the course before the staff see it.',
@@ -1693,12 +1695,12 @@ LANGS.en = {
     genStep: 'Reading the manual: {what} ({i} of {n})',
     genQuestions: 'test questions',
     passedOn: 'Passed {date}, {version}.',
-    redoNew: 'A new version of the manual has been uploaded, so the course has to be taken again.',
+    redoNew: 'The manual has been replaced since then, so the course has to be taken again.',
     expired: 'The validity period is over.',
     validTo: 'Valid until {date}.',
     requiredFor: 'Required for {depts}.',
     size: '{modules} and {questions}, about {min} minutes. From {version}.',
-    updatingInfo: 'A new version of the manual has been uploaded. The course is being remade and reviewed before it can be taken again.',
+    updatingInfo: 'The manual has been replaced. The course is being remade and reviewed before it can be taken again.',
     plan: { one: 'Read {n} short section from the manual and then answer {questions}. You need {need} correct answers out of {total} (80%) to pass. It takes about {min} minutes.', other: 'Read {n} short sections from the manual and then answer {questions}. You need {need} correct answers out of {total} (80%) to pass. It takes about {min} minutes.' },
     planInfo: "The text in the sections is the manufacturer's own, unchanged. After each question, the sentence in the manual that gives the correct answer is shown. The competence certificate is valid for {months}, or until a new version of the manual is uploaded.",
     from: "From the manual, {place}. The text is the manufacturer's own. The highlighted parts are the most important.",

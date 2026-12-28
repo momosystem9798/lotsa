@@ -210,11 +210,13 @@ function ticketPayload(r, dev) {
     device: { id: dev.id, name: dev.name, manufacturer: dev.manufacturer || '', model: dev.model || '', inventoryNo: dev.inventoryNo || '' },
     code: r.code || '', what: r.what, tried: r.tried || [], outOfService: !!r.outOfService, createdAt: new Date(r.createdAt).toISOString() };
 }
+/* Serienumret i anmälan. En äldre anmälan saknar fältet, och då gäller enhetens inventarienummer. */
+const ticketSerial = (r, d) => (r.serial === undefined ? d && d.inventoryNo : r.serial) || '';
 function ticketSummary(r, dev) {
   const line = (label, value) => `${label}: ${value}`;
   const head = [T('tk.sumTitle', { ref: ticketRef(r) }), line(T('tk.prio'), URGENCY[urgencyOf(r)]), line(T('tk.status'), TICKET_STATUS[ticketStatus(r)]),
     line(T('common.device'), dev.name + (makerLine(dev) ? ' (' + makerLine(dev) + ')' : '')),
-    line(T('tk.serial'), (r.serial === undefined ? dev.inventoryNo : r.serial) || T('tk.notGiven')),
+    line(T('tk.serial'), ticketSerial(r, dev) || T('tk.notGiven')),
     line(T('common.dept'), ticketDept(r) || T('tk.deptNotGiven')), line(T('tk.reported'), `${dayKey(new Date(r.createdAt))} ${fmtTime(r.createdAt)}`),
     r.code ? line(T('alarm.field'), r.code) : '', line(T('tk.outOfUse'), r.outOfService ? T('common.yes') : T('common.no'))].filter(Boolean);
   const tried = r.tried && r.tried.length ? ['', T('tk.tried') + ':', ...r.tried.map(t => '- ' + t)] : [];
@@ -252,7 +254,7 @@ const tkCounts = list => { const n = { new: 0, doing: 0, done: 0 }; list.forEach
 const tkSub = n => (n.new || n.doing ? [n.new ? T('tk.nNew', { n: n.new }) : '', n.doing ? T('tk.nDoing', { n: n.doing }) : '', n.done ? T('tk.nDone', { n: n.done }) : ''].filter(Boolean).join(', ') : n.done ? T('tk.allDone') : T('tk.nothing'));
 function ticketText(r) {
   const d = deviceById(r.deviceId) || {};
-  return [ticketRef(r), d.name, d.manufacturer, d.model, r.code, r.what, r.serial, ticketDept(r), ...(r.tried || []), ...Object.values(ticketComments(r)).map(c => c.text || '')].join(' ').toLowerCase();
+  return [ticketRef(r), d.name, d.manufacturer, d.model, r.code, r.what, ticketSerial(r, d), ticketDept(r), ...(r.tried || []), ...Object.values(ticketComments(r)).map(c => c.text || '')].join(' ').toLowerCase();
 }
 /* Öppna ärenden först, akuta överst och nyast först inom samma brådska. Klara ärenden efter senaste ändring. */
 function tkSort(a, b) {
@@ -267,7 +269,7 @@ function tkRow(r) {
   return html`<button type="button" class="row tk-row u-${urgencyOf(r)} ${ticketOpen(r) ? '' : 'is-done'}" data-act="ticketOpen" data-id="${r.id}">
     <span class="row-main"><strong>${d ? d.name : T('common.unknownDevice')}${r.code ? html` <span class="code">${r.code}</span>` : ''}</strong>
       <span class="tk-what">${trunc(r.what, 150)}</span>
-      <span class="row-sub">${[ticketDept(r), ticketRef(r), T('tk.reportedOn', { when: fmtWhen(r.createdAt) }), n ? T('tk.nComments', { n }) : ''].filter(Boolean).join(', ')}</span></span>
+      <span class="row-sub">${[ticketDept(r), d && isTwin(d) && ticketSerial(r, d), ticketRef(r), T('tk.reportedOn', { when: fmtWhen(r.createdAt) }), n ? T('tk.nComments', { n }) : ''].filter(Boolean).join(', ')}</span></span>
     <span class="row-meta">${r.outOfService ? html`<span class="badge">${T('tk.outBadge')}</span>` : ''}${tkUrgBadge(r)}${tkStatusBadge(r)}</span></button>`;
 }
 /* I fristående läge har varje webbläsare sin egen kö. Det ska synas där MT läser den. */
@@ -288,7 +290,7 @@ V.arenden = {
         <div class="searchbox">${icon('search')}<input class="input" id="tkSearch" type="search" placeholder="${T('tk.searchPh')}" value="${UI.tk.q}" data-input="tkSearch" aria-label="${T('tk.searchLabel')}"></div>
         <select class="select" id="tkUrg" data-change="tkFilter" data-k="urg" aria-label="${T('tk.prio')}">${opt('urg', '', T('tk.allPrios'))}${Object.keys(URGENCY_RANK).map(k => opt('urg', k, URGENCY[k]))}</select>
         <select class="select" id="tkDept" data-change="tkFilter" data-k="dept" aria-label="${T('common.dept')}">${opt('dept', '', T('common.allDepts'))}${ds.map(x => opt('dept', x, x))}</select>
-        <select class="select" id="tkDev" data-change="tkFilter" data-k="dev" aria-label="${T('common.device')}">${opt('dev', '', T('common.allDevices'))}${devs.map(d => opt('dev', d.id, d.name))}</select>
+        <select class="select" id="tkDev" data-change="tkFilter" data-k="dev" aria-label="${T('common.device')}">${opt('dev', '', T('common.allDevices'))}${devs.map(d => opt('dev', d.id, labelOf(d)))}</select>
       </div>
       <div id="tkList"></div>`);
     this.update();
@@ -331,7 +333,6 @@ function ticketLog(r) {
 }
 function ticketTpl(r) {
   const d = deviceById(r.deviceId), st = ticketStatus(r), to = S.settings.ticketMode === 'mail' && d ? mailFor(ticketDept(r)) : '';
-  const serial = r.serial === undefined ? (d && d.inventoryNo) || '' : r.serial;
   return html`
   <div class="modal-h"><div class="grow"><h2 class="h2">${d ? d.name : T('common.unknownDevice')}${r.code ? html` <span class="code">${r.code}</span>` : ''}</h2><p class="small muted">${T('tk.head', { ref: ticketRef(r), when: fmtWhen(r.createdAt) })}</p></div><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
   <div class="modal-b">
@@ -339,7 +340,7 @@ function ticketTpl(r) {
       ${tkUrgBadge(r)}${r.outOfService ? html`<span class="badge b-crit">${T('tk.outOfUse')}</span>` : ''}</div>
     <dl class="kv tk-kv">
       <dt>${T('common.dept')}</dt><dd>${ticketDept(r) || '–'}</dd>
-      <dt>${T('tk.serial')}</dt><dd>${serial || '–'}</dd>
+      <dt>${T('tk.serial')}</dt><dd>${ticketSerial(r, d) || '–'}</dd>
       ${d && makerLine(d) ? html`<dt>${T('tk.makerModel')}</dt><dd>${makerLine(d)}</dd>` : ''}
       <dt>${T('tk.prio')}</dt><dd>${URGENCY[urgencyOf(r)]}</dd>
       <dt>${T('tk.basis')}</dt><dd>${TICKET_SOURCE[r.source] || T('tk.report')}</dd>

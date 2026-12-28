@@ -4,7 +4,7 @@
    Filerna finns bara i minnet tills de är sparade. De ligger kvar när man byter sida i appen. Därför sparas korten inga
    färdiga meningar: err är felets kod, och hint, note och saveErr är funktioner som visas med txText. */
 const BATCH = { items: [], lanes: new Set(), saving: false, seen: '', depts: new Set() };
-const nameOf = d => d.name + (d.dept ? ` (${d.dept})` : '');
+const nameOf = d => d.name + (whereOf(d) ? ` (${whereOf(d)})` : '');
 
 /* En fil vars namn innehåller ett personnummer läses aldrig, och namnet visas utan numret. */
 function batchItem(file) {
@@ -315,7 +315,7 @@ function drawCard(it) {
       if (el.value !== v) { it.meta[el.name] = el.value; batchSoon(); } /* ett datum som inte finns, till exempel 31 februari */
     }
     const p = batchPlan(it);
-    drawPicks(r('also'), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: it.pick, def: p.def, info: d => uploadInfo(d, it.meta), say: () => effectsOf(batchPlan(it).change), after: batchSoon });
+    drawPicks(r('also'), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: it.pick, def: p.def, info: d => uploadInfo(d, it.meta), say: () => { const q = batchPlan(it); return effectsOf(q.change, [], q.same); }, after: batchSoon });
   }
   repaint(r('note'), cardNote(it, st));
 }
