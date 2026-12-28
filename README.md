@@ -94,6 +94,35 @@ Appen finns på svenska och engelska. **Manualens text visas alltid på manualen
 5. Gå igenom mönstren som läser det någon har skrivit: patientfrågor, sidhänvisningar och enheter (`CLINICAL_RE`, `REF_RE` och `UNITS` i `src/js/04-ai.js`), vad en fråga handlar om (`guessKind` i `src/js/05-ui.js`), kursfrågor som ska stoppas (`COURSE_BLOCK` i `src/js/11-courses.js`) och vilket språk en manual är skriven på (`detectLang` i `src/js/03-text.js`).
 6. Kör `node build.mjs`, `node test/validate-demo.js` och testerna. Länken `#demo-nb` fungerar då också.
 
+## Tillgänglighet
+
+Cleamu går att använda med bara tangentbordet, med skärmläsare, med förstorad text och i hög kontrast. Måttet är WCAG 2.1, nivå A och AA, på båda språken och i ljust läge, mörkt läge och nattläge. Testerna mäter varje sida, dialog och läge (se "Tester").
+
+**För den som använder appen:**
+
+- **Tangentbord:** första trycket på Tab visar knappen **Hoppa till innehållet**, som går förbi menyn. Piltangenterna, Home och End går mellan flikar, och dag för dag i linjediagrammet på Översikt. Esc stänger en dialog, och fokus går tillbaka dit man var. Allt som går att trycka på går att nå, och ramen runt det som har fokus syns alltid.
+- **Skärmläsare:** en ny sida börjar med sin rubrik. Svaret, antalet träffar, fel i ett fält och aviseringar läses upp av sig själva. Manualens text är märkt med manualens språk, så en engelsk manual läses med engelskt uttal även när appen visas på svenska.
+- **Diagram:** alla siffror finns också som text, eller i den tabell som knappen **Tabell** visar.
+- **Förstorad text:** sidan går att förstora till 400 % utan att rullas i sidled. Breda tabeller rullas i sin egen ruta, med fingret eller piltangenterna.
+- **Systemets inställningar:** appen följer valet av mindre rörelse, mörkt läge och hög kontrast (Windows).
+
+**Kända begränsningar:**
+
+- Appen är inte provad av någon som använder skärmläsare till vardags, och inte med NVDA, JAWS, VoiceOver eller TalkBack. Automatiska tester hittar inte allt.
+- PDF-filerna är inte taggade för skärmläsare. Det mesta som står i dem finns också i appen.
+- Tips, frågor och kommentarer läses på appens språk, även om de är skrivna på ett annat. Det gäller också manualens titel.
+
+**För den som ändrar i koden** (funktionerna finns i `src/js/01-util.js`, och `inLang` och `placeOf` i `src/js/05-ui.js`):
+
+- Rita med `setHTML`, `repaint` eller `swapHTML`, aldrig med `innerHTML`. De minns vad som hade fokus och ger tillbaka det. `repaint` ritar bara när något har ändrats och passar i en vys `update()`.
+- Ändras något på sidan utan att fokus flyttas dit: säg det med `announce(text)`, och bara en gång. En `toast` läses redan upp.
+- Fel i ett formulär visas med `badField(fält, text)`. Texten står då vid fältet, som får fokus.
+- En knapp som arbetar märks med `hold(knapp)`. Med `disabled` tappar den fokus.
+- Flikar kopplas till innehållet med `linkTabs(flikar, innehåll)`. En dialog får sitt namn av rubriken, och ett fält sin hjälptext (`.hint`), av sig själva.
+- Likadana knappar i en lista skiljs åt med `srFor(namn)`, som bara skärmläsaren läser.
+- Färger tas ur variablerna överst i `src/styles.css`. Text ska ha kontrasten 4,5:1 eller mer, och ikoner, fältkanter och fokusramen 3:1. `--line` och `--line-2` är bara dekoration.
+- Text ur en manual märks med `inLang(manual)`, och en hänvisning som "sida 8, 6 Rengöring" skrivs med `placeOf(manual, utdrag)`.
+
 ## Ladda upp manualer
 
 Den ansvariga lägger in tillverkarens bruksanvisningar under **Manualer**, som PDF eller textfil:
@@ -207,7 +236,7 @@ Svaret sparas anonymt i den befintliga frågeloggen (`logs/<dag>`), utan namn el
 - **Utvecklingen:** staplade staplar, en per dag (upp till 31 dagar), vecka (upp till 200 dagar) eller månad. Varje stapel delas i ja, nej och inget svar. En ofullständig vecka eller månad är blekare.
 - **Tabeller:** vanligaste utrustningen och vanligaste larmkoderna med antal. Samma kod skriven på olika sätt (`E-23`, `e23`) räknas som en.
 
-Diagrammet följer appens färgtokens i ljust och mörkt tema och i nattläge. Ja och nej skiljs inte bara med färg utan också med ordning, förklaring och etiketter vid staplarna. Knappen **Tabell** visar samma siffror som tabell, och varje stapel kan nås med tangentbordet och har en beskrivning för skärmläsare.
+Diagrammet följer appens färgtokens i ljust och mörkt tema och i nattläge. Ja och nej skiljs inte bara med färg utan också med ordning, förklaring och etiketter vid staplarna. Knappen **Tabell** visar siffrorna för varje dag, vecka eller månad. Skärmläsaren läser en sammanfattning av diagrammet.
 
 **PDF:** knappen Ladda ner PDF ger rapporten på en A4-sida (jsPDF): besparingen med formel och antaganden, nyckeltalen, diagrammet (nej är randigt så att det syns i svartvitt), de två tabellerna och hur siffrorna räknas.
 
@@ -340,7 +369,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Språkfilerna i lis
 | `src/demo-en.js` | Exempeldatans texter på engelska, med tre egna manualer. Tider, sidor och rätta svar hämtas ur `demo.js` |
 | `src/lang/sv.js`, `src/lang/en.js` | Gränssnittets texter, en fil per språk med samma nycklar |
 | `src/js/00-standalone.js` | Fristående läge: lagring, AI, diktering och nedladdning utan Claude |
-| `src/js/01-util.js` | Hjälpfunktioner, texter på valt språk (`T`, och `tx` för text som sparas), säker HTML-mall, dialoger |
+| `src/js/01-util.js` | Hjälpfunktioner, texter på valt språk (`T`, och `tx` för text som sparas), säker HTML-mall, dialoger, fokus och uppläsning för skärmläsare |
 | `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata per språk, loggar |
 | `src/js/03-text.js` | Textsökning (BM25), också med frågan på ett annat språk än manualen, citatkontroll, larmkoder, personnummerspärr |
 | `src/js/04-ai.js` | Alla AI-anrop: frågor, larm, snabbkort, OCR, fotoavläsning, röstinmatning |
@@ -403,7 +432,7 @@ node run.mjs
 - `node run.mjs sprak` och `node run.mjs engelska` kör testerna för språken.
 - `DEL=1/4 node run.mjs` kör en fjärdedel av testerna. Kör `DEL=1/4` till `DEL=4/4` samtidigt i var sitt fönster så blir sviten klar snabbare. I PowerShell: `$env:DEL='1/4'; node run.mjs`.
 
-**Mobilen.** Testerna `mobil-*` visar appen i en telefon som är 360 px bred. Varje sida, flik, dialog och läge är en rad i `test/mobil.mjs`, ungefär hundra stycken. Var och en sparas som en skärmbild (`test/shots/mobil-<namn>.png`) och mäts:
+**Mobilen.** Testerna `mobil-*` visar appen i en telefon som är 360 px bred. Varje sida, flik, dialog och läge är en rad i `test/mobil.mjs`, drygt 120 stycken. Var och en sparas som en skärmbild (`test/shots/mobil-<namn>.png`) och mäts:
 
 - allt som går att trycka på, utom länkar mitt i en mening, är minst 44 x 44 px och täcks inte av något annat
 - inget sticker ut utanför skärmen, måste dras i sidled eller är avklippt
@@ -419,6 +448,16 @@ Varje fel blir en egen rad i resultatet. **Bygger du en ny sida eller dialog: l�
 - `mobil-engelska-*` går igenom alla scener i `test/mobil.mjs` på engelska. De mäts på samma sätt som de svenska, eftersom orden har andra längder. Dessutom läses allt som syns och allt som en skärmläsare läser upp: varje ord ska finnas i den engelska språkfilen eller exempeldatan. `demo-engelska` gör samma sak med demon, i dator och telefon, och `filer-engelska` med filerna som sparas och mejlet till MT.
 - `fraga-sprak-enhet` och `fraga-sprak` ställer frågor på ett språk till manualer på det andra. `monster-enhet` provar mönstren som läser det någon har skrivit, på båda språken.
 - `logg-sprak`, `sprak-skrivet` och `demo-sprak` provar vad som händer när språket byts: loggens rader följer med, det som är skrivet i ett formulär står kvar och demon ändrar inte personens eget val.
+
+**Tillgängligheten.** `accessible()` i `test/a11y.mjs` körs efter varje scen, i telefonens bredd (`mobil-*`) och i ett brett fönster (`dator-*`). Den går igenom sidan med axe-core och mäter det som axe inte klarar: kontrasten för text, exempeltext, ikoner, fältkanter och fokusram, att det som har fokus syns och inte täcks, och att manualens text är märkt med rätt språk. Det som händer när någon trycker och skriver har egna tester:
+
+- `tangentbord-*` går igenom sidor, dialoger, flikar, listor och linjediagrammet utan mus. Fokus får aldrig försvinna.
+- `skarmlasare-personal` och `skarmlasare-ansvarig` lyssnar på det som läses upp. Varje ändring ska sägas en gång.
+- `manualens-sprak` visar en engelsk manual i den svenska appen.
+- `mindre-rorelse` kontrollerar att inget rör sig när systemet ber om det, och `hog-kontrast` att det valda syns när systemet byter ut färgerna.
+- `mobil-forstorad-*` visar scenerna i 320 x 256 px, som en dator med 400 % förstoring. `mobil-textavstand-*` visar dem med större avstånd mellan rader, ord och bokstäver. Här mäts bara att allt får plats.
+
+axe-core installeras från npm. Kör `npm install` i `test/` igen om du har installerat testerna tidigare.
 
 Testerna använder samma typsnitt som appen, Atkinson Hyperlegible. Här installeras det från npm, eftersom testerna inte går ut på nätet.
 

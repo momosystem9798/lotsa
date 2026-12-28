@@ -11,6 +11,11 @@ const makerLine = d => [d.manufacturer, d.model].filter(Boolean).join(' ');
 const dots = () => raw('<span class="dots"><i></i><i></i><i></i></span>');
 /* Vid sökning i alla manualer: gick någon inte att läsa in kan svaret stå just där, och det ska personen få veta. */
 const unreadTpl = (names = []) => (names.length ? html`<div class="notice warn">${icon('warn')}<div><strong>${T('ui.notAll')}</strong>${T('ui.unread', { n: names.length, names: listText(names.length > 5 ? [...names.slice(0, 4), T('ui.nMore', { n: names.length - 4 })] : names) })}</div></div>` : '');
+/* Manualens text läses upp på manualens språk, även när appen visas på ett annat. Samma sak gäller annat som sparas med
+   sitt språk i fältet lang: ett ärende och ett flaggat svar. */
+const inLang = m => (m && m.lang && m.lang !== I18N.code ? raw(`lang="${esc(m.lang)}"`) : '');
+/* Sidan och avsnittet i manualen: "sida 8, 6 Rengöring". */
+const placeOf = (m, x, page = 'ui.pageIn') => html`${T(page, { page: x.page })}${x.section ? html`, <span ${inLang(m)}>${x.section}</span>` : ''}`;
 const phiNote = (txt = T('ui.phi')) => html`<p class="phi">${icon('shield')}<span>${txt}</span></p>`;
 
 /* ----- Källvisare: manualsidan som papper med citatet överstruket ----- */
@@ -34,15 +39,15 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
     setHTML(body, html`
       ${moved ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.replaced')}</strong>${T('ui.replacedInfo')}</div></div>` : ''}
       ${stt.key === 'stale' ? html`<div class="notice warn">${icon('clock')}<div>${T('ui.old', { n: S.settings.staleMonths })}</div></div>` : ''}
-      <div class="paper-head"><strong>${T('common.pageN', { page: p.n })}</strong>${p.n === page && section ? html`<span class="muted">${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}${T('ui.quoteHere')}</span>` : ''}${p.ocr ? html`<span class="badge">${T('ui.readByOcr')}</span>` : ''}</div>
-      <div class="paper" tabindex="0">${here ? markRange(p.text, range) : p.text}</div>`);
+      <div class="paper-head"><strong id="srcPage">${T('common.pageN', { page: p.n })}</strong>${p.n === page && section ? html`<span class="muted" ${inLang(m)}>${section}</span>` : ''}${here ? html`<span class="src-check ok">${icon('check')}${T('ui.quoteHere')}</span>` : ''}${p.ocr ? html`<span class="badge">${T('ui.readByOcr')}</span>` : ''}</div>
+      <div class="paper" tabindex="0" role="region" aria-labelledby="srcPage" ${inLang(m)}>${here ? markRange(p.text, range) : p.text}</div>`);
     /* Bläddringen ligger fast längst ner, så att den syns även när sidan är lång. I mobilen är knapparna bara pilar. */
     setHTML(foot, html`<button class="btn btn-s" data-pg="-1" aria-label="${T('ui.prevPage')}" ${i <= 0 ? 'disabled' : ''}>${icon('left', 'ic-s')}<span class="lbl">${T('ui.prev')}</span></button>
       <span class="drawer-n small muted num">${T('tour.progress', { i: i + 1, of: pages.length })}</span>
       <button class="btn btn-s" data-pg="1" aria-label="${T('ui.nextPage')}" ${i >= pages.length - 1 ? 'disabled' : ''}><span class="lbl">${T('common.next')}</span>${icon('right', 'ic-s')}</button>
       <button class="btn m-only" data-act="closeOverlay">${T('common.close')}</button>`);
     const mk = $('mark', body);
-    if (mk && mk.scrollIntoView) mk.scrollIntoView({ block: 'center' }); else body.scrollTop = 0;
+    if (mk && mk.scrollIntoView) mk.scrollIntoView({ block: 'center' }); else d.body.scrollTop = body.scrollTop = 0; /* i en låg ruta rullar hela rutan */
   };
   foot.addEventListener('click', e => {
     const b = e.target.closest('[data-pg]');
@@ -52,30 +57,39 @@ async function openSource({ manualId, page, range = null, section = '', rev = nu
     st.n = pages[i].n; draw();
     /* Fokus stannar på samma knapp, eller på den andra när det inte finns fler sidor åt det hållet. */
     ($(`[data-pg="${b.dataset.pg}"]:not(:disabled)`, foot) || $('[data-pg]:not(:disabled)', foot)).focus();
+    announce(T('common.pageN', { page: st.n }));
   });
   draw();
 }
 ACT.openPage = el => openSource({ manualId: el.dataset.m, rev: el.dataset.r, page: Number(el.dataset.p), range: el.dataset.s !== '' && el.dataset.s !== undefined ? { start: Number(el.dataset.s), end: Number(el.dataset.e) } : null });
 ACT.openManual = el => openSource({ manualId: el.dataset.m, page: 1 });
 
-/* ----- Steg för steg: ett handgrepp i taget med stor text ----- */
-function openSteps({ title, sub = '', steps }) {
+/* ----- Steg för steg: ett handgrepp i taget med stor text -----
+   Knapparna ligger kvar när steget byts, så att fokus stannar på Tillbaka när man bläddrar bakåt. Bara steget byts ut, och
+   skärmläsaren läser upp det nya. m är manualen som stegen kommer ur. */
+function openSteps({ title, sub = '', steps, m = null }) {
   if (!steps || !steps.length) return;
   const st = { i: 0 };
   const el = document.createElement('div');
   el.className = 'steps';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', T('ui.steps'));
-  const o = openOverlay(el);
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-describedby', 'stepNow');
+  setHTML(el, html`
+    <div class="steps-h"><div><h2 class="steps-title">${title}</h2>${sub ? html`<div class="small muted">${sub}</div>` : ''}</div><button class="btn btn-icon" data-s="x" aria-label="${T('common.close')}">${icon('x')}</button></div>
+    <div class="steps-b" id="stepNow" aria-live="polite"></div>
+    <div class="steps-f"><button class="btn" data-s="p">${T('common.back')}</button><button class="btn btn-primary" data-s="n" autofocus></button></div>`);
+  const now = $('.steps-b', el), back = $('[data-s="p"]', el), next = $('[data-s="n"]', el);
   const draw = () => {
-    setHTML(el, html`
-      <div class="steps-h"><div><strong>${title}</strong>${sub ? html`<div class="small muted">${sub}</div>` : ''}</div><button class="btn btn-icon" data-s="x" aria-label="${T('common.close')}">${icon('x')}</button></div>
-      <div class="steps-b"><div class="steps-dots">${steps.map((_, i) => raw(`<i class="${i <= st.i ? 'done' : ''}"></i>`))}</div>
-        <div class="steps-n">${T('ui.stepOf', { i: st.i + 1, of: steps.length })}</div><p class="steps-t">${steps[st.i]}</p></div>
-      <div class="steps-f"><button class="btn" data-s="p" ${st.i === 0 ? 'disabled' : ''}>${T('common.back')}</button><button class="btn btn-primary" data-s="n" autofocus>${st.i === steps.length - 1 ? T('common.done') : T('ui.stepDone')}</button></div>`);
-    const nb = $('[data-s="n"]', el);
-    if (nb) nb.focus();
+    setHTML(now, html`<div class="steps-dots">${steps.map((_, i) => raw(`<i class="${i <= st.i ? 'done' : ''}"></i>`))}</div>
+      <div class="steps-n">${T('ui.stepOf', { i: st.i + 1, of: steps.length })}</div><p class="steps-t" ${inLang(m)}>${steps[st.i]}</p>`);
+    now.scrollTop = 0; el.scrollTop = now.offsetTop; /* i en låg ruta rullar hela rutan */
+    next.textContent = st.i === steps.length - 1 ? T('common.done') : T('ui.stepDone');
+    if (!st.i && document.activeElement === back) next.focus();
+    back.disabled = !st.i;
   };
+  draw();
+  const o = openOverlay(el);
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-s]');
     if (!b) return;
@@ -84,7 +98,6 @@ function openSteps({ title, sub = '', steps }) {
     else if (st.i === steps.length - 1) o.close();
     else { st.i++; draw(); }
   });
-  draw();
 }
 
 /* ----- Hänvisning till medicinteknik -----
@@ -112,12 +125,12 @@ function alarmCard(r, { shown = '', mid = '' } = {}) {
   const code = e.range && shown ? shown : r.key;
   const ctx = uid();
   ALARM_CTX.set(ctx, r);
-  const b = r.block, steps = b ? b.steps : [];
+  const b = r.block, steps = b ? b.steps : [], head = (b ? b.head : !e.ai && e.label) || '';
   return html`<article class="alarm-card ${pr ? pr.cls : ''}">
     <div class="alarm-top"><span class="alarm-code">${code}</span>
-      <div class="grow"><div class="alarm-label">${(b ? b.head : !e.ai && e.label) || T('common.alarm')}</div>
+      <div class="grow"><h2 class="alarm-label" ${head ? inLang(m) : ''}>${head || T('common.alarm')}</h2>
         <div class="rowflex small">${pr ? html`<span class="prio ${pr.cls}"><i></i>${pr.label}</span>` : ''}<span class="muted">${dev.name}</span></div></div></div>
-    ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">${T('ui.fromPage', { page: b.page })}</span>${b.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</div><div class="excerpt-text">${b.text}</div></div>`
+    ${b ? html`<div class="alarm-text"><div class="ex-ref"><span class="ex-page">${T('ui.fromPage', { page: b.page })}</span>${b.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</div><div class="excerpt-text" ${inLang(m)}>${b.text}</div></div>`
       : html`<div class="notice warn">${icon('warn')}<div>${r.lost ? noText() : html`${T('ui.noBlock', { page: e.sida || '?' })}`}</div></div>`}
     ${e.mt ? mtCard(dev, { why: T('ui.needsTech'), code, steps, mid, source: 'larm', label: b ? b.head || e.label || '' : e.label || '', mt: true }) : ''}
     ${e.ai && !e.verified ? html`<div class="notice warn">${icon('warn')}<div>${T('ui.notVerified')}</div></div>` : ''}
@@ -141,7 +154,7 @@ ACT.alarmSrc = async el => {
   if (!range) for (const p of pages) { const rg = tryPage(p); if (rg) { page = p.n; range = rg; break; } }
   openSource({ manualId: r.manual.id, page, range });
 };
-ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: T('ui.stepsSub', { device: r.device.name, page: r.block ? r.block.page : r.entry.sida }) + (r.block && r.block.ocr ? ` (${T('ui.ocrPage')})` : ''), steps: r.block ? r.block.steps : [] }); };
+ACT.alarmSteps = el => { const r = ALARM_CTX.get(el.dataset.ctx); if (r) openSteps({ title: `${r.key} ${r.block ? r.block.head : ''}`.trim(), sub: T('ui.stepsSub', { device: r.device.name, page: r.block ? r.block.page : r.entry.sida }) + (r.block && r.block.ocr ? ` (${T('ui.ocrPage')})` : ''), steps: r.block ? r.block.steps : [], m: r.manual }); };
 ACT.alarmReport = el => {
   const r = ALARM_CTX.get(el.dataset.ctx), m = el.dataset.mid ? findMsg(el.dataset.mid) : null;
   if (!r) return;
@@ -156,7 +169,7 @@ function alarmResultTpl(res, { deviceId = null, code = '', mid = '', lost = [] }
       ${hits.map(h => h.pages.slice(0, 2).map(p => {
         const m = p.text.match(codeRegex(code)), i = m ? m.index + m[1].length : 0;
         const rg = m ? (alarmBlock(p.text, p.text.slice(i, i + m[2].length)) || { start: i, end: i + m[2].length }) : null;
-        return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${T('ui.devPage', { device: h.device.name, page: p.n })}${p.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
+        return html`<button class="fallback-hit" data-act="openPage" data-m="${h.manual.id}" data-p="${p.n}" data-s="${rg ? rg.start : ''}" data-e="${rg ? rg.end : ''}"><strong>${T('ui.devPage', { device: h.device.name, page: p.n })}${p.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.manual)}>${snippetAround(p.text, rg, 420)}</span></button>`; }))}` : '';
   /* Utan registerträff ramar anroparen in texten. Med registerträffar får texten en egen ruta. */
   const textPart = textInner && res.results.length ? html`<article class="msg-a">${textInner}</article>` : textInner;
   if (res.results.length) return html`${unreadTpl(lost)}${res.results.map(r => alarmCard(r, { shown: code, mid }))}${textPart}`;
@@ -200,10 +213,14 @@ function revealResult(out, from = out) {
   const bottom = vv ? Math.min(m.bottom, vv.offsetTop + vv.height) : m.bottom; /* Safari låter tangentbordet täcka sidan */
   if (r.top < m.top || (r.top > (m.top + bottom) / 2 && r.bottom > bottom)) main.scrollTop += from.getBoundingClientRect().top - m.top - 14;
 }
+/* Fokus går till svaret. Då stängs tangentbordet i en telefon, och nästa tryck på Tab går till svarets knappar. */
 FORM.alarm = f => {
-  const code = f.elements.code.value, scope = f.dataset.scope || (f.elements.scope ? f.elements.scope.value : '');
-  runAlarm(code, scope || null, document.getElementById(f.dataset.out));
-  f.elements.code.blur();
+  const code = f.elements.code.value, scope = f.dataset.scope || (f.elements.scope ? f.elements.scope.value : ''), out = document.getElementById(f.dataset.out);
+  if (findPNR(code).length) { badField(f.elements.code, T('ui.onlyCode')); return; }
+  runAlarm(code, scope || null, out);
+  if (!code.trim() || !out) return;
+  out.tabIndex = -1;
+  out.focus({ preventScroll: true });
 };
 ACT.codechip = el => {
   const f = el.closest('[data-alarmbox]').querySelector('form');
@@ -241,10 +258,13 @@ function guessKind(t) {
   if (/start|slå på|sätt.? igång|förbered|kom igång|koppla in|montera|funktionskontroll|kontroll före|(?:turn|switch|power)(?: \S+){0,3} on\b|\bset(?: \S+){0,3} up\b|\bsetup|\bprepar|\bconnect|\bmount|\bassembl|function check|\bpre-?use/.test(t)) return 'start';
   return 'other';
 }
+/* Skärmläsaren läser upp svaret när det är klart (updateMsg). Annars är loggen tyst, för den ritas om även av annat:
+   sökträffarna på vägen till svaret och en tumme upp. */
+const logTpl = key => html`<div class="chat-log" id="log-${key}" aria-live="off"></div>`;
 function chatTpl(key, { placeholder = '' } = {}) {
   const dev = key === 'alla' ? null : deviceById(key);
   return html`<div class="chat" data-chat="${key}">
-    <div class="chat-log" id="log-${key}" aria-live="polite"></div>
+    ${logTpl(key)}
     <div class="composer-wrap">
       <form class="composer" data-form="ask" data-key="${key}" data-tour="composer">
         <textarea id="q-${key}" name="q" rows="1" maxlength="1200" placeholder="${placeholder || (dev ? T('ui.askDevice') : T('nav.pages.fraga'))}" data-input="grow" enterkeyhint="send" aria-label="${T('ui.yourQ')}"></textarea>
@@ -299,12 +319,12 @@ function excerptTpl(r) {
     marks.forEach(x => { parts.push(u.text.slice(at, x.start), html`<mark class="${x.cls}">${u.text.slice(x.start, x.end)}</mark>`); at = x.end; });
     parts.push(u.text.slice(at));
     const man = manualById(u.manualId), used = (r.used || []).find(x => x.manualId === u.manualId);
-    const doc = [man && man.title ? man.title : T('ui.ifu'), used && used.version ? used.version : ''].filter(Boolean).join(', ');
+    const lang = inLang(man), doc = [man && man.title ? man.title : T('ui.ifu'), used && used.version ? used.version : ''].filter(Boolean).join(', ');
     return html`<button class="excerpt" data-act="openPage" data-m="${u.manualId}" data-r="${revOf(r, u.manualId)}" data-p="${u.page}" data-s="${k ? k.range.start : ''}" data-e="${k ? k.range.end : ''}">
-      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? ' · ' + u.section : ''}</span></span>
+      <span class="ex-ref"><span class="ex-dev">${u.device}</span><span class="ex-doc">${doc}</span><span class="ex-page">${T('common.pageN', { page: u.page })}${u.section ? html` · <span ${lang}>${u.section}</span>` : ''}</span></span>
       ${u.ocr ? html`<span class="ex-ocr">${icon('info', 'ic-s')}${T('ui.ocrPageLong')}</span>` : ''}
-      <span class="excerpt-text">${parts}</span></button>`;
-  })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}">${v.text} <span class="muted small">(${T('ui.pageIn', { page: v.page })})</span>${v.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</button>`)}</div></div>` : ''}
+      <span class="excerpt-text" ${lang}>${parts}</span></button>`;
+  })}${r.varningar && r.varningar.length ? html`<div class="notice crit">${icon('warn')}<div><strong>${T('ui.sameWarnings')}</strong>${r.varningar.map(v => html`<button class="linkbtn warnline" data-act="openPage" data-m="${v.manualId}" data-r="${revOf(r, v.manualId)}" data-p="${v.page}" data-s="${v.start}" data-e="${v.end}"><span ${inLang(manualById(v.manualId))}>${v.text}</span> <span class="muted small">(${T('ui.pageIn', { page: v.page })})</span>${v.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</button>`)}</div></div>` : ''}
   <p class="hint">${T(r.utdrag.some(u => u.ocr) ? 'ui.textOcr' : 'ui.textPlain')} ${T('ui.pickedAuto')}</p></div>`;
 }
 /* Svaret är alltid manualens egen text (utdrag) eller en fast rad från Cleamu. AI:n skriver ingenting. */
@@ -330,9 +350,9 @@ function answerTpl(m) {
       ${r.status === 'besvarad' ? html`<button class="btn btn-s btn-icon" data-act="copyMsg" data-mid="${m.id}" aria-label="${T('ui.copyEx')}">${icon('copy', 'ic-s')}</button>` : ''}
     </div>`;
 }
-const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${T('ui.devPage', { device: h.d.name, page: h.n })}${h.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span>${snippetAround(h.text, h.range, 240)}</span></button>`;
+const hitTpl = h => html`<button class="fallback-hit" data-act="openPage" data-m="${h.m.id}" data-r="${manRev(h.m)}" data-p="${h.n}" data-s="${h.range ? h.range.start : ''}" data-e="${h.range ? h.range.end : ''}"><strong>${T('ui.devPage', { device: h.d.name, page: h.n })}${h.ocr ? html` <span class="ocr-tag">${T('common.ocr')}</span>` : ''}</strong><span ${inLang(h.m)}>${snippetAround(h.text, h.range, 240)}</span></button>`;
 function msgTpl(m) {
-  if (m.role === 'q') return html`<div class="msg-q">${m.text}</div>`;
+  if (m.role === 'q') return html`<div class="msg-q" role="group" aria-label="${T('ui.yourQ')}">${m.text}</div>`;
   let inner;
   const stop = html`<span class="sp"></span><button class="btn btn-s btn-quiet" data-act="stopAsk" data-key="${m.key}">${T('common.cancel')}</button>`;
   if (m.state === 'wait') inner = html`<div class="typing">${dots()}<span>${m.note || T('ui.searching')}</span>${stop}</div>${m.hits && m.hits.length ? html`<div class="hits-live"><div class="sources-h">${T('ui.hitsTitle')}</div>${m.hits.map(hitTpl)}</div>` : ''}`;
@@ -343,16 +363,20 @@ function msgTpl(m) {
       ${aiReady() ? html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">${T('common.retry')}</button></div>` : ''}`;
   else if (m.state === 'error') inner = html`<p class="muted">${m.err || T('ui.wrong')}</p>${m.cancelled ? '' : html`<div><button class="btn btn-s" data-act="retryAsk" data-mid="${m.id}">${T('common.retry')}</button></div>`}`;
   else inner = html`${unreadTpl(m.lost)}${answerTpl(m)}`;
-  return html`<article class="msg-a ${m.state === 'alarm' && m.alarm.results.length ? 'bare' : ''}" id="m-${m.id}">${inner}${solvedOk(m) ? solvedTpl({ mid: m.id, v: m.solved || 0 }) : ''}</article>`;
+  return html`<article class="msg-a ${m.state === 'alarm' && m.alarm.results.length ? 'bare' : ''}" id="m-${m.id}" aria-label="${T('ui.answer')}">${inner}${solvedOk(m) ? solvedTpl({ mid: m.id, v: m.solved || 0 }) : ''}</article>`;
 }
 function renderLog(key) {
   const c = chatOf(key), el = document.getElementById('log-' + key);
   if (!el) return;
+  el.setAttribute('aria-live', 'off');
   setHTML(el, c.msgs.length ? c.msgs.map(msgTpl) : chatEmptyTpl(key));
 }
-function updateMsg(m) {
+/* read: svaret är klart och läses upp. */
+function updateMsg(m, read = false) {
   const node = document.getElementById('m-' + m.id);
-  if (node) node.outerHTML = part(msgTpl(m));
+  if (!node) return;
+  node.parentElement.setAttribute('aria-live', read ? 'polite' : 'off');
+  swapHTML(node, msgTpl(m));
 }
 function scrollToEnd() { const s = $('#main'); if (s) s.scrollTop = s.scrollHeight; }
 /* När svaret är klart: visa frågan överst om svaret är långt, annars hela svaret. */
@@ -383,10 +407,13 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
   if (findPNR(text).length) {
     c.msgs.push({ id: uid(), role: 'a', key, state: 'blocked' });
     renderLog(key); scrollToEnd();
+    announce(`${T('ui.notSent')}. ${T('ui.notSentPnr')}`);
     return false;
   }
   const deviceId = key === 'alla' ? null : key;
   if (deviceId) touchRecent(deviceId);
+  /* Trycktes en genväg eller Försök igen i loggen försvinner den knappen. Då går fokus till svaret. */
+  const log = document.getElementById('log-' + key), toAnswer = !!log && log.contains(document.activeElement);
   /* Fråga om en viss patient: fast besked direkt, utan larmuppslag, sökträffar eller AI. */
   if (isClinicalQuestion(text)) {
     const res = { status: 'avvisad', svar: LOCAL_TEXT.avvisad, kallor: [], utdrag: [], used: [], ms: 0, tier: 'regel' };
@@ -394,6 +421,7 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
     c.msgs.push({ id: uid(), role: 'q', text }, ma);
     ma.logP = logQuestion({ d: deviceId || '', q: tx('ui.patientQ'), k: 'annat', st: 'avvisad', m: 'chatt' });
     renderLog(key); scrollToEnd();
+    announce(`${T('ui.noClinical')}. ${LOCAL_TEXT.avvisad}`);
     return true;
   }
   /* En avvisad fråga (patientfråga) skickas aldrig vidare som tidigare fråga. */
@@ -406,6 +434,8 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
   const ctl = c.ctl = new AbortController();
   const live = () => { if (ctl.signal.aborted) throw Object.assign(new Error('cancelled'), { code: 'cancelled' }); };
   renderLog(key); scrollToEnd();
+  if (toAnswer) park(document.getElementById('m-' + m.id));
+  announce(T('ui.searching'));
   try {
     let code = '', evidence;
     const candidates = isCodeQuery(text) ? [text] : (tier ? [] : embeddedCodes(text).filter(isCodeQuery));
@@ -451,7 +481,8 @@ async function ask(key, text, { kind = '', tier = '', shortcut = false } = {}) {
   if (!deviceId) m.lost = unreadNames();
   /* Rensad konversation: det gamla svaret ritas inte upp i den nya. */
   if (CHATS.get(key) !== c) return true;
-  if (document.getElementById('m-' + m.id)) updateMsg(m); else renderLog(key);
+  /* Svaret läses upp. Kom det direkt ska "Söker i manualen" inte sägas efteråt. */
+  if (document.getElementById('m-' + m.id)) { announce(''); updateMsg(m, true); } else renderLog(key);
   revealAnswer(m);
   return true;
 }
@@ -471,7 +502,12 @@ document.addEventListener('keydown', e => {
 });
 ACT.shortcut = el => {
   const key = el.dataset.key, k = el.dataset.k;
-  if (k === 'alarm') { if (typeof setDevTab === 'function') setDevTab(key, 'larm'); return; }
+  if (k === 'alarm') {
+    setDevTab(key, 'larm');
+    const f = document.getElementById('al-' + key);
+    if (f) f.focus();
+    return;
+  }
   ask(key, txText(SHORTCUTS[k].q), { kind: k, shortcut: true });
 };
 ACT.exampleQ = el => ask('alla', el.dataset.q);
@@ -526,14 +562,14 @@ ACT.flag = el => {
 FORM.flag = once(async f => {
   const m = findMsg(f.dataset.mid), fd = formData(f);
   if (!m) return;
-  if (findPNR(fd.note).length) { toast(T('ui.commentPnr'), 'crit'); return; }
+  if (findPNR(fd.note).length) { badField(f.elements.note, T('ui.commentPnr')); return; }
   const r = m.res, k = r.kallor[0];
   const deviceId = m.deviceId || (k && k.deviceId) || (r.used[0] && r.used[0].deviceId) || '';
   try {
     /* Sidorna sparas som uppgifter och Cleamus egna rader med tx: de visas på läsarens språk (flagAnswer i 07-admin.js). */
-    const refs = (r.utdrag || []).map(u => ({ device: u.device, page: u.page, section: u.section || '' }));
+    const refs = (r.utdrag || []).map(u => ({ device: u.device, page: u.page, section: u.section || '' })), langs = [...new Set((r.utdrag || []).map(u => (manualById(u.manualId) || {}).lang || ''))];
     const a = refs.length ? trunc(r.svar || '', 1500) : tx(r.status === 'avvisad' ? 'ai.noClinical' : r.noManual ? 'ui.noManual' : 'ai.noExcerpt');
-    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : loggedQ(m), refs, a, reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
+    await addDoc('flags', { deviceId, q: r.status === 'avvisad' ? tx('ui.patientQ') : loggedQ(m), refs, a, lang: langs.length === 1 ? langs[0] : '', reason: fd.reason, note: fd.note, status: 'open', version: r.used.length === 1 ? r.used[0].version : (k ? (manualById(k.manualId) || {}).version || '' : ''), sida: k ? k.page : 0, verified: r.kallor.filter(x => x.ok).length, createdAt: Date.now() });
   } catch (e) { toast(T('ui.flagNotSaved'), 'crit'); return; }
   m.flagged = true; m.fb = -1;
   logPatch(await m.logP, { fb: -1, flag: 1 });

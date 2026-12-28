@@ -314,6 +314,9 @@ function findPNR(text) {
   return hits;
 }
 
+/* Det första fältet i ett formulär som ser ut att innehålla ett personnummer. */
+const pnrField = f => [...f.elements].find(x => x.name && findPNR(x.value).length);
+
 /* Ersätter allt som ser ut som personnummer med [borttaget]. Används på uppladdad manualtext innan
    den skickas till AI:n eller sparas. Positionerna räknas i den normaliserade texten, som nästan
    alltid är lika lång som originalet. Annars används den normaliserade texten. */

@@ -82,7 +82,7 @@ LANGS.en = {
     menu: 'Menu',
     mainMenu: 'Main menu',
     quickMenu: 'Quick menu',
-    toHome: '{brand}, go to the start page',
+    toHome: 'go to the start page',
     tagline: 'The manual that answers',
     role: 'Role',
     staff: 'Staff',
@@ -90,7 +90,6 @@ LANGS.en = {
     demo: 'Demo, 3 minutes',
     viewAs: 'View the app as',
     tour: 'Tour',
-    startTour: 'Start the tour',
     inDemo: 'Demo with an invented ward and invented data. Nothing is saved.',
     slow: 'The storage is not responding yet. Sample data is shown, but saved manuals and tips may be missing until it responds.',
     noStore: 'This view has no storage. What you add stays until the page is closed.',
@@ -129,7 +128,8 @@ LANGS.en = {
     alarm: 'Alarm',
     gateTitle: 'This page is for managers',
     gateText: 'The overview, reviews, manual versions and logs are handled by biomed or the ward manager. In the prototype you switch role yourself.',
-    gateBtn: 'View as manager'
+    gateBtn: 'View as manager',
+    skip: 'Skip to the content'
   },
   about: {
     exQuote: '“{alarm} (high priority)”',
@@ -519,7 +519,8 @@ LANGS.en = {
     flagNotSaved: 'The flag could not be saved. Try again.',
     flagThanks: 'Thank you. The answer has been flagged for review.',
     table: 'Table',
-    chart: 'Chart'
+    chart: 'Chart',
+    answer: 'Answer'
   },
   store: {
     full: 'The storage is full. Remove older manuals or data and try again.',
@@ -614,7 +615,8 @@ LANGS.en = {
     recent: 'Recently used',
     showAll: 'Show all equipment',
     showAllShort: 'Show all',
-    askAll: 'Ask the manuals: “{q}”'
+    askAll: 'Ask the manuals: “{q}”',
+    nSug: { one: '{n} suggestion below the search box', other: '{n} suggestions below the search box' }
   },
   device: {
     manualVer: 'Manual {version}',
@@ -629,8 +631,6 @@ LANGS.en = {
     tabTips: 'Tips',
     tabInfo: 'QR and contact',
     noMaker: 'Manufacturer not given',
-    favRemove: 'Remove from favourites',
-    favAdd: 'Add to favourites',
     noDept: 'Department not given',
     openReport: 'Open fault report',
     noManualTitle: 'No manual has been uploaded',
@@ -649,7 +649,8 @@ LANGS.en = {
     copyLink: 'Copy the link',
     linkInfo: 'The link works for anyone with access to the app. Share the artifact with your colleagues first.',
     assetNo: 'Asset number',
-    linkCopied: 'The link has been copied'
+    linkCopied: 'The link has been copied',
+    fav: 'Favourite: {device}'
   },
   card: {
     page: 'Manual page {page}',
@@ -719,7 +720,7 @@ LANGS.en = {
     contactMt: 'Contact biomed',
     byAi: 'Read by AI',
     registerInfo: 'The register grows when new codes are looked up. Every entry points to the page in the manual.',
-    photo: 'Photograph the display',
+    photo: 'Take photo of the display',
     photoBtn: 'Take photo',
     phi: 'The alarm look-up only shows the text of the manual. For all alarms: check the patient first and follow the routines of the department.',
     tryOne: 'Try for example'
@@ -788,12 +789,14 @@ LANGS.en = {
     searchPh: 'Name, model, asset number',
     searchLabel: 'Search equipment',
     noMatch: 'No equipment matches the search',
-    noMatchInfo: 'Change the search words or choose another department.'
+    noMatchInfo: 'Change the search words or choose another department.',
+    nShown: { one: '{n} device shown', other: '{n} devices shown' }
   },
   ask: {
     newChat: 'New conversation',
     noManuals: 'No manuals yet',
-    noManualsInfo: 'Upload instructions for use to be able to ask questions.'
+    noManualsInfo: 'Upload instructions for use to be able to ask questions.',
+    cleared: 'The conversation has been cleared.'
   },
   photo: {
     madeIn: 'Year of manufacture {year}',
@@ -1010,7 +1013,8 @@ LANGS.en = {
     saveSettings: 'Save',
     mailNeeded: 'Add at least one email address to biomed first.',
     setNotSaved: 'The setting could not be saved.',
-    setSaved: 'The setting has been saved.'
+    setSaved: 'The setting has been saved.',
+    nShown: { one: '{n} ticket shown', other: '{n} tickets shown' }
   },
   rep: {
     noAnswer: 'No answer',
@@ -1032,9 +1036,7 @@ LANGS.en = {
     nDays: { one: '{n} day', other: '{n} days' },
     own: 'Custom period',
     nQuestions: { one: '{n} question', other: '{n} questions' },
-    nLookups: { one: '{n} look-up', other: '{n} look-ups' },
     tip: '{when}: {yes} yes, {no} no, {none} without an answer',
-    devTip: '{device}, {n}% solved without biomed',
     sub: 'What {brand} has given during the period: questions answered from the manual, problems the staff solved without biomed, and what that means in time and money. The figures come from the anonymous question log.',
     noYes: 'Nobody has answered yes to "Did that solve the problem?" during the period.',
     time: 'Equals {hours} of biomed time during the period.',
@@ -1104,7 +1106,8 @@ LANGS.en = {
     assumeNotSaved: 'The assumptions could not be saved.',
     assumeSaved: 'The assumptions have been saved.',
     total: 'Total',
-    share: 'Solved'
+    share: 'Solved',
+    devSolved: '{n}% solved without biomed'
   },
   solved: {
     q: 'Did that solve the problem?',
@@ -1285,7 +1288,6 @@ LANGS.en = {
     ofDevices: { one: 'of {n} device', other: 'of {n} devices' },
     lastDays: { one: 'Last {n} day', other: 'Last {n} days' },
     notInManual: '{device}, not in the manual',
-    share: '{kind} {n} percent',
     kindTip: { one: '{kind}, {n} question', other: '{kind}, {n} questions' },
     alarmN: { one: '{n} question was about alarms or faults.', other: '{n} questions were about alarms or faults.' },
     alarmSolved: { one: '{n} of them was solved with the actions in the manual, without referral to biomed.', other: '{n} of them were solved with the actions in the manual, without referral to biomed.' },

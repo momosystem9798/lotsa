@@ -85,7 +85,7 @@ LANGS.sv = {
     menu: 'Meny',
     mainMenu: 'Huvudmeny',
     quickMenu: 'Snabbmeny',
-    toHome: '{brand}, till startsidan',
+    toHome: 'till startsidan',
     tagline: 'Manualen som svarar',
     role: 'Roll',
     staff: 'Personal',
@@ -93,7 +93,6 @@ LANGS.sv = {
     demo: 'Demo, 3 minuter',
     viewAs: 'Visa appen som',
     tour: 'Rundtur',
-    startTour: 'Starta rundturen',
     inDemo: 'Demo med påhittad avdelning och påhittade uppgifter. Inget sparas.',
     slow: 'Lagringen svarar inte ännu. Exempeldatan visas, men sparade manualer och tips kan saknas tills den svarar.',
     noStore: 'Den här visningen har ingen lagring. Det du lägger till finns kvar tills sidan stängs.',
@@ -132,7 +131,8 @@ LANGS.sv = {
     alarm: 'Larmkod',
     gateTitle: 'Den här vyn är för ansvariga',
     gateText: 'Översikt, granskning, manualversioner och loggar hanteras av MT eller vårdenhetschef. I prototypen byter du roll själv.',
-    gateBtn: 'Visa som ansvarig'
+    gateBtn: 'Visa som ansvarig',
+    skip: 'Hoppa till innehållet'
   },
   /* Om-sidan (09-about-tour.js) */
   about: {
@@ -527,7 +527,8 @@ LANGS.sv = {
     flagNotSaved: 'Flaggningen kunde inte sparas. Försök igen.',
     flagThanks: 'Tack. Svaret är flaggat för granskning.',
     table: 'Tabell',
-    chart: 'Diagram'
+    chart: 'Diagram',
+    answer: 'Svar'
   },
   /* Lagringen (02-store.js) */
   store: {
@@ -626,7 +627,8 @@ LANGS.sv = {
     recent: 'Senast använda',
     showAll: 'Visa all utrustning',
     showAllShort: 'Visa alla',
-    askAll: 'Fråga manualerna: ”{q}”'
+    askAll: 'Fråga manualerna: ”{q}”',
+    nSug: { one: '{n} förslag under sökrutan', other: '{n} förslag under sökrutan' }
   },
   /* Enhetens sida (06-staff.js) */
   device: {
@@ -642,8 +644,6 @@ LANGS.sv = {
     tabTips: 'Tips',
     tabInfo: 'QR och kontakt',
     noMaker: 'Tillverkare saknas',
-    favRemove: 'Ta bort från favoriter',
-    favAdd: 'Lägg till som favorit',
     noDept: 'Avdelning saknas',
     openReport: 'Öppen felanmälan',
     noManualTitle: 'Ingen manual är uppladdad',
@@ -662,7 +662,8 @@ LANGS.sv = {
     copyLink: 'Kopiera länken',
     linkInfo: 'Länken fungerar för den som har tillgång till appen. Dela artefakten med kollegorna först.',
     assetNo: 'Inventarienummer',
-    linkCopied: 'Länken är kopierad'
+    linkCopied: 'Länken är kopierad',
+    fav: 'Favorit: {device}'
   },
   /* Snabbkortet på enhetens sida (06-staff.js) */
   card: {
@@ -807,13 +808,15 @@ LANGS.sv = {
     searchPh: 'Namn, modell, inventarienummer',
     searchLabel: 'Sök utrustning',
     noMatch: 'Ingen utrustning matchar sökningen',
-    noMatchInfo: 'Ändra sökordet eller välj en annan avdelning.'
+    noMatchInfo: 'Ändra sökordet eller välj en annan avdelning.',
+    nShown: { one: '{n} enhet visas', other: '{n} enheter visas' }
   },
   /* Fråga manualerna (06-staff.js) */
   ask: {
     newChat: 'Ny konversation',
     noManuals: 'Inga manualer än',
-    noManualsInfo: 'Ladda upp en bruksanvisning för att kunna ställa frågor.'
+    noManualsInfo: 'Ladda upp en bruksanvisning för att kunna ställa frågor.',
+    cleared: 'Konversationen är tömd.'
   },
   /* Foto av displayen (13-photo.js) */
   photo: {
@@ -1032,7 +1035,8 @@ LANGS.sv = {
     saveSettings: 'Spara utskick',
     mailNeeded: 'Lägg in minst en e-postadress till MT först.',
     setNotSaved: 'Inställningen kunde inte sparas.',
-    setSaved: 'Utskicket är sparat.'
+    setSaved: 'Utskicket är sparat.',
+    nShown: { one: '{n} ärende visas', other: '{n} ärenden visas' }
   },
   /* Värderapporten (12-report.js) */
   rep: {
@@ -1055,9 +1059,7 @@ LANGS.sv = {
     nDays: { one: '{n} dag', other: '{n} dagar' },
     own: 'Egen period',
     nQuestions: { one: '{n} fråga', other: '{n} frågor' },
-    nLookups: '{n} uppslag',
     tip: '{when}: {yes} ja, {no} nej, {none} utan svar',
-    devTip: '{device}, {n} % lösta utan MT',
     sub: 'Vad {brand} har gett under perioden: frågor som besvarades ur manualen, problem som personalen löste utan MT och vad det motsvarar i tid och pengar. Siffrorna kommer från den anonyma frågeloggen.',
     noYes: 'Ingen har svarat ja på "Löste det problemet?" under perioden.',
     time: 'Motsvarar {hours} MT-tid under perioden.',
@@ -1127,7 +1129,8 @@ LANGS.sv = {
     assumeNotSaved: 'Antagandena kunde inte sparas.',
     assumeSaved: 'Antagandena är sparade.',
     total: 'Frågor',
-    share: 'Lösta utan MT'
+    share: 'Lösta utan MT',
+    devSolved: '{n} % lösta utan MT'
   },
   /* Löste det problemet? (12-report.js) */
   solved: {
@@ -1313,7 +1316,6 @@ LANGS.sv = {
     ofDevices: { one: 'av {n} enhet', other: 'av {n} enheter' },
     lastDays: { one: 'Senaste {n} dagen', other: 'Senaste {n} dagarna' },
     notInManual: '{device}, saknas i manualen',
-    share: '{kind} {n} procent',
     kindTip: { one: '{kind}, {n} fråga', other: '{kind}, {n} frågor' },
     alarmN: { one: '{n} fråga gällde larm eller fel.', other: '{n} frågor gällde larm eller fel.' },
     alarmSolved: '{n} av dem löstes med manualens åtgärd utan hänvisning till MT.',
