@@ -133,15 +133,29 @@ Den ansvariga lägger in tillverkarens bruksanvisningar under **Manualer**, som 
 Så går det till med flera filer:
 
 1. **Välj filerna** eller dra dem till sidan. Varje fil får ett eget kort med eget förlopp. De läses en i taget, och under tiden går det att rätta korten som är klara.
-2. **Appen föreslår vilken enhet manualen hör till** (`matchDevice`). Enhetens modell eller namn ska stå i filnamnet eller på manualens två första sidor, och tillverkaren också. Tillverkaren behövs inte när en tydlig modell, till exempel `cardio12`, står i filnamnet. Kan flera enheter stämma väljs ingen, och den ansvariga pekar ut rätt enhet. Stämmer ingen föreslås en ny enhet.
+2. **Appen föreslår vilken enhet manualen hör till** (`matchDevice`). Enhetens modell eller namn ska stå i filnamnet eller på manualens två första sidor, och tillverkaren också. Tillverkaren behövs inte när en tydlig modell, till exempel `cardio12`, står i filnamnet. Kan flera modeller stämma väljs ingen, och den ansvariga pekar ut rätt enhet. Är enheterna likadana väljs en av dem, och de andra föreslås på samma kort. Stämmer ingen föreslås en ny enhet.
 3. **Version, utgivningsdatum och språk** fylls i när de står i manualen. Kortet säger vad som saknas. AI:n fyller i uppgifter och tolkar skannade sidor (OCR) bara när den ansvariga trycker på knappen.
-4. **Spara** visar först en lista över vilken enhet varje manual hör till, och vilken version den ersätter. Inget sparas före det.
+4. **Spara** visar först en lista över vilka enheter varje manual hör till, och vilken version den ersätter. Inget sparas före det.
 
 **Ett fel i en fil stoppar aldrig de andra.** Felet står på filens eget kort och säger vad som går att göra, till exempel när filen är skadad, lösenordsskyddad eller tom. Går en manual inte att spara tas det som hann sparas bort igen, och de andra sparas ändå. Bara när lagringen är full stannar resten.
 
 Filerna finns i minnet tills de är sparade. De ligger kvar när man byter sida i appen, men försvinner när webbläsarfliken stängs. Webbläsaren frågar därför först.
 
 **Appen går att använda medan en stor manual läses in.** Guiden har knappen **Använd appen under tiden**. Filen läses eller tolkas då klart på sidan för flera manualer, och det som redan är ifyllt följer med. När den är klar kommer en avisering med en länk dit. Manualer visar också att arbetet pågår.
+
+### En manual för flera enheter
+
+Fem likadana pumpar har samma bruksanvisning. Den laddas upp en gång och kopplas till alla fem (`src/js/19-share.js`):
+
+- **Vid uppladdningen** föreslår appen alla enheter av samma modell, och de som redan har samma manual. Den ansvariga väljer vilka som ska få den nya. Alla förslag är valda från början, utom enheter med en annan manual som är lika ny eller nyare. Innan något sparas står det hur många apparatkörkort som behöver göras om och hur många kompetensintyg som slutar gälla.
+- **En ny version** ersätter den gamla på alla enheter som är valda, på en gång. Går det inte att spara får alla enheter tillbaka det de hade.
+- **På enhetens sida**, fliken Manual, står vilka andra enheter som har samma manual. Ansvariga har där knapparna **Välj enheter**, som kopplar enheter till och från, och **Lägg till en likadan enhet**, som inte behöver någon fil. En enhet utan manual har knappen **Använd en manual som redan finns**.
+- **En enhet som kopplas bort** blir utan manual, och de andra påverkas inte. Dess kurs och kompetensintyg ligger kvar och gäller igen om enheten får tillbaka samma uppladdning. En manual tas bort först när ingen enhet har den.
+- **Samma fil igen** sparas inte en gång till. Är texten, versionen och datumet desamma kopplas enheterna till manualen som redan finns. Kompetensintygen för enheterna som redan hade den fortsätter att gälla.
+
+Larmregistret och snabbkortet hör till manualen och är gemensamma. Tips, felanmälningar, kurser och kompetensintyg gäller varje enhet för sig. En fråga till alla manualer söker igenom en delad manual en gång, och källan heter då till exempel "Infusionspump Flow 300 och 4 till".
+
+Två enheter är av samma modell när tillverkaren och modellen är desamma (`likeModel`). Saknas modellen på den ena jämförs namnet. Enheten pekar på sin manual med fältet `manualId` (`manualMap` i `src/js/02-store.js`). Enheter från äldre versioner av appen saknar fältet och har kvar sin manual som förut.
 
 ## Stora manualer
 
@@ -159,7 +173,7 @@ Hur lång tid allt tar mäts med `test/matning.mjs`, se "Tester".
 AI:n skriver aldrig någon egen text till personalen, varken i molnet eller lokalt. Svaret är alltid tillverkarens egen text ur bruksanvisningen.
 
 - Manualen delas i stycken och rader, och varje rad får ett id (`[S12]`). Modellen svarar bara med status och vilka id:n som besvarar frågan (`askExcerpt` i `src/js/04-ai.js`). Cleamu visar sedan styckena ordagrant, med de valda raderna markerade och varningarna i samma avsnitt intill.
-- Varje utdrag har en källrad med enhet, manual, version, sida och avsnitt. Ett tryck öppnar sidan i källvisaren.
+- Varje utdrag har en källrad med enhet, manual, version, sida och avsnitt. Ett tryck öppnar sidan i källvisaren. Har flera enheter samma manual kommer varje utdrag bara en gång.
 - **Står svaret inte i manualen** visar Cleamu ingen AI-text, bara den fasta raden "Inget utdrag i manualen besvarar frågan", de närmaste sökträffarna och kontakt till MT. En fråga om en viss patient (dosering, inställningar) får en fast rad som hänvisar till ordination och lokala rutiner.
 - Ett okänt id, fler än åtta id:n, ogiltig JSON eller ett tekniskt fel ger sökning utan AI, med manualens bäst matchande sidor.
 - Ryms en enhets manual skickas hela manualen (molnet upp till 60 000 tecken, lokalt efter serverns kontext). Annars skickas de stycken som matchar frågan bäst.
@@ -177,7 +191,8 @@ Appen är en prototyp och får inte användas kliniskt eller med patientuppgifte
 - **Patientfrågor:** tydliga frågor om en viss patient ("min patient", "säng 4", "ska patienten ha") stoppas av ett mönster på svenska och engelska (`CLINICAL_RE`) innan något annat körs. Andra patientfrågor avgör modellen, och då kan sökträffar ha visats medan den arbetade. Frågetexten sparas inte i loggen i något av fallen, och inte heller om någon flaggar svaret. En fråga om en viss patient kan i sällsynta fall få handlingsinriktade utdrag.
 - **Frågor på ett annat språk än manualens** hittar oftast rätt sida, men inte lika säkert som frågor på samma språk. Ett ord som saknas i ordlistan söks som det är skrivet, och hittas då sällan utan AI. Ordlistan och språkvalet för manualer gäller svenska och engelska. En manual på ett tredje språk söks med frågans egna ord.
 - **Osynlig text i PDF:er** (till exempel ett dolt textlager) läses in som manualtext och kan visas i utdrag, fast den inte syns på originalsidan. Källvisaren visar den inlästa texten, inte bilden av sidan.
-- **Uppladdning av flera manualer:** vilken enhet manualen hör till är ett förslag och kan vara fel, så den ansvariga ska kontrollera listan innan något sparas. En enhet har en manual. Gäller samma manual flera enheter laddas den upp en gång per enhet, i var sin omgång.
+- **Uppladdning av flera manualer:** vilken enhet manualen hör till är ett förslag och kan vara fel, så den ansvariga ska kontrollera listan innan något sparas. En enhet har en manual.
+- **En manual för flera enheter:** likadana enheter hittas på tillverkare, modell och namn. Är modellen skriven på två sätt, som "Flow 300" och "F300", föreslås enheten inte. Den går att koppla till efteråt, under **Välj enheter**. Kurser och kompetensintyg gäller en enhet i taget, så fem likadana pumpar behöver fem kurser. Manualer som laddades upp en gång per enhet innan den här funktionen fanns slås inte ihop av sig själva. De blir en gemensam när nästa version laddas upp.
 - **Inläsningen kräver att sidan är öppen.** Byter man flik fortsätter den, men en telefon kan pausa den när skärmen är låst. Då går den vidare när telefonen väcks.
 - **OCR-sidor** är tolkade maskinellt. De märks "OCR" i utdrag, sökträffar, varningar, larmuppslag och kopior, men texten kan ändå avvika från originalsidan.
 - **Skannade sidor** skickas som bilder till AI:n för OCR (molnet) innan personnummer kan maskeras.
@@ -207,7 +222,7 @@ Ett apparatkörkort är en kort kurs om en enhet, gjord ur enhetens bruksanvisni
 - **Granskning:** en ny kurs är ett utkast. Den ansvariga kan ändra frågor, alternativ, rätt svar och citat, flytta och ta bort moduler och välja vilka avdelningar som ska ha körkortet. Kursen kan bara godkännas när alla kontroller är gröna. Ändringar i en godkänd kurs gör den till ett utkast igen.
 - **Provet** kräver minst 80 % rätt (`passMark`, avrundat uppåt: 7 av 8). Efter varje svar visas rätt alternativ och citatet ur manualen. Kursen fungerar i mobilen och i mörkt läge.
 - **Kompetensintyget** sparar bara namn, avdelning, enhet, manualversion, datum och giltighetstid, inte provresultatet. Det kan hämtas som PDF (jsPDF), också när namnet har bokstäver som PDF-typsnittet saknar, till exempel ş, ł och č (`pdfPut` i `src/js/08-files.js` ritar dem som bild). Händelseloggen sparar att ett intyg har utfärdats, men inte för vem. Kan visningen inte spara säger appen det, och i fristående läge säger den att intyget bara finns i den här webbläsaren. Giltighetstiden är 12 månader och ställs in under Inställningar, eller per kurs.
-- **Ny manualversion:** kursen och intygen hör till en viss uppladdning av manualen (`rev`, från `manRev` i `src/js/01-util.js`). För en uppladdad manual är det uppladdningstiden. Exempelmanualerna har i stället ett fast tal som räknas ur texten, eftersom deras uppladdningstid räknas om från dagens datum varje gång appen startar. Snabbkort och svar använder samma `rev`. När en ny version laddas upp blir intygen "Ogiltigt efter ny manual", kursen döljs för personalen tills den har skapats om och godkänts, och uppladdningen visar hur många intyg som slutade gälla. Personalen ser det under Mina intyg och på startsidan.
+- **Ny manualversion:** kursen och intygen hör till en viss uppladdning av manualen (`rev`, från `manRev` i `src/js/01-util.js`). För en uppladdad manual är det uppladdningstiden. Exempelmanualerna har i stället ett fast tal som räknas ur texten, eftersom deras uppladdningstid räknas om från dagens datum varje gång appen startar. Snabbkort och svar använder samma `rev`. När en ny version laddas upp blir intygen "Ogiltigt efter ny manual", kursen döljs för personalen tills den har skapats om och godkänts, och uppladdningen visar hur många intyg som slutade gälla. Har flera enheter samma manual gäller det alla enheter som får den nya versionen. Personalen ser det under Mina intyg och på startsidan.
 - **Status i matrisen:** Giltigt, Går ut inom 30 dagar, Utgånget, Ogiltigt efter ny manual, Saknas (kursen krävs för avdelningen men intyg saknas) och streck (krävs inte). Matrisen filtreras per avdelning och kan hämtas som CSV och PDF.
 - **Påminnelser** (`src/js/18-reminders.js`): appen visar när ett intyg går ut inom 30 dagar, har gått ut eller har slutat gälla efter en ny manual. Den skickar inga mejl.
   - *Personalen* ser antalet på startsidan och vid Apparatkörkort i menyn (under **Mer** i mobilen). Vilka det gäller står överst i Mina intyg, inte på startsidan, för den kan kollegor se på en delad dator. Där räknas också kurser som krävs för avdelningen men inte är gjorda. Påminnelserna börjar när personen har fyllt i sitt namn under Apparatkörkort.
@@ -262,7 +277,7 @@ Personalen kan fotografera apparaten, typskylten eller displayen med ett larm (`
    - Står larmtexten (till exempel OCKLUSION NEDSTRÖMS) vid en enda kod i larmregistret används den koden. Det rättar också en felläst kod.
 7. **Resultat:**
    - Hittas apparaten och syntes en larmkod öppnas larmläget med koden och apparaten ifyllda. Utan kod öppnas apparatens sida.
-   - Kan flera apparater stämma får personen välja.
+   - Kan flera apparater stämma får personen välja. Är de fler än sex finns alla i en lista.
    - Hittas ingen säger Cleamu det och visar förslag från samma tillverkare och en lista för att välja apparat själv. Det går också att söka koden i alla manualer.
 
 **Integritet:** bilden sparas aldrig. Den finns bara i minnet medan dialogen är öppen och glöms när den stängs. Avläsningen sparas inte heller. Larmuppslaget som följer loggas som vanligt, anonymt. Bilden lämnar ändå enheten: den skickas till AI-tjänsten för avläsning.
@@ -280,7 +295,7 @@ När svaret inte räcker gör personalen en felanmälan till MT (`src/js/14-tick
 - knappen **Anmäl till MT** på enhetens sida.
 
 **Förifyllt:**
-- Enhet. Är den okänd, till exempel efter en fråga i alla manualer, väljer personen enhet i formuläret.
+- Enhet. Är den okänd, till exempel efter en fråga i alla manualer, väljer personen enhet i formuläret. Enheterna som svaret gäller står först i listan. Har flera enheter samma manual väljs ingen av dem i förväg.
 - Serie- eller inventarienummer (fritext, från enhetens inventarienummer).
 - Avdelning: personens egen om den är inlagd, annars enhetens.
 - Larm- eller felkod och en kort beskrivning: personens fråga eller larmkoden. Knappen på enhetens sida hämtar dem ur den senaste larmkoden eller frågan i enhetens chatt, om den inte är löst. En fråga som fick svar ur manualen tas bara med när personen har svarat Nej.
@@ -375,7 +390,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Språkfilerna i lis
 | `src/lang/sv.js`, `src/lang/en.js` | Gränssnittets texter, en fil per språk med samma nycklar |
 | `src/js/00-standalone.js` | Fristående läge: lagring, AI, diktering och nedladdning utan Claude |
 | `src/js/01-util.js` | Hjälpfunktioner, texter på valt språk (`T`, och `tx` för text som sparas), säker HTML-mall, dialoger, fokus och uppläsning för skärmläsare |
-| `src/js/02-store.js` | Lagring (artefaktens databas eller minne), exempeldata per språk, loggar |
+| `src/js/02-store.js` | Lagring (artefaktens databas eller minne), vilken manual varje enhet har, exempeldata per språk, loggar |
 | `src/js/03-text.js` | Textsökning (BM25), också med frågan på ett annat språk än manualen, citatkontroll, larmkoder, personnummerspärr |
 | `src/js/04-ai.js` | Alla AI-anrop: frågor, larm, snabbkort, OCR, fotoavläsning, röstinmatning |
 | `src/js/05-ui.js` | Chatt, källvisare, larmkort och MT-kort med knappen Anmäl till MT |
@@ -392,6 +407,7 @@ Det bygger en enda fil, `dist/index.html`, av allt i `src/`. Språkfilerna i lis
 | `src/js/16-batch.js` | Flera manualer på en gång: ett kort per fil, förslag på enhet, köerna för läsning och AI |
 | `src/js/17-words.js` | Ordlistan för frågor på ett annat språk än manualens |
 | `src/js/18-reminders.js` | Påminnelser om kompetensintyg: personalens egna på startsidan, och de ansvarigas lista och ruta i Översikt |
+| `src/js/19-share.js` | En manual för flera enheter: vilka som är likadana, rutan där man väljer enheter, koppla till och från |
 | `src/js/99-start.js` | Startar appen, när alla andra filer har lästs in |
 
 ## Namnet
@@ -438,7 +454,7 @@ node run.mjs
 - `node run.mjs sprak` och `node run.mjs engelska` kör testerna för språken.
 - `DEL=1/4 node run.mjs` kör en fjärdedel av testerna. Kör `DEL=1/4` till `DEL=4/4` samtidigt i var sitt fönster så blir sviten klar snabbare. I PowerShell: `$env:DEL='1/4'; node run.mjs`.
 
-**Mobilen.** Testerna `mobil-*` visar appen i en telefon som är 360 px bred. Varje sida, flik, dialog och läge är en rad i `test/mobil.mjs`, drygt 130 stycken. Var och en sparas som en skärmbild (`test/shots/mobil-<namn>.png`) och mäts:
+**Mobilen.** Testerna `mobil-*` visar appen i en telefon som är 360 px bred. Varje sida, flik, dialog och läge är en rad i `test/mobil.mjs`, knappt 150 stycken. Var och en sparas som en skärmbild (`test/shots/mobil-<namn>.png`) och mäts:
 
 - allt som går att trycka på, utom länkar mitt i en mening, är minst 44 x 44 px och täcks inte av något annat
 - inget sticker ut utanför skärmen, måste dras i sidled eller är avklippt
