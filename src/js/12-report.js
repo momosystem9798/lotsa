@@ -111,7 +111,6 @@ async function reportRows() {
 const REP = { days: 90, from: '', to: '', st: null, prev: null };
 /* Antal dagar bakåt. 0 är en egen period. */
 const REP_PRESETS = [30, 90, 180, 365, 0];
-const dayStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const addDays = (t, k) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime(); };
 const dm = t => { const d = new Date(t); return `${d.getDate()} ${monthName(d)}`; };
 /* Perioden slutar nu (förval) eller vid midnatt efter den valda slutdagen. */

@@ -167,6 +167,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .h1{font-size:30px;font-weight:800;letter-spacing:-.025em}
 .h2{font-size:20px;font-weight:700}
 .h3{font-size:16.5px;font-weight:700}
+.h2 small,.h3 small{display:block;margin-top:3px;color:var(--ink-3);font:400 14px/1.4 var(--font-body);letter-spacing:0;text-wrap:wrap}
 .lead{font-size:18px;color:var(--ink-2);max-width:62ch}
 .page-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:20px}
 .page-head .h1{margin-right:auto}
@@ -257,6 +258,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .notice .linkbtn .ic{margin:0 5px 0 0;vertical-align:-3px}
 .notice .btn{margin-top:8px}
 .notice .muted,.notice .hint,.mtcard .muted{color:var(--ink-2)}
+.notice+.rows{margin-top:12px}
 .empty{padding:28px 20px;border:1px dashed var(--line-2);border-radius:var(--r-l);text-align:left;color:var(--ink-2);display:grid;gap:10px;justify-items:start}
 .empty .h3{color:var(--ink)}
 .phi{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink-3)}
@@ -269,6 +271,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
 .panel-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
 .panel-h .h3,.panel-h .h2{margin-right:auto}
+.panel-h .devic+.h3{flex:1 1 180px} /* namnet stannar bredvid ikonen när märket och knappen hamnar på en egen rad */
 .rows{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
 .row{display:flex;align-items:center;gap:14px;padding:13px 16px;border-top:1px solid var(--line);position:relative}
 .row:first-child{border-top:0}
@@ -334,13 +337,14 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .quick .ic{color:var(--brand-strong)}
 .quick small{display:block;font-weight:400;font-size:13.5px;color:var(--ink-3);margin-top:2px}
 @media (max-width:900px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
-.todo a{display:grid;gap:2px;padding:14px 18px;color:var(--ink);text-decoration:none;border-left:1px solid var(--line)}
-.todo a:first-child{border-left:0}
+/* Sex rutor på en rad, två rader eller i mobilen tre. Linjerna mellan dem ligger till vänster och ovanför, och ytterkanten klipps bort. */
+.todo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
+.todo a{display:grid;gap:2px;align-content:start;margin:-1px 0 0 -1px;padding:14px 18px;color:var(--ink);text-decoration:none;border:solid var(--line);border-width:1px 0 0 1px}
 .todo a:hover{background:var(--brand-soft)}
 .todo b{font-size:26px;line-height:1.1;font-weight:800}
 .todo span{color:var(--ink-2);font-size:14.5px}
-@media (max-width:640px){.todo a{border-left:0;border-top:1px solid var(--line)}.todo a:first-child{border-top:0}}
+@media (max-width:1180px){.todo{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.todo{grid-template-columns:repeat(2,minmax(0,1fr))}.todo a{padding-inline:14px}}
 
 /* ---------- Enhetssida ---------- */
 .back{display:inline-flex;align-items:center;gap:4px;color:var(--ink-2);text-decoration:none;font-weight:600;font-size:15px;margin-bottom:12px}
@@ -927,6 +931,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .intro{position:relative;padding-right:56px}
 .intro-x{position:absolute;top:8px;right:8px}
 .dash-col{display:grid;gap:16px;align-content:start}
+#dashRenew .rowflex{flex-wrap:nowrap} /* märket är bara ett tal och får alltid plats till höger */
 .dev-actions{flex-wrap:wrap}
 .dev-actions .btn{white-space:nowrap}
 
@@ -990,6 +995,7 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
   .row.wrap-s:not(:has(>.devic)) .row-meta{padding-left:0}
   .row.wrap-s .row-meta>.ic{margin-left:auto}
   .row.wrap-s .row-meta:has(>.ic:only-child){width:auto;padding-left:0}
+  .row.wrap-s .row-meta .badge{white-space:normal;border-radius:13px} /* ett långt märke får två rader när texten är förstorad */
   .solved-q,.solved.is-no .grow{flex:1 1 100%;margin:0}
   .pair{flex:1 1 100%}
   .pair .btn{flex:1 1 auto;padding-inline:8px}

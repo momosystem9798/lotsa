@@ -106,12 +106,13 @@ const allDepts = () => memo('allDepts', () => [...new Set([...depts(), ...people
 /* En känd avdelning skriven med annan skiftläge får den stavning som redan används, så att den inte blir två. */
 const knownDept = (s, list = allDepts()) => { const k = normKey(s); return list.find(x => normKey(x) === k) || kstr(s); };
 const meKey = () => (S.prefs.me && S.prefs.me.name ? personKey(S.prefs.me.name, S.prefs.me.dept) : '');
-/* Den inloggades kurser: de som krävs för avdelningen och de som personen har intyg för. */
+/* Den inloggades kurser: de som krävs för avdelningen och de som personen har intyg för. Det som behöver göras står först. */
 function myStatuses() {
   const key = meKey();
   if (!key) return [];
   const p = { key, dept: S.prefs.me.dept };
-  return courses().map(c => ({ c, d: deviceById(c.deviceId), st: cellStatus(p, c) })).filter(x => x.d && x.st.key !== 'none');
+  return courses().map(c => ({ c, d: deviceById(c.deviceId), st: cellStatus(p, c) })).filter(x => x.d && x.st.key !== 'none')
+    .sort((a, b) => byDue(a.st, b.st) || byText(a.d.name, b.d.name));
 }
 function personIssue(name, dept) {
   if (!name || !dept) return T('course.person.empty');
@@ -349,18 +350,19 @@ function meTpl() {
       <form class="formgrid" data-form="me">
         <div class="field"><label for="meName">${T('common.name')}</label><input class="input" id="meName" name="name" autocomplete="name" maxlength="80" required></div>
         <div class="field"><label for="meDept">${T('common.dept')}</label><input class="input" id="meDept" name="dept" list="meDepts" maxlength="60" required><datalist id="meDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
-        <div class="field full"><div class="rowflex"><button class="btn btn-primary">${T('course.showMine')}</button><span class="hint">${T('course.onlyName')}</span></div></div>
+        <div class="field full"><div class="rowflex"><button class="btn btn-primary">${T('course.showMine')}</button><span class="hint">${T('remind.signUp')} ${T('course.onlyName')}</span></div></div>
       </form></div>`;
   }
   const rows = myStatuses();
   return html`<div class="panel"><div class="panel-h"><h2 class="h3">${T('course.myCerts')}</h2><span class="small muted">${me.name}, ${me.dept}</span><button class="btn btn-s btn-quiet" data-act="meForget">${T('course.changePerson')}</button></div>
     ${rows.length ? html`<div class="rows">${rows.map(myRowTpl)}</div>` : html`<p class="muted">${T('course.noCerts', { dept: me.dept })}</p>`}</div>`;
 }
+/* En egen kurs i Mina intyg. */
 function myRowTpl({ c, d, st }) {
   const z = st.z, live = courseLive(c);
   const sub = z ? T('course.passedOn', { date: fmtDate(z.at), version: z.version || T('card.theManual') }) + ' ' + (st.key === 'invalid' ? T('course.redoNew') : st.key === 'expired' ? T('course.expired') : T('course.validTo', { date: fmtDate(z.validUntil) })) : T('course.requiredFor', { depts: S.prefs.me.dept });
   return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><strong>${d.name}</strong><span class="row-sub">${sub}</span></div>
-    <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>
+    <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span>
       ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}${srFor(d.name)}</button>` : ''}
       ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}${srFor(d.name)}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
 }
@@ -372,7 +374,7 @@ function courseListTpl() {
     const st = key ? cellStatus({ key, dept: S.prefs.me.dept }, c) : null;
     return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main">${live ? html`<a class="tile-name" href="#kurs-${d.id}"><span class="stretch"></span>${d.name}</a>` : html`<strong>${d.name}</strong>`}
       <span class="row-sub">${live ? T('course.size', { ...sizeOf(c), min: courseMinutes(c), version: c.version || T('card.theManual') }) : T('course.updatingInfo')}${neededBy(c)}</span></div>
-      <div class="row-meta">${st && st.key !== 'none' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}${live ? icon('right') : html`<span class="badge b-warn">${icon('clock')}${T('course.beingUpdated')}</span>`}</div></div>`;
+      <div class="row-meta">${st && st.key !== 'none' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span>` : ''}${live ? icon('right') : html`<span class="badge b-warn">${icon('clock')}${T('course.beingUpdated')}</span>`}</div></div>`;
   })}</div>`;
 }
 FORM.me = f => {
@@ -385,12 +387,6 @@ FORM.me = f => {
 ACT.meForget = () => { S.prefs.me = null; savePrefs(); drawMe(); $('#meName').focus(); emit(); };
 /* Ritas direkt: så länge ett fält i rutan har fokus ritar update inte om den. */
 const drawMe = () => { const el = $('#kkMe'); if (el) repaint(el, meTpl()); };
-/* Påminnelse på Hem när den egna personens intyg behöver förnyas eller saknas. */
-function myCourseNotice() {
-  const due = myStatuses().filter(x => x.st.key !== 'ok');
-  if (!due.length) return '';
-  return html`<section class="sect"><div class="notice warn">${icon('award')}<div><strong>${T('certs.todo')}</strong>${due.map(x => `${x.d.name}: ${x.st.label.toLowerCase()}`).join('. ')}.<br><a class="btn btn-s" href="#korkort">${T('certs.toCourses')}</a></div></div></section>`;
-}
 /* Knappen på enhetens sida. */
 function courseBtn(d) {
   if (isAdmin()) return manualFor(d) ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${icon('award', 'ic-s')}${T('common.licence')}</a>` : '';
@@ -618,21 +614,25 @@ V.kompetens = {
   update() {
     const body = $('#kompBody');
     if (!body) return;
-    const todo = courseTodo();
-    repaint($('#kompTabs'), [['intyg', T('certs.tabCerts'), 0], ['kurser', T('certs.tabCourses'), todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
+    /* Kurserna väntar på ansvarig, så den siffran är röd. Intygen förnyas av personalen. */
+    const tabs = [['intyg', T('certs.tabCerts'), 0], ['fornya', T('remind.tab'), renewN(renewals())], ['kurser', T('certs.tabCourses'), courseTodo(), 'hot']];
+    repaint($('#kompTabs'), tabs.map(([k, l, n, hot]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num ${hot || ''}">${n}</span>` : ''}</button>`));
     linkTabs($('#kompTabs'), body);
-    repaint(body, UI.kompTab === 'kurser' ? coursesAdminTpl() : matrixTpl());
+    repaint(body, { fornya: renewTpl, kurser: coursesAdminTpl, intyg: matrixTpl }[UI.kompTab]());
   }
 };
 ACT.kompTab = el => { UI.kompTab = el.dataset.tab; V.kompetens.update(); };
 ACT.kompDept = el => { UI.kompDept = el.dataset.dept; V.kompetens.update(); };
+/* Filtret på avdelning i flikarna Intyg och Att förnya. count ger antalet på en avdelning, eller på alla när den är tom. */
+function deptChips(count) {
+  const chip = (v, label) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${count(v)}</span></button>`;
+  return html`<div class="chips" role="group" aria-label="${T('certs.filter')}">${chip('', T('certs.all'))}${[...new Set(people().map(p => p.dept))].sort(byText).map(x => chip(x, x))}</div>`;
+}
 function matrixTpl() {
-  const { cols, rows } = matrixRows(UI.kompDept), ps = people(), ds = [...new Set(ps.map(p => p.dept))].sort(byText);
-  const counts = {};
+  const { cols, rows } = matrixRows(UI.kompDept), ps = people(), counts = {};
   rows.forEach(r => r.cells.forEach(s => { counts[s.key] = (counts[s.key] || 0) + 1; }));
-  const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${n}</span></button>`;
   return html`<div class="ktools">
-      <div class="chips" role="group" aria-label="${T('certs.filter')}">${chip('', T('certs.all'), ps.length)}${ds.map(x => chip(x, x, ps.filter(p => p.dept === x).length))}</div>
+      ${deptChips(dept => (dept ? ps.filter(p => p.dept === dept) : ps).length)}
       <div class="rowflex"><button class="btn btn-s" data-act="kompAdd">${icon('plus', 'ic-s')}${T('certs.addPerson')}</button><button class="btn btn-s" data-act="kompCsv">${icon('download', 'ic-s')}${T('certs.csv')}</button><button class="btn btn-s" data-act="kompPdf">${icon('download', 'ic-s')}${T('certs.pdf')}</button></div></div>
     <div class="kstats" role="list" aria-label="${T('certs.perStatus')}">${['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => html`<span class="badge ${CERT_ST[k].cls}" role="listitem">${icon(CERT_ST[k].ic)}${CERT_ST[k].label}: <b class="num">${counts[k] || 0}</b></span>`)}</div>
     ${!cols.length ? html`<div class="empty"><h2 class="h3">${T('certs.noCourses')}</h2><p>${T('certs.noCoursesInfo')}</p></div>`

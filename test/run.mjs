@@ -443,6 +443,83 @@ await test('kursdata-enhet', async () => {
   expect(K.knownDept('  avdelning  24 ') === 'Avdelning 24' && K.knownDept('Rehab') === 'Rehab' && K.knownDept('') === '', 'en känd avdelning får den stavning som redan används');
 });
 
+/* Påminnelserna om kompetensintyg: vilka intyg som kommer med, hur många dagar som är kvar och i vilken ordning de står.
+   Testet ställer klockan. I Sverige börjar sommartiden den 28 mars 2027 och slutar den 31 oktober, och då har dygnet 23
+   eller 25 timmar. */
+await test('paminnelser-enhet', async () => {
+  const zone = process.env.TZ;
+  process.env.TZ = 'Europe/Stockholm';
+  try {
+    const run = appBox(['01-util', '02-store', '03-text', '04-ai', '05-ui', '11-courses', '17-words', '18-reminders']), json = js => JSON.parse(run(`JSON.stringify(${js})`));
+    run(`globalThis.start = Date.now();
+      globalThis.clock = t => { Date.now = () => t; };
+      globalThis.put = (path, doc) => { MEM.set(path, doc); dataRev++; };
+      globalThis.show = code => { setLang(code); useDemo(code); applySettings(); };
+      globalThis.left = (now, until) => { clock(new Date(now).getTime()); return certLabel({ ...CERT_ST.soon, z: { validUntil: new Date(until).getTime() } }); };`);
+    /* Dagarna räknas i kalendern och inte i timmar. */
+    for (const [now, until, sv, en] of [
+      ['2027-01-10T23:50', '2027-01-10T23:55', 'Går ut i dag', 'Expires today'],
+      ['2027-01-10T23:50', '2027-01-11T00:10', 'Går ut i morgon', 'Expires tomorrow'],
+      ['2027-01-10T00:10', '2027-01-12T23:50', 'Går ut om 2 dagar', 'Expires in 2 days'],
+      ['2027-03-27T12:00', '2027-03-29T08:00', 'Går ut om 2 dagar', 'Expires in 2 days'],
+      ['2027-10-30T08:00', '2027-11-01T12:00', 'Går ut om 2 dagar', 'Expires in 2 days'],
+      ['2027-01-01T08:00', '2027-01-31T08:00', 'Går ut om 30 dagar', 'Expires in 30 days']
+    ]) for (const [code, want] of [['sv', sv], ['en', en]]) {
+      const got = run(`setLang('${code}'); left('${now}', '${until}')`);
+      expect(got === want, `${now} till ${until}: ${got} i stället för ${want}`);
+    }
+    /* Exempeldatan: samma intyg som i matrisen, för varje avdelning och på båda språken. Klockan går utan att något
+       ändras i datan, och då får inget gammalt resultat ligga kvar. */
+    const both = dept => `(() => { const n = {}; matrixRows(${dept}).rows.forEach(r => r.cells.forEach(s => { n[s.key] = (n[s.key] || 0) + 1; })); const list = renewals(${dept}), key = k => list.flatMap(g => g.list).filter(s => s.key === k).length; return [['soon', 'expired', 'invalid'].map(k => n[k] || 0), ['soon', 'expired', 'invalid'].map(key), renewN(list), sum(list.map(g => g.lost))]; })()`;
+    for (const code of LANG_CODES) {
+      run(`clock(start); show('${code}')`);
+      for (const days of [0, 10, 45, 400]) {
+        run(`clock(start + ${days} * 864e5)`);
+        for (const dept of ['', ...json('allDepts()')]) {
+          const [matrix, mine, n, lost] = json(both(JSON.stringify(dept))), [soon, expired, invalid] = matrix;
+          expect(mine.join() === matrix.join() && n === soon + expired + invalid && lost === expired + invalid, `${code}, efter ${days} dagar, ${dept || 'alla'}: matrisen har ${matrix}, påminnelserna ${mine}, ${n} varav ${lost} inte gäller`);
+          if (!dept && !days) expect(matrix.join() === '3,2,6', 'exempeldatan har tre som snart går ut, två utgångna och sex ogiltiga: ' + matrix);
+          if (!dept && days === 400) expect(expired > 20 && !soon, 'efter 400 dagar har alla gått ut: ' + matrix);
+        }
+      }
+    }
+    /* Egna enheter utan exempeldata. Kursen för B väntar på en ny granskning, C har ingen kurs och X är borttagen. */
+    run(`clock(new Date('2027-02-01T12:00').getTime()); show('sv'); put('settings/app', { demoMode: false }); applySettings();
+      for (const [k, rev, depts] of [['a', 10, []], ['b', 9, []], ['c', 0, []], ['d', 10, ['IVA']], ['e', 10, []]]) {
+        put('devices/' + k, { name: 'Pump ' + k.toUpperCase(), category: 'pump' });
+        put('manuals/m-' + k, { deviceId: k, title: 'Manual', version: 'Utgåva 2', bundled: false, uploadedAt: 10, pages: [{ n: 1, text: 'Text' }] });
+        if (rev) put('courses/c-' + k, { deviceId: k, status: 'approved', rev, version: 'Utgåva 2', depts, modules: [], questions: [] });
+      }
+      globalThis.cert = (id, name, dept, deviceId, days, more) => put('certs/' + id, { name, dept, deviceId, rev: 10, version: 'Utgåva 2', at: Date.now() - 864e5 * 100, validUntil: Date.now() + 864e5 * days, ...more });
+      cert('1', 'Ada', 'IVA', 'a', -20, { at: 1 }); cert('2', 'Ada', 'IVA', 'a', 200);
+      cert('3', 'Eva', 'IVA', 'a', 200, { rev: 9 }); cert('4', 'Bo', 'IVA', 'a', -1);
+      cert('5', 'Cia', 'IVA', 'a', 20); cert('6', 'Fia', 'Rehab', 'a', 3); cert('7', 'Dan', 'iva', 'a', 3);
+      cert('8', 'Ada', 'IVA', 'b', 200, { rev: 9 }); cert('9', 'Ada', 'IVA', 'c', -1); cert('10', 'Ada', 'IVA', 'x', -1);
+      cert('11', 'Cia', 'IVA', 'e', 200);`);
+    const groups = (dept = '') => json(`renewals('${dept}').map(g => [g.d.name, g.live, renewSum(g), g.list.map(s => s.z.name + ' ' + s.key).join()])`);
+    expect(JSON.stringify(groups()) === JSON.stringify([
+      ['Pump B', false, '1 gäller inte längre', 'Ada invalid'],
+      ['Pump A', true, '2 gäller inte längre, 3 går ut inom 30 dagar', 'Bo expired,Eva invalid,Dan soon,Fia soon,Cia soon']
+    ]), 'en enhet vars kurs väntar står först, och på enheten den som har mest bråttom: ' + JSON.stringify(groups()));
+    expect(groups('IVA')[1][3] === 'Bo expired,Eva invalid,Dan soon,Cia soon' && groups('Rehab').length === 1 && groups('Rehab')[0][2] === '1 går ut inom 30 dagar', 'avdelningen filtrerar, oavsett stora och små bokstäver: ' + JSON.stringify([groups('IVA'), groups('Rehab')]));
+    /* Personens egen lista: det som inte gäller, kursen som saknas, det som snart går ut och sist det som gäller. */
+    const mine = (name, dept = 'IVA') => json(`(() => { S.prefs.me = { name: '${name}', dept: '${dept}' }; return [myStatuses().map(x => x.d.name + ' ' + x.st.key).join(), staffCounts().korkort]; })()`);
+    expect(mine('Eva').join('|') === 'Pump A invalid,Pump D missing|2', 'Eva: ' + mine('Eva'));
+    expect(mine('Cia').join('|') === 'Pump D missing,Pump A soon,Pump E ok|2', 'Cia: ' + mine('Cia'));
+    expect(mine('cia', 'iva').join('|') === mine('Cia').join('|') && mine('Fia', 'Rehab').join('|') === 'Pump A soon|1' && mine('Gun', 'Rehab').join('|') === '|0', 'namnet känns igen oavsett stora och små bokstäver, och den som inte behöver något får ingen påminnelse');
+    expect(run(`S.prefs.me = null; staffCounts().korkort + String(myDueTpl())`) === '0', 'ingen påminnelse utan namn');
+    /* Gränsen är 30 dagar, och ett förnyat intyg försvinner ur listorna. */
+    run(`cert('12', 'Hal', 'Rehab', 'e', 30); cert('13', 'Ida', 'Rehab', 'e', 30, { validUntil: Date.now() + 864e5 * 30 + 1 });`);
+    expect(groups('Rehab')[1][3] === 'Hal soon', 'gränsen är 30 dagar: ' + JSON.stringify(groups('Rehab')));
+    run(`cert('14', 'Bo', 'IVA', 'a', 365, { at: Date.now() }); cert('15', 'Cia', 'IVA', 'a', 365, { at: Date.now() });`);
+    expect(groups('IVA')[1][3] === 'Eva invalid,Dan soon' && mine('Cia').join('|') === 'Pump D missing,Pump A ok,Pump E ok|1', 'förnyade intyg är borta: ' + JSON.stringify([groups('IVA'), mine('Cia')]));
+    /* En ny manual: alla intyg för enheten slutar gälla, och enheten väntar på en ny kurs. */
+    run(`put('manuals/m-a', { deviceId: 'a', title: 'Manual', version: 'Utgåva 3', bundled: false, uploadedAt: 11, pages: [{ n: 1, text: 'Text' }] })`);
+    const after = groups().find(g => g[0] === 'Pump A');
+    expect(after[1] === false && after[2] === '6 gäller inte längre' && after[3] === 'Ada,Bo,Cia,Dan,Eva,Fia'.split(',').map(x => x + ' invalid').join(), 'en ny manual gör alla intyg ogiltiga: ' + after);
+  } finally { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; }
+});
+
 /* Värderapportens beräkningar: exempeldatan, perioder, staplar, larmkoder och besparing. */
 await test('rapportdata-enhet', async () => {
   const vm = await import('node:vm');
@@ -1991,8 +2068,26 @@ await test('kurs-ogiltig', async () => {
   const mine = await txt(page, '#kkMe');
   expect(mine.includes('Sugenhet Vac 20') && mine.includes('Ogiltigt efter ny manual') && mine.includes('Kursen uppdateras'), 'Sara ser att intyget måste förnyas: ' + mine);
   await page.screenshot({ path: SHOTS + '/46-mina-intyg.png' });
+  /* Påminnelsen på startsidan. Kursen går inte att göra förrän en ansvarig har godkänt den igen, och det syns för båda. */
   await go(page, '#hem');
-  expect((await txt(page, '#hemBody')).includes('Apparatkörkort att göra'), 'påminnelse på startsidan');
+  const due = () => txt(page, '#hemDue').then(t => t.replace(/\s+/g, ' '));
+  expect(await due() === 'Apparatkörkort 1 kurs att göra Visa vilka', 'startsidan visar bara antalet, inte namnet eller utrustningen: ' + await due());
+  await asAdmin(page);
+  await page.click('.todo [data-tab="fornya"]');
+  const first = page.locator('#kompBody .panel').first(), group = async () => (await first.innerText()).replace(/\s+/g, ' ');
+  expect(/^Sugenhet Vac 20 9 gäller inte längre Ny manual, skapa om Granska kursen : Sugenhet Vac 20 Personalen kan inte förnya sina intyg förrän kursen är godkänd\./.test(await group()) && await first.locator('.row').count() === 9, 'enheten som väntar på en kurs står först: ' + await group());
+  await page.evaluate(async () => {
+    const db = await window.claude.use('db'), m = window.__mockDocs.get('manuals/m-vac20');
+    await db.doc('courses/c-vac20').set({ ...window.LOTSA_DEMO.courses.find(c => c.id === 'c-vac20'), rev: m.uploadedAt, version: m.version });
+  });
+  await page.waitForFunction(() => !document.querySelector('#kompBody .notice.warn'));
+  expect((await group()).startsWith('Sugenhet Vac 20 9 gäller inte längre Publicerad Visa kursen'), 'när kursen är godkänd går intygen att förnya: ' + await group());
+  await asStaff(page);
+  await go(page, '#hem');
+  expect(await due() === 'Apparatkörkort 1 kurs att göra Visa vilka', 'påminnelsen är kvar tills kursen är gjord: ' + await due());
+  await page.click('#hemDue a');
+  await page.waitForSelector('#kkMe a[href="#kurs-vac20"]');
+  expect(!(await txt(page, '#kkMe')).includes('Kursen uppdateras'), 'listan har nu en länk till kursen');
   await ctx.close();
 });
 
@@ -2038,6 +2133,113 @@ await test('kompetens-matris', async () => {
   expect(await page.evaluate(() => window.__mockDocs.get('settings/app').certMonths === 24), 'giltighetstiden sparas');
   await go(page, '#kompetens');
   expect((await txt(page, '.page-sub')).includes('24 månader'), 'matrisen visar den nya giltighetstiden');
+  await ctx.close();
+});
+
+/* ----- Påminnelser om kompetensintyg ----- */
+/* Personalen: påminnelsen står på startsidan när personen har skrivit sitt namn, och försvinner när kursen är gjord. */
+await test('paminnelse-personal', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem' });
+  /* Siffran vid Apparatkörkort i menyn. Den ritas i nästa bild, så count väntar en stund på rätt tal. */
+  const menu = () => page.evaluate(() => (document.querySelector('#nav [href="#korkort"] .count') || { textContent: '' }).textContent);
+  const count = n => page.waitForFunction(n => (document.querySelector('#nav [href="#korkort"] .count') || { textContent: '' }).textContent === n, n, { timeout: 3000 }).then(() => true, () => false);
+  const rows = sel => page.$$eval(sel + ' .row', l => l.map(r => r.innerText.replace(/\s+/g, ' ').trim()));
+  const signIn = async (name, dept) => { await page.fill('#meName', name); await page.fill('#meDept', dept); await page.click('[data-form="me"] .btn-primary'); await page.waitForSelector('#kkMe .rows'); };
+  expect(!(await page.locator('#hemDue').count()) && await count(''), 'ingen påminnelse innan personen har skrivit sitt namn');
+  await go(page, '#korkort');
+  expect((await txt(page, '#kkMe')).includes('Cleamu påminner dig på startsidan när ett intyg behöver förnyas.'), 'formuläret säger vad namnet används till: ' + await txt(page, '#kkMe'));
+  await signIn('johan ek', 'iva');
+  let mine = await rows('#kkMe');
+  expect(await count('2') && mine.length === 4 && mine.slice(0, 2).every(t => t.includes('Ogiltigt efter ny manual')) && mine.slice(2).every(t => / Giltigt( |$)/.test(t)), 'Johan har två intyg att förnya, och de står först: ' + JSON.stringify(mine));
+  await go(page, '#hem');
+  const due = () => txt(page, '#hemDue').then(t => t.replace(/\s+/g, ' '));
+  expect(await due() === 'Apparatkörkort 2 kurser att göra Visa vilka', 'startsidan visar bara antalet, inte vem det gäller eller vilken utrustning: ' + await due());
+  await page.screenshot({ path: SHOTS + '/paminnelse-personal.png' });
+  /* Kursen görs om från påminnelsen. Då är den borta, både på startsidan och i menyn. */
+  await page.click('#hemDue a');
+  await page.click('#kkMe a[href="#kurs-flow300"]');
+  await page.waitForSelector('[data-act="kStart"]');
+  await takeCourse(page, 'c-flow300', () => true);
+  await page.click('[data-form="kCert"] .btn-primary');
+  await page.waitForSelector('[data-act="certPdf"]');
+  expect(await count('1'), 'en påminnelse kvar i menyn: ' + await menu());
+  await go(page, '#hem');
+  expect((await due()).includes('1 kurs att göra'), 'bara en är kvar: ' + await due());
+  /* En kollega byter person. Den som är ny på avdelningen saknar fyra kurser. */
+  await go(page, '#korkort');
+  await page.click('[data-act="meForget"]');
+  expect(await count(''), 'ingen siffra i menyn när ingen är inlagd: ' + await menu());
+  await signIn('Ny Person', 'IVA');
+  await go(page, '#hem');
+  expect(await count('4') && (await due()).includes('4 kurser att göra'), 'alla fyra räknas: ' + JSON.stringify([await menu(), await due()]));
+  await page.click('#hemDue a');
+  await page.waitForSelector('#kkMe .rows');
+  expect((await rows('#kkMe')).length === 4, 'länken går till alla fyra');
+  /* Ett intyg som snart går ut visar hur många dagar som är kvar, också i menyn Mer i telefonen. */
+  await page.click('[data-act="meForget"]');
+  await signIn('Sara Lindqvist', 'IVA');
+  mine = await rows('#kkMe');
+  expect(/^Sugenhet Vac 20 .*Giltigt till \d+ \S+ \d{4}\. Går ut om 1[56] dagar .*Gör om kursen/.test(mine[0]) && await count('1'), 'Saras intyg för Vac 20 går snart ut: ' + JSON.stringify([await menu(), mine[0]]));
+  await go(page, '#hem');
+  expect((await due()).includes('1 kurs att göra'), 'intyget som snart går ut räknas: ' + await due());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('#tabbar [data-act="more"]');
+  expect((await txt(page, '.sheet [href="#korkort"]')).replace(/\s+/g, ' ') === 'Apparatkörkort 1', 'siffran finns i menyn Mer: ' + await txt(page, '.sheet [href="#korkort"]'));
+  /* Inget sparas om påminnelserna. Det som finns är intyget, raden i händelseloggen och de personliga valen, med namnet. */
+  const stored = Object.keys(await allDocs(page)).map(k => k.replace(/(certs|audit)\/.*/, '$1')).sort();
+  expect(stored.join() === 'audit,certs,data/users/u_test1/prefs', 'det som är sparat: ' + stored);
+  await ctx.close();
+});
+
+/* Den som är ansvarig ser hur många intyg som behöver förnyas, för vilken utrustning och vilka personer det gäller. */
+await test('paminnelse-ansvarig', async () => {
+  const { ctx, page } = await open(browser, { hash: '#hem', mock: { seed: { 'staff/p-ny': { name: 'Per Persson', dept: 'Rehab' } } } });
+  await asAdmin(page);
+  const flat = async sel => (await txt(page, sel)).replace(/\s+/g, ' ');
+  const groups = () => page.$$eval('#kompBody .panel', l => l.map(g => [g.querySelector('h2').innerText.replace(/\s+/g, ' ').trim(), g.querySelectorAll('.row').length]));
+  const tab = () => flat('#kompTabs [aria-selected="true"]'), chip = () => flat('#kompBody .chip[aria-pressed="true"]');
+  const all = [['Infusionspump Flow 300 4 gäller inte längre', 4], ['Sugenhet Vac 20 2 gäller inte längre, 3 går ut inom 30 dagar', 5], ['Ventilator Aer 5 2 gäller inte längre', 2]];
+  expect(await flat('.todo [data-tab="fornya"]') === '11 intyg att förnya' && await flat('.todo [data-tab="kurser"]') === '1 kurs att granska', 'startsidan räknar intygen och kurserna: ' + await flat('.todo'));
+  await page.screenshot({ path: SHOTS + '/paminnelse-ansvarig.png' });
+  /* Rutorna på startsidan öppnar rätt flik, för alla avdelningar, även när en avdelning var vald sist. */
+  await page.click('.todo [data-tab="kurser"]');
+  await page.waitForSelector('#kompBody');
+  expect(await tab() === 'Kurser 1', 'rutan med kurser öppnar fliken Kurser: ' + await tab());
+  await page.click('#kompTabs [data-tab="intyg"]');
+  await page.click('[data-act="kompDept"][data-dept="IVA"]');
+  await go(page, '#hem');
+  await page.click('.todo [data-tab="fornya"]');
+  await page.waitForSelector('#kompBody .panel');
+  expect(await tab() === 'Att förnya 11' && await chip() === 'Alla 11' && JSON.stringify(await groups()) === JSON.stringify(all), 'intygen per enhet: ' + JSON.stringify([await tab(), await chip(), await groups()]));
+  const vac = await flat('#kompBody .panel:nth-child(2) .rows');
+  expect(/^Lena Forsberg Akutmottagning\. Gick ut \d+ \S+ \d{4}\. Utgånget Maria Holm IVA\. Gick ut .* Utgånget Karin Nyström Akutmottagning\. Giltigt till .*Går ut om \d+ dagar Sara Lindqvist .* Elin Berg /.test(vac), 'de som har gått ut står först, sedan den som har minst tid kvar: ' + vac);
+  await page.screenshot({ path: SHOTS + '/paminnelse-att-fornya.png', fullPage: true });
+  /* Avdelningen filtrerar, och en avdelning utan något att förnya säger det. */
+  await page.click('[data-act="kompDept"][data-dept="Avdelning 24"]');
+  expect(await chip() === 'Avdelning 24 2' && JSON.stringify(await groups()) === JSON.stringify([['Infusionspump Flow 300 2 gäller inte längre', 2]]), 'bara Avdelning 24: ' + JSON.stringify(await groups()));
+  await page.click('[data-act="kompDept"][data-dept="Rehab"]');
+  expect(await chip() === 'Rehab 0' && (await flat('#kompBody .empty')).startsWith('Inga intyg på Rehab behöver förnyas') && await tab() === 'Att förnya 11', 'en avdelning utan intyg att förnya: ' + await flat('#kompBody'));
+  /* Översikt har samma siffror, och länken öppnar fliken för alla avdelningar. */
+  await go(page, '#oversikt');
+  await page.waitForSelector('#dashRenew .rowflex');
+  const dash = await page.$$eval('#dashRenew .rowflex', l => l.map(r => r.innerText.replace(/\s+/g, ' ').trim()));
+  expect(JSON.stringify(dash) === JSON.stringify(all.map(([t, n]) => t + ' ' + n)), 'rutan i Översikt: ' + JSON.stringify(dash));
+  await page.click('#dashRenew .panel-h a');
+  await page.waitForSelector('#kompBody .panel');
+  expect(await tab() === 'Att förnya 11' && await chip() === 'Alla 11', 'länken i Översikt: ' + await tab());
+  await page.click('#kompBody .panel:nth-child(2) .panel-h a');
+  await page.waitForSelector('.kactions');
+  expect(await page.evaluate(() => location.hash) === '#kursadmin-vac20', 'knappen öppnar enhetens kurs');
+  /* När alla intyg är borttagna finns inget att förnya. */
+  await page.evaluate(async () => { const db = await window.claude.use('db'); for (const z of window.LOTSA_DEMO.certs) await db.doc('certs/' + z.id).set({ deleted: true }); });
+  await go(page, '#kompetens');
+  await page.waitForFunction(() => document.querySelector('#kompBody .empty'));
+  expect(await tab() === 'Att förnya' && (await flat('#kompBody .empty')).startsWith('Inga intyg behöver förnyas'), 'inget att förnya: ' + await flat('#kompBody'));
+  await go(page, '#oversikt');
+  await page.waitForSelector('#dashRenew');
+  expect((await flat('#dashRenew')).endsWith('Inga intyg behöver förnyas.'), 'rutan är tom: ' + await flat('#dashRenew'));
+  await go(page, '#hem');
+  expect(await flat('.todo [data-tab="fornya"]') === '0 intyg att förnya', 'startsidan räknar noll');
   await ctx.close();
 });
 
@@ -4656,10 +4858,13 @@ await test('skarmlasare-ansvarig', async () => {
   await go(page, '#installningar'); await said();
   await page.click('form[data-form="settings"] .btn-primary'); await hear('inställningar', 'Inställningarna är sparade.');
 
-  /* Guiden läser upp vad som hände med filen, en mening för varje rad. */
+  /* Guiden läser upp vad som hände med filen, en mening för varje rad. Sidorna hålls tills den första meningen har hörts. På en
+     snabb dator är filen annars läst innan den hinner sägas, och då sägs bara resultatet. */
+  await page.evaluate(holdPdf, 1);
   await go(page, '#manualer'); await page.click('#view .page-head [data-act="upload"]'); await said();
-  await page.setInputFiles('#upFile', join(TEST, 'testpump.pdf'));
-  await hear('filen är läst', 'Läser testpump.pdf', '1 sida saknar sökbar text. Sidan ser ut att vara en skannad bild. OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ditt Claude-konto. Tolka 1 sida med OCR. 3 av 4 sidor har text som går att söka i.');
+  await page.setInputFiles('#upFile', join(TEST, 'testpump.pdf')); await hear('filen läses', 'Läser testpump.pdf');
+  await page.evaluate(() => window.__openGate());
+  await hear('filen är läst', '1 sida saknar sökbar text. Sidan ser ut att vara en skannad bild. OCR tolkar texten med AI. Det tar ungefär 10 sekunder per sida och använder ditt Claude-konto. Tolka 1 sida med OCR. 3 av 4 sidor har text som går att söka i.');
   await page.click('[data-u="next"]'); await hear('nästa steg');
   expect(await holder(page) === 'H2 Lägg till enhet. Steg 2 av 3', 'rubriken med steget har fokus: ' + await holder(page));
   for (const [id, v] of [['Name', 'Testpump X1'], ['Dept', 'IVA'], ['Ver', 'Rev A'], ['Iss', '2025-01-01']]) await page.fill('#up' + id, v);
@@ -4766,6 +4971,41 @@ await test('tangentbord-diagram', async () => {
   await page.waitForFunction(() => document.querySelector('#view .table-wrap').scrollLeft > 0);
   const small = await wrap();
   expect(small.role === 'region' && small.name, 'rutan är en namngiven region: ' + JSON.stringify(small));
+  await ctx.close();
+});
+
+/* Med mus följer diagrammet pekaren dag för dag, på vilken höjd den än är. Var punkterna ligger beror på exempeldatans siffror
+   och därmed på datumet, så hela bredden provas på flera höjder. */
+await test('diagram-mus', async () => {
+  const { ctx, page } = await open(browser), bad = [];
+  await asAdmin(page);
+  await go(page, '#oversikt');
+  const svg = await page.locator('.viz-line').boundingBox(), hit = await page.locator('.viz-line .hit').boundingBox();
+  const look = (x, y) => page.evaluate(([a, b]) => { const s = document.querySelector('.viz-line'), t = document.querySelector('#vizTip'); return { day: Number(s.getAttribute('aria-valuenow')), tip: t.hidden ? '' : t.textContent, top: t.getBoundingClientRect().bottom, under: !!document.elementFromPoint(a, b).closest('#vizTip') }; }, [x, y]);
+  for (const part of [0.04, 0.3, 0.6, 0.96]) {
+    const y = svg.y + svg.height * part;
+    for (let i = 0; i < 30; i++) {
+      const x = Math.min(Math.max(hit.x + hit.width * i / 29, hit.x + 1), hit.x + hit.width - 1);
+      await page.mouse.move(x, y);
+      const s = await look(x, y);
+      if (s.day !== i + 1 || !s.tip || s.under) bad.push(`höjd ${part}, dag ${i + 1}: ${JSON.stringify(s)}`);
+    }
+  }
+  expect(!bad.length, `${bad.length} lägen där diagrammet inte följer pekaren:\n${bad.slice(0, 4).join('\n')}`);
+  /* Rutan går att nå rakt uppåt, och den ligger kvar så länge man pekar på den. */
+  const x = hit.x + hit.width * 14 / 29, y = svg.y + svg.height * 0.6;
+  await page.mouse.move(x, y);
+  const first = await look(x, y);
+  await page.mouse.move(x, first.top - 4, { steps: 12 });
+  await page.waitForTimeout(400);
+  const on = await look(x, first.top - 4);
+  expect(on.under && on.tip === first.tip, `rutan ligger kvar när man pekar på den: ${JSON.stringify([first, on])}`);
+  await page.mouse.move(5, 5);
+  await page.waitForFunction(() => document.querySelector('#vizTip').hidden, null, { timeout: 3000 });
+  /* Ett klick ger diagrammet fokus. Rutan flyttar sig inte då. */
+  await page.mouse.click(x, svg.y + 8);
+  const click = await look(x, svg.y + 8);
+  expect(click.day === 15 && click.tip && !click.under, 'rutan efter ett klick: ' + JSON.stringify(click));
   await ctx.close();
 });
 

@@ -46,7 +46,7 @@ V.hem = {
       <button class="btn btn-quiet btn-icon intro-x" data-act="hideIntro" aria-label="${T('home.hideIntro')}">${icon('x')}</button>
     </section>`);
     const devs = devices(), fav = favorites().map(deviceById).filter(Boolean), rec = recents().map(deviceById).filter(Boolean).filter(d => !fav.includes(d)).slice(0, 4);
-    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = newTickets(), toReview = isAdmin() ? courseTodo() : 0;
+    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = newTickets(), renew = isAdmin() ? renewN(renewals()) : 0, toReview = isAdmin() ? courseTodo() : 0;
     const old = devs.filter(d => manualStatus(manualFor(d)).key !== 'ok').length;
     repaint(body, html`
       ${isAdmin() ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('home.todo')}</h2></div><div class="todo">
@@ -54,7 +54,9 @@ V.hem = {
         <a href="#granska"><b class="num">${fl}</b><span>${T('home.todoFlags', { n: fl })}</span></a>
         <a href="#arenden"><b class="num">${rp}</b><span>${T('home.todoReports', { n: rp })}</span></a>
         <a href="#manualer"><b class="num">${old}</b><span>${T('home.todoManuals', { n: old })}</span></a>
-        <a href="#kompetens"><b class="num">${toReview}</b><span>${T('home.todoCourses', { n: toReview })}</span></a></div></section>` : myCourseNotice()}
+        <a href="#kompetens" data-act="kompOpen" data-tab="fornya"><b class="num">${renew}</b><span>${T('home.todoRenew', { n: renew })}</span></a>
+        <a href="#kompetens" data-act="kompOpen" data-tab="kurser"><b class="num">${toReview}</b><span>${T('home.todoCourses', { n: toReview })}</span></a></div></section>` : ''}
+      ${myDueTpl()}
       ${!devs.length ? html`<section class="sect"><div class="empty"><h2 class="h3">${T('home.noDevices')}</h2><p>${T('home.addFirst')}</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload">${icon('upload')}${T('home.addDevice')}</button>` : html`<button class="btn" data-act="role" data-role="admin">${T('home.switchToAdd')}</button>`}</div></section>` : ''}
       ${fav.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('home.favourites')}</h2></div><div class="tiles">${fav.map(deviceTile)}</div></section>` : ''}
       ${rec.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('home.recent')}</h2><a href="#enheter">${T('home.showAll')}</a></div><div class="rows">${rec.map(deviceRow)}</div></section>` : ''}

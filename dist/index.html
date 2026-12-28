@@ -180,6 +180,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .h1{font-size:30px;font-weight:800;letter-spacing:-.025em}
 .h2{font-size:20px;font-weight:700}
 .h3{font-size:16.5px;font-weight:700}
+.h2 small,.h3 small{display:block;margin-top:3px;color:var(--ink-3);font:400 14px/1.4 var(--font-body);letter-spacing:0;text-wrap:wrap}
 .lead{font-size:18px;color:var(--ink-2);max-width:62ch}
 .page-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:20px}
 .page-head .h1{margin-right:auto}
@@ -270,6 +271,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .notice .linkbtn .ic{margin:0 5px 0 0;vertical-align:-3px}
 .notice .btn{margin-top:8px}
 .notice .muted,.notice .hint,.mtcard .muted{color:var(--ink-2)}
+.notice+.rows{margin-top:12px}
 .empty{padding:28px 20px;border:1px dashed var(--line-2);border-radius:var(--r-l);text-align:left;color:var(--ink-2);display:grid;gap:10px;justify-items:start}
 .empty .h3{color:var(--ink)}
 .phi{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink-3)}
@@ -282,6 +284,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
 .panel-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
 .panel-h .h3,.panel-h .h2{margin-right:auto}
+.panel-h .devic+.h3{flex:1 1 180px} /* namnet stannar bredvid ikonen när märket och knappen hamnar på en egen rad */
 .rows{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
 .row{display:flex;align-items:center;gap:14px;padding:13px 16px;border-top:1px solid var(--line);position:relative}
 .row:first-child{border-top:0}
@@ -347,13 +350,14 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .quick .ic{color:var(--brand-strong)}
 .quick small{display:block;font-weight:400;font-size:13.5px;color:var(--ink-3);margin-top:2px}
 @media (max-width:900px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
-.todo a{display:grid;gap:2px;padding:14px 18px;color:var(--ink);text-decoration:none;border-left:1px solid var(--line)}
-.todo a:first-child{border-left:0}
+/* Sex rutor på en rad, två rader eller i mobilen tre. Linjerna mellan dem ligger till vänster och ovanför, och ytterkanten klipps bort. */
+.todo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
+.todo a{display:grid;gap:2px;align-content:start;margin:-1px 0 0 -1px;padding:14px 18px;color:var(--ink);text-decoration:none;border:solid var(--line);border-width:1px 0 0 1px}
 .todo a:hover{background:var(--brand-soft)}
 .todo b{font-size:26px;line-height:1.1;font-weight:800}
 .todo span{color:var(--ink-2);font-size:14.5px}
-@media (max-width:640px){.todo a{border-left:0;border-top:1px solid var(--line)}.todo a:first-child{border-top:0}}
+@media (max-width:1180px){.todo{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.todo{grid-template-columns:repeat(2,minmax(0,1fr))}.todo a{padding-inline:14px}}
 
 /* ---------- Enhetssida ---------- */
 .back{display:inline-flex;align-items:center;gap:4px;color:var(--ink-2);text-decoration:none;font-weight:600;font-size:15px;margin-bottom:12px}
@@ -940,6 +944,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .intro{position:relative;padding-right:56px}
 .intro-x{position:absolute;top:8px;right:8px}
 .dash-col{display:grid;gap:16px;align-content:start}
+#dashRenew .rowflex{flex-wrap:nowrap} /* märket är bara ett tal och får alltid plats till höger */
 .dev-actions{flex-wrap:wrap}
 .dev-actions .btn{white-space:nowrap}
 
@@ -1003,6 +1008,7 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
   .row.wrap-s:not(:has(>.devic)) .row-meta{padding-left:0}
   .row.wrap-s .row-meta>.ic{margin-left:auto}
   .row.wrap-s .row-meta:has(>.ic:only-child){width:auto;padding-left:0}
+  .row.wrap-s .row-meta .badge{white-space:normal;border-radius:13px} /* ett långt märke får två rader när texten är förstorad */
   .solved-q,.solved.is-no .grow{flex:1 1 100%;margin:0}
   .pair{flex:1 1 100%}
   .pair .btn{flex:1 1 auto;padding-inline:8px}
@@ -3007,7 +3013,7 @@ LANGS.sv = {
     f7Text: 'Ersätter de tejpade lapparna och skrivs ut med QR-kod.',
     f8Title: 'Lokala tips',
     f8Text: 'Från personalen, tydligt märkta och godkända av ansvarig.',
-    f9Text: 'Korta kurser ur manualen med prov och kompetensintyg som PDF. Granskas av ansvarig.',
+    f9Text: 'Korta kurser ur manualen med prov och kompetensintyg som PDF. Granskas av ansvarig. Appen påminner när ett intyg behöver förnyas.',
     f10Title: 'Felanmälan till MT',
     f10Text: 'Förifylld med enhet, larmkod och det som redan har provats. MT följer ärendet i en ärendekö med status och kommentarer.',
     f11Text: 'Frågor, sparad tid, utbildningsbehov och manualer att se över.',
@@ -3406,6 +3412,7 @@ LANGS.sv = {
     todoFlags: { one: 'flaggat svar att granska', other: 'flaggade svar att granska' },
     todoReports: { one: 'ny felanmälan', other: 'nya felanmälningar' },
     todoManuals: { one: 'manual att se över', other: 'manualer att se över' },
+    todoRenew: 'intyg att förnya',
     todoCourses: { one: 'kurs att granska', other: 'kurser att granska' },
     lookUp: 'Slå upp larmkoden {code}',
     title: 'Vad behöver du hjälp med?',
@@ -3968,7 +3975,6 @@ LANGS.sv = {
     until: 'till {date}',
     removeName: 'Ta bort {name}',
     onlyName: '{brand} sparar bara namn och avdelning, aldrig provresultat.',
-    todo: 'Apparatkörkort att göra',
     toCourses: 'Till apparatkörkort',
     changeMonths: 'Ändra giltighetstiden',
     tabCerts: 'Intyg',
@@ -4004,6 +4010,28 @@ LANGS.sv = {
     nothing: 'Det finns inget att skriva ut.',
     pdfTitle: 'Kompetensintyg, apparatkörkort',
     oneComputer: 'Bara intyg från en dator'
+  },
+  /* Påminnelser om kompetensintyg (18-reminders.js) */
+  remind: {
+    today: 'Går ut i dag',
+    tomorrow: 'Går ut i morgon',
+    inDays: { one: 'Går ut om {n} dag', other: 'Går ut om {n} dagar' },
+    signUp: '{brand} påminner dig på startsidan när ett intyg behöver förnyas.',
+    nDue: { one: '{n} kurs att göra', other: '{n} kurser att göra' },
+    seeWhich: 'Visa vilka',
+    title: 'Intyg att förnya',
+    tab: 'Att förnya',
+    nLost: '{n} gäller inte längre',
+    nSoon: '{n} går ut inom 30 dagar',
+    expiredOn: 'Gick ut {date}.',
+    showCourse: 'Visa kursen',
+    reviewCourse: 'Granska kursen',
+    blocked: 'Personalen kan inte förnya sina intyg förrän kursen är godkänd.',
+    none: 'Inga intyg behöver förnyas',
+    noneIn: 'Inga intyg på {dept} behöver förnyas',
+    noneInfo: 'Här visas intyg som går ut inom 30 dagar, har gått ut eller har slutat gälla efter en ny manual.',
+    noneNow: 'Inga intyg behöver förnyas.',
+    info: 'Personalen ser sina egna påminnelser på startsidan när de har fyllt i sitt namn under Apparatkörkort. {brand} skickar inga mejl. Har någon slutat tar du bort personen under fliken Intyg, som också visar vilka som saknar intyg.'
   },
   /* QR-koder och filer att spara (08-files.js) */
   files: {
@@ -4846,7 +4874,7 @@ LANGS.en = {
     f7Text: 'Replaces the taped notes and is printed with a QR code.',
     f8Title: 'Local tips',
     f8Text: 'From the staff, clearly marked and approved by a manager.',
-    f9Text: 'Short courses from the manual with a test and a competence certificate as a PDF. Reviewed by a manager.',
+    f9Text: 'Short courses from the manual with a test and a competence certificate as a PDF. Reviewed by a manager. The app reminds staff when a certificate needs to be renewed.',
     f10Title: 'Fault report to biomed',
     f10Text: 'Filled in with the device, the alarm code and what has already been tried. Biomed follows the ticket in a queue with status and comments.',
     f11Text: 'Questions, time saved, training needs and manuals to check.',
@@ -5237,6 +5265,7 @@ LANGS.en = {
     todoFlags: { one: 'flagged answer to review', other: 'flagged answers to review' },
     todoReports: { one: 'new fault report', other: 'new fault reports' },
     todoManuals: { one: 'manual to check', other: 'manuals to check' },
+    todoRenew: { one: 'certificate to renew', other: 'certificates to renew' },
     todoCourses: { one: 'course to review', other: 'courses to review' },
     lookUp: 'Look up the alarm code {code}',
     title: 'What do you need help with?',
@@ -5786,7 +5815,6 @@ LANGS.en = {
     until: 'until {date}',
     removeName: 'Remove {name}',
     onlyName: '{brand} stores only name and department, never test results.',
-    todo: 'Device training to do',
     toCourses: 'To device training',
     changeMonths: 'Change the validity period',
     tabCerts: 'Certificates',
@@ -5822,6 +5850,27 @@ LANGS.en = {
     nothing: 'There is nothing to print.',
     pdfTitle: 'Competence certificates, device training',
     oneComputer: 'Only certificates from one computer'
+  },
+  remind: {
+    today: 'Expires today',
+    tomorrow: 'Expires tomorrow',
+    inDays: { one: 'Expires in {n} day', other: 'Expires in {n} days' },
+    signUp: '{brand} reminds you on the start page when a certificate needs to be renewed.',
+    nDue: { one: '{n} course to take', other: '{n} courses to take' },
+    seeWhich: 'Show which',
+    title: 'Certificates to renew',
+    tab: 'To renew',
+    nLost: '{n} no longer valid',
+    nSoon: { one: '{n} expires within 30 days', other: '{n} expire within 30 days' },
+    expiredOn: 'Expired {date}.',
+    showCourse: 'Show the course',
+    reviewCourse: 'Review the course',
+    blocked: 'The staff cannot renew their certificates until the course has been approved.',
+    none: 'No certificates need to be renewed',
+    noneIn: 'No certificates in {dept} need to be renewed',
+    noneInfo: 'Certificates that expire within 30 days, have expired or are no longer valid after a new manual are shown here.',
+    noneNow: 'No certificates need to be renewed.',
+    info: 'The staff see their own reminders on the start page once they have entered their name under Device training. {brand} does not send any emails. If someone has left, remove them on the Certificates tab, which also shows who has no certificate.'
   },
   files: {
     qrFor: 'QR code for {device}',
@@ -6948,10 +6997,12 @@ function fmtDate(v) {
   return `${d.getDate()} ${monthName(d)} ${d.getFullYear()}`;
 }
 const fmtTime = v => { const d = new Date(v); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+/* Midnatt när dagen började, och antalet dagar från a till b enligt kalendern: från 23.50 till 00.10 är det en dag. */
+const dayStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+const daysBetween = (a, b) => Math.round((dayStart(b) - dayStart(a)) / 864e5);
 function fmtWhen(v) {
   if (!v) return '';
-  const d = new Date(v), now = new Date();
-  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const d = new Date(v), now = new Date(), days = daysBetween(d, now);
   if (days === 0) return T('time.today', { time: fmtTime(d) });
   if (days === 1) return T('time.yesterday', { time: fmtTime(d) });
   if (days < 7) return T('time.daysAgo', { n: days, time: fmtTime(d) });
@@ -9789,7 +9840,7 @@ V.hem = {
       <button class="btn btn-quiet btn-icon intro-x" data-act="hideIntro" aria-label="${T('home.hideIntro')}">${icon('x')}</button>
     </section>`);
     const devs = devices(), fav = favorites().map(deviceById).filter(Boolean), rec = recents().map(deviceById).filter(Boolean).filter(d => !fav.includes(d)).slice(0, 4);
-    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = newTickets(), toReview = isAdmin() ? courseTodo() : 0;
+    const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = newTickets(), renew = isAdmin() ? renewN(renewals()) : 0, toReview = isAdmin() ? courseTodo() : 0;
     const old = devs.filter(d => manualStatus(manualFor(d)).key !== 'ok').length;
     repaint(body, html`
       ${isAdmin() ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('home.todo')}</h2></div><div class="todo">
@@ -9797,7 +9848,9 @@ V.hem = {
         <a href="#granska"><b class="num">${fl}</b><span>${T('home.todoFlags', { n: fl })}</span></a>
         <a href="#arenden"><b class="num">${rp}</b><span>${T('home.todoReports', { n: rp })}</span></a>
         <a href="#manualer"><b class="num">${old}</b><span>${T('home.todoManuals', { n: old })}</span></a>
-        <a href="#kompetens"><b class="num">${toReview}</b><span>${T('home.todoCourses', { n: toReview })}</span></a></div></section>` : myCourseNotice()}
+        <a href="#kompetens" data-act="kompOpen" data-tab="fornya"><b class="num">${renew}</b><span>${T('home.todoRenew', { n: renew })}</span></a>
+        <a href="#kompetens" data-act="kompOpen" data-tab="kurser"><b class="num">${toReview}</b><span>${T('home.todoCourses', { n: toReview })}</span></a></div></section>` : ''}
+      ${myDueTpl()}
       ${!devs.length ? html`<section class="sect"><div class="empty"><h2 class="h3">${T('home.noDevices')}</h2><p>${T('home.addFirst')}</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload">${icon('upload')}${T('home.addDevice')}</button>` : html`<button class="btn" data-act="role" data-role="admin">${T('home.switchToAdd')}</button>`}</div></section>` : ''}
       ${fav.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('home.favourites')}</h2></div><div class="tiles">${fav.map(deviceTile)}</div></section>` : ''}
       ${rec.length ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('home.recent')}</h2><a href="#enheter">${T('home.showAll')}</a></div><div class="rows">${rec.map(deviceRow)}</div></section>` : ''}
@@ -10415,10 +10468,11 @@ function sparkSvg(values) {
   return raw(`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${pts.join('L')}" fill="none" stroke="var(--viz-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`);
 }
 /* Rutan med ett värde vid pekaren. Esc stänger den, och den ligger kvar medan man pekar på den. key är värdet som visas,
-   shut värdet som personen har stängt och done körs när rutan försvinner. */
+   shut värdet som personen har stängt och done körs när rutan försvinner. Rutan läggs ovanför y, eller under low om det
+   inte finns plats, så att den aldrig täcker det som pekas ut. */
 const vizTip = {
   el: null, t: 0, key: '', shut: '', done: null,
-  show(x, y, value, label = '', done = null) {
+  show(x, y, value, label = '', done = null, low = y) {
     const t = this.el || (this.el = $('#vizTip')), key = value + '|' + label;
     this.stay();
     Object.assign(this, { key, done });
@@ -10431,7 +10485,7 @@ const vizTip = {
     t.hidden = false;
     const w = t.offsetWidth, h = t.offsetHeight;
     t.style.left = clamp(x - w / 2, 8, window.innerWidth - w - 8) + 'px';
-    t.style.top = (y - h - 14 < 8 ? y + 18 : y - h - 14) + 'px';
+    t.style.top = (y - h - 14 < 8 ? low + 18 : y - h - 14) + 'px';
   },
   stay() { clearTimeout(this.t); this.t = 0; },
   /* Väntar lite, så att pekaren hinner fram till rutan. */
@@ -10458,7 +10512,9 @@ function wireLine(svg, values, dates) {
   const L = Number(hit.getAttribute('x')), w = Number(hit.getAttribute('width')), TOP = Number(hit.getAttribute('y')), h = Number(hit.getAttribute('height'));
   const max = niceMax(Math.max(1, ...values));
   let cur = n - 1;
-  const at = i => {
+  /* hand är pekarens höjd. Den kan vara högre upp än linjen, och då läggs rutan ovanför pekaren. Annars täcker rutan den, och
+     diagrammet följer inte längre med när pekaren flyttas. */
+  const at = (i, hand) => {
     cur = clamp(i, 0, n - 1);
     const px = L + w * (n === 1 ? 0.5 : cur / (n - 1)), py = TOP + h * (1 - values[cur] / max);
     cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
@@ -10466,12 +10522,17 @@ function wireLine(svg, values, dates) {
     endv.setAttribute('visibility', 'hidden');
     const r = svg.getBoundingClientRect(), k = r.width / svg.viewBox.baseVal.width, tip = dayTip(values, dates, cur);
     svg.setAttribute('aria-valuenow', cur + 1); svg.setAttribute('aria-valuetext', tip.join(', '));
-    vizTip.show(r.left + px * k, r.top + py * k, ...tip, reset);
+    const y = r.top + py * k, over = hand ?? y;
+    vizTip.show(r.left + px * k, Math.min(y, over), ...tip, reset, Math.max(y, over));
   };
+  const shown = () => vizTip.done === reset && !vizTip.el.hidden;
   const reset = () => { cross.setAttribute('visibility', 'hidden'); endv.setAttribute('visibility', 'visible'); const px = L + w, py = TOP + h * (1 - values[n - 1] / max); dot.setAttribute('cx', n === 1 ? L + w / 2 : px); dot.setAttribute('cy', py); };
-  for (const ev of ['pointermove', 'pointerdown']) svg.addEventListener(ev, e => { const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width; at(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1))); });
+  for (const ev of ['pointermove', 'pointerdown']) svg.addEventListener(ev, e => {
+    const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width, i = clamp(Math.round(((e.clientX - r.left) * k - L) / w * (n - 1)), 0, n - 1);
+    if (i === cur && shown()) vizTip.stay(); else at(i, e.clientY); /* samma dag: rutan ligger still, så att pekaren når den */
+  });
   svg.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') vizTip.later(); });
-  svg.addEventListener('focus', () => at(cur));
+  svg.addEventListener('focus', () => { if (!shown()) at(cur); });
   svg.addEventListener('blur', () => vizTip.hide());
   svg.addEventListener('keydown', e => {
     const to = { ArrowLeft: cur - 1, ArrowDown: cur - 1, ArrowRight: cur + 1, ArrowUp: cur + 1, Home: 0, End: n - 1 }[e.key];
@@ -10552,7 +10613,8 @@ function dashTpl(st) {
         ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
       <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
         ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${T('dash.times', { n: q.miss })}</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">${T('dash.noGaps')}</p>`}</div>
-      <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('review.flags')}</h2><a href="#granska" data-act="revTab" data-tab="flags">${T('nav.pages.granska')}</a></div>
+      ${renewPanel()}
+      <div class="panel w12"><div class="panel-h"><h2 class="h3">${T('review.flags')}</h2><a href="#granska" data-act="revTab" data-tab="flags">${T('nav.pages.granska')}</a></div>
         ${openFlags.length ? html`<div class="stack">${openFlags.slice(0, 3).map(f => html`<div><strong>${trunc(txText(f.q), 80)}</strong><div class="small muted">${name(f.deviceId)}, ${flagReason(f.reason).toLowerCase()}, ${fmtWhen(f.createdAt)}</div></div>`)}</div>` : html`<p class="muted">${T('dash.noFlags')}</p>`}</div>
     </div>
     <p class="assume">${st.demo ? T('dash.demoMix') + ' ' : ''}${T('dash.assume', { min: S.settings.minutesPerAnswer, report: html`<a href="#rapport">${T('dash.theReport')}</a>` })}</p>`;
@@ -11827,8 +11889,8 @@ const langRows = () => LANG_CODES.filter(c => c !== I18N.code).map(c => html`<bu
 const langBtn = () => { const c = LANG_CODES[(LANG_CODES.indexOf(I18N.code) + 1) % LANG_CODES.length]; return html`<button class="btn btn-s btn-quiet" data-act="lang" data-lang="${c}" lang="${c}">${c.toUpperCase()}<span class="sr">, ${LANGS[c].switchTo}</span></button>`; };
 const demoLink = () => (S.settings.demoMode ? html`<button data-act="demo">${icon('play')}${T('nav.demo')}</button>` : '');
 function drawShell() {
-  const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready && admin ? adminCounts() : {};
-  repaint($('#nav'), html`${navLinks(NAV_STAFF, cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
+  const cur = NAV_PARENT[ROUTE.name] || ROUTE.name, admin = isAdmin(), counts = S.ready ? { ...staffCounts(), ...(admin ? adminCounts() : {}) } : {};
+  repaint($('#nav'), html`${navLinks(NAV_STAFF, cur, counts)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}`);
   repaint($('#railFoot'), html`<div class="role"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}<span class="role-label">${T('nav.language')}</span>${langSeg()}</div>
     <nav class="nav" aria-label="${T('common.more')}">${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om"${hereAt('om', cur)}>${icon('info')}${T('nav.pages.om')}</a></nav>`);
   repaint($('#topbarRight'), html`${langBtn()}<button class="btn btn-s" data-act="tour">${icon('steps', 'ic-s')}${T('nav.tour')}</button>`);
@@ -11979,10 +12041,10 @@ function myLang() {
   return own.find(c => LANG_CODES.includes(c)) || 'sv';
 }
 ACT.more = () => {
-  const admin = isAdmin(), counts = admin ? adminCounts() : {}, cur = NAV_PARENT[ROUTE.name] || ROUTE.name;
+  const admin = isAdmin(), counts = { ...staffCounts(), ...(admin ? adminCounts() : {}) }, cur = NAV_PARENT[ROUTE.name] || ROUTE.name;
   const w = document.createElement('div');
   setHTML(w, html`<div class="drawer-scrim" data-act="closeOverlay"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${T('common.more')}">
-    <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
+    <nav class="nav">${navLinks(NAV_STAFF.slice(4), cur, counts)}${admin ? html`<div class="nav-group">${T('nav.admin')}</div>${navLinks(NAV_ADMIN, cur, counts)}` : ''}
       <div class="nav-group">${BRAND}</div>${demoLink()}<button data-act="tour">${icon('steps')}${T('nav.tour')}</button><a href="#om"${hereAt('om', cur)}>${icon('info')}${T('nav.pages.om')}</a>${langRows()}</nav>
     <div class="role" style="margin-top:12px"><span class="role-label">${T('nav.viewAs')}</span>${roleSeg(admin)}</div>
     <button class="btn btn-block sheet-x" data-act="closeOverlay">${T('common.close')}</button></div>`);
@@ -12105,12 +12167,13 @@ const allDepts = () => memo('allDepts', () => [...new Set([...depts(), ...people
 /* En känd avdelning skriven med annan skiftläge får den stavning som redan används, så att den inte blir två. */
 const knownDept = (s, list = allDepts()) => { const k = normKey(s); return list.find(x => normKey(x) === k) || kstr(s); };
 const meKey = () => (S.prefs.me && S.prefs.me.name ? personKey(S.prefs.me.name, S.prefs.me.dept) : '');
-/* Den inloggades kurser: de som krävs för avdelningen och de som personen har intyg för. */
+/* Den inloggades kurser: de som krävs för avdelningen och de som personen har intyg för. Det som behöver göras står först. */
 function myStatuses() {
   const key = meKey();
   if (!key) return [];
   const p = { key, dept: S.prefs.me.dept };
-  return courses().map(c => ({ c, d: deviceById(c.deviceId), st: cellStatus(p, c) })).filter(x => x.d && x.st.key !== 'none');
+  return courses().map(c => ({ c, d: deviceById(c.deviceId), st: cellStatus(p, c) })).filter(x => x.d && x.st.key !== 'none')
+    .sort((a, b) => byDue(a.st, b.st) || byText(a.d.name, b.d.name));
 }
 function personIssue(name, dept) {
   if (!name || !dept) return T('course.person.empty');
@@ -12348,18 +12411,19 @@ function meTpl() {
       <form class="formgrid" data-form="me">
         <div class="field"><label for="meName">${T('common.name')}</label><input class="input" id="meName" name="name" autocomplete="name" maxlength="80" required></div>
         <div class="field"><label for="meDept">${T('common.dept')}</label><input class="input" id="meDept" name="dept" list="meDepts" maxlength="60" required><datalist id="meDepts">${allDepts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
-        <div class="field full"><div class="rowflex"><button class="btn btn-primary">${T('course.showMine')}</button><span class="hint">${T('course.onlyName')}</span></div></div>
+        <div class="field full"><div class="rowflex"><button class="btn btn-primary">${T('course.showMine')}</button><span class="hint">${T('remind.signUp')} ${T('course.onlyName')}</span></div></div>
       </form></div>`;
   }
   const rows = myStatuses();
   return html`<div class="panel"><div class="panel-h"><h2 class="h3">${T('course.myCerts')}</h2><span class="small muted">${me.name}, ${me.dept}</span><button class="btn btn-s btn-quiet" data-act="meForget">${T('course.changePerson')}</button></div>
     ${rows.length ? html`<div class="rows">${rows.map(myRowTpl)}</div>` : html`<p class="muted">${T('course.noCerts', { dept: me.dept })}</p>`}</div>`;
 }
+/* En egen kurs i Mina intyg. */
 function myRowTpl({ c, d, st }) {
   const z = st.z, live = courseLive(c);
   const sub = z ? T('course.passedOn', { date: fmtDate(z.at), version: z.version || T('card.theManual') }) + ' ' + (st.key === 'invalid' ? T('course.redoNew') : st.key === 'expired' ? T('course.expired') : T('course.validTo', { date: fmtDate(z.validUntil) })) : T('course.requiredFor', { depts: S.prefs.me.dept });
   return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main"><strong>${d.name}</strong><span class="row-sub">${sub}</span></div>
-    <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>
+    <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span>
       ${z && (st.key === 'ok' || st.key === 'soon') ? html`<button class="btn btn-s" data-act="certPdf" data-id="${z.id}">${icon('download', 'ic-s')}${T('course.certPdf')}${srFor(d.name)}</button>` : ''}
       ${st.key !== 'ok' ? (live ? html`<a class="btn btn-s btn-primary" href="#kurs-${d.id}">${st.key === 'missing' ? T('course.take') : T('course.retake')}${srFor(d.name)}</a>` : html`<span class="small muted">${T('course.updating')}</span>`) : ''}</div></div>`;
 }
@@ -12371,7 +12435,7 @@ function courseListTpl() {
     const st = key ? cellStatus({ key, dept: S.prefs.me.dept }, c) : null;
     return html`<div class="row wrap-s">${devIcon(d)}<div class="row-main">${live ? html`<a class="tile-name" href="#kurs-${d.id}"><span class="stretch"></span>${d.name}</a>` : html`<strong>${d.name}</strong>`}
       <span class="row-sub">${live ? T('course.size', { ...sizeOf(c), min: courseMinutes(c), version: c.version || T('card.theManual') }) : T('course.updatingInfo')}${neededBy(c)}</span></div>
-      <div class="row-meta">${st && st.key !== 'none' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}${live ? icon('right') : html`<span class="badge b-warn">${icon('clock')}${T('course.beingUpdated')}</span>`}</div></div>`;
+      <div class="row-meta">${st && st.key !== 'none' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span>` : ''}${live ? icon('right') : html`<span class="badge b-warn">${icon('clock')}${T('course.beingUpdated')}</span>`}</div></div>`;
   })}</div>`;
 }
 FORM.me = f => {
@@ -12384,12 +12448,6 @@ FORM.me = f => {
 ACT.meForget = () => { S.prefs.me = null; savePrefs(); drawMe(); $('#meName').focus(); emit(); };
 /* Ritas direkt: så länge ett fält i rutan har fokus ritar update inte om den. */
 const drawMe = () => { const el = $('#kkMe'); if (el) repaint(el, meTpl()); };
-/* Påminnelse på Hem när den egna personens intyg behöver förnyas eller saknas. */
-function myCourseNotice() {
-  const due = myStatuses().filter(x => x.st.key !== 'ok');
-  if (!due.length) return '';
-  return html`<section class="sect"><div class="notice warn">${icon('award')}<div><strong>${T('certs.todo')}</strong>${due.map(x => `${x.d.name}: ${x.st.label.toLowerCase()}`).join('. ')}.<br><a class="btn btn-s" href="#korkort">${T('certs.toCourses')}</a></div></div></section>`;
-}
 /* Knappen på enhetens sida. */
 function courseBtn(d) {
   if (isAdmin()) return manualFor(d) ? html`<a class="btn btn-s" href="#kursadmin-${d.id}">${icon('award', 'ic-s')}${T('common.licence')}</a>` : '';
@@ -12617,21 +12675,25 @@ V.kompetens = {
   update() {
     const body = $('#kompBody');
     if (!body) return;
-    const todo = courseTodo();
-    repaint($('#kompTabs'), [['intyg', T('certs.tabCerts'), 0], ['kurser', T('certs.tabCourses'), todo]].map(([k, l, n]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num hot">${n}</span>` : ''}</button>`));
+    /* Kurserna väntar på ansvarig, så den siffran är röd. Intygen förnyas av personalen. */
+    const tabs = [['intyg', T('certs.tabCerts'), 0], ['fornya', T('remind.tab'), renewN(renewals())], ['kurser', T('certs.tabCourses'), courseTodo(), 'hot']];
+    repaint($('#kompTabs'), tabs.map(([k, l, n, hot]) => html`<button role="tab" aria-selected="${String(UI.kompTab === k)}" class="${UI.kompTab === k ? 'is-on' : ''}" data-act="kompTab" data-tab="${k}">${l}${n ? html`<span class="count num ${hot || ''}">${n}</span>` : ''}</button>`));
     linkTabs($('#kompTabs'), body);
-    repaint(body, UI.kompTab === 'kurser' ? coursesAdminTpl() : matrixTpl());
+    repaint(body, { fornya: renewTpl, kurser: coursesAdminTpl, intyg: matrixTpl }[UI.kompTab]());
   }
 };
 ACT.kompTab = el => { UI.kompTab = el.dataset.tab; V.kompetens.update(); };
 ACT.kompDept = el => { UI.kompDept = el.dataset.dept; V.kompetens.update(); };
+/* Filtret på avdelning i flikarna Intyg och Att förnya. count ger antalet på en avdelning, eller på alla när den är tom. */
+function deptChips(count) {
+  const chip = (v, label) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${count(v)}</span></button>`;
+  return html`<div class="chips" role="group" aria-label="${T('certs.filter')}">${chip('', T('certs.all'))}${[...new Set(people().map(p => p.dept))].sort(byText).map(x => chip(x, x))}</div>`;
+}
 function matrixTpl() {
-  const { cols, rows } = matrixRows(UI.kompDept), ps = people(), ds = [...new Set(ps.map(p => p.dept))].sort(byText);
-  const counts = {};
+  const { cols, rows } = matrixRows(UI.kompDept), ps = people(), counts = {};
   rows.forEach(r => r.cells.forEach(s => { counts[s.key] = (counts[s.key] || 0) + 1; }));
-  const chip = (v, label, n) => html`<button class="chip ${UI.kompDept === v ? 'is-on' : ''}" data-act="kompDept" data-dept="${v}" aria-pressed="${String(UI.kompDept === v)}">${label} <span class="n">${n}</span></button>`;
   return html`<div class="ktools">
-      <div class="chips" role="group" aria-label="${T('certs.filter')}">${chip('', T('certs.all'), ps.length)}${ds.map(x => chip(x, x, ps.filter(p => p.dept === x).length))}</div>
+      ${deptChips(dept => (dept ? ps.filter(p => p.dept === dept) : ps).length)}
       <div class="rowflex"><button class="btn btn-s" data-act="kompAdd">${icon('plus', 'ic-s')}${T('certs.addPerson')}</button><button class="btn btn-s" data-act="kompCsv">${icon('download', 'ic-s')}${T('certs.csv')}</button><button class="btn btn-s" data-act="kompPdf">${icon('download', 'ic-s')}${T('certs.pdf')}</button></div></div>
     <div class="kstats" role="list" aria-label="${T('certs.perStatus')}">${['ok', 'soon', 'expired', 'invalid', 'missing'].map(k => html`<span class="badge ${CERT_ST[k].cls}" role="listitem">${icon(CERT_ST[k].ic)}${CERT_ST[k].label}: <b class="num">${counts[k] || 0}</b></span>`)}</div>
     ${!cols.length ? html`<div class="empty"><h2 class="h3">${T('certs.noCourses')}</h2><p>${T('certs.noCoursesInfo')}</p></div>`
@@ -13097,7 +13159,6 @@ async function reportRows() {
 const REP = { days: 90, from: '', to: '', st: null, prev: null };
 /* Antal dagar bakåt. 0 är en egen period. */
 const REP_PRESETS = [30, 90, 180, 365, 0];
-const dayStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const addDays = (t, k) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime(); };
 const dm = t => { const d = new Date(t); return `${d.getDate()} ${monthName(d)}`; };
 /* Perioden slutar nu (förval) eller vid midnatt efter den valda slutdagen. */
@@ -15122,6 +15183,88 @@ förbjudet förbjuden = prohibited forbidden
 symbol symboler märkning etikett = symbol symbols marking label
 serienummer = serial number
 `;
+
+/* ===== Cleamu: påminnelser om kompetensintyg =====
+   Visar när ett intyg snart går ut (inom 30 dagar), har gått ut eller har slutat gälla efter en ny manual.
+   - Personalen ser antalet på startsidan och i menyn, och vilka det gäller överst i Mina intyg. Där räknas också kurser som
+     krävs för avdelningen men som inte är gjorda.
+   - Ansvarig ser allas på startsidan, i Översikt och under Kompetens, fliken Att förnya.
+   Inget sparas och inget skickas. Allt räknas ur intygen när sidan ritas, så en påminnelse försvinner så fort kursen är
+   gjord på nytt. Räkna den aldrig med memo (02-store.js), för svaret ändras med dagens datum och inte bara med datan.
+   Vad som gäller avgörs på ett ställe, certStatus i 11-courses.js. st är en status därifrån med intyget i st.z. */
+
+/* Märkets text. I matrisen räcker det att intyget går ut inom 30 dagar, men den som ska förnya vill veta när. */
+function certLabel(st) {
+  if (st.key !== 'soon') return st.label;
+  const n = daysBetween(Date.now(), st.z.validUntil);
+  return n < 1 ? T('remind.today') : n === 1 ? T('remind.tomorrow') : T('remind.inDays', { n });
+}
+/* Ordningen: det som inte gäller längre, det som saknas och det som går ut, med närmaste datum först. */
+const DUE_RANK = { expired: 0, invalid: 0, missing: 1, soon: 2, ok: 3 };
+const byDue = (a, b) => DUE_RANK[a.key] - DUE_RANK[b.key] || (a.key === 'soon' ? a.z.validUntil - b.z.validUntil : 0);
+
+/* ----- Personal ----- */
+const myDue = () => myStatuses().filter(x => x.st.key !== 'ok');
+const staffCounts = () => ({ korkort: myDue().length });
+/* Startsidan visar bara antalet, varken namn eller utrustning, för på avdelningens dator ser kollegorna den. Raden går till
+   Apparatkörkort, där personens egen lista finns. */
+function myDueTpl() {
+  const n = myDue().length;
+  if (!n) return '';
+  return html`<section class="sect" id="hemDue"><div class="sect-head"><h2 class="h2">${T('common.licence')}</h2></div>
+    <div class="rows"><div class="row"><div class="row-main"><a class="tile-name" href="#korkort"><span class="stretch"></span>${T('remind.nDue', { n })}</a><span class="row-sub">${T('remind.seeWhich')}</span></div>${icon('right')}</div></div></section>`;
+}
+
+/* ----- Ansvariga ----- */
+/* Intygen som behöver förnyas, samlade per enhet. Det är samma intyg som i matrisen: det senaste per person, för enheter
+   som har en kurs. lost är antalet som inte gäller längre, och live om kursen går att göra. Går den inte det väntar
+   personalen på ansvarig, så de enheterna ligger först. */
+function renewals(dept = '') {
+  const by = new Map(), now = Date.now();
+  for (const z of certIndex().values()) {
+    if (dept && normKey(z.dept) !== normKey(dept)) continue;
+    if (!by.has(z.deviceId)) { const d = deviceById(z.deviceId), c = courseFor(d.id); by.set(z.deviceId, { d, c, m: manualFor(d), live: courseLive(c), list: [], lost: 0 }); }
+    const g = by.get(z.deviceId), st = { ...certStatus(z, g.m, now), z };
+    if (!g.c || st.key === 'ok') continue;
+    g.list.push(st);
+    if (st.key !== 'soon') g.lost++;
+  }
+  const out = [...by.values()].filter(g => g.list.length);
+  out.forEach(g => g.list.sort((a, b) => byDue(a, b) || byText(a.z.name, b.z.name)));
+  return out.sort((a, b) => a.live - b.live || b.lost - a.lost || b.list.length - a.list.length || byText(a.d.name, b.d.name));
+}
+const renewN = list => sum(list.map(g => g.list.length));
+/* Länkarna från startsidan och Översikt öppnar rätt flik, för alla avdelningar. */
+ACT.kompOpen = el => { Object.assign(UI, { kompTab: el.dataset.tab, kompDept: '' }); };
+
+/* Fliken Att förnya under Kompetens. */
+function renewTpl() {
+  const every = renewals(), list = UI.kompDept ? renewals(UI.kompDept) : every;
+  return html`<div class="ktools">${deptChips(dept => renewN(dept ? renewals(dept) : every))}</div>
+    ${list.length ? html`<div class="stack">${list.map(renewGroup)}</div>`
+      : html`<div class="empty"><h2 class="h3">${UI.kompDept ? T('remind.noneIn', { dept: UI.kompDept }) : T('remind.none')}</h2><p>${T('remind.noneInfo')}</p></div>`}
+    <p class="hint mt8">${T('remind.info')}</p>`;
+}
+/* Enheten med sin kurs och de som ska göra om den. */
+function renewGroup(g) {
+  const live = g.live, cs = courseState(g.c, g.m);
+  return html`<div class="panel"><div class="panel-h">${devIcon(g.d)}<h2 class="h3">${g.d.name}<small>${renewSum(g)}</small></h2>
+      <span class="badge ${cs.cls}">${icon(cs.ic)}${cs.label}</span><a class="btn btn-s ${live ? '' : 'btn-primary'}" href="#kursadmin-${g.d.id}">${live ? T('remind.showCourse') : T('remind.reviewCourse')}${srFor(g.d.name)}</a></div>
+    ${live ? '' : html`<div class="notice warn">${icon('warn')}<p>${T('remind.blocked')}</p></div>`}
+    <div class="rows">${g.list.map(renewRow)}</div></div>`;
+}
+const renewSum = g => [g.lost && T('remind.nLost', { n: g.lost }), g.list.length > g.lost && T('remind.nSoon', { n: g.list.length - g.lost })].filter(Boolean).join(', ');
+function renewRow(st) {
+  const z = st.z, why = st.key === 'soon' ? T('course.validTo', { date: fmtDate(z.validUntil) }) : st.key === 'expired' ? T('remind.expiredOn', { date: fmtDate(z.validUntil) }) : T('course.passedOn', { date: fmtDate(z.at), version: z.version || T('card.theManual') });
+  return html`<div class="row wrap-s"><div class="row-main"><strong>${z.name}</strong><span class="row-sub">${z.dept}. ${why}</span></div>
+    <div class="row-meta"><span class="badge ${st.cls}">${icon(st.ic)}${certLabel(st)}</span></div></div>`;
+}
+/* Rutan i Översikt: en rad per enhet, med antalet som inte gäller längre och antalet som snart går ut. */
+function renewPanel() {
+  const list = renewals();
+  return html`<div class="panel w5" id="dashRenew"><div class="panel-h"><h2 class="h3">${T('remind.title')}</h2><a href="#kompetens" data-act="kompOpen" data-tab="fornya">${T('home.showAllShort')}${srFor(T('remind.title'))}</a></div>
+    ${list.length ? html`<div class="stack">${list.slice(0, 5).map(g => html`<div class="rowflex"><span class="grow"><strong>${g.d.name}</strong><div class="small muted">${renewSum(g)}</div></span><span class="badge num ${g.lost ? 'b-crit' : 'b-warn'}">${icon(g.lost ? 'warn' : 'clock')}${g.list.length}</span></div>`)}</div>` : html`<p class="muted">${T('remind.noneNow')}</p>`}</div>`;
+}
 
 /* ===== Cleamu: start =====
    Körs sist i bygget (se build.mjs), när alla vyer och åtgärder i de andra filerna finns. */

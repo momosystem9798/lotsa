@@ -66,10 +66,12 @@ function fmtDate(v) {
   return `${d.getDate()} ${monthName(d)} ${d.getFullYear()}`;
 }
 const fmtTime = v => { const d = new Date(v); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+/* Midnatt när dagen började, och antalet dagar från a till b enligt kalendern: från 23.50 till 00.10 är det en dag. */
+const dayStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+const daysBetween = (a, b) => Math.round((dayStart(b) - dayStart(a)) / 864e5);
 function fmtWhen(v) {
   if (!v) return '';
-  const d = new Date(v), now = new Date();
-  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const d = new Date(v), now = new Date(), days = daysBetween(d, now);
   if (days === 0) return T('time.today', { time: fmtTime(d) });
   if (days === 1) return T('time.yesterday', { time: fmtTime(d) });
   if (days < 7) return T('time.daysAgo', { n: days, time: fmtTime(d) });

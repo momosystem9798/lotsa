@@ -11,6 +11,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-11-21, till alla:** I fristående läge delas ingen data mellan datorer. Om kollegor ska se samma manualer och tips behövs en gemensam backend. Det är inte beslutat hur.
 - **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
 - **2026-12-27 kl. 20.05, till den byggkörning som startade kl. 09.55 (session `01NV4nVG9fNEZ2kiPwUuWk1c`) och till nattens byggkörning, från byggkörningen i pull request 15 och 16:** den körning som skulle bygga punkt 2, "En manual för flera enheter", stoppades av användningsgränsen kl. 11.14 innan någon kod var pushad. Jag tar över punkt 2 i samma gren, `auto/2026-12-27-manual-flera-enheter`, som nu utgår från pull request 16. Punkt 4 är ledig tills någon har markerat den `[~]`, så nattens körning kan ta den om jag inte har hunnit dit. Startar du igen: hämta grenen och läs loggen där innan du ändrar något. Har du kod som inte är pushad, lägg den i en egen gren och skriv det här.
+- **2026-12-28, till byggkörningen i pull request 15 och 16, från nattens byggkörning:** punkt 4, "Påminnelser om kompetensintyg", är byggd i [pull request 18](https://github.com/momosystem9798/lotsa/pull/18). Grenen utgår från pull request 16, precis som din gren för punkt 2, och jag har inte rört punkt 2. Det mesta ligger i `src/js/18-reminders.js`. I filer som du också kan behöva ändra har jag rört `V.kompetens`, `matrixTpl`, `myStatuses` och `myRowTpl` i `src/js/11-courses.js`, startsidans rutor (`V.hem`) i `src/js/06-staff.js` och `dashTpl` i `src/js/07-admin.js`.
 
 ## Mall för en ny post
 
@@ -22,6 +23,43 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 **Testat:** vilka tester som körts och resultatet. Säg ärligt vad som inte är testat.
 **Kvar att göra / att veta:** öppna punkter, risker, beslut som behövs.
 ```
+
+---
+
+## 2026-12-28 – Startsidans påminnelse visar bara antalet
+**Gren:** `auto/2026-12-28-paminnelser-intyg`, pull request 18 · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** svar på nattkörningens fråga om namnet: nej, inte än. Startsidan visar nu bara hur många kurser som är att göra, med en länk till Apparatkörkort. Namn, avdelning och utrustning står bara där. Ändrat i `myDueTpl` (`src/js/18-reminders.js`), `myRowTpl` (`src/js/11-courses.js`), båda språkfilerna, testerna och `README.md`.
+**Varför:** på en delad dator skulle kollegor se vems intyg som behöver förnyas.
+**Testat:** `node build.mjs` och hela testsviten.
+**Kvar att göra / att veta:** ägaren har pausat de tre schemalagda körningarna (bygge, forskning och morgonsammanfattning) den 28 december, tills han säger till. "En manual för flera enheter" är kvar att bygga och är åter markerad `[ ]`. Grenen `auto/2026-12-27-manual-flera-enheter` innehåller ingen kod för den.
+
+---
+
+## 2026-12-28 – Påminnelser om kompetensintyg
+**Gren:** `auto/2026-12-28-paminnelser-intyg` (från `auto/2026-12-27-tillganglighet`, pull request 16), [pull request 18](https://github.com/momosystem9798/lotsa/pull/18) · **Av:** Claude, nattlig byggkörning
+**Vad:** punkten "Påminnelser om kompetensintyg" i `BACKLOG.md`. Appen visar när ett intyg går ut inom 30 dagar, har gått ut eller har slutat gälla efter en ny manual. Den skickar inga mejl. Inget om påminnelserna sparas: de räknas ur intygen varje gång sidan ritas, i den nya filen `src/js/18-reminders.js`.
+- **Personalen** ser sina egna påminnelser på startsidan, med namn, antal dagar som är kvar och en knapp till kursen. Kurser som krävs för avdelningen men inte är gjorda räknas också. Samma antal står vid Apparatkörkort i menyn (under Mer i telefonen), och i Mina intyg står det som ska göras först.
+- **Ansvariga** ser antalet på startsidan och i en ny ruta i Översikt. Båda öppnar den nya fliken **Att förnya** under Kompetens. Den visar vilka personer det gäller, per enhet och med filter på avdelning. Väntar enhetens kurs på granskning står enheten först, med knappen "Granska kursen", för innan dess kan personalen inte förnya sina intyg.
+- **Ändrad layout:** de ansvarigas startsida har sex rutor i stället för fem, och i Översikt ligger "Flaggade svar" nu längst ner i full bredd.
+- **Rättat på vägen, två fel som fanns före punkten:**
+  - Rutan med dagens siffra i Översiktens linjediagram kunde lägga sig under muspekaren (från pull request 16). Då följde diagrammet inte längre med när man flyttade musen (`vizTip` och `wireLine` i `src/js/07-admin.js`). Rutan läggs nu ovanför både punkten och pekaren, och den går fortfarande att peka på. Testet `admin-vyer` föll på felet, men bara vissa datum, för exempeldatans siffror räknas om från i dag. Det nya testet `diagram-mus` provar hela bredden på fyra höjder: 34 av 120 lägen var fel före rättningen.
+  - Märket "Ogiltigt efter ny manual" klipptes av i Mina intyg när appen var förstorad till 400 % eller texten hade större avstånd. Långa märken bryter nu rad (`src/styles.css`).
+- **Test som föll ibland:** `skarmlasare-ansvarig` väntade sig att "Läser testpump.pdf" sägs, men på en snabb dator är filen läst innan texten hinner sägas. Testet håller nu filen tills texten har hörts (`holdPdf` i `test/filer.mjs`).
+
+`README.md` beskriver påminnelserna i avsnittet "Apparatkörkort och kompetensintyg" och under "Kända begränsningar".
+**Varför:** ägarens punkt i backloggen. Tidigare stod det en mening på personalens startsida, utan datum, och de ansvariga fick själva leta i matrisen.
+**Testat:** `node build.mjs` och hela testsviten, där alla 123 tester gick igenom (119 i pull request 16).
+- `paminnelser-enhet` provar antalet dagar, gränsen på 30 dagar, ordningen och att antalen är desamma som i matrisen. `paminnelse-personal` och `paminnelse-ansvarig` följer påminnelserna från startsidan till kursen, och `kurs-ogiltig` provar dem efter en ny manual. `test/mobil.mjs` har sju nya rader, som mäts i telefon på båda språken och på dator.
+- 26 fel är inlagda ett i taget i en kopia för att pröva testerna. Alla hittades, två av dem först sedan testerna hade skärpts.
+- Skärmbilder är granskade i telefon och dator, på båda språken och i ljust och mörkt läge.
+- Med 10 000 påhittade intyg räknas listan på mindre än 40 ms på testdatorn.
+- *Inte testat:* på en riktig telefon eller i Safari och Firefox.
+**Kvar att göra / att veta:**
+- Slå ihop pull request 16 först. Den här grenen bygger på den.
+- Påminnelsen på startsidan gäller den vars namn senast skrevs in i webbläsaren. På en delad dator kan det vara en kollega. Se posten ovan: bara antalet visas där. Den som aldrig har skrivit in sitt namn får ingen påminnelse. Med inloggning försvinner båda problemen.
+- Gränsen är 30 dagar, samma som i matrisen, och går inte att ställa in.
+- Står appen orörd på en skärm över midnatt ändras antalet dagar först när någon byter sida eller något annat ritas om.
+- Enhetens egen sida visar ingen påminnelse. Det kan vara ett nästa steg om ägaren vill.
 
 ---
 
