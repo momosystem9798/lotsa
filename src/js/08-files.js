@@ -361,7 +361,7 @@ function openUpload(deviceId) {
           <div class="field"><label for="upLang">${T('upload.lang')}</label><select class="select" id="upLang" name="lang">${langOptions().map(([v, t]) => html`<option value="${v}" ${x.lang === v ? 'selected' : ''}>${t}</option>`)}</select><span class="hint">${T('upload.langInfo')}</span></div>
         </div>
         <div id="upNote" hidden></div><div class="stack" id="upAlso" data-picks></div>
-        </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" id="upSave" ${st.busy ? 'disabled' : ''}></button></div></form>`);
+        </div><div class="modal-f"><p class="picks-say" hidden></p><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" id="upSave" ${st.busy ? 'disabled' : ''}></button></div></form>`);
       drawAlso();
     } else {
       const d = deviceById(st.savedId), many = st.courses > 1;
@@ -381,7 +381,7 @@ function openUpload(deviceId) {
     const p = plan(), note = $('#upNote', root), likes = p.list.map(d => d.id).join();
     note.hidden = !p.same && !st.note;
     repaint(note, p.same ? savedNote(p.same, dev) : st.note ? html`<div class="notice">${icon('info')}<div><strong>${T('upload.compared', { version: oldM.version || T('upload.lastVer') })}</strong>${txText(st.note)} ${T('upload.reset')}</div></div>` : '');
-    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => { const q = plan(); return effectsOf(q.change, [], q.same); }, after: drawSave });
+    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => { const q = plan(); return effectsOf(q.change, [], q.same); }, line: $('.picks-say', root), after: drawSave });
     drawSave();
     if (likes !== st.likes && likes) announce(T('share.found', { n: p.list.length }), 700);
     st.likes = likes;
@@ -459,7 +459,7 @@ function openUpload(deviceId) {
     if (list.map(d => d.id).join() !== st.likes) { drawAlso(); toast(T('share.listNew'), 'crit'); return; }
     st.err = ''; st.busy = 'save'; st.progText = T('upload.saving'); draw();
     try {
-      const r = await saveManual({ dev, also, x, fileName: st.file.name, pages: st.pages });
+      const r = await saveManual({ dev: dev && deviceById(dev.id), also, x, fileName: st.file.name, pages: st.pages });
       Object.assign(st, { savedId: r.deviceId, lost: r.lost, courses: r.courses, n: also.length + 1, step: 3 });
     } catch (e) { console.warn('Spara manual:', e); st.err = saveFail(e); }
     st.busy = ''; drawDone();

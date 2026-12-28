@@ -1689,7 +1689,7 @@ LANGS.sv = {
     also: 'Får också manualen: {list}',
     replacesN: 'Ersätter {n} olika manualer',
     users: 'Enheter med samma manual',
-    usersInfo: 'Larmregistret och snabbkortet är gemensamma. Tips, felanmälningar, kurser och kompetensintyg hör till var sin enhet.',
+    usersInfo: 'Larmregistret och snabbkortet är gemensamma. Tips, felanmälningar, kurser och kompetensintyg gäller varje enhet för sig.',
     onlyOne: 'Bara den här enheten har manualen.',
     showMore: 'Visa {n} till',
     choose: 'Välj enheter',

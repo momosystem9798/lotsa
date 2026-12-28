@@ -2,7 +2,7 @@
    Fem likadana pumpar har samma bruksanvisning, och den laddas bara upp en gång. Enheterna pekar på manualen med manualId
    (se manualMap i 02-store.js).
    - Larmregistret och snabbkortet hör till manualen och är därför gemensamma.
-   - Kursen, kompetensintygen, tipsen och felanmälningarna hör till var sin enhet.
+   - Kursen, kompetensintygen, tipsen och felanmälningarna gäller varje enhet för sig.
    En enhet har alltid en hel manual eller ingen. Därför skrivs manualen före kopplingen, och en manual tas bort först när
    ingen enhet har den längre. */
 
@@ -104,26 +104,28 @@ async function historyOf(olds, pages, now) {
    - list är förslagen och rest de andra enheterna, som ligger i en hopfälld lista.
    - pick är det som någon har kryssat i eller ur: enhetens id och true eller false. För de andra gäller def, så att en
      enhet som kommer till medan man skriver kan vara vald från början.
-   - info är raden under namnet. say säger vad som händer med valen som de är nu. after anropas efter varje tryck.
+   - info är raden under namnet. say säger vad som händer med valen som de är nu, och det visas i line: i en dialog ovanför
+     knapparna, så att det syns hur lång listan än är. after anropas efter varje tryck.
+   - whole är att alla förslag syns från början. Så är det i dialogen som bara har listan, och då säger rubriken vad den är.
    Raderna ritas bara om när de ändras. Kryssen och texterna ställs för sig, så att inget byts ut under fingret. */
 const PICKS = new WeakMap(), PICK_FEW = 6; /* är förslagen fler är också de hopfällda, men antalet syns */
 const pickOn = (p, d) => (p.pick.has(d.id) ? p.pick.get(d.id) : p.def(d));
-function drawPicks(box, { title, hint, list, rest = [], pick, def, info, say, after, whole }) {
-  const row = d => html`<label class="check"><input type="checkbox" data-change="pick" value="${d.id}"><span>${fullName(d)}<small>${info(d)}</small></span></label>`;
+function drawPicks(box, { title, hint, list, rest = [], pick, def, info, say, line, after, whole }) {
+  const row = d => html`<label class="check"><input type="checkbox" data-change="pick" value="${d.id}"><span><span>${nameTpl(d)}</span><small>${info(d)}</small></span></label>`;
   const rows = html`${list.length > 2 ? html`<button type="button" class="btn btn-s" data-act="pickAll"></button>` : ''}${list.map(row)}`;
   const open = $$('details', box).map(x => x.open);
-  const drawn = repaint(box, html`${list.length + rest.length ? html`<fieldset class="picks"><legend class="label">${title}</legend>${hint ? html`<p class="hint">${hint}</p>` : ''}
+  const drawn = repaint(box, html`${list.length + rest.length ? html`<fieldset class="picks"><legend class="${whole ? 'sr' : 'label'}">${title}</legend>${hint ? html`<p class="hint">${hint}</p>` : ''}
     ${list.length > PICK_FEW && !whole ? html`<details class="bmore"><summary data-r="n"></summary>${rows}</details>` : rows}
     ${rest.length ? html`<details class="bmore"><summary>${T('share.others', { n: rest.length })}</summary>
-      ${rest.length > 12 ? html`<input class="input" type="search" data-input="pickFind" placeholder="${T('devices.searchPh')}" aria-label="${T('devices.searchLabel')}">` : ''}<div>${rest.map(row)}</div></details>` : ''}</fieldset>` : ''}<p class="picks-say" data-r="say" hidden></p>`);
+      ${rest.length > 12 ? html`<input class="input" type="search" data-input="pickFind" placeholder="${T('devices.searchPh')}" aria-label="${T('devices.searchLabel')}">` : ''}<div>${rest.map(row)}</div></details>` : ''}</fieldset>` : ''}${line ? '' : html`<p class="picks-say" data-r="say" hidden></p>`}`);
   if (drawn) $$('details', box).forEach((x, i) => { x.open = !!open[i]; });
-  PICKS.set(box, { list, rest, pick, def, say, after });
+  PICKS.set(box, { list, rest, pick, def, say, line, after });
   syncPicks(box);
 }
 function syncPicks(box) {
   const p = PICKS.get(box), by = new Map([...p.list, ...p.rest].map(d => [d.id, d])), n = p.list.filter(d => pickOn(p, d)).length;
   for (const i of $$('[data-change="pick"]', box)) i.checked = pickOn(p, by.get(i.value));
-  const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; }, line = $('[data-r="say"]', box), text = p.say();
+  const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; }, line = p.line || $('[data-r="say"]', box), text = p.say();
   put($('[data-r="n"]', box), T('share.nOn', { n, total: p.list.length }));
   put($('[data-act="pickAll"]', box), T(n === p.list.length ? 'share.clear' : 'share.all'));
   put(line, text); line.hidden = !text;
@@ -195,8 +197,8 @@ ACT.shareEdit = el => {
   };
   const box = modal(html`<form>${dialogHead(T('share.chooseTitle'))}
     <div class="modal-b"><p>${T('share.chooseInfo', { version: verLine(m) })}</p><div class="stack" data-picks></div></div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div></form>`, { wide: true });
-  drawPicks($('[data-picks]', box.body), { title: T('share.chooseTitle'), list, rest, ...p, whole: true,
+    <div class="modal-f"><p class="picks-say" hidden></p><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div></form>`, { wide: true });
+  drawPicks($('[data-picks]', box.body), { title: T('share.chooseTitle'), list, rest, ...p, whole: true, line: $('.picks-say', box.body),
     info: d => { const o = manualFor(d); return !o ? T('share.none') : o.id === m.id ? T('share.hasThis') : T('share.has', { version: verLine(o) }); },
     say: () => { const x = now(); return x.on.length ? effectsOf(x.add, x.gone, m) : T('share.atLeast'); } });
   $('form', box.body).addEventListener('submit', async e => {

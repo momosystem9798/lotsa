@@ -127,6 +127,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .muted{color:var(--ink-3)}
 .small{font-size:14px}
 .nowrap{white-space:nowrap}
+.unit{display:inline-block} /* får bara radbrytas om det är för långt för en egen rad */
 
 /* ---------- Skal ---------- */
 .app{height:100%;display:grid;grid-template-columns:252px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -157,6 +158,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .main:has(.composer-wrap){--under:124px}
 .main:has(.bbar:not([hidden])){--under:110px}
 .modal:has(.modal-f){--under:88px}
+.modal:has(.modal-f .picks-say:not([hidden])){--under:150px}
 /* Knappen som hoppar förbi menyn syns bara när man har tabbat till den. */
 .skip{position:fixed;top:8px;left:8px;z-index:95;min-height:44px;padding:10px 18px;border:0;border-radius:var(--r-m);background:var(--ink);color:var(--bg);font-weight:700}
 .skip:not(:focus){opacity:0;pointer-events:none}
@@ -231,7 +233,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .field>label,.label{font-weight:600;font-size:15px}
 .hint{font-size:14px;color:var(--ink-3)}
 .field-err{font-size:14.5px;font-weight:600;color:var(--crit)}
-.input,.select,.textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--field);border-radius:var(--r-m);background:var(--surface);color:var(--ink)}
+.input,.select,.textarea{width:100%;max-width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--field);border-radius:var(--r-m);background:var(--surface);color:var(--ink)}
 .textarea{min-height:88px;resize:vertical;line-height:1.45}
 .input:focus,.select:focus,.textarea:focus{outline:3px solid var(--focus);outline-offset:1px}
 [aria-invalid="true"]{border-color:var(--crit)}
@@ -344,6 +346,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .omni-sug button:hover,.omni-sug a:hover{background:var(--brand-soft)}
 .omni-sug .ic{color:var(--brand-strong)}
 .omni-sug .sub{color:var(--ink-3);font-size:14px;margin-left:auto;text-align:right}
+.omni-sug small{display:block;color:var(--ink-3);font-size:14px}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .quick a,.quick button{display:flex;align-items:center;gap:12px;min-height:66px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);color:var(--ink);font-weight:700;text-decoration:none;text-align:left;line-height:1.2}
 .quick a:hover,.quick button:hover{border-color:var(--brand)}
@@ -718,6 +721,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .picks .check small{color:var(--ink-2);font-size:14.5px}
 .picks .btn{justify-self:start;margin:4px 0}
 .picks-say{font-weight:600}
+.modal-f .picks-say{flex:1 0 100%}
 .picks-new{margin:4px 0 0;padding-left:20px}
 .bneed{display:flex;gap:8px;color:var(--warn);font-weight:600}
 .bneed .ic{margin-top:4px}
@@ -890,7 +894,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .tk-mail{display:grid;gap:6px;justify-items:start}
 .b-doing{background:var(--info-soft);color:var(--ink)}
 .tk-bar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
-.tk-bar .select{width:auto;flex:0 1 210px}
+.tk-bar .select{width:auto;flex:0 1 210px;min-width:0} /* annars blir rutan lika bred som det längsta enhetsnamnet */
 .tk-row{width:100%;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .tk-rows .tk-row:first-child{border-top:0}
 .tk-row:hover{background:var(--surface-2)}
@@ -913,7 +917,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .tk-mode{border:0;margin:0;padding:0;display:grid;gap:2px}
 .tk-mode legend{padding:0;margin-bottom:4px}
 .tk-mode .check>span{display:grid;gap:2px}
-@media (max-width:640px){.tk-bar .select{flex:1 1 150px}.tk-row{flex-wrap:wrap}.tk-row .row-meta{justify-content:flex-start;width:100%}.tk-kv{grid-template-columns:minmax(0,1fr);gap:2px}.tk-kv dd+dt{margin-top:8px}}
+@media (max-width:640px){.tk-bar .select{flex:1 1 150px;min-width:auto}.tk-row{flex-wrap:wrap}.tk-row .row-meta{justify-content:flex-start;width:100%}.tk-kv{grid-template-columns:minmax(0,1fr);gap:2px}.tk-kv dd+dt{margin-top:8px}}
 
 /* ---------- Rundtur och demo ---------- */
 .tour-hole{position:fixed;z-index:70;border-radius:12px;box-shadow:0 0 0 9999px var(--scrim);pointer-events:none;transition:all .25s ease}
@@ -980,6 +984,7 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
   .btn-icon.btn-s{width:44px}
   .star{width:44px;height:44px}
   .back{min-height:44px;margin:-8px 0 2px}
+  .picks-new a{display:inline-flex;align-items:center;min-height:44px}
   .check{padding:10px 0}
   .hits-more summary,.kwrong summary,.bmore summary{margin:0;padding:10px 0}
   /* Länkar och textknappar får luft runt om. Den negativa marginalen håller raderna på plats. */
@@ -4507,7 +4512,7 @@ LANGS.sv = {
     also: 'Får också manualen: {list}',
     replacesN: 'Ersätter {n} olika manualer',
     users: 'Enheter med samma manual',
-    usersInfo: 'Larmregistret och snabbkortet är gemensamma. Tips, felanmälningar, kurser och kompetensintyg hör till var sin enhet.',
+    usersInfo: 'Larmregistret och snabbkortet är gemensamma. Tips, felanmälningar, kurser och kompetensintyg gäller varje enhet för sig.',
     onlyOne: 'Bara den här enheten har manualen.',
     showMore: 'Visa {n} till',
     choose: 'Välj enheter',
@@ -7514,10 +7519,12 @@ function openOverlay(node, { onClose } = {}) {
   focusFirst(node);
   return o;
 }
-/* När en ruta har öppnats: fokus på det som har autofocus, annars på det första som går att trycka på. */
+/* När en ruta har öppnats: fokus på det som har autofocus, annars på det första som går att trycka på.
+   Knapparna i en dialogs fot syns redan. Ändå rullar webbläsaren rutan när en av dem får fokus, och då är rubriken borta när
+   texten är lång. Därför får de fokus utan att något rullas, så länge foten sitter fast. */
 function focusFirst(node) {
-  const stops = overlayTabStops(node);
-  (stops.find(el => el.hasAttribute('autofocus')) || stops[0] || node).focus();
+  const stops = overlayTabStops(node), el = stops.find(x => x.hasAttribute('autofocus')) || stops[0] || node, foot = el.closest('.modal-f');
+  el.focus({ preventScroll: !!foot && getComputedStyle(foot).position === 'sticky' });
 }
 function closeAllOverlays() { [...overlays].reverse().forEach(o => o.close()); }
 /* Under rundturen och demon ligger guidens ruta över dialogerna och har tangentbordet (09-about-tour.js). */
@@ -7972,6 +7979,8 @@ const devicesOf = m => (m && manualUsers().get(m.id)) || [];
 /* Enhetens namn i en lista. Heter flera enheter likadant står också avdelning och inventarienummer. */
 const nameCount = () => memo('nameCount', () => { const n = new Map(); for (const d of devices()) n.set(d.name, (n.get(d.name) || 0) + 1); return n; });
 const fullName = d => [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ');
+/* Detsamma i en vy. Avdelningen och inventarienumret bryts inte isär när raden är smal. */
+const nameTpl = d => { const at = [d.dept, d.inventoryNo].filter(Boolean).join(', '); return html`${d.name}${at && html`, <span class="unit">${at}</span>`}`; };
 const isTwin = d => nameCount().get(d.name) > 1;
 const labelOf = d => (!d ? '' : isTwin(d) ? fullName(d) : d.name);
 const deviceName = id => labelOf(deviceById(id)) || T('common.unknownDevice');
@@ -10050,7 +10059,7 @@ INPUT.omni = async el => {
   setHTML(out, html`<div class="omni-sug">
     ${codeHits.map(x => html`<button data-act="omniCode" data-code="${q}" data-id="${x.more ? '' : x.device.id}">${icon('bell')}<span><strong class="code">${x.key}</strong> <span ${inLang(x.manual)}>${x.block ? x.block.head : (x.entry.ai ? '' : x.entry.label || '')}</span></span><span class="sub">${andMore(x.device.name, x.more)}</span></button>`)}
     ${evidence?.textHits ? html`<button data-act="omniCode" data-code="${q}">${icon('bell')}<span>${T('home.lookUp', { code: html`<strong class="code">${q.toUpperCase()}</strong>` })}</span><span class="sub">${T('common.allDevices')}</span></button>` : ''}
-    ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}</span><span class="sub">${whereOf(d)}</span></a>`)}
+    ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}${isTwin(d) ? html`<small>${whereOf(d)}</small>` : ''}</span>${isTwin(d) ? '' : html`<span class="sub">${d.dept || ''}</span>`}</a>`)}
     ${found.length > hits.length ? html`<button data-act="omniAll">${icon('grid')}<span>${T('home.showHits', { n: found.length })}</span></button>` : ''}
     ${!codeHits.length && !evidence?.textHits && q.length > 2 ? html`<button data-act="omniAsk">${icon('chat')}<span>${T('home.askAll', { q: trunc(q, 60) })}</span><span class="sub">${T('common.allDevices')}</span></button>` : ''}
   </div>`);
@@ -11470,7 +11479,7 @@ function openUpload(deviceId) {
           <div class="field"><label for="upLang">${T('upload.lang')}</label><select class="select" id="upLang" name="lang">${langOptions().map(([v, t]) => html`<option value="${v}" ${x.lang === v ? 'selected' : ''}>${t}</option>`)}</select><span class="hint">${T('upload.langInfo')}</span></div>
         </div>
         <div id="upNote" hidden></div><div class="stack" id="upAlso" data-picks></div>
-        </div><div class="modal-f"><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" id="upSave" ${st.busy ? 'disabled' : ''}></button></div></form>`);
+        </div><div class="modal-f"><p class="picks-say" hidden></p><button type="button" class="btn" data-u="back">${T('common.back')}</button><button class="btn btn-primary" id="upSave" ${st.busy ? 'disabled' : ''}></button></div></form>`);
       drawAlso();
     } else {
       const d = deviceById(st.savedId), many = st.courses > 1;
@@ -11490,7 +11499,7 @@ function openUpload(deviceId) {
     const p = plan(), note = $('#upNote', root), likes = p.list.map(d => d.id).join();
     note.hidden = !p.same && !st.note;
     repaint(note, p.same ? savedNote(p.same, dev) : st.note ? html`<div class="notice">${icon('info')}<div><strong>${T('upload.compared', { version: oldM.version || T('upload.lastVer') })}</strong>${txText(st.note)} ${T('upload.reset')}</div></div>` : '');
-    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => { const q = plan(); return effectsOf(q.change, [], q.same); }, after: drawSave });
+    drawPicks($('#upAlso', root), { title: T('share.title'), hint: T('share.hint'), list: p.list, pick: st.pick, def: p.def, info: d => uploadInfo(d, st.meta), say: () => { const q = plan(); return effectsOf(q.change, [], q.same); }, line: $('.picks-say', root), after: drawSave });
     drawSave();
     if (likes !== st.likes && likes) announce(T('share.found', { n: p.list.length }), 700);
     st.likes = likes;
@@ -11568,7 +11577,7 @@ function openUpload(deviceId) {
     if (list.map(d => d.id).join() !== st.likes) { drawAlso(); toast(T('share.listNew'), 'crit'); return; }
     st.err = ''; st.busy = 'save'; st.progText = T('upload.saving'); draw();
     try {
-      const r = await saveManual({ dev, also, x, fileName: st.file.name, pages: st.pages });
+      const r = await saveManual({ dev: dev && deviceById(dev.id), also, x, fileName: st.file.name, pages: st.pages });
       Object.assign(st, { savedId: r.deviceId, lost: r.lost, courses: r.courses, n: also.length + 1, step: 3 });
     } catch (e) { console.warn('Spara manual:', e); st.err = saveFail(e); }
     st.busy = ''; drawDone();
@@ -12954,7 +12963,7 @@ function matrixTpl() {
     ${!cols.length ? html`<div class="empty"><h2 class="h3">${T('certs.noCourses')}</h2><p>${T('certs.noCoursesInfo')}</p></div>`
       : !rows.length ? html`<div class="empty"><p>${UI.kompDept ? T('certs.noStaffIn', { dept: UI.kompDept }) : T('certs.noStaff')} ${T('certs.addStaff')}</p></div>`
       : html`<div class="table-wrap"><table class="table kmatrix"><caption class="sr">${T('certs.caption')}</caption>
-        <thead><tr><th scope="col">${T('common.name')}</th><th scope="col">${T('common.dept')}</th>${cols.map(x => html`<th scope="col">${labelOf(x.d)}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? T('certs.newManual') : x.c.version}</span></th>`)}<th scope="col"><span class="sr">${T('common.remove')}</span></th></tr></thead>
+        <thead><tr><th scope="col">${T('common.name')}</th><th scope="col">${T('common.dept')}</th>${cols.map(x => html`<th scope="col">${x.d.name}${isTwin(x.d) ? html`<span class="kver">${whereOf(x.d)}</span>` : ''}<span class="kver">${courseStale(x.c, manualFor(x.d)) ? T('certs.newManual') : x.c.version}</span></th>`)}<th scope="col"><span class="sr">${T('common.remove')}</span></th></tr></thead>
         <tbody>${rows.map(r => html`<tr><th scope="row">${r.p.name}</th><td>${r.p.dept}</td>${r.cells.map((s, i) => html`<td class="kcell ${s.key === 'none' ? 'is-none' : ''}" data-l="${labelOf(cols[i].d)}">${s.key === 'none' ? html`<span class="muted" aria-hidden="true">–</span><span class="sr">${T('certs.st.none')}</span>` : html`<span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${s.z ? html`<span class="kdate">${s.key === 'invalid' ? (s.z.version || T('certs.older')) + ', ' + fmtDate(s.z.at) : T('certs.until', { date: fmtDate(s.z.validUntil) })}</span>` : ''}`}</td>`)}
           <td><button class="btn btn-s btn-icon btn-quiet" data-act="kompRemove" data-key="${r.p.key}" aria-label="${T('certs.removeName', { name: r.p.name })}">${icon('x', 'ic-s')}</button></td></tr>`)}</tbody></table></div>`}
     <p class="hint mt8">${T('certs.missingInfo')} <span class="m-no">${T('certs.dashInfo')}</span><span class="m-only">${T('certs.hiddenInfo')}</span> ${T('certs.onlyName')}</p>`;
@@ -14966,7 +14975,12 @@ const batchOptions = () => memo('batchOptions', () => {
   const ds = devices(), group = (label, list) => (list.length ? html`<optgroup label="${label}">${list.map(d => html`<option value="${d.id}">${labelOf(d)}</option>`)}</optgroup>` : '');
   return html`<option value="">${T('batch.choose')}</option><option value="new">${T('batch.newDevice')}</option>${group(T('batch.without'), ds.filter(d => !manualFor(d)))}${group(T('batch.with'), ds.filter(d => manualFor(d)))}`;
 });
-const cardLink = it => html`<div class="field w2"><label for="b-target-${it.id}">${T('batch.belongs')}</label><select class="select" id="b-target-${it.id}" data-change="batchTarget" data-id="${it.id}" required>${batchOptions()}</select>${it.hint ? html`<span class="hint">${txText(it.hint)}</span>` : ''}</div>`;
+/* Heter flera enheter likadant står avdelningen och inventarienumret också under listan. I en telefon får slutet av namnet
+   inte plats i den, och det är där de skiljer sig åt. */
+const cardLink = it => {
+  const d = deviceById(it.target), hint = [d && isTwin(d) && whereOf(d) + '.', it.hint && txText(it.hint)].filter(Boolean).join(' ');
+  return html`<div class="field w2"><label for="b-target-${it.id}">${T('batch.belongs')}</label><select class="select" id="b-target-${it.id}" data-change="batchTarget" data-id="${it.id}" required>${batchOptions()}</select>${hint ? html`<span class="hint">${hint}</span>` : ''}</div>`;
+};
 function cardForm(it) {
   const id = it.id, inp = (k, label, max, more = '', cls = '') => html`<div class="field ${cls}"><label for="b-${k}-${id}">${label}</label><input class="input" id="b-${k}-${id}" name="${k}" data-input="batch" data-change="batch" data-id="${id}" maxlength="${max}" ${raw(more)}></div>`;
   const sel = (k, label, opts) => html`<div class="field"><label for="b-${k}-${id}">${label}</label><select class="select" id="b-${k}-${id}" name="${k}" data-change="batch" data-id="${id}">${opts.map(([v, t]) => html`<option value="${v}">${t}</option>`)}</select></div>`;
@@ -15119,9 +15133,15 @@ ACT.batchNext = () => {
 ACT.batchSave = async () => {
   const ready = batchOnce(() => BATCH.items.filter(x => batchState(x) === 'ok'));
   if (BATCH.saving || !ready.length) return;
+  /* Enheterna som frågan räknar upp är de som får manualen, också om någon annan lägger till en likadan enhet under tiden. */
+  const more = new Map(ready.map(it => [it, batchPlan(it).also.map(d => d.id)])), alsoOf = it => more.get(it).map(deviceById).filter(Boolean);
   const row = it => {
-    const d = deviceById(it.target), { also, same } = batchPlan(it), old = d && !same ? manualFor(d) : null, v = it.meta.version.trim();
-    return html`<li><strong>${d ? nameOf(d) : `${it.meta.name.trim()} (${it.meta.dept.trim()})`}</strong><span>${d ? '' : T('batch.newDevice') + '. '}${old ? T('batch.willReplace', { version: v, old: old.version || T('batch.nowManual') }) : v}</span>${also.length ? html`<span>${T('share.also', { list: txText(namesOf(also)) })}</span>` : ''}<span class="small muted">${it.name}</span></li>`;
+    const d = deviceById(it.target), { same } = batchPlan(it), also = alsoOf(it), old = d && !same ? manualFor(d) : null, v = it.meta.version.trim();
+    const name = d ? d.name : it.meta.name.trim(), at = d ? whereOf(d) : it.meta.dept.trim();
+    /* Heter de andra enheterna likadant räcker det att skriva var de finns. */
+    const few = also.slice(0, 40).map(x => [x.name !== name && x.name, x.dept, x.inventoryNo].filter(Boolean).join(', ') || x.name);
+    const list = html`${few.map((x, i) => html`<span class="unit">${x}${i < few.length - 1 ? ';' : ''}</span> `)}`;
+    return html`<li><strong>${name}${at && html` <span class="unit">(${at})</span>`}</strong><span>${d ? '' : T('batch.newDevice') + '. '}${old ? T('batch.willReplace', { version: v, old: old.version || T('batch.nowManual') }) : v}</span>${also.length ? html`<span>${T('share.also', { list: andMore(list, also.length - 40) })}</span>` : ''}<span class="small muted">${it.name}</span></li>`;
   };
   const yes = await confirmBox({ title: T('batch.saveTitle', { n: ready.length }), text: html`<p>${T('batch.checkEach')}</p><ul class="blist">${ready.map(row)}</ul>`, ok: T('common.save') });
   const todo = batchOnce(() => ready.filter(x => BATCH.items.includes(x) && batchState(x) === 'ok'));
@@ -15133,7 +15153,7 @@ ACT.batchSave = async () => {
   for (const it of todo) {
     if (!full && !batchNeeds(it).length) {
       try {
-        const { also } = batchPlan(it), r = await saveManual({ dev: deviceById(it.target), also, x: Object.fromEntries(Object.entries(it.meta).map(([k, v]) => [k, v.trim()])), fileName: it.file.name, pages: it.pages });
+        const also = alsoOf(it), r = await saveManual({ dev: deviceById(it.target), also, x: Object.fromEntries(Object.entries(it.meta).map(([k, v]) => [k, v.trim()])), fileName: it.file.name, pages: it.pages });
         it.done = { ...r, ids: [r.deviceId, ...also.map(d => d.id)] };
         it.pages = it.file = null; ok++;
       } catch (e) { console.warn('Spara manual:', e); it.saveErr = () => saveFail(e); full = !!e && e.code === 'quota_exceeded'; }
@@ -15558,7 +15578,7 @@ function renewPanel() {
    Fem likadana pumpar har samma bruksanvisning, och den laddas bara upp en gång. Enheterna pekar på manualen med manualId
    (se manualMap i 02-store.js).
    - Larmregistret och snabbkortet hör till manualen och är därför gemensamma.
-   - Kursen, kompetensintygen, tipsen och felanmälningarna hör till var sin enhet.
+   - Kursen, kompetensintygen, tipsen och felanmälningarna gäller varje enhet för sig.
    En enhet har alltid en hel manual eller ingen. Därför skrivs manualen före kopplingen, och en manual tas bort först när
    ingen enhet har den längre. */
 
@@ -15660,26 +15680,28 @@ async function historyOf(olds, pages, now) {
    - list är förslagen och rest de andra enheterna, som ligger i en hopfälld lista.
    - pick är det som någon har kryssat i eller ur: enhetens id och true eller false. För de andra gäller def, så att en
      enhet som kommer till medan man skriver kan vara vald från början.
-   - info är raden under namnet. say säger vad som händer med valen som de är nu. after anropas efter varje tryck.
+   - info är raden under namnet. say säger vad som händer med valen som de är nu, och det visas i line: i en dialog ovanför
+     knapparna, så att det syns hur lång listan än är. after anropas efter varje tryck.
+   - whole är att alla förslag syns från början. Så är det i dialogen som bara har listan, och då säger rubriken vad den är.
    Raderna ritas bara om när de ändras. Kryssen och texterna ställs för sig, så att inget byts ut under fingret. */
 const PICKS = new WeakMap(), PICK_FEW = 6; /* är förslagen fler är också de hopfällda, men antalet syns */
 const pickOn = (p, d) => (p.pick.has(d.id) ? p.pick.get(d.id) : p.def(d));
-function drawPicks(box, { title, hint, list, rest = [], pick, def, info, say, after, whole }) {
-  const row = d => html`<label class="check"><input type="checkbox" data-change="pick" value="${d.id}"><span>${fullName(d)}<small>${info(d)}</small></span></label>`;
+function drawPicks(box, { title, hint, list, rest = [], pick, def, info, say, line, after, whole }) {
+  const row = d => html`<label class="check"><input type="checkbox" data-change="pick" value="${d.id}"><span><span>${nameTpl(d)}</span><small>${info(d)}</small></span></label>`;
   const rows = html`${list.length > 2 ? html`<button type="button" class="btn btn-s" data-act="pickAll"></button>` : ''}${list.map(row)}`;
   const open = $$('details', box).map(x => x.open);
-  const drawn = repaint(box, html`${list.length + rest.length ? html`<fieldset class="picks"><legend class="label">${title}</legend>${hint ? html`<p class="hint">${hint}</p>` : ''}
+  const drawn = repaint(box, html`${list.length + rest.length ? html`<fieldset class="picks"><legend class="${whole ? 'sr' : 'label'}">${title}</legend>${hint ? html`<p class="hint">${hint}</p>` : ''}
     ${list.length > PICK_FEW && !whole ? html`<details class="bmore"><summary data-r="n"></summary>${rows}</details>` : rows}
     ${rest.length ? html`<details class="bmore"><summary>${T('share.others', { n: rest.length })}</summary>
-      ${rest.length > 12 ? html`<input class="input" type="search" data-input="pickFind" placeholder="${T('devices.searchPh')}" aria-label="${T('devices.searchLabel')}">` : ''}<div>${rest.map(row)}</div></details>` : ''}</fieldset>` : ''}<p class="picks-say" data-r="say" hidden></p>`);
+      ${rest.length > 12 ? html`<input class="input" type="search" data-input="pickFind" placeholder="${T('devices.searchPh')}" aria-label="${T('devices.searchLabel')}">` : ''}<div>${rest.map(row)}</div></details>` : ''}</fieldset>` : ''}${line ? '' : html`<p class="picks-say" data-r="say" hidden></p>`}`);
   if (drawn) $$('details', box).forEach((x, i) => { x.open = !!open[i]; });
-  PICKS.set(box, { list, rest, pick, def, say, after });
+  PICKS.set(box, { list, rest, pick, def, say, line, after });
   syncPicks(box);
 }
 function syncPicks(box) {
   const p = PICKS.get(box), by = new Map([...p.list, ...p.rest].map(d => [d.id, d])), n = p.list.filter(d => pickOn(p, d)).length;
   for (const i of $$('[data-change="pick"]', box)) i.checked = pickOn(p, by.get(i.value));
-  const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; }, line = $('[data-r="say"]', box), text = p.say();
+  const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; }, line = p.line || $('[data-r="say"]', box), text = p.say();
   put($('[data-r="n"]', box), T('share.nOn', { n, total: p.list.length }));
   put($('[data-act="pickAll"]', box), T(n === p.list.length ? 'share.clear' : 'share.all'));
   put(line, text); line.hidden = !text;
@@ -15751,8 +15773,8 @@ ACT.shareEdit = el => {
   };
   const box = modal(html`<form>${dialogHead(T('share.chooseTitle'))}
     <div class="modal-b"><p>${T('share.chooseInfo', { version: verLine(m) })}</p><div class="stack" data-picks></div></div>
-    <div class="modal-f"><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div></form>`, { wide: true });
-  drawPicks($('[data-picks]', box.body), { title: T('share.chooseTitle'), list, rest, ...p, whole: true,
+    <div class="modal-f"><p class="picks-say" hidden></p><button type="button" class="btn" data-act="closeOverlay">${T('common.cancel')}</button><button class="btn btn-primary">${T('common.save')}</button></div></form>`, { wide: true });
+  drawPicks($('[data-picks]', box.body), { title: T('share.chooseTitle'), list, rest, ...p, whole: true, line: $('.picks-say', box.body),
     info: d => { const o = manualFor(d); return !o ? T('share.none') : o.id === m.id ? T('share.hasThis') : T('share.has', { version: verLine(o) }); },
     say: () => { const x = now(); return x.on.length ? effectsOf(x.add, x.gone, m) : T('share.atLeast'); } });
   $('form', box.body).addEventListener('submit', async e => {

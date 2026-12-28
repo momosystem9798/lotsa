@@ -348,6 +348,8 @@ const devicesOf = m => (m && manualUsers().get(m.id)) || [];
 /* Enhetens namn i en lista. Heter flera enheter likadant står också avdelning och inventarienummer. */
 const nameCount = () => memo('nameCount', () => { const n = new Map(); for (const d of devices()) n.set(d.name, (n.get(d.name) || 0) + 1); return n; });
 const fullName = d => [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ');
+/* Detsamma i en vy. Avdelningen och inventarienumret bryts inte isär när raden är smal. */
+const nameTpl = d => { const at = [d.dept, d.inventoryNo].filter(Boolean).join(', '); return html`${d.name}${at && html`, <span class="unit">${at}</span>`}`; };
 const isTwin = d => nameCount().get(d.name) > 1;
 const labelOf = d => (!d ? '' : isTwin(d) ? fullName(d) : d.name);
 const deviceName = id => labelOf(deviceById(id)) || T('common.unknownDevice');

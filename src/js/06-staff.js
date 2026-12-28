@@ -82,7 +82,7 @@ INPUT.omni = async el => {
   setHTML(out, html`<div class="omni-sug">
     ${codeHits.map(x => html`<button data-act="omniCode" data-code="${q}" data-id="${x.more ? '' : x.device.id}">${icon('bell')}<span><strong class="code">${x.key}</strong> <span ${inLang(x.manual)}>${x.block ? x.block.head : (x.entry.ai ? '' : x.entry.label || '')}</span></span><span class="sub">${andMore(x.device.name, x.more)}</span></button>`)}
     ${evidence?.textHits ? html`<button data-act="omniCode" data-code="${q}">${icon('bell')}<span>${T('home.lookUp', { code: html`<strong class="code">${q.toUpperCase()}</strong>` })}</span><span class="sub">${T('common.allDevices')}</span></button>` : ''}
-    ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}</span><span class="sub">${whereOf(d)}</span></a>`)}
+    ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}${isTwin(d) ? html`<small>${whereOf(d)}</small>` : ''}</span>${isTwin(d) ? '' : html`<span class="sub">${d.dept || ''}</span>`}</a>`)}
     ${found.length > hits.length ? html`<button data-act="omniAll">${icon('grid')}<span>${T('home.showHits', { n: found.length })}</span></button>` : ''}
     ${!codeHits.length && !evidence?.textHits && q.length > 2 ? html`<button data-act="omniAsk">${icon('chat')}<span>${T('home.askAll', { q: trunc(q, 60) })}</span><span class="sub">${T('common.allDevices')}</span></button>` : ''}
   </div>`);

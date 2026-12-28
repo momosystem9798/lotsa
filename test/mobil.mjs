@@ -50,7 +50,8 @@ const batchCalm = async p => { await p.waitForFunction(() => document.querySelec
 /* Manualen ser ut att vara uppladdad, men texten finns inte i databasen. På andra språk än svenska har exempelmanualen
    språket sist i sitt id. */
 const loseText = (p, id) => p.evaluate(async mid => {
-  const db = await window.claude.use('db'), { pages, ...m } = window.LOTSA_DEMO.manuals.find(x => x.id === mid), lang = document.documentElement.lang;
+  const db = await window.claude.use('db'), lang = document.documentElement.lang, texts = window.LOTSA_DEMO_TEXTS[lang];
+  const { pages, ...m } = { ...window.LOTSA_DEMO.manuals.find(x => x.id === mid), ...(texts && texts.manuals[mid]) };
   await db.doc('manuals/' + mid + (lang === 'sv' ? '' : '-' + lang)).set({ ...m, bundled: false, textPages: pages.length });
 }, id);
 /* En enhet vars manual är inskannad och tolkad med OCR. Texten följer språket som visas. */
@@ -60,6 +61,15 @@ const scanned = async p => p.evaluate(async ([name, title, version, ...text]) =>
   await db.doc('manuals/m-skannad').set({ deviceId: 'skannad', title, version, lang: document.documentElement.lang, uploadedAt: 5, issued: '2019-01-01', pageCount: text.length, ocrPages: text.length, pages: text.map((t, i) => ({ n: i + 1, text: t, ocr: true })) });
 }, await say(p, ['Pumpen i förrådet', 'Pumpen i förrådet, bruksanvisning', 'Utgåva 1', '1 Säkerhet\n\nVARNING! Använd inte pumpen nära brandfarliga gaser.', '2 Skötsel\n\nTorka av höljet med en fuktig duk efter varje rengöring. Använd aldrig aceton.'],
   ['Pump in the store room', 'Pump in the store room, instructions for use', 'Issue 1', '1 Safety\n\nWARNING! Do not use the pump near flammable gases.', '2 Care\n\nWipe the casing with a damp cloth after each use. Never use acetone.']));
+/* Lägger till n enheter i rutan Lägg till en likadan enhet, utöver de from som redan är tillagda. */
+const addTwins = async (p, n, from = 0) => {
+  for (let i = 0; i < n; i++) {
+    await p.fill('#twInv', 'MT-1048' + (3 + from + i));
+    await tap(p, '.modal form .btn-primary');
+    await p.waitForFunction(k => document.querySelectorAll('.picks-new li').length === k, i + 1, { timeout: 5000 });
+  }
+};
+const midScreen = (p, sel) => p.evaluate(q => document.querySelector(q).scrollIntoView({ block: 'center' }), sel);
 const lookUp = async (p, code) => {
   await visit(p, '#larm');
   await p.fill('#alCode', code);
@@ -175,6 +185,23 @@ export const ADMIN = [
   ['kort-utkast', p => tab(p, '#enhet-arc200', 'kort')],
   ['ansvarig-utan-manual', p => visit(p, '#enhet-cardio12')],
   ['redigera-enhet', async p => { await visit(p, '#enhet-flow300'); await tap(p, '#devHead [data-act="editDevice"]'); }],
+  /* Flera enheter med samma manual. De är kvar i resten av scenerna, så att de långa namnen mäts i alla listor. */
+  ['likadan-enhet', async p => { await tab(p, '#enhet-flow300', 'manual'); await tap(p, '[data-act="twinNew"]'); }],
+  ['likadan-enhet-fel', async p => { await p.fill('#twInv', 'MT-10482'); await tap(p, '.modal form .btn-primary'); await see(p, '.modal [aria-invalid="true"]'); }],
+  ['likadan-enhet-klar', p => addTwins(p, 2)],
+  ['delad-manual', async p => { await tab(p, '#enhet-flow300', 'manual'); await midScreen(p, '#devShared'); }],
+  ['valj-enheter', async p => { await tap(p, '[data-act="shareEdit"]'); await tap(p, '[data-picks] .check'); }],
+  ['valj-enheter-andra', async p => { await tap(p, '[data-picks] summary'); await midScreen(p, '[data-picks] details'); }],
+  ['delad-manual-manga', async p => { await tab(p, '#enhet-flow300', 'manual'); await tap(p, '[data-act="twinNew"]'); await addTwins(p, 5, 2); await tab(p, '#enhet-flow300', 'manual'); await tap(p, '#devShared summary'); await midScreen(p, '#devShared'); }],
+  ['delad-manual-personal', async p => { await asRole(p, 'staff'); await tab(p, '#enhet-flow300', 'manual'); await midScreen(p, '#devShared'); }],
+  ['ny-version-likadana', async p => { await asRole(p, 'admin'); await tab(p, '#enhet-flow300', 'manual'); await tap(p, '#devPanel [data-act="upload"]'); await p.setInputFiles('#upFile', PDF); await p.waitForSelector('[data-u="next"]:not([disabled])', { timeout: 20000 }); await tap(p, '[data-u="next"]'); await midScreen(p, '#upAlso'); }],
+  ['ny-version-valda', async p => { await tap(p, '#upAlso summary'); await tap(p, '#upAlso .check'); await midScreen(p, '#upAlso .check'); }],
+  ['manual-som-finns', async p => { await visit(p, '#enhet-cardio12'); await tap(p, '[data-act="shareUse"]'); }],
+  ['hem-likadana', async p => { await visit(p, '#hem'); await p.fill('#omni', 'flow'); await see(p, '[data-act="omniAll"]'); }],
+  ['fraga-delad', p => ask(p, 'Hur länge räcker batteriet?', 'How long does the battery last?')],
+  ['felanmalan-delad', async p => { await tap(p, '.msg-a:last-child .solved [data-v="-1"]'); await tap(p, '.msg-a:last-child [data-act="report"], .msg-a:last-child [data-act="solvedReport"]'); await see(p, '[data-form="report"]'); }],
+  ['larm-delad', p => lookUp(p, 'E-23')],
+  ['foto-likadana', async p => { await photo(p, 'larm'); await tap(p, '[data-act="photoRead"]'); await see(p, '#phPick'); }],
   ['oversikt', async p => { await visit(p, '#oversikt'); await see(p, '[data-chart="line"] svg'); await rest(p, 150); }],
   ['oversikt-tabeller', async p => { for (let i = await p.locator('[data-act="vizTable"]').count(); i--;) await tap(p, '[data-act="vizTable"]', i); }],
   ['rapport', async p => { await visit(p, '#rapport'); await see(p, '[data-rchart] svg'); await rest(p); }],
@@ -200,6 +227,8 @@ export const ADMIN = [
   ['ladda-upp-last', async p => { await p.evaluate(() => window.__openGate()); await p.waitForSelector('.up-root .filecard', { timeout: 20000 }); await rest(p, 200); }],
   ['ladda-upp-uppgifter', p => tap(p, '[data-u="next"]')],
   ['ladda-upp-klar', async p => { for (const [id, v] of [['Name', 'Testpump X1'], ['Dept', await say(p, 'Avdelning 24', 'Ward 24')], ['Ver', 'Rev A'], ['Iss', '2025-06-01']]) await p.fill('#up' + id, v); await tap(p, '.up-root form .btn-primary'); await see(p, '.up-root [data-u="open"]'); }],
+  ['ladda-upp-samma', async p => { await visit(p, '#manualer'); await tap(p, '#view .page-head [data-act="upload"]'); await p.setInputFiles('#upFile', PDF); await p.waitForSelector('[data-u="next"]:not([disabled])', { timeout: 20000 }); }],
+  ['ladda-upp-samma-uppgifter', p => tap(p, '[data-u="next"]')],
   ['manualer-laser', async p => { await visit(p, '#manualer'); await p.evaluate(holdPdf, 1); await tap(p, '#view .page-head [data-act="upload"]'); await p.setInputFiles('#upFile', PDF); await tap(p, '[data-u="later"]'); await see(p, '#manBatch .notice'); }],
   ['flera-laser', async p => { await tap(p, '#manBatch a'); await see(p, '.bcard [role="progressbar"]'); }],
   ['flera', async p => { await tap(p, '[data-act="batchDrop"]'); await p.evaluate(() => window.__openGate()); await visit(p, '#manualer'); await tap(p, '[data-act="batchNew"]'); await see(p, '#bDrop'); }],
@@ -209,10 +238,10 @@ export const ADMIN = [
   ['flera-avdelning', async p => { await tap(p, '#manBatch a'); await mock(p, { slow: 0 }); await batchCalm(p); await p.locator('.bcard [name="dept"]').first().fill(await say(p, 'Avdelning 24', 'Ward 24')); await tap(p, '[data-act="batchNext"]'); }],
   ['flera-uppgifter', async p => { await tap(p, '.bcard summary'); await tap(p, '.bcard:has([name="name"]) summary'); }],
   ['flera-fraga', p => tap(p, '[data-act="batchSave"]')],
-  ['flera-sparfel', async p => { await mock(p, { failWrite: '^manuals/m-flow300(-en)?$' }); await tap(p, '[data-x="yes"]'); await p.waitForFunction(() => !document.querySelector('.modal') && document.querySelectorAll('.bcard a.btn').length > 2, null, { timeout: 9000 }); await mock(p, { failWrite: '' }); await rest(p, 150); }],
+  ['flera-sparfel', async p => { await mock(p, { failWrite: '^manuals/m-flow300(-\\w+)?$' }); await tap(p, '[data-x="yes"]'); await p.waitForFunction(() => !document.querySelector('.modal') && document.querySelectorAll('.bcard a.btn').length > 2, null, { timeout: 9000 }); await mock(p, { failWrite: '' }); await rest(p, 150); }],
   ['flera-klar', async p => { while (await p.locator('.bcard .b-warn').count()) await tap(p, '.bcard:has(.b-warn) [data-act="batchDrop"]').then(async () => { if (await p.locator('.modal [data-x="yes"]').count()) await tap(p, '.modal [data-x="yes"]'); }); await tap(p, '[data-act="batchSave"]'); await tap(p, '[data-x="yes"]'); await see(p, '#bTools .notice.ok'); await rest(p, 150); }],
   ['kompetens-fornya-vantar', async p => { await tab(p, '#kompetens', 'fornya'); await see(p, '#kompBody .notice.warn'); }],
-  ['fraga-oklar', async p => { await loseText(p, 'm-flow300'); await ask(p, 'Hur länge räcker batteriet?', 'How long does the battery last?'); await see(p, '.msg-a .notice.warn'); }],
+  ['fraga-oklar', async p => { await loseText(p, 'm-aer5'); await ask(p, 'Hur länge räcker batteriet?', 'How long does the battery last?'); await see(p, '.msg-a .notice.warn'); }],
   ['kurs-utan-text', async p => { await loseText(p, 'm-vac20'); await visit(p, '#kursadmin-vac20'); await see(p, '[data-act="kaReload"]'); }],
   ['logg', p => visit(p, '#logg')],
   ['logg-handelser', p => tab(p, '#logg', 'a')],
@@ -292,14 +321,18 @@ export function measure() {
     }
   }
 
-  /* 4. Fälten: exempeltexten och det valda alternativet får plats, och texten är minst 16 px (annars zoomar iPhone in). */
+  /* 4. Fälten: exempeltexten och det valda alternativet får plats, och texten är minst 16 px (annars zoomar iPhone in).
+     Ett långt enhetsnamn får kapas i en lista om det som inte syns står i texten under fältet. */
   const pen = document.createElement('canvas').getContext('2d');
   for (const el of all.filter(x => x.matches('input:not([type=checkbox]):not([type=radio]),select,textarea'))) {
     const s = css(el), text = el.matches('select') ? el.selectedOptions[0].text : el.value || el.rows > 1 ? '' : el.placeholder, font = el.matches('select') ? s : css(el, '::placeholder');
     pen.font = `${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
     const edge = ['borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight'].reduce((n, k) => n + parseFloat(s[k]), 0);
     const need = pen.measureText(text).width, room = el.offsetWidth - edge - (el.matches('select') ? 20 : 0); /* listpilen */
-    if (need > room + 1) bad.push(`${what(el)} har inte plats för "${text}" (${Math.round(need)} av ${Math.round(room)} px)`);
+    const under = document.getElementById((el.getAttribute('aria-describedby') || '').split(' ')[0]);
+    let seen = text.length;
+    while (seen && pen.measureText(text.slice(0, seen)).width > room + 1) seen--;
+    if (need > room + 1 && !(el.matches('select') && under && under.textContent.includes(text.slice(seen)))) bad.push(`${what(el)} har inte plats för "${text}" (${Math.round(need)} av ${Math.round(room)} px)`);
     if (parseFloat(s.fontSize) < 16) bad.push(`${what(el)} har ${s.fontSize} text`);
   }
 

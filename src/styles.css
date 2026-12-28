@@ -114,6 +114,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .muted{color:var(--ink-3)}
 .small{font-size:14px}
 .nowrap{white-space:nowrap}
+.unit{display:inline-block} /* får bara radbrytas om det är för långt för en egen rad */
 
 /* ---------- Skal ---------- */
 .app{height:100%;display:grid;grid-template-columns:252px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -144,6 +145,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .main:has(.composer-wrap){--under:124px}
 .main:has(.bbar:not([hidden])){--under:110px}
 .modal:has(.modal-f){--under:88px}
+.modal:has(.modal-f .picks-say:not([hidden])){--under:150px}
 /* Knappen som hoppar förbi menyn syns bara när man har tabbat till den. */
 .skip{position:fixed;top:8px;left:8px;z-index:95;min-height:44px;padding:10px 18px;border:0;border-radius:var(--r-m);background:var(--ink);color:var(--bg);font-weight:700}
 .skip:not(:focus){opacity:0;pointer-events:none}
@@ -218,7 +220,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .field>label,.label{font-weight:600;font-size:15px}
 .hint{font-size:14px;color:var(--ink-3)}
 .field-err{font-size:14.5px;font-weight:600;color:var(--crit)}
-.input,.select,.textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--field);border-radius:var(--r-m);background:var(--surface);color:var(--ink)}
+.input,.select,.textarea{width:100%;max-width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--field);border-radius:var(--r-m);background:var(--surface);color:var(--ink)}
 .textarea{min-height:88px;resize:vertical;line-height:1.45}
 .input:focus,.select:focus,.textarea:focus{outline:3px solid var(--focus);outline-offset:1px}
 [aria-invalid="true"]{border-color:var(--crit)}
@@ -331,6 +333,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--focus);outline-offset
 .omni-sug button:hover,.omni-sug a:hover{background:var(--brand-soft)}
 .omni-sug .ic{color:var(--brand-strong)}
 .omni-sug .sub{color:var(--ink-3);font-size:14px;margin-left:auto;text-align:right}
+.omni-sug small{display:block;color:var(--ink-3);font-size:14px}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .quick a,.quick button{display:flex;align-items:center;gap:12px;min-height:66px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);color:var(--ink);font-weight:700;text-decoration:none;text-align:left;line-height:1.2}
 .quick a:hover,.quick button:hover{border-color:var(--brand)}
@@ -705,6 +708,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .picks .check small{color:var(--ink-2);font-size:14.5px}
 .picks .btn{justify-self:start;margin:4px 0}
 .picks-say{font-weight:600}
+.modal-f .picks-say{flex:1 0 100%}
 .picks-new{margin:4px 0 0;padding-left:20px}
 .bneed{display:flex;gap:8px;color:var(--warn);font-weight:600}
 .bneed .ic{margin-top:4px}
@@ -877,7 +881,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .tk-mail{display:grid;gap:6px;justify-items:start}
 .b-doing{background:var(--info-soft);color:var(--ink)}
 .tk-bar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
-.tk-bar .select{width:auto;flex:0 1 210px}
+.tk-bar .select{width:auto;flex:0 1 210px;min-width:0} /* annars blir rutan lika bred som det längsta enhetsnamnet */
 .tk-row{width:100%;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .tk-rows .tk-row:first-child{border-top:0}
 .tk-row:hover{background:var(--surface-2)}
@@ -900,7 +904,7 @@ a.kpi:hover{background:var(--brand-soft)}
 .tk-mode{border:0;margin:0;padding:0;display:grid;gap:2px}
 .tk-mode legend{padding:0;margin-bottom:4px}
 .tk-mode .check>span{display:grid;gap:2px}
-@media (max-width:640px){.tk-bar .select{flex:1 1 150px}.tk-row{flex-wrap:wrap}.tk-row .row-meta{justify-content:flex-start;width:100%}.tk-kv{grid-template-columns:minmax(0,1fr);gap:2px}.tk-kv dd+dt{margin-top:8px}}
+@media (max-width:640px){.tk-bar .select{flex:1 1 150px;min-width:auto}.tk-row{flex-wrap:wrap}.tk-row .row-meta{justify-content:flex-start;width:100%}.tk-kv{grid-template-columns:minmax(0,1fr);gap:2px}.tk-kv dd+dt{margin-top:8px}}
 
 /* ---------- Rundtur och demo ---------- */
 .tour-hole{position:fixed;z-index:70;border-radius:12px;box-shadow:0 0 0 9999px var(--scrim);pointer-events:none;transition:all .25s ease}
@@ -967,6 +971,7 @@ button,a,summary,label,input,select,textarea{touch-action:manipulation}
   .btn-icon.btn-s{width:44px}
   .star{width:44px;height:44px}
   .back{min-height:44px;margin:-8px 0 2px}
+  .picks-new a{display:inline-flex;align-items:center;min-height:44px}
   .check{padding:10px 0}
   .hits-more summary,.kwrong summary,.bmore summary{margin:0;padding:10px 0}
   /* Länkar och textknappar får luft runt om. Den negativa marginalen håller raderna på plats. */

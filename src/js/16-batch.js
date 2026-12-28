@@ -257,7 +257,12 @@ const batchOptions = () => memo('batchOptions', () => {
   const ds = devices(), group = (label, list) => (list.length ? html`<optgroup label="${label}">${list.map(d => html`<option value="${d.id}">${labelOf(d)}</option>`)}</optgroup>` : '');
   return html`<option value="">${T('batch.choose')}</option><option value="new">${T('batch.newDevice')}</option>${group(T('batch.without'), ds.filter(d => !manualFor(d)))}${group(T('batch.with'), ds.filter(d => manualFor(d)))}`;
 });
-const cardLink = it => html`<div class="field w2"><label for="b-target-${it.id}">${T('batch.belongs')}</label><select class="select" id="b-target-${it.id}" data-change="batchTarget" data-id="${it.id}" required>${batchOptions()}</select>${it.hint ? html`<span class="hint">${txText(it.hint)}</span>` : ''}</div>`;
+/* Heter flera enheter likadant står avdelningen och inventarienumret också under listan. I en telefon får slutet av namnet
+   inte plats i den, och det är där de skiljer sig åt. */
+const cardLink = it => {
+  const d = deviceById(it.target), hint = [d && isTwin(d) && whereOf(d) + '.', it.hint && txText(it.hint)].filter(Boolean).join(' ');
+  return html`<div class="field w2"><label for="b-target-${it.id}">${T('batch.belongs')}</label><select class="select" id="b-target-${it.id}" data-change="batchTarget" data-id="${it.id}" required>${batchOptions()}</select>${hint ? html`<span class="hint">${hint}</span>` : ''}</div>`;
+};
 function cardForm(it) {
   const id = it.id, inp = (k, label, max, more = '', cls = '') => html`<div class="field ${cls}"><label for="b-${k}-${id}">${label}</label><input class="input" id="b-${k}-${id}" name="${k}" data-input="batch" data-change="batch" data-id="${id}" maxlength="${max}" ${raw(more)}></div>`;
   const sel = (k, label, opts) => html`<div class="field"><label for="b-${k}-${id}">${label}</label><select class="select" id="b-${k}-${id}" name="${k}" data-change="batch" data-id="${id}">${opts.map(([v, t]) => html`<option value="${v}">${t}</option>`)}</select></div>`;
@@ -410,9 +415,15 @@ ACT.batchNext = () => {
 ACT.batchSave = async () => {
   const ready = batchOnce(() => BATCH.items.filter(x => batchState(x) === 'ok'));
   if (BATCH.saving || !ready.length) return;
+  /* Enheterna som frågan räknar upp är de som får manualen, också om någon annan lägger till en likadan enhet under tiden. */
+  const more = new Map(ready.map(it => [it, batchPlan(it).also.map(d => d.id)])), alsoOf = it => more.get(it).map(deviceById).filter(Boolean);
   const row = it => {
-    const d = deviceById(it.target), { also, same } = batchPlan(it), old = d && !same ? manualFor(d) : null, v = it.meta.version.trim();
-    return html`<li><strong>${d ? nameOf(d) : `${it.meta.name.trim()} (${it.meta.dept.trim()})`}</strong><span>${d ? '' : T('batch.newDevice') + '. '}${old ? T('batch.willReplace', { version: v, old: old.version || T('batch.nowManual') }) : v}</span>${also.length ? html`<span>${T('share.also', { list: txText(namesOf(also)) })}</span>` : ''}<span class="small muted">${it.name}</span></li>`;
+    const d = deviceById(it.target), { same } = batchPlan(it), also = alsoOf(it), old = d && !same ? manualFor(d) : null, v = it.meta.version.trim();
+    const name = d ? d.name : it.meta.name.trim(), at = d ? whereOf(d) : it.meta.dept.trim();
+    /* Heter de andra enheterna likadant räcker det att skriva var de finns. */
+    const few = also.slice(0, 40).map(x => [x.name !== name && x.name, x.dept, x.inventoryNo].filter(Boolean).join(', ') || x.name);
+    const list = html`${few.map((x, i) => html`<span class="unit">${x}${i < few.length - 1 ? ';' : ''}</span> `)}`;
+    return html`<li><strong>${name}${at && html` <span class="unit">(${at})</span>`}</strong><span>${d ? '' : T('batch.newDevice') + '. '}${old ? T('batch.willReplace', { version: v, old: old.version || T('batch.nowManual') }) : v}</span>${also.length ? html`<span>${T('share.also', { list: andMore(list, also.length - 40) })}</span>` : ''}<span class="small muted">${it.name}</span></li>`;
   };
   const yes = await confirmBox({ title: T('batch.saveTitle', { n: ready.length }), text: html`<p>${T('batch.checkEach')}</p><ul class="blist">${ready.map(row)}</ul>`, ok: T('common.save') });
   const todo = batchOnce(() => ready.filter(x => BATCH.items.includes(x) && batchState(x) === 'ok'));
@@ -424,7 +435,7 @@ ACT.batchSave = async () => {
   for (const it of todo) {
     if (!full && !batchNeeds(it).length) {
       try {
-        const { also } = batchPlan(it), r = await saveManual({ dev: deviceById(it.target), also, x: Object.fromEntries(Object.entries(it.meta).map(([k, v]) => [k, v.trim()])), fileName: it.file.name, pages: it.pages });
+        const also = alsoOf(it), r = await saveManual({ dev: deviceById(it.target), also, x: Object.fromEntries(Object.entries(it.meta).map(([k, v]) => [k, v.trim()])), fileName: it.file.name, pages: it.pages });
         it.done = { ...r, ids: [r.deviceId, ...also.map(d => d.id)] };
         it.pages = it.file = null; ok++;
       } catch (e) { console.warn('Spara manual:', e); it.saveErr = () => saveFail(e); full = !!e && e.code === 'quota_exceeded'; }

@@ -462,10 +462,12 @@ function openOverlay(node, { onClose } = {}) {
   focusFirst(node);
   return o;
 }
-/* När en ruta har öppnats: fokus på det som har autofocus, annars på det första som går att trycka på. */
+/* När en ruta har öppnats: fokus på det som har autofocus, annars på det första som går att trycka på.
+   Knapparna i en dialogs fot syns redan. Ändå rullar webbläsaren rutan när en av dem får fokus, och då är rubriken borta när
+   texten är lång. Därför får de fokus utan att något rullas, så länge foten sitter fast. */
 function focusFirst(node) {
-  const stops = overlayTabStops(node);
-  (stops.find(el => el.hasAttribute('autofocus')) || stops[0] || node).focus();
+  const stops = overlayTabStops(node), el = stops.find(x => x.hasAttribute('autofocus')) || stops[0] || node, foot = el.closest('.modal-f');
+  el.focus({ preventScroll: !!foot && getComputedStyle(foot).position === 'sticky' });
 }
 function closeAllOverlays() { [...overlays].reverse().forEach(o => o.close()); }
 /* Under rundturen och demon ligger guidens ruta över dialogerna och har tangentbordet (09-about-tour.js). */
