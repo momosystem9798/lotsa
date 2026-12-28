@@ -11,7 +11,7 @@ function batchItem(file) {
   const pnr = findPNR(file.name).length > 0;
   return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name, T('upload.maskMark')).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
     err: pnr ? 'pnr' : '', again: false, note: '', saveErr: '', pages: null, bad: [], masked: [], scanned: [],
-    target: '', hint: '', guess: { target: '' }, pick: new Map(), saved: '', diff: '', diffKey: '', saving: false, done: null,
+    target: '', hint: '', guess: { target: '' }, pick: new Map(), only: null, saved: '', diff: '', diffKey: '', saving: false, done: null,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
 }
 /* Kortets läge: done (sparad), save (sparas), busy (arbetar), wait (väntar på sin tur), fail (kunde inte läsas),
@@ -25,7 +25,7 @@ function batchOnce(fn) { batchMemo = new Map(); try { return fn(); } finally { b
 function batchPlan(it) {
   if (batchMemo && batchMemo.has(it)) return batchMemo.get(it);
   const skip = BATCH.items.flatMap(o => (o === it ? [] : o.done ? o.done.ids : [o.target]));
-  const p = uploadPlan({ dev: it.target === 'new' ? null : deviceById(it.target) || undefined, x: it.meta, pick: it.pick, saved: it.saved, skip });
+  const p = uploadPlan({ dev: it.target === 'new' ? null : deviceById(it.target) || undefined, x: it.meta, pick: it.pick, saved: it.saved, skip, only: it.only });
   if (batchMemo) batchMemo.set(it, p);
   return p;
 }
@@ -411,12 +411,17 @@ ACT.batchNext = () => {
   c.scrollIntoView({ block: 'center' });
   if (f) f.focus({ preventScroll: true });
 };
-/* Sparar en manual i taget. Går en inte att spara fortsätter de andra, utom när lagringen är full. */
 ACT.batchSave = async () => {
   const ready = batchOnce(() => BATCH.items.filter(x => batchState(x) === 'ok'));
   if (BATCH.saving || !ready.length) return;
   /* Enheterna som frågan räknar upp är de som får manualen, också om någon annan lägger till en likadan enhet under tiden. */
-  const more = new Map(ready.map(it => [it, batchPlan(it).also.map(d => d.id)])), alsoOf = it => more.get(it).map(deviceById).filter(Boolean);
+  const picks = ready.map(it => batchPlan(it).also.map(d => d.id));
+  ready.forEach((it, i) => { it.only = picks[i]; });
+  try { await batchAsk(ready); } finally { ready.forEach(it => { it.only = null; }); batchDraw(); }
+};
+/* Frågar och sparar sedan en manual i taget. Går en inte att spara fortsätter de andra, utom när lagringen är full. */
+async function batchAsk(ready) {
+  const alsoOf = it => it.only.map(deviceById).filter(Boolean);
   const row = it => {
     const d = deviceById(it.target), { same } = batchPlan(it), also = alsoOf(it), old = d && !same ? manualFor(d) : null, v = it.meta.version.trim();
     const name = d ? d.name : it.meta.name.trim(), at = d ? whereOf(d) : it.meta.dept.trim();
@@ -453,7 +458,7 @@ ACT.batchSave = async () => {
   }
   const s = $('#bBar') && !$('#bBar').hidden ? $('#bStat') : $('#bFile');
   if (s && focusFree()) s.focus();
-};
+}
 
 /* Filer kan släppas var som helst på sidan. Annars öppnar webbläsaren en PDF som hamnar bredvid rutan, och då försvinner
    allt som inte är sparat. */

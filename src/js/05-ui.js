@@ -201,7 +201,7 @@ async function runAlarm(code, deviceId, out) {
   const ref = quiet ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
   /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
   const r0 = res.results[0];
-  const ctx = solvedCtx({ ref, deviceId: deviceId || (res.results.length === 1 && !r0.more ? r0.device.id : ''), from: res.results.map(r => r.manual), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
+  const ctx = solvedCtx({ ref, deviceId: deviceId || (res.results.length === 1 && !r0.more ? r0.device.id : ''), from: alarmManuals(res), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
     label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   const body = html`${alarmResultTpl(res, { deviceId, code: shown, lost })}${solvedTpl({ ctx })}`;
   setHTML(out, res.results.length ? body : html`<article class="msg-a">${body}</article>`);
@@ -244,7 +244,7 @@ const findMsg = mid => { for (const c of CHATS.values()) { const m = c.msgs.find
    öppna i källvisaren, så de chattarna börjar om. Chattar om egna manualer ligger kvar. */
 function dropOldChats() {
   const ids = new Set(manuals().map(m => m.id));
-  const usedBy = m => [...((m.res && m.res.used) || []).map(u => u.manualId), ...(m.alarm ? [...m.alarm.results, ...(m.alarm.textHits || [])].map(r => r.manual.id) : []), ...(m.hits || []).map(h => h.m.id)];
+  const usedBy = m => [...((m.res && m.res.used) || []).map(u => u.manualId), ...(m.alarm ? alarmManuals(m.alarm).map(x => x.id) : []), ...(m.hits || []).map(h => h.m.id)];
   for (const [key, c] of CHATS) if (c.msgs.some(m => usedBy(m).some(id => !ids.has(id)))) { if (c.ctl) c.ctl.abort(); CHATS.delete(key); }
 }
 /* Genvägarnas texter sparas i frågeloggen. Med tx visas de på läsarens språk, och samma genväg räknas som samma fråga

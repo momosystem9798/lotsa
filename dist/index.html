@@ -9197,6 +9197,8 @@ async function alarmEvidence(input, deviceId) {
   }
   return textHits.length ? { canon, results, textHits } : { canon, results };
 }
+/* Manualerna som koden står i, både i registret och i texten. */
+const alarmManuals = res => [...res.results, ...(res.textHits || [])].map(r => r.manual);
 async function lookupAlarm(input, deviceId, { evidence } = {}) {
   return evidence || alarmEvidence(input, deviceId);
 }
@@ -9598,7 +9600,7 @@ async function runAlarm(code, deviceId, out) {
   const ref = quiet ? null : logQuestion({ d: deviceId || (res.results[0] ? res.results[0].device.id : ''), q: shown, c: shown, k: 'alarm', st: res.results.length ? 'ok' : (res.textHits ? 'reserv' : 'saknas'), m: 'larm', mt: res.results.some(r => r.entry.mt) ? 1 : 0 });
   /* "Löste det problemet?" efter uppslaget. Felanmälan får enheten bara när uppslaget gäller en enda enhet. */
   const r0 = res.results[0];
-  const ctx = solvedCtx({ ref, deviceId: deviceId || (res.results.length === 1 && !r0.more ? r0.device.id : ''), from: res.results.map(r => r.manual), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
+  const ctx = solvedCtx({ ref, deviceId: deviceId || (res.results.length === 1 && !r0.more ? r0.device.id : ''), from: alarmManuals(res), code: shown, tried: r0 && r0.block ? r0.block.steps : [],
     label: r0 ? (r0.block && r0.block.head) || r0.entry.label || '' : '', found: !!r0 });
   const body = html`${alarmResultTpl(res, { deviceId, code: shown, lost })}${solvedTpl({ ctx })}`;
   setHTML(out, res.results.length ? body : html`<article class="msg-a">${body}</article>`);
@@ -9641,7 +9643,7 @@ const findMsg = mid => { for (const c of CHATS.values()) { const m = c.msgs.find
    öppna i källvisaren, så de chattarna börjar om. Chattar om egna manualer ligger kvar. */
 function dropOldChats() {
   const ids = new Set(manuals().map(m => m.id));
-  const usedBy = m => [...((m.res && m.res.used) || []).map(u => u.manualId), ...(m.alarm ? [...m.alarm.results, ...(m.alarm.textHits || [])].map(r => r.manual.id) : []), ...(m.hits || []).map(h => h.m.id)];
+  const usedBy = m => [...((m.res && m.res.used) || []).map(u => u.manualId), ...(m.alarm ? alarmManuals(m.alarm).map(x => x.id) : []), ...(m.hits || []).map(h => h.m.id)];
   for (const [key, c] of CHATS) if (c.msgs.some(m => usedBy(m).some(id => !ids.has(id)))) { if (c.ctl) c.ctl.abort(); CHATS.delete(key); }
 }
 /* Genvägarnas texter sparas i frågeloggen. Med tx visas de på läsarens språk, och samma genväg räknas som samma fråga
@@ -10096,6 +10098,9 @@ FORM.omni = async f => {
   if (hits.length === 1) { location.hash = '#enhet-' + hits[0].id; return; }
   /* Är alla träffar av samma modell söker man en av flera likadana enheter. */
   if (hits.length && hits.every(d => likeModel(modelKey(hits[0]), modelKey(d)))) { showDevices(q); return; }
+  /* Inventarienumret står på apparaten och är det som skiljer likadana enheter åt. */
+  const own = hits.length ? [] : devices().filter(d => String(d.inventoryNo || '').toLowerCase() === low);
+  if (own.length === 1) { location.hash = '#enhet-' + own[0].id; return; }
   if (!hits.length && isCodeQuery(q)) {
     const evidence = await alarmEvidence(q).catch(() => null); /* går texten inte att läsa in säger nästa sida det */
     if (!input.isConnected || input.value.trim() !== q) return;
@@ -14205,7 +14210,7 @@ function msgWhat(m, source) {
 function ticketFromMsg(m, source) {
   const alarm = m.state === 'alarm', r0 = alarm ? m.alarm.results[0] : null, k = !alarm && m.res && m.res.kallor && m.res.kallor[0], hit = r0 || k;
   return { deviceId: m.deviceId || (!hit || hit.more ? '' : r0 ? r0.device.id : k.deviceId), code: alarm ? m.code || String(m.q || '').toUpperCase() : '',
-    steps: r0 && r0.block ? r0.block.steps : [], from: [r0 ? r0.manual : k && manualById(k.manualId)].filter(Boolean), did: chatTried(m.key, m), what: msgWhat(m, source), source };
+    steps: r0 && r0.block ? r0.block.steps : [], from: alarm ? alarmManuals(m.alarm) : [k && manualById(k.manualId)].filter(Boolean), did: chatTried(m.key, m), what: msgWhat(m, source), source };
 }
 
 /* ----- Formuläret -----
@@ -14732,7 +14737,7 @@ function batchItem(file) {
   const pnr = findPNR(file.name).length > 0;
   return { id: uid(), file: pnr ? null : file, name: maskPNR(file.name, T('upload.maskMark')).text, job: pnr ? '' : 'read', on: false, ctl: null, link: null, left: [], prog: 0, progText: '',
     err: pnr ? 'pnr' : '', again: false, note: '', saveErr: '', pages: null, bad: [], masked: [], scanned: [],
-    target: '', hint: '', guess: { target: '' }, pick: new Map(), saved: '', diff: '', diffKey: '', saving: false, done: null,
+    target: '', hint: '', guess: { target: '' }, pick: new Map(), only: null, saved: '', diff: '', diffKey: '', saving: false, done: null,
     meta: { name: '', manufacturer: '', model: '', category: 'other', dept: '', inventoryNo: '', version: '', issued: '', lang: '' } };
 }
 /* Kortets läge: done (sparad), save (sparas), busy (arbetar), wait (väntar på sin tur), fail (kunde inte läsas),
@@ -14746,7 +14751,7 @@ function batchOnce(fn) { batchMemo = new Map(); try { return fn(); } finally { b
 function batchPlan(it) {
   if (batchMemo && batchMemo.has(it)) return batchMemo.get(it);
   const skip = BATCH.items.flatMap(o => (o === it ? [] : o.done ? o.done.ids : [o.target]));
-  const p = uploadPlan({ dev: it.target === 'new' ? null : deviceById(it.target) || undefined, x: it.meta, pick: it.pick, saved: it.saved, skip });
+  const p = uploadPlan({ dev: it.target === 'new' ? null : deviceById(it.target) || undefined, x: it.meta, pick: it.pick, saved: it.saved, skip, only: it.only });
   if (batchMemo) batchMemo.set(it, p);
   return p;
 }
@@ -15132,12 +15137,17 @@ ACT.batchNext = () => {
   c.scrollIntoView({ block: 'center' });
   if (f) f.focus({ preventScroll: true });
 };
-/* Sparar en manual i taget. Går en inte att spara fortsätter de andra, utom när lagringen är full. */
 ACT.batchSave = async () => {
   const ready = batchOnce(() => BATCH.items.filter(x => batchState(x) === 'ok'));
   if (BATCH.saving || !ready.length) return;
   /* Enheterna som frågan räknar upp är de som får manualen, också om någon annan lägger till en likadan enhet under tiden. */
-  const more = new Map(ready.map(it => [it, batchPlan(it).also.map(d => d.id)])), alsoOf = it => more.get(it).map(deviceById).filter(Boolean);
+  const picks = ready.map(it => batchPlan(it).also.map(d => d.id));
+  ready.forEach((it, i) => { it.only = picks[i]; });
+  try { await batchAsk(ready); } finally { ready.forEach(it => { it.only = null; }); batchDraw(); }
+};
+/* Frågar och sparar sedan en manual i taget. Går en inte att spara fortsätter de andra, utom när lagringen är full. */
+async function batchAsk(ready) {
+  const alsoOf = it => it.only.map(deviceById).filter(Boolean);
   const row = it => {
     const d = deviceById(it.target), { same } = batchPlan(it), also = alsoOf(it), old = d && !same ? manualFor(d) : null, v = it.meta.version.trim();
     const name = d ? d.name : it.meta.name.trim(), at = d ? whereOf(d) : it.meta.dept.trim();
@@ -15174,7 +15184,7 @@ ACT.batchSave = async () => {
   }
   const s = $('#bBar') && !$('#bBar').hidden ? $('#bStat') : $('#bFile');
   if (s && focusFree()) s.focus();
-};
+}
 
 /* Filer kan släppas var som helst på sidan. Annars öppnar webbläsaren en PDF som hamnar bredvid rutan, och då försvinner
    allt som inte är sparat. */
@@ -15743,14 +15753,14 @@ function effectsOf(devs, gone = [], m = null) {
 /* ----- Vid uppladdning ----- */
 /* Vilka enheter får manualen? dev är enheten som den laddas upp för, null för en ny och undefined om ingen är vald än.
    x är uppgifterna som är ifyllda, pick det som är kryssat, saved manualens id om filen redan finns i appen och skip
-   enheter som inte ska föreslås.
+   enheter som inte ska föreslås. Finns only är bara de enheterna valda från början.
    En enhet av samma modell är vald från början, om den inte har en manual som är lika ny eller nyare. En enhet som har samma
    manual som dev i dag är alltid vald: en ny version gäller alla som hade den gamla.
    I svaret är list förslagen, also de valda, same manualen om den redan finns och change enheterna som byter manual. */
-function uploadPlan({ dev, x, pick, saved = '', skip = [] }) {
+function uploadPlan({ dev, x, pick, saved = '', skip = [], only = null }) {
   const same = savedAs(saved, x), mine = manualFor(dev);
   const list = dev === undefined ? [] : likeDevices(dev, dev || x).filter(d => !(same && manualFor(d) === same) && !skip.includes(d.id));
-  const def = d => { const m = manualFor(d); return !m || m === mine || !m.issued || !x.issued || m.issued < x.issued; };
+  const def = d => { const m = manualFor(d); return only ? only.includes(d.id) : !m || m === mine || !m.issued || !x.issued || m.issued < x.issued; };
   const also = list.filter(d => pickOn({ pick, def }, d)), devs = [dev, ...also].filter(Boolean);
   return { list, def, also, same, change: devs.filter(d => !same || manualFor(d) !== same) };
 }

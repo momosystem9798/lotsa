@@ -164,14 +164,14 @@ function effectsOf(devs, gone = [], m = null) {
 /* ----- Vid uppladdning ----- */
 /* Vilka enheter får manualen? dev är enheten som den laddas upp för, null för en ny och undefined om ingen är vald än.
    x är uppgifterna som är ifyllda, pick det som är kryssat, saved manualens id om filen redan finns i appen och skip
-   enheter som inte ska föreslås.
+   enheter som inte ska föreslås. Finns only är bara de enheterna valda från början.
    En enhet av samma modell är vald från början, om den inte har en manual som är lika ny eller nyare. En enhet som har samma
    manual som dev i dag är alltid vald: en ny version gäller alla som hade den gamla.
    I svaret är list förslagen, also de valda, same manualen om den redan finns och change enheterna som byter manual. */
-function uploadPlan({ dev, x, pick, saved = '', skip = [] }) {
+function uploadPlan({ dev, x, pick, saved = '', skip = [], only = null }) {
   const same = savedAs(saved, x), mine = manualFor(dev);
   const list = dev === undefined ? [] : likeDevices(dev, dev || x).filter(d => !(same && manualFor(d) === same) && !skip.includes(d.id));
-  const def = d => { const m = manualFor(d); return !m || m === mine || !m.issued || !x.issued || m.issued < x.issued; };
+  const def = d => { const m = manualFor(d); return only ? only.includes(d.id) : !m || m === mine || !m.issued || !x.issued || m.issued < x.issued; };
   const also = list.filter(d => pickOn({ pick, def }, d)), devs = [dev, ...also].filter(Boolean);
   return { list, def, also, same, change: devs.filter(d => !same || manualFor(d) !== same) };
 }

@@ -73,7 +73,7 @@ function msgWhat(m, source) {
 function ticketFromMsg(m, source) {
   const alarm = m.state === 'alarm', r0 = alarm ? m.alarm.results[0] : null, k = !alarm && m.res && m.res.kallor && m.res.kallor[0], hit = r0 || k;
   return { deviceId: m.deviceId || (!hit || hit.more ? '' : r0 ? r0.device.id : k.deviceId), code: alarm ? m.code || String(m.q || '').toUpperCase() : '',
-    steps: r0 && r0.block ? r0.block.steps : [], from: [r0 ? r0.manual : k && manualById(k.manualId)].filter(Boolean), did: chatTried(m.key, m), what: msgWhat(m, source), source };
+    steps: r0 && r0.block ? r0.block.steps : [], from: alarm ? alarmManuals(m.alarm) : [k && manualById(k.manualId)].filter(Boolean), did: chatTried(m.key, m), what: msgWhat(m, source), source };
 }
 
 /* ----- Formuläret -----

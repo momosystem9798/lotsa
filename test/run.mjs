@@ -4648,6 +4648,185 @@ await test('delad-manual-flode', async () => {
   await ctx.close();
 });
 
+/* Säger lagringen nej på vägen har varje enhet kvar det som den hade, och nästa försök går bra. */
+await test('delad-manual-sparfel', async () => {
+  const { ctx, page } = await open(browser, { hash: '#enhet-p1', mock: { seed: pumps('Rev A', 'Rev 0', '') } });
+  const mock = o => page.evaluate(x => Object.assign(window.__MOCK_OPTS, x), o);
+  /* Allt utom inställningarna och frågeloggen. En tom koppling är samma sak som ingen. */
+  const state = async () => JSON.stringify(Object.entries(await allDocs(page)).filter(([k]) => /^(devices|manuals|courses|certs|audit)\//.test(k)).map(([k, x]) => [k, x.manualId === '' ? { ...x, manualId: undefined } : x]).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+  await asAdmin(page);
+  let was = await state();
+  await devTab(page, 'p1', 'manual');
+  await wizard(page, '#devPanel [data-act="upload"]', await pdfFile('X1 B.pdf', pumpPages('Rev B')));
+  await page.fill('#upVer', 'Rev B');
+  await page.fill('#upIss', '2026-01-01');
+  await mock({ failWrite: '^devices/p3$' }); /* den sista enheten går inte att spara */
+  await page.click('#upSave');
+  await page.waitForSelector('.up-root .notice.crit');
+  expect((await txt(page, '.up-root .notice.crit')).includes('Manualen kunde inte sparas. Försök igen.'), 'felet står i guiden: ' + await txt(page, '.up-root .notice.crit'));
+  expect(await state() === was, 'inget är ändrat efter felet');
+  await picksAre(page, { on: 'T-2,T-3' }, 'valen är kvar');
+  await mock({ failWrite: '' });
+  await page.click('#upSave');
+  await page.waitForSelector('.up-root .notice.ok');
+  await pumpsAre(page, { 'T-1': 'Rev B', 'T-2': 'Rev B', 'T-3': 'Rev B', manuals: 'm-p1' }, 'nästa försök går bra');
+  await page.keyboard.press('Escape');
+  /* Samma sak i dialogen Välj enheter. */
+  was = await state();
+  await page.click('[data-act="shareEdit"]');
+  await pickIt(page, 'p2');
+  await pickIt(page, 'p3');
+  await mock({ failWrite: '^devices/p3$' });
+  await page.click('.modal .btn-primary');
+  await page.locator('.toast.crit').waitFor();
+  expect(await page.locator('.modal').count() === 1 && await state() === was, 'dialogen är kvar och inget är ändrat: ' + await txt(page, '.toasts'));
+  await mock({ failWrite: '' });
+  await page.click('.modal .btn-primary');
+  await page.waitForFunction(() => !document.querySelector('.modal'));
+  await pumpsAre(page, { 'T-1': 'Rev B', 'T-2': '-', 'T-3': '-', manuals: 'm-p1' }, 'nästa försök går bra i dialogen');
+  await ctx.close();
+});
+
+/* n likadana pumpar med samma manual, och en monitor utan. Exempeldatan är avstängd, så att bara de finns. */
+const tied = (n, rev = 'Rev A') => {
+  const seed = pumps(rev, ...Array(n - 1).fill(''));
+  for (let i = 2; i <= n; i++) seed['devices/p' + i].manualId = 'm-p1';
+  return { ...seed, 'devices/q1': { name: 'Monitor M2', manufacturer: 'Testbolaget', model: 'M2', category: 'monitor', dept: 'IVA', inventoryNo: 'Q-1', contacts: {} }, 'settings/app': { demoMode: false } };
+};
+/* Personalen frågar all utrustning: en manual som flera enheter har ger ett svar, och felanmälan frågar vilken enhet det är. */
+await test('delad-manual-svar', async () => {
+  const { ctx, page } = await open(browser, { hash: '#fraga', mock: { seed: tied(3) } });
+  await askChat(page, 'Hur länge räcker batteriet?');
+  await page.waitForSelector('.msg-a .solved');
+  expect(await page.locator('.msg-a .excerpt').count() === 1 && (await txt(page, '.msg-a')).includes('Testpump X1 och 2 till'), 'ett utdrag för alla tre: ' + await txt(page, '.msg-a'));
+  /* Nej ger en felanmälan. Ingen enhet är vald, och de som svaret gäller står först. */
+  await page.click('.msg-a [data-act="solved"][data-v="-1"]');
+  await page.click('.msg-a [data-act="solvedReport"]');
+  const groups = () => page.evaluate(() => [...document.querySelectorAll('#rpDev optgroup')].map(g => `${g.label}: ${[...g.children].map(o => o.value)}`).join(' | '));
+  expect(await page.inputValue('#rpDev') === '' && await groups() === 'Enheter som svaret gäller: p1,p2,p3 | Andra enheter: q1', 'enheten väljs i felanmälan: ' + await groups());
+  await page.selectOption('#rpDev', 'p2');
+  expect(await page.inputValue('#rpDept') === 'Avdelning 2' && await page.inputValue('#rpSerial') === 'T-2', 'enhetens uppgifter fylls i');
+  await page.fill('#rpWhat', 'Batteriet laddar ur direkt.');
+  await page.click('[data-form="report"] .btn-primary');
+  await page.waitForFunction(() => !document.querySelector('[data-form="report"]'));
+  const [rep] = Object.entries(await allDocs(page)).filter(([k]) => /^reports\//.test(k)).map(([, x]) => x);
+  expect(rep.deviceId === 'p2' && rep.serial === 'T-2' && rep.dept === 'Avdelning 2', 'ärendet hör till T-2: ' + JSON.stringify(rep));
+  await page.keyboard.press('Escape');
+  /* Larmkoden ger en träff, både på Larm och i chatten. På enhetens egen sida är enheten redan vald. */
+  await go(page, '#larm');
+  await page.fill('#alCode', 'Z-1');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#alOut .fallback-hit');
+  expect(await page.locator('#alOut .fallback-hit').count() === 1 && (await txt(page, '#alOut .fallback-hit')).includes('Testpump X1 och 2 till'), 'en träff på larmkoden: ' + await txt(page, '#alOut'));
+  const reportNear = async (at, from) => {
+    await page.click(at + ' [data-act="solved"][data-v="-1"]');
+    await page.click(at + ' [data-act="solvedReport"]');
+    expect(await page.inputValue('#rpDev') === '' && await page.inputValue('#rpCode') === 'Z-1' && (await groups()).startsWith('Enheter som svaret gäller: p1,p2,p3 |'), `enheten väljs även från ${from}: ${await groups()}`);
+    await page.keyboard.press('Escape');
+  };
+  await reportNear('#alOut', 'Larm');
+  await go(page, '#fraga');
+  await askChat(page, 'Z-1');
+  await reportNear('.msg-a:last-child', 'chatten');
+  await go(page, '#enhet-p3');
+  await askChat(page, 'Hur länge räcker batteriet?');
+  expect(!(await txt(page, '.msg-a')).includes('och 2 till'), 'svaret på enhetens sida gäller enheten');
+  await page.click('.msg-a [data-act="solved"][data-v="-1"]');
+  await page.click('.msg-a [data-act="solvedReport"]');
+  expect(!(await page.locator('#rpDev').count()) && await page.getAttribute('[data-form="report"]', 'data-id') === 'p3' && (await txt(page, '[data-form="report"] .filecard')).includes('T-3'), 'enheten är vald från enhetens sida');
+  await ctx.close();
+});
+
+/* Åtta likadana pumpar: sökningen, listorna och fotot skiljer dem åt, och manualen räknas en gång. */
+await test('delad-manual-listor', async () => {
+  const { ctx, page } = await open(browser, { mock: { seed: tied(8), photo: { tillverkare: 'Testbolaget', modell: 'X1', kod: '', larmtext: '', patientuppgifter: false } } });
+  const search = async q => { await page.fill('#omni', q); await page.waitForSelector('.omni-sug'); return page.locator('.omni-sug > *').allInnerTexts(); };
+  let hits = await search('testpump');
+  expect(hits.length === 6 && hits.slice(0, 4).every((t, i) => t.includes(`Avdelning ${i + 1}, T-${i + 1}`)) && hits[4].includes('Visa alla 8 enheter'), 'fyra träffar och en rad till resten: ' + hits.join(' | '));
+  await page.click('.omni-sug [data-act="omniAll"]');
+  await page.waitForSelector('#devSearch');
+  const listed = () => page.evaluate(() => [...document.querySelectorAll('#view a[href^="#enhet-"]')].map(a => a.getAttribute('href').slice(7)).join());
+  expect(await listed() === 'p1,p2,p3,p4,p5,p6,p7,p8' && await page.inputValue('#devSearch') === 'testpump', 'alla åtta står i listan: ' + await listed());
+  await page.fill('#devSearch', '');
+  await go(page, '#hem');
+  await page.fill('#omni', 'Testpump X1');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#devSearch');
+  expect(await listed() === 'p1,p2,p3,p4,p5,p6,p7,p8', 'Enter ger samma lista');
+  await go(page, '#hem');
+  hits = await search('T-5');
+  expect(hits.length === 2 && hits[0].includes('Avdelning 5, T-5') && hits[1].startsWith('Fråga manualerna'), 'inventarienumret ger just den enheten: ' + hits.join(' | '));
+  await page.fill('#omni', 't-6');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => location.hash === '#enhet-p6');
+  /* Ett foto av apparaten räcker inte för att veta vilken av dem det är. */
+  await go(page, '#larm');
+  const png = await photoPng(page);
+  await page.click('#view [data-act="photo"]');
+  await readPhoto(page, '#phCam', png);
+  await page.waitForSelector('[data-ph-match] .photo-cand');
+  expect((await txt(page, '[data-ph-match]')).includes('Flera apparater kan stämma') && await page.locator('#phPick option[value^="p"]').count() === 8, 'alla åtta går att välja: ' + await txt(page, '[data-ph-match]'));
+  await page.selectOption('#phPick', 'p7');
+  await page.waitForFunction(() => /T-7/.test(document.querySelector('[data-ph-match] .filecard')?.textContent || ''));
+  await page.keyboard.press('Escape');
+  /* Ansvarig har två saker att se över, inte nio: pumparnas manual, och monitorn som saknar manual. */
+  await asAdmin(page);
+  await go(page, '#hem');
+  expect(await txt(page, '.todo a[href="#manualer"] b') === '2', 'manualen räknas en gång: ' + await txt(page, '.todo a[href="#manualer"]'));
+  await go(page, '#oversikt');
+  const old = (await txt(page, '#view')).match(/Testpump X1[^\n]*/g) || [];
+  expect(old.some(t => t.includes('Testpump X1 och 7 till')), 'manualen står en gång på Översikt: ' + old.join(' | '));
+  await ctx.close();
+});
+
+/* Flera filer på en gång: ett kort kan gälla flera enheter, och det som frågan visar är det som sparas. */
+await test('delad-manual-kort', async () => {
+  const { ctx, page } = await batchPage({ mock: { seed: pumps('Rev A', 'Rev 0', '') } });
+  const x1 = async (name, rev) => pdfFile(name, pumpPages(rev)), card = name => cardOf(page, name), row = (name, id) => card(name).locator(`[data-change="pick"][value="${id}"]`);
+  await page.setInputFiles('#bFile', [await x1('Testpump X1 B.pdf', 'Rev B')]);
+  await batchCalm(page);
+  expect(await card('X1 B').locator('[data-change="batchTarget"]').inputValue() === 'p1' && await row('X1 B', 'p2').isChecked() && await row('X1 B', 'p3').isChecked(), 'enheten hittas, och de likadana är valda');
+  await card('X1 B').locator('[name="version"]').fill('Rev B');
+  await card('X1 B').locator('[name="issued"]').fill('2026-01-01');
+  /* En fil till för samma enheter stoppas, tills den ena har fått andra enheter. */
+  await page.setInputFiles('#bFile', [await x1('Testpump X1 C.pdf', 'Rev C')]);
+  await batchCalm(page);
+  await card('X1 C').locator('[name="issued"]').fill('2026-02-01');
+  await batchSay(page, '2 saknar uppgifter.');
+  const twice = async name => (await card(name).innerText()).includes('Flera filer är kopplade till samma enhet');
+  expect(await twice('X1 B') && await twice('X1 C'), 'samma enhet på två kort stoppas');
+  await card('X1 C').locator('[data-change="batchTarget"]').selectOption('p3');
+  await row('X1 B', 'p3').waitFor({ state: 'detached' });
+  expect(await twice('X1 B') && await twice('X1 C'), 'T-2 är fortfarande vald på båda');
+  await row('X1 C', 'p2').click();
+  await batchSay(page, '2 klara att spara.');
+  /* Frågan säger vilka enheter det gäller. Lägger någon till en likadan medan den är öppen följer den inte med. */
+  const another = (id, no) => page.evaluate(async ([id, no]) => { const db = await window.claude.use('db'); await db.doc('devices/' + id).set({ name: 'Testpump X1', manufacturer: 'Testbolaget', model: 'X1', category: 'infusion', dept: 'IVA', inventoryNo: no, contacts: {} }); }, [id, no]);
+  await page.click('[data-act="batchSave"]');
+  const asks = await page.locator('.modal .blist li').allInnerTexts();
+  expect(asks.length === 2 && asks[0].includes('T-1') && asks[0].includes('Får också manualen: Avdelning 2, T-2') && asks[1].includes('T-3') && !asks[1].includes('T-2'), 'frågan visar varje enhet: ' + asks.join(' | '));
+  await another('p8', 'T-8');
+  await page.waitForTimeout(100);
+  await page.click('.modal [data-x="yes"]');
+  await page.locator('.toast', { hasText: '2 manualer är sparade' }).waitFor({ timeout: 20000 });
+  await pumpsAre(page, { 'T-1': 'Rev B', 'T-2': 'Rev B', 'T-3': 'Rev C', 'T-8': '-', manuals: 'm-p1,m-p3' }, 'det som frågan visade är sparat');
+  /* Guiden: listan har ändrats sedan den ritades. Den visas igen innan något sparas. */
+  await devTab(page, 'p1', 'manual');
+  await wizard(page, '#devPanel [data-act="upload"]', await x1('X1 D.pdf', 'Rev D'));
+  await picksAre(page, { on: 'T-2,T-3,T-8' }, 'alla likadana är valda');
+  await page.fill('#upVer', 'Rev D');
+  await page.fill('#upIss', '2026-03-01');
+  await another('p9', 'T-9');
+  await page.waitForTimeout(100);
+  await page.click('#upSave');
+  await page.locator('.toast', { hasText: 'Listan med likadana enheter har ändrats. Kontrollera den och spara igen.' }).waitFor();
+  await picksAre(page, { on: 'T-2,T-3,T-8,T-9' }, 'den nya enheten syns i listan');
+  await pumpsAre(page, { 'T-1': 'Rev B', 'T-2': 'Rev B', 'T-3': 'Rev C', 'T-8': '-', 'T-9': '-', manuals: 'm-p1,m-p3' }, 'inget är sparat än');
+  await wizardSave(page);
+  await pumpsAre(page, { 'T-1': 'Rev D', 'T-2': 'Rev D', 'T-3': 'Rev D', 'T-8': 'Rev D', 'T-9': 'Rev D', manuals: 'm-p1' }, 'nästa tryck sparar för alla');
+  await ctx.close();
+});
+
 /* Fristående läge: manualernas text är nästan all data. Den läses ur databasen först när någon söker i den, så att appen
    startar lika fort hur många manualer det än finns. Går den inte att läsa säger appen det, och påstår aldrig att något
    inte står i manualen. */

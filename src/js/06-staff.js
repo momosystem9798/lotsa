@@ -107,6 +107,9 @@ FORM.omni = async f => {
   if (hits.length === 1) { location.hash = '#enhet-' + hits[0].id; return; }
   /* Är alla träffar av samma modell söker man en av flera likadana enheter. */
   if (hits.length && hits.every(d => likeModel(modelKey(hits[0]), modelKey(d)))) { showDevices(q); return; }
+  /* Inventarienumret står på apparaten och är det som skiljer likadana enheter åt. */
+  const own = hits.length ? [] : devices().filter(d => String(d.inventoryNo || '').toLowerCase() === low);
+  if (own.length === 1) { location.hash = '#enhet-' + own[0].id; return; }
   if (!hits.length && isCodeQuery(q)) {
     const evidence = await alarmEvidence(q).catch(() => null); /* går texten inte att läsa in säger nästa sida det */
     if (!input.isConnected || input.value.trim() !== q) return;

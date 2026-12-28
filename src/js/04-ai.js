@@ -649,6 +649,8 @@ async function alarmEvidence(input, deviceId) {
   }
   return textHits.length ? { canon, results, textHits } : { canon, results };
 }
+/* Manualerna som koden står i, både i registret och i texten. */
+const alarmManuals = res => [...res.results, ...(res.textHits || [])].map(r => r.manual);
 async function lookupAlarm(input, deviceId, { evidence } = {}) {
   return evidence || alarmEvidence(input, deviceId);
 }
