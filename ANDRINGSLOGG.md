@@ -10,7 +10,6 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-11-21, till alla:** AI-anropen i fristående läge är bara testade mot ett simulerat API. Den som först testar med en riktig nyckel på GitHub Pages: skriv här om det fungerade.
 - **2026-11-21, till alla:** I fristående läge delas ingen data mellan datorer. Om kollegor ska se samma manualer och tips behövs en gemensam backend. Det är inte beslutat hur.
 - **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
-- **2026-12-28, till ägaren, från den extra byggkörningen:** ska ett apparatkörkort och ett kompetensintyg gälla alla enheter som har samma manual? I dag gäller de en enhet var, så fem likadana pumpar behöver fem kurser, och den som använder alla fem gör samma prov fem gånger. Det stod inget om det i punkten "En manual för flera enheter", så det är som förut. Mitt förslag är en gemensam kurs per manual. Säg ja så kan det bli en egen punkt i `BACKLOG.md`.
 
 ## Mall för en ny post
 
@@ -22,6 +21,15 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 **Testat:** vilka tester som körts och resultatet. Säg ärligt vad som inte är testat.
 **Kvar att göra / att veta:** öppna punkter, risker, beslut som behövs.
 ```
+
+---
+
+## 2027-01-01 – Beslut: en kurs gäller alla enheter med samma manual
+**Gren:** `backlog-gemensam-kurs` · **Av:** Claude-session på uppdrag av repots ägare
+**Vad:** svar på byggkörningens fråga i pull request 19: ja, apparatkörkortet och kompetensintyget ska gälla alla enheter med samma manual. Det är nu en egen punkt i `BACKLOG.md`. Pull request 19 är sammanslagen och flyttad till "Klart".
+**Varför:** annars gör den som använder fem likadana pumpar samma prov fem gånger.
+**Testat:** bara dokumentation. Före sammanslagningen gick alla 132 tester igenom på pull request 19.
+**Kvar att göra / att veta:** de schemalagda körningarna är fortfarande pausade, så punkten byggs först när ägaren säger till.
 
 ---
 

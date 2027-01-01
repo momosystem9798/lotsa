@@ -6,7 +6,7 @@ Statusar: `[ ]` att bygga · `[~]` påbörjad (med länk till pull request) · `
 
 ## Att bygga (i prioritetsordning)
 
-1. [~] **En manual för flera enheter** ([pull request 19](https://github.com/momosystem9798/lotsa/pull/19)). Samma manual ska kunna gälla flera enheter i biblioteket, till exempel fem likadana pumpar, och bara laddas upp en gång. Vid uppladdning föreslår appen alla enheter av samma modell, och ansvarig väljer vilka. En ny version ersätter den gamla på alla enheterna, och berörda kompetensintyg blir ogiltiga som i dag. Manualer som redan är sparade ska fungera som förut. *Klart när:* en manual kan kopplas till flera enheter, ny version slår igenom på alla och en enhet kan kopplas bort utan att de andra påverkas.
+1. [ ] **En kurs för alla enheter med samma manual.** Apparatkörkortet och kompetensintyget ska höra till manualen i stället för till varje enhet, så att den som använder fem likadana pumpar gör provet en gång. Intyget gäller alla enheter som har manualen, även en som kopplas till senare. Enheter med egen manual har egen kurs som i dag. Kompetensmatrisen, påminnelserna och PDF:en visar en rad per manual. Kurser och intyg som redan är sparade ska fortsätta att gälla. *Klart när:* ett godkänt prov ger ett intyg som syns på alla enheter med manualen, en ny version gör det ogiltigt på alla, och en enhet som kopplas bort inte längre omfattas.
 
 ## Vänta med (beslutat av ägaren 2026-12-27)
 
@@ -18,6 +18,7 @@ Målet nu är en MVP. De här byggs inte förrän ägaren säger till.
 
 ## Klart
 
+- En manual för flera enheter ([pull request 19](https://github.com/momosystem9798/lotsa/pull/19)).
 - Påminnelser om kompetensintyg ([pull request 18](https://github.com/momosystem9798/lotsa/pull/18)).
 - Tillgänglighetsgranskning, WCAG 2.1 AA ([pull request 16](https://github.com/momosystem9798/lotsa/pull/16)).
 - Engelska, del 2: resten av appen ([pull request 15](https://github.com/momosystem9798/lotsa/pull/15)).
