@@ -7,13 +7,13 @@ function deviceTile(d) {
   return html`<div class="tile">
     ${devIcon(d)}
     <div><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="tile-sub">${makerLine(d) || T('device.noMaker')}</span></div>
-    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${T('device.fav', { device: d.name })}" aria-pressed="${String(fav)}">${icon('star')}</button>
-    <div class="tile-meta"><span class="badge">${d.dept || T('device.noDept')}</span>
+    <button class="star above ${fav ? 'is-on' : ''}" data-act="fav" data-id="${d.id}" aria-label="${T('device.fav', { device: labelOf(d) })}" aria-pressed="${String(fav)}">${icon('star')}</button>
+    <div class="tile-meta"><span class="badge">${d.dept || T('device.noDept')}</span>${isTwin(d) && d.inventoryNo ? html`<span class="badge">${d.inventoryNo}</span>` : ''}
       ${st.key !== 'ok' ? html`<span class="badge ${st.cls}">${icon(st.ic)}${st.label}</span>` : ''}
       ${rep ? html`<span class="badge b-crit">${icon('warn')}${T('device.openReport')}</span>` : ''}${demoBadge(d)}</div>
   </div>`;
 }
-const deviceRow = d => html`<div class="row">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="row-sub">${[makerLine(d), d.dept].filter(Boolean).join(', ')}</span></div>${icon('right')}</div>`;
+const deviceRow = d => html`<div class="row">${devIcon(d)}<div class="row-main"><a class="tile-name" href="#enhet-${d.id}"><span class="stretch"></span>${d.name}</a><span class="row-sub">${[makerLine(d), whereOf(d)].filter(Boolean).join(', ')}</span></div>${icon('right')}</div>`;
 
 /* ----- Hem ----- */
 V.hem = {
@@ -47,7 +47,7 @@ V.hem = {
     </section>`);
     const devs = devices(), fav = favorites().map(deviceById).filter(Boolean), rec = recents().map(deviceById).filter(Boolean).filter(d => !fav.includes(d)).slice(0, 4);
     const pend = tips().filter(t => t.status === 'pending').length, fl = flags().filter(f => f.status === 'open').length, rp = newTickets(), renew = isAdmin() ? renewN(renewals()) : 0, toReview = isAdmin() ? courseTodo() : 0;
-    const old = devs.filter(d => manualStatus(manualFor(d)).key !== 'ok').length;
+    const old = manualsToCheck().length;
     repaint(body, html`
       ${isAdmin() ? html`<section class="sect"><div class="sect-head"><h2 class="h2">${T('home.todo')}</h2></div><div class="todo">
         <a href="#granska"><b class="num">${pend}</b><span>${T('home.todoTips', { n: pend })}</span></a>
@@ -69,8 +69,7 @@ INPUT.omni = async el => {
   if (!out) return;
   setHTML(out, ''); announce('');
   if (!q || findPNR(q).length) return;
-  const low = q.toLowerCase();
-  const hits = devices().filter(d => [d.name, d.manufacturer, d.model, d.dept, d.inventoryNo].join(' ').toLowerCase().includes(low)).slice(0, 4);
+  const low = q.toLowerCase(), found = devices().filter(d => [d.name, d.manufacturer, d.model, d.dept, d.inventoryNo].join(' ').toLowerCase().includes(low)), hits = found.slice(0, 4);
   const now = () => out.isConnected && el.value.trim() === q;
   let evidence = null;
   if (!hits.length && isCodeQuery(q)) {
@@ -81,9 +80,10 @@ INPUT.omni = async el => {
   if (!now()) return;
   const codeHits = evidence ? evidence.results : [];
   setHTML(out, html`<div class="omni-sug">
-    ${codeHits.map(x => html`<button data-act="omniCode" data-code="${q}" data-id="${x.device.id}">${icon('bell')}<span><strong class="code">${x.key}</strong> <span ${inLang(x.manual)}>${x.block ? x.block.head : (x.entry.ai ? '' : x.entry.label || '')}</span></span><span class="sub">${x.device.name}</span></button>`)}
+    ${codeHits.map(x => html`<button data-act="omniCode" data-code="${q}" data-id="${x.more ? '' : x.device.id}">${icon('bell')}<span><strong class="code">${x.key}</strong> <span ${inLang(x.manual)}>${x.block ? x.block.head : (x.entry.ai ? '' : x.entry.label || '')}</span></span><span class="sub">${andMore(x.device.name, x.more)}</span></button>`)}
     ${evidence?.textHits ? html`<button data-act="omniCode" data-code="${q}">${icon('bell')}<span>${T('home.lookUp', { code: html`<strong class="code">${q.toUpperCase()}</strong>` })}</span><span class="sub">${T('common.allDevices')}</span></button>` : ''}
-    ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}</span><span class="sub">${d.dept || ''}</span></a>`)}
+    ${hits.map(d => html`<a href="#enhet-${d.id}">${icon('cat-' + (CATS[d.category] ? d.category : 'other'))}<span>${d.name}${isTwin(d) ? html`<small>${whereOf(d)}</small>` : ''}</span>${isTwin(d) ? '' : html`<span class="sub">${d.dept || ''}</span>`}</a>`)}
+    ${found.length > hits.length ? html`<button data-act="omniAll">${icon('grid')}<span>${T('home.showHits', { n: found.length })}</span></button>` : ''}
     ${!codeHits.length && !evidence?.textHits && q.length > 2 ? html`<button data-act="omniAsk">${icon('chat')}<span>${T('home.askAll', { q: trunc(q, 60) })}</span><span class="sub">${T('common.allDevices')}</span></button>` : ''}
   </div>`);
   revealResult(out, el.form);
@@ -91,6 +91,9 @@ INPUT.omni = async el => {
   if (n) announce(T('home.nSug', { n }), 700);
 };
 ACT.omniCode = el => { UI.pendingAlarm = { code: el.dataset.code, dev: el.dataset.id || '' }; location.hash = '#larm'; };
+/* Träffarna i listan med all utrustning, där de går att begränsa till en avdelning. */
+const showDevices = q => { UI.q = q; UI.dept = ''; location.hash = '#enheter'; };
+ACT.omniAll = () => showDevices($('#omni').value.trim());
 ACT.omniAsk = () => {
   const q = $('#omni').value.trim();
   if (!q || findPNR(q).length) return;
@@ -102,6 +105,11 @@ FORM.omni = async f => {
   if (findPNR(q).length) { badField(input, T('common.pnrText')); return; }
   const low = q.toLowerCase(), hits = devices().filter(d => [d.name, d.model].join(' ').toLowerCase().includes(low));
   if (hits.length === 1) { location.hash = '#enhet-' + hits[0].id; return; }
+  /* Är alla träffar av samma modell söker man en av flera likadana enheter. */
+  if (hits.length && hits.every(d => likeModel(modelKey(hits[0]), modelKey(d)))) { showDevices(q); return; }
+  /* Inventarienumret står på apparaten och är det som skiljer likadana enheter åt. */
+  const own = hits.length ? [] : devices().filter(d => String(d.inventoryNo || '').toLowerCase() === low);
+  if (own.length === 1) { location.hash = '#enhet-' + own[0].id; return; }
   if (!hits.length && isCodeQuery(q)) {
     const evidence = await alarmEvidence(q).catch(() => null); /* går texten inte att läsa in säger nästa sida det */
     if (!input.isConnected || input.value.trim() !== q) return;
@@ -148,7 +156,7 @@ ACT.devTab = el => {
   UI.devTab[id] = el.dataset.tab;
   if (ROUTE.name === 'enhet' && ROUTE.id === id) setDevTab(id, el.dataset.tab); else location.hash = '#enhet-' + id;
 };
-const noManualTpl = d => html`<div class="empty"><h2 class="h3">${T('device.noManualTitle')}</h2><p>${T('device.noManualInfo', { device: d.name })}</p>${isAdmin() ? html`<button class="btn btn-primary" data-act="upload" data-id="${d.id}">${icon('upload')}${T('device.uploadManual')}</button>` : html`<p class="hint">${T('device.askAdmin')}</p>`}</div>`;
+const noManualTpl = d => html`<div class="empty"><h2 class="h3">${T('device.noManualTitle')}</h2><p>${T('device.noManualInfo', { device: d.name })}</p>${isAdmin() ? html`<div class="rowflex"><button class="btn btn-primary" data-act="upload" data-id="${d.id}">${icon('upload')}${T('device.uploadManual')}</button>${manuals().length ? html`<button class="btn" data-act="shareUse" data-id="${d.id}">${icon('book')}${T('share.use')}</button>` : ''}</div>` : html`<p class="hint">${T('device.askAdmin')}</p>`}</div>`;
 function drawDevHead(d) {
   const m = manualFor(d), st = manualStatus(m), reps = openReportsFor(d.id), rep = reps[0], fav = favorites().includes(d.id), c = contactsOf(d);
   repaint($('#devHead'), html`
@@ -376,6 +384,7 @@ function manualPanel(d, m) {
         ${hist.length ? html`<div class="stack">${hist.map(h => html`<div>${h.issued ? T('store.verIssued', { version: html`<strong>${h.version || T('man.earlier')}</strong>`, date: fmtDate(h.issued) }) : html`<strong>${h.version || T('man.earlier')}</strong>`}<div class="small muted">${T('man.replacedOn', { date: fmtDate(h.replacedAt) })}${h.note ? '. ' + txText(h.note) : ''}</div></div>`)}</div>` : html`<p class="muted">${T('man.noHistory')}</p>`}
         <p class="hint mt14">${T('man.historyInfo')}</p></div>
     </div>
+    ${sharedTpl(d, m)}
     <section class="sect"><div class="sect-head"><h2 class="h2">${T('man.search')}</h2></div>
       <div class="searchbox">${icon('search')}<input class="input" type="search" id="ms-${d.id}" placeholder="${T('man.searchPh')}" data-input="manualSearch" data-id="${d.id}" aria-label="${T('man.search')}"></div>
       <div id="msOut-${d.id}" class="stack mt14"></div></section>`;
@@ -443,7 +452,7 @@ V.larm = {
       <div data-alarmbox data-tour="alarm">
         <form class="alarm-form ${photoOn() ? 'has-photo' : ''}" data-form="alarm" data-out="alOut">
           <div class="field"><label for="alCode">${T('alarm.field')}</label><input class="input alarm-input" id="alCode" name="code" placeholder="${T('alarm.eg', { code: 'E-23' })}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" required></div>
-          <div class="field"><label for="alScope">${T('common.device')}</label><select class="select" id="alScope" name="scope" data-change="alarmScope" style="min-height:64px"><option value="">${T('common.allDevices')}</option>${withManual.map(d => html`<option value="${d.id}" ${UI.alarmDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select></div>
+          <div class="field"><label for="alScope">${T('common.device')}</label><select class="select" id="alScope" name="scope" data-change="alarmScope" style="min-height:64px"><option value="">${T('common.allDevices')}</option>${withManual.map(d => html`<option value="${d.id}" ${UI.alarmDev === d.id ? 'selected' : ''}>${labelOf(d)}</option>`)}</select></div>
           <button class="btn btn-primary btn-lg" style="min-height:64px">${T('alarm.lookUp')}</button>
           ${photoOn() ? html`<button type="button" class="btn btn-lg alarm-photo" style="min-height:64px" data-act="photo" data-from="larm" aria-label="${T('alarm.photo')}" title="${T('alarm.photo')}">${icon('camera')}<span class="lbl">${T('alarm.photoBtn')}</span></button>` : ''}
         </form>
@@ -488,13 +497,13 @@ function drawNight(el) {
   const head = html`<div class="nhead"><h1 class="h1">${icon('moon', 'ic-l')}${T('common.nightMode')}</h1><a class="btn" href="#hem">${T('night.exit')}</a></div>`;
   if (!d || NIGHT.picking) {
     setHTML(el, html`<div class="nview">${head}<h2 class="h2">${T('night.which')}</h2>
-      <div class="npick">${nightDevices().map(x => html`<button data-act="nPick" data-id="${x.id}">${devIcon(x)}<div>${x.name}<span>${x.dept || ''}</span></div></button>`)}</div>
+      <div class="npick">${nightDevices().map(x => html`<button data-act="nPick" data-id="${x.id}">${devIcon(x)}<div>${x.name}<span>${whereOf(x)}</span></div></button>`)}</div>
       ${!devices().length ? html`<div class="empty"><p>${T('night.noDevices')}</p></div>` : ''}</div>`);
     return;
   }
   const m = manualFor(d), c = contactsOf(d);
   setHTML(el, html`<div class="nview">${head}
-    <button class="ndev" data-act="nChange" data-tour="ndev">${devIcon(d)}<div><strong>${d.name}</strong><span>${d.dept || ''}</span></div><span class="chg">${T('night.change')}</span></button>
+    <button class="ndev" data-act="nChange" data-tour="ndev">${devIcon(d)}<div><strong>${d.name}</strong><span>${whereOf(d)}</span></div><span class="chg">${T('night.change')}</span></button>
     ${m ? html`<div class="ngrid" data-tour="ngrid">${[['start', 'power', 'night.start'], ['alarm', 'bell', 'ui.shortcuts.alarm'], ['clean', 'spray', 'ui.kinds.clean']].map(([k, ic, key]) => html`
       <button class="nbtn ${NIGHT.mode === k ? 'is-on' : ''}" data-act="nGo" data-k="${k}" aria-pressed="${String(NIGHT.mode === k)}">${icon(ic, 'ic-xl')}${T(key)}</button>`)}</div>` : html`<div class="notice warn">${icon('warn')}<div>${T('night.noManual', { device: d.name })}</div></div>`}
     <div class="nout" id="nOut" aria-live="polite"></div>

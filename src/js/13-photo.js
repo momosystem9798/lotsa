@@ -254,7 +254,7 @@ function photoMatch(r) {
   list.sort((a, b) => rank(b) - rank(a));
   if (list.length > 1 && rank(list[0]) > rank(list[1])) list = [list[0]];
   if (list.length === 1) return { status: 'match', rows: list, sugg: [] };
-  if (list.length > 1) return { status: 'choose', rows: list.slice(0, 6), sugg: [] };
+  if (list.length > 1) return { status: 'choose', rows: list, sugg: [] };
   const sugg = rows.filter(x => x.maker || x.codeKey).sort((a, b) => rank(b) - rank(a)).slice(0, 4);
   return { status: 'none', rows: [], sugg };
 }
@@ -267,8 +267,9 @@ INPUT.photoField = debounce(() => { if (!PHOTO.o) return; PHOTO.read = photoFiel
 ACT.photoPick = el => { PHOTO.pick = el.dataset.id || ''; drawPhotoMatch(); const b = PHOTO.o && $('[data-ph-foot] .btn-primary', PHOTO.o.body); if (b) b.focus(); };
 CHANGE.photoPickSel = el => { if (el.value) ACT.photoPick({ dataset: { id: el.value } }); };
 
-const candTpl = x => html`<button type="button" class="photo-cand" data-act="photoPick" data-id="${x.d.id}">${devIcon(x.d)}<span class="grow"><strong>${x.d.name}</strong><span class="small muted">${[makerLine(x.d), x.d.dept].filter(Boolean).join(', ')}</span></span>${icon('right')}</button>`;
-const pickSelTpl = () => html`<div class="field"><label for="phPick">${T('photo.pickSelf')}</label><select class="select" id="phPick" data-change="photoPickSel"><option value="">${T('photo.pick')}</option>${devices().map(d => html`<option value="${d.id}">${d.name}</option>`)}</select></div>`;
+const candTpl = x => html`<button type="button" class="photo-cand" data-act="photoPick" data-id="${x.d.id}">${devIcon(x.d)}<span class="grow"><strong>${x.d.name}</strong><span class="small muted">${[makerLine(x.d), whereOf(x.d)].filter(Boolean).join(', ')}</span></span>${icon('right')}</button>`;
+const CAND_FEW = 6; /* fler än så, till exempel tio likadana pumpar, väljs i en lista */
+const pickSelTpl = (list = devices()) => html`<div class="field"><label for="phPick">${T('photo.pickSelf')}</label><select class="select" id="phPick" data-change="photoPickSel"><option value="">${T('photo.pick')}</option>${list.map(d => html`<option value="${d.id}">${labelOf(d)}</option>`)}</select></div>`;
 function whyText(x, r, picked) {
   if (picked) return T('photo.byYou');
   const d = x.d, codeRead = !!canonCode(r.code), codeHit = codeRead && x.codeKey && !x.viaText;
@@ -302,7 +303,7 @@ function drawPhotoMatch() {
     if (!x.manual) notes.push(T('photo.noManual'));
     const useCode = codeRead && x.viaText ? x.codeKey : code;
     setHTML(box, html`<h3 class="h3">${pd ? T('photo.chosenDevice') : T('photo.foundDevice')}</h3>
-      <div class="filecard">${devIcon(d)}<div class="grow"><strong>${d.name}</strong><div class="small muted">${[makerLine(d), d.dept].filter(Boolean).join(', ')}</div></div><span class="badge b-ok">${icon('check')}${pd ? T('photo.chosen') : T('photo.found')}</span></div>
+      <div class="filecard">${devIcon(d)}<div class="grow"><strong>${d.name}</strong><div class="small muted">${[makerLine(d), whereOf(d)].filter(Boolean).join(', ')}</div></div><span class="badge b-ok">${icon('check')}${pd ? T('photo.chosen') : T('photo.found')}</span></div>
       <p class="small">${whyText(x, r, !!pd)} ${notes.join(' ')} ${m.status !== 'match' || pd ? html`<button type="button" class="linkbtn" data-act="photoPick" data-id="">${T('photo.change')}</button>` : ''}</p>`);
     setHTML(foot, html`${again}${x.manual && useCode
       ? html`<button type="button" class="btn" data-act="photoGo" data-go="device" data-id="${d.id}">${T('photo.open')}</button><button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="${d.id}" data-code="${useCode}">${icon('bell')}${T('photo.lookUp', { code: useCode })}</button>`
@@ -312,7 +313,7 @@ function drawPhotoMatch() {
   const codeRead = !!canonCode(r.code);
   const allBtn = codeRead ? html`<button type="button" class="btn btn-primary" data-act="photoGo" data-go="alarm" data-id="" data-code="${r.code}">${icon('bell')}${T('photo.searchAll', { code: r.code })}</button>` : '';
   if (m.status === 'choose') {
-    setHTML(box, html`<h3 class="h3">${T('photo.several')}</h3><p class="small">${T('photo.severalInfo')}</p><div class="photo-cands">${m.rows.map(candTpl)}</div>`);
+    setHTML(box, html`<h3 class="h3">${T('photo.several')}</h3><p class="small">${T('photo.severalInfo')}</p><div class="photo-cands">${m.rows.slice(0, CAND_FEW).map(candTpl)}</div>${m.rows.length > CAND_FEW ? pickSelTpl(m.rows.map(x => x.d)) : ''}`);
     setHTML(foot, html`${again}${allBtn}`);
     return;
   }

@@ -6,7 +6,7 @@ Statusar: `[ ]` att bygga · `[~]` påbörjad (med länk till pull request) · `
 
 ## Att bygga (i prioritetsordning)
 
-1. [ ] **En manual för flera enheter.** Samma manual ska kunna gälla flera enheter i biblioteket, till exempel fem likadana pumpar, och bara laddas upp en gång. Vid uppladdning föreslår appen alla enheter av samma modell, och ansvarig väljer vilka. En ny version ersätter den gamla på alla enheterna, och berörda kompetensintyg blir ogiltiga som i dag. Manualer som redan är sparade ska fungera som förut. *Klart när:* en manual kan kopplas till flera enheter, ny version slår igenom på alla och en enhet kan kopplas bort utan att de andra påverkas.
+1. [~] **En manual för flera enheter** ([pull request 19](https://github.com/momosystem9798/lotsa/pull/19)). Samma manual ska kunna gälla flera enheter i biblioteket, till exempel fem likadana pumpar, och bara laddas upp en gång. Vid uppladdning föreslår appen alla enheter av samma modell, och ansvarig väljer vilka. En ny version ersätter den gamla på alla enheterna, och berörda kompetensintyg blir ogiltiga som i dag. Manualer som redan är sparade ska fungera som förut. *Klart när:* en manual kan kopplas till flera enheter, ny version slår igenom på alla och en enhet kan kopplas bort utan att de andra påverkas.
 
 ## Vänta med (beslutat av ägaren 2026-12-27)
 

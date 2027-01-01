@@ -67,9 +67,16 @@ async function expandQuery(question) {
     return terms([...(Array.isArray(r.sv) ? r.sv : []), ...(Array.isArray(r.en) ? r.en : [])].join(' '));
   } catch (e) { return []; }
 }
-/* Enheternas manualer med text. Texterna hämtas fyra åt gången: i artefakten är varje hämtning ett anrop över nätet. */
+/* Enheternas manualer med text, var och en en gång: fem likadana pumpar har samma manual, och den ska varken sökas eller
+   visas fem gånger. d är den första enheten som har manualen, more hur många till och names vad de heter. Texterna
+   hämtas fyra åt gången: i artefakten är varje hämtning ett anrop över nätet. */
 async function manualTexts(devs) {
-  const out = devs.map(d => ({ d, m: manualFor(d), pages: [] })).filter(s => s.m);
+  const sets = new Map();
+  for (const d of devs) {
+    const m = manualFor(d), s = m && sets.get(m.id);
+    if (s) { s.more++; s.names.add(d.name); } else if (m) sets.set(m.id, { d, m, more: 0, names: new Set([d.name]), pages: [] });
+  }
+  const out = [...sets.values()];
   await inLanes(out, 4, async s => { s.pages = await pagesOf(s.m); });
   return out;
 }
@@ -410,7 +417,7 @@ function localPrompt(ctx, devs) {
   let out = EXCERPT_RULES + '\n\nMANUAL' + (devs.length === 1 ? ': ' + devs[0].name : '') + '\n';
   let last = null;
   for (const u of ctx.units) {
-    if (u.chunk !== last) { out += `\n--- ${u.chunk.set.d.name}, sida ${u.chunk.page}${u.chunk.section ? ', ' + u.chunk.section : ''} ---\n`; last = u.chunk; }
+    if (u.chunk !== last) { out += `\n--- ${[...u.chunk.set.names].slice(0, 5).join(' / ')}, sida ${u.chunk.page}${u.chunk.section ? ', ' + u.chunk.section : ''} ---\n`; last = u.chunk; }
     out += `[${u.id}] ${u.text}\n`;
   }
   return out + '\n';
@@ -428,14 +435,13 @@ const localSchema = ids => ({
    Bara en förvärmning åt gången: en ny avbryter den gamla, och en fråga om en annan manual avbryter
    den (frågan går före). En fråga om samma manual låter den bli klar, för den gör samma arbete. */
 let warmKey = '', warmJob = null;
-const manualKey = m => m.id + ':' + (m.uploadedAt || 0);
+/* Enhetens namn står först i prompten. En annan enhet med samma manual kan heta något annat, och då är prompten en annan. */
+const promptKey = d => { const m = manualFor(d); return m ? [m.id, m.uploadedAt || 0, d.name].join(':') : ''; };
 async function warmLocal(deviceId) {
   /* Först när servern har svarat och kontextlängden är känd, annars kan förvärmningen bli för stor. */
   if (!localAi() || !aiReady() || !(Number(S.caps.sample && S.caps.sample.ctx) > 0)) return;
-  const d = deviceById(deviceId), m = d && manualFor(d);
-  if (!m) return;
-  const key = manualKey(m);
-  if (key === warmKey) return;
+  const d = deviceById(deviceId), key = d ? promptKey(d) : '';
+  if (!key || key === warmKey) return;
   if (warmJob) warmJob.ctl.abort();
   const job = warmJob = { key, ctl: new AbortController() };
   warmKey = key;
@@ -450,7 +456,7 @@ async function warmLocal(deviceId) {
 }
 function yieldWarm(devs) {
   if (!warmJob) return;
-  const keys = devs.map(d => manualFor(d)).filter(Boolean).map(manualKey);
+  const keys = devs.map(promptKey).filter(Boolean);
   if (!(keys.length === 1 && keys[0] === warmJob.key)) warmJob.ctl.abort();
 }
 /* Ett snabbkort hör till en viss uppladdning av manualen. Samma versionsnamn räcker inte. */
@@ -531,17 +537,17 @@ async function askExcerpt({ question, deviceId, history, signal, t0, tier }) {
     const every = chunksOf(c.set.m, c.set.pages), shownN = new Set(shown.filter(x => x.si === c.si).map(x => x.n));
     for (const o of every.filter(x => !shownN.has(x.n) && ((c.section && x.section === c.section) || x.n === c.n - 1))) {
       const page = c.set.pages.find(p => p.n === o.page);
-      for (const u of unitsOf(o, page.text)) if (u.warn && !varningar.some(v => v.text === u.text)) varningar.push({ manualId: c.set.m.id, device: c.set.d.name, page: o.page, start: u.start, end: u.end, text: u.text, ocr: !!page.ocr });
+      for (const u of unitsOf(o, page.text)) if (u.warn && !varningar.some(v => v.text === u.text)) varningar.push({ manualId: c.set.m.id, device: c.set.d.name, more: c.set.more, page: o.page, start: u.start, end: u.end, text: u.text, ocr: !!page.ocr });
     }
   }
   const kallor = shown.map((c, i) => {
     const us = chosen.filter(u => u.chunk === c);
-    return { n: i + 1, manualId: c.set.m.id, deviceId: c.set.d.id, page: c.page, section: c.section, quote: us.map(u => u.text).join(' … '), ok: true, range: { start: us[0].start, end: us[us.length - 1].end }, utdrag: c.id };
+    return { n: i + 1, manualId: c.set.m.id, deviceId: c.set.d.id, more: c.set.more, page: c.page, section: c.section, quote: us.map(u => u.text).join(' … '), ok: true, range: { start: us[0].start, end: us[us.length - 1].end }, utdrag: c.id };
   });
   const out = {
     status: r.status,
     svar: shown.length ? shown.map(c => c.text).join('\n\n') : LOCAL_TEXT[r.status],
-    utdrag: shown.map(c => ({ id: c.id, manualId: c.set.m.id, deviceId: c.set.d.id, device: c.set.d.name, page: c.page, section: c.section, text: c.text, ocr: !!(c.set.pages.find(p => p.n === c.page) || {}).ocr, marks: chosen.filter(u => u.chunk === c).map(u => ({ start: u.start - c.start, end: u.end - c.start, warn: u.warn })), warnMarks: unitsOf(c, c.set.pages.find(p => p.n === c.page).text).filter(u => u.warn).map(u => ({ start: u.start - c.start, end: u.end - c.start })) })),
+    utdrag: shown.map(c => ({ id: c.id, manualId: c.set.m.id, deviceId: c.set.d.id, device: c.set.d.name, more: c.set.more, page: c.page, section: c.section, text: c.text, ocr: !!(c.set.pages.find(p => p.n === c.page) || {}).ocr, marks: chosen.filter(u => u.chunk === c).map(u => ({ start: u.start - c.start, end: u.end - c.start, warn: u.warn })), warnMarks: unitsOf(c, c.set.pages.find(p => p.n === c.page).text).filter(u => u.warn).map(u => ({ start: u.start - c.start, end: u.end - c.start })) })),
     varningar,
     kallor,
     /* Modellen bedömer inte MT-kontakt i lokalt läge: den bedömningen är inte kontrollerad. */
@@ -582,7 +588,7 @@ async function searchPassages(question, deviceId, limit = 3) {
     const q = searchTerms(question, s.m.lang), foreign = isForeign(question, s.m.lang);
     rankPages(await pageIndex(s.m, s.pages), q).slice(0, limit).forEach(r => {
       const { text, ocr } = s.pages.find(p => p.n === r.n);
-      hits.push({ d: s.d, m: s.m, n: r.n, score: r.score, text, range: foreign ? groupRange(text, q) : wordRange(text, words), ocr: !!ocr });
+      hits.push({ d: s.d, more: s.more, m: s.m, n: r.n, score: r.score, text, range: foreign ? groupRange(text, q) : wordRange(text, words), ocr: !!ocr });
     });
     await breathe();
   }
@@ -625,24 +631,26 @@ function numberedSteps(text) {
 }
 async function alarmEvidence(input, deviceId) {
   const canon = canonCode(input);
-  const targets = (deviceId ? [deviceById(deviceId)].filter(Boolean) : devices()).filter(d => manualFor(d));
-  const results = [], textHits = [], re = codeRegex(canon), sets = await manualTexts(targets);
-  for (const { d, m, pages } of sets) {
+  const devs = deviceId ? [deviceById(deviceId)].filter(Boolean) : devices();
+  const results = [], textHits = [], re = codeRegex(canon), sets = await manualTexts(devs);
+  for (const { d, more, m, pages } of sets) {
     const hit = matchAlarm(alarmsOf(m), input), ps = [];
-    if (hit) { results.push({ device: d, manual: m, key: hit.key, entry: hit.entry, source: 'register', block: alarmText(pages, hit.entry, hit.key), lost: !pages.length }); await breathe(); continue; }
+    if (hit) { results.push({ device: d, more, manual: m, key: hit.key, entry: hit.entry, source: 'register', block: alarmText(pages, hit.entry, hit.key), lost: !pages.length }); await breathe(); continue; }
     for (const p of pages) {
       if (re.test(p.text)) ps.push(p);
       if (ps.length === 4) break;
       await breathe();
     }
-    if (ps.length) textHits.push({ device: d, manual: m, pages: ps });
+    if (ps.length) textHits.push({ device: d, more, manual: m, pages: ps });
   }
   if (!results.length && !textHits.length) {
     if (sets.length && !sets.some(s => s.pages.length)) throw localErr('no_text');
-    return { canon, results, notFound: true, targets };
+    return { canon, results, notFound: true };
   }
-  return textHits.length ? { canon, results, textHits, targets } : { canon, results, targets };
+  return textHits.length ? { canon, results, textHits } : { canon, results };
 }
+/* Manualerna som koden står i, både i registret och i texten. */
+const alarmManuals = res => [...res.results, ...(res.textHits || [])].map(r => r.manual);
 async function lookupAlarm(input, deviceId, { evidence } = {}) {
   return evidence || alarmEvidence(input, deviceId);
 }

@@ -41,7 +41,7 @@ ACT.solvedReport = el => {
   const m = el.dataset.mid ? findMsg(el.dataset.mid) : null, s = SOLVED.get(el.dataset.ctx);
   if (m) { openReport(ticketFromMsg(m, 'nej')); return; }
   if (!s) { openReport({ source: 'nej' }); return; }
-  openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej',
+  openReport({ deviceId: s.deviceId, code: s.code, steps: s.tried, source: 'nej', from: s.from,
     did: s.code ? [lookedUp(s.code) + ' ' + T('tk.notSolved')] : s.did || [],
     what: s.code ? alarmWhat(s.code, s.label, { source: s.found ? 'nej' : 'saknas' }) : '' });
 };
@@ -239,7 +239,7 @@ window.addEventListener('resize', debounce(() => { if (ROUTE.name === 'rapport')
 
 /* ----- Vyn ----- */
 function repTpl(st, prev) {
-  const name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
+  const name = deviceName;
   const pAns = pc(st.answered, st.n), pSol = pc(st.yes, st.resp), pPos = pc(st.up, st.up + st.down);
   const devs = [...st.byDev].sort((a, b) => b[1].n - a[1].n).slice(0, 6), maxDev = devs.length ? devs[0][1].n : 1;
   const codes = [...st.byCode.values()].sort((a, b) => b.n - a.n).slice(0, 6), maxCode = codes.length ? codes[0].n : 1;
@@ -351,7 +351,7 @@ function pdfHatch(doc, x, y, w, h, step = 1.2) {
   }
 }
 async function reportPdf(st, prev) {
-  const P = pdfText, org = S.settings.orgName || '', name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
+  const P = pdfText, org = S.settings.orgName || '', name = deviceName;
   const doc = await newPdf('a4', 'portrait'), W = 210, H = 297, M = 16, CW = W - 2 * M;
   const INK = [13, 43, 51], INK2 = [62, 89, 98], LINE = [196, 208, 210];
   const COL = { yes: [0, 143, 161], no: [232, 112, 58], none: [197, 208, 210] };

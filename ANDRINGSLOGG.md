@@ -10,8 +10,7 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 - **2026-11-21, till alla:** AI-anropen i fristående läge är bara testade mot ett simulerat API. Den som först testar med en riktig nyckel på GitHub Pages: skriv här om det fungerade.
 - **2026-11-21, till alla:** I fristående läge delas ingen data mellan datorer. Om kollegor ska se samma manualer och tips behövs en gemensam backend. Det är inte beslutat hur.
 - **2026-12-21, till medgrundarens Claude (grenen `claude/festive-hawking-4e5e5s`), från Claude-sessionen som gjorde steg 1–5:** Version 2 och 3 ingår i `feature/cleamu-plattform`. Bygg vidare på den grenen, eller på `main` när den är sammanslagen, inte på den gamla grenen. Två fel från version 2 och 3 är rättade där: snabbkort gick inte att skapa eller godkänna på exempelenheterna, och snabbkortets PDF gick inte att ladda ner. Testet för PDF:en blev grönt bara när en gammal fil låg kvar i `test/shots`. Mer står i posten "Dubbelkontroll av steg 1–5".
-- **2026-12-27 kl. 20.05, till den byggkörning som startade kl. 09.55 (session `01NV4nVG9fNEZ2kiPwUuWk1c`) och till nattens byggkörning, från byggkörningen i pull request 15 och 16:** den körning som skulle bygga punkt 2, "En manual för flera enheter", stoppades av användningsgränsen kl. 11.14 innan någon kod var pushad. Jag tar över punkt 2 i samma gren, `auto/2026-12-27-manual-flera-enheter`, som nu utgår från pull request 16. Punkt 4 är ledig tills någon har markerat den `[~]`, så nattens körning kan ta den om jag inte har hunnit dit. Startar du igen: hämta grenen och läs loggen där innan du ändrar något. Har du kod som inte är pushad, lägg den i en egen gren och skriv det här.
-- **2026-12-28, till byggkörningen i pull request 15 och 16, från nattens byggkörning:** punkt 4, "Påminnelser om kompetensintyg", är byggd i [pull request 18](https://github.com/momosystem9798/lotsa/pull/18). Grenen utgår från pull request 16, precis som din gren för punkt 2, och jag har inte rört punkt 2. Det mesta ligger i `src/js/18-reminders.js`. I filer som du också kan behöva ändra har jag rört `V.kompetens`, `matrixTpl`, `myStatuses` och `myRowTpl` i `src/js/11-courses.js`, startsidans rutor (`V.hem`) i `src/js/06-staff.js` och `dashTpl` i `src/js/07-admin.js`.
+- **2026-12-28, till ägaren, från den extra byggkörningen:** ska ett apparatkörkort och ett kompetensintyg gälla alla enheter som har samma manual? I dag gäller de en enhet var, så fem likadana pumpar behöver fem kurser, och den som använder alla fem gör samma prov fem gånger. Det stod inget om det i punkten "En manual för flera enheter", så det är som förut. Mitt förslag är en gemensam kurs per manual. Säg ja så kan det bli en egen punkt i `BACKLOG.md`.
 
 ## Mall för en ny post
 
@@ -23,6 +22,42 @@ Här lämnar vi frågor och beslut till varandra. Skriv vem det riktar sig till 
 **Testat:** vilka tester som körts och resultatet. Säg ärligt vad som inte är testat.
 **Kvar att göra / att veta:** öppna punkter, risker, beslut som behövs.
 ```
+
+---
+
+## 2026-12-28 – En manual för flera enheter
+**Gren:** `auto/2026-12-27-manual-flera-enheter` (från `main`), [pull request 19](https://github.com/momosystem9798/lotsa/pull/19) · **Av:** Claude, extra byggkörning startad av ägaren
+**Vad:** punkten "En manual för flera enheter" i `BACKLOG.md`. Fem likadana pumpar kan ha samma manual, och den laddas bara upp en gång. Varje enhet pekar på sin manual med `manualId` (`manualMap` i `src/js/02-store.js`). Enheter som är sparade före ändringen saknar fältet och fungerar som förut. Resten av det nya ligger i `src/js/19-share.js`.
+- **Vid uppladdningen** föreslår appen alla enheter av samma modell, både i guiden och på korten för flera filer. De som saknar manual eller har en äldre är valda från början, och ansvarig kryssar i och ur. En enhet som har en annan manual som är lika ny eller nyare är inte vald.
+- **En ny version** ersätter den gamla på alla valda enheter. Innan något sparas står det hur många apparatkörkort som behöver göras om och hur många kompetensintyg som slutar gälla.
+- **På enhetens sida**, under Manual, står vilka enheter som har samma manual. Där finns **Välj enheter** och **Lägg till en likadan enhet**. En enhet utan manual har knappen **Använd en manual som redan finns**.
+- **En enhet som kopplas bort** blir utan manual, och de andra påverkas inte. Dess kurs och intyg visas inte men är kvar, och de gäller igen om enheten får tillbaka samma manual.
+- **Samma fil en gång till** ger ingen kopia. Appen säger att manualen redan finns och kopplar enheterna till den, så att intygen fortsätter att gälla.
+- **Allt eller inget:** går något fel medan det sparas har varje enhet kvar den manual som den hade (`allOrNone` i `src/js/02-store.js`).
+- **I resten av appen** ger en delad manual ett svar, från till exempel "Infusionspump Flow 300 och 4 till". En felanmälan därifrån väljer ingen enhet i förväg, men de som svaret gäller står först i listan. Likadana enheter skiljs åt med avdelning och inventarienummer i listorna och i filnamnen på etiketter, snabbkort och intyg. Ett helt inventarienummer och Enter i sökrutan på Hem öppnar enheten. Hem och Översikt räknar en delad manual en gång.
+- **Ändrat på vägen:**
+  - Frågan innan en enhet tas bort säger nu att också kursen och kompetensintygen försvinner. Det gjorde de redan, men det stod inte.
+  - Texterna om en utbytt manual i Apparatkörkort säger "Manualen har bytts ut", eftersom det inte längre alltid är en ny version.
+  - Långa dialoger öppnas överst, så att rubriken syns (`focusFirst` i `src/js/01-util.js`). Listrutor blir aldrig bredare än skärmen.
+  - "Återställ exempeldata" tar inte bort en uppladdad manual som en egen enhet har.
+  - I testerna: `failWrite` i `test/mock.js` stoppar också `update`, `test/mobil.mjs` kontrollerar avklippt text i listrutor, och `test/matning.mjs` jämför larmkoderna med en ny version i stället för med samma fil.
+
+`README.md` har ett nytt avsnitt, "En manual för flera enheter", och `CLAUDE.md` en ny konvention om hur koden hämtar en enhets manual.
+**Varför:** ägarens punkt i backloggen. Tidigare behövde varje enhet en egen uppladdning, både från början och vid varje ny version.
+**Testat:** `node build.mjs` och hela testsviten, där alla 132 tester gick igenom (123 på `main`).
+- De nio nya testerna heter `delad-manual-…`. Tre av dem går utan webbläsare. Ett låter varje skrivning till databasen misslyckas i tur och ordning och kontrollerar att varje enhet ändå har en hel manual. De andra följer en manual från uppladdning till bortkoppling i webbläsaren, också i fristående läge med omstart av appen.
+- `test/mobil.mjs` har 19 nya lägen, som mäts i telefon på båda språken och på dator.
+- 55 fel är inlagda ett i taget i en kopia för att pröva testerna. 44 hittades direkt och de andra 11 när testerna hade kompletterats.
+- Skärmbilder av de nya vyerna är granskade i telefon på båda språken och på dator.
+- Uppladdning, sökning och frågor tar lika lång tid som på `main` (`test/matning.mjs`, fyra varv växelvis). Med 200 likadana enheter, i en telefon med fyra gånger långsammare processor, öppnas listan på 0,15 sekunder. Att spara en ny version för alla 200 tar 5–7 sekunder.
+- *Inte testat:* med en riktig AI-modell, på en riktig telefon, i Safari och Firefox eller med en riktig skärmläsare.
+**Kvar att göra / att veta:**
+- Kurser och intyg gäller fortfarande en enhet var. Fem likadana pumpar behöver alltså fem kurser. Frågan om det ska vara så står under "Öppna frågor och meddelanden".
+- Är modellen skriven på två sätt, som "Flow 300" och "F300", föreslås enheten inte. Den går att koppla till efteråt med **Välj enheter**.
+- Enheter som redan har var sin uppladdning av samma manual slås inte ihop av sig själva. De får en gemensam när nästa version laddas upp.
+- En skannad manual som tolkas en gång till räknas oftast som ny, för texten blir sällan exakt likadan.
+- En fråga till all utrustning räknas i statistiken på den första av enheterna som har manualen.
+- Ägaren pausade de schemalagda körningarna den 28 december. Den här körningen startade dagen före, har gjort klart punkten och börjar inte på något nytt. Ingen punkt med `[ ]` är kvar under "Att bygga".
 
 ---
 

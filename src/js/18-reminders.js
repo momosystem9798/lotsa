@@ -45,7 +45,7 @@ function renewals(dept = '') {
   }
   const out = [...by.values()].filter(g => g.list.length);
   out.forEach(g => g.list.sort((a, b) => byDue(a, b) || byText(a.z.name, b.z.name)));
-  return out.sort((a, b) => a.live - b.live || b.lost - a.lost || b.list.length - a.list.length || byText(a.d.name, b.d.name));
+  return out.sort((a, b) => a.live - b.live || b.lost - a.lost || b.list.length - a.list.length || byText(labelOf(a.d), labelOf(b.d)));
 }
 const renewN = list => sum(list.map(g => g.list.length));
 /* Länkarna från startsidan och Översikt öppnar rätt flik, för alla avdelningar. */
@@ -62,8 +62,8 @@ function renewTpl() {
 /* Enheten med sin kurs och de som ska göra om den. */
 function renewGroup(g) {
   const live = g.live, cs = courseState(g.c, g.m);
-  return html`<div class="panel"><div class="panel-h">${devIcon(g.d)}<h2 class="h3">${g.d.name}<small>${renewSum(g)}</small></h2>
-      <span class="badge ${cs.cls}">${icon(cs.ic)}${cs.label}</span><a class="btn btn-s ${live ? '' : 'btn-primary'}" href="#kursadmin-${g.d.id}">${live ? T('remind.showCourse') : T('remind.reviewCourse')}${srFor(g.d.name)}</a></div>
+  return html`<div class="panel"><div class="panel-h">${devIcon(g.d)}<h2 class="h3">${labelOf(g.d)}<small>${renewSum(g)}</small></h2>
+      <span class="badge ${cs.cls}">${icon(cs.ic)}${cs.label}</span><a class="btn btn-s ${live ? '' : 'btn-primary'}" href="#kursadmin-${g.d.id}">${live ? T('remind.showCourse') : T('remind.reviewCourse')}${srFor(labelOf(g.d))}</a></div>
     ${live ? '' : html`<div class="notice warn">${icon('warn')}<p>${T('remind.blocked')}</p></div>`}
     <div class="rows">${g.list.map(renewRow)}</div></div>`;
 }
@@ -77,5 +77,5 @@ function renewRow(st) {
 function renewPanel() {
   const list = renewals();
   return html`<div class="panel w5" id="dashRenew"><div class="panel-h"><h2 class="h3">${T('remind.title')}</h2><a href="#kompetens" data-act="kompOpen" data-tab="fornya">${T('home.showAllShort')}${srFor(T('remind.title'))}</a></div>
-    ${list.length ? html`<div class="stack">${list.slice(0, 5).map(g => html`<div class="rowflex"><span class="grow"><strong>${g.d.name}</strong><div class="small muted">${renewSum(g)}</div></span><span class="badge num ${g.lost ? 'b-crit' : 'b-warn'}">${icon(g.lost ? 'warn' : 'clock')}${g.list.length}</span></div>`)}</div>` : html`<p class="muted">${T('remind.noneNow')}</p>`}</div>`;
+    ${list.length ? html`<div class="stack">${list.slice(0, 5).map(g => html`<div class="rowflex"><span class="grow"><strong>${labelOf(g.d)}</strong><div class="small muted">${renewSum(g)}</div></span><span class="badge num ${g.lost ? 'b-crit' : 'b-warn'}">${icon(g.lost ? 'warn' : 'clock')}${g.list.length}</span></div>`)}</div>` : html`<p class="muted">${T('remind.noneNow')}</p>`}</div>`;
 }

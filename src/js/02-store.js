@@ -161,6 +161,18 @@ const store = {
     return m;
   }
 };
+/* Skrivningar som hör ihop: alla görs, eller ingen. Varje steg är [gör, ångra]. Går ett steg fel ångras det och de som är
+   gjorda, baklänges. Ett fel kan komma fast skrivningen hann fram. Därför ångras också steget som gick fel, och ångra får
+   inte förutsätta att något hände. Går även ångra fel är databasen borta. Då slutar det där, så att inget som används tas
+   bort. */
+async function allOrNone(steps) {
+  let i = 0;
+  try { for (; i < steps.length; i++) await steps[i][0](); }
+  catch (e) {
+    try { for (; i >= 0; i--) await steps[i][1](); } catch (e2) { console.warn('Städning efter fel:', e2); }
+    throw e;
+  }
+}
 
 /* Var det som sparas hamnar: shared (databasen som alla i artefakten delar), browser (fristående läge, bara i den
    här webbläsaren) eller memory (visningen kan inte spara, så det finns bara tills sidan stängs). Fråga efter att
@@ -264,7 +276,7 @@ function demoMerge(a, b) {
 /* Är rev en av enhetens exempelmanualer, på något språk? Exempelmanualen är samma manual även om språket byts. */
 const sampleRev = (rev, deviceId) => Object.values(DEMO_SETS).some(d => d.manuals.some(m => m.deviceId === deviceId && sameRev(rev, m)));
 /* Det som sparats om ett exempel gäller på det språk där ändringen gjordes. Undantagen gäller på alla språk: exemplet är
-   borttaget, eller så har enheten fått en egen manual eller en kurs gjord ur den. En enhet har alltid en manual. */
+   borttaget, eller så har enheten fått en egen manual eller en kurs gjord ur den. En enhet har högst en manual. */
 const replacesDemo = (coll, deviceId, o) => !!o && (!!o.deleted || (coll === 'manuals' && o.bundled === false) || (coll === 'courses' && !!o.rev && !sampleRev(o.rev, deviceId)));
 /* Ett sådant dokument som sparades när ett annat språk visades. */
 function demoElsewhere(coll, b, over) {
@@ -313,18 +325,52 @@ function all(coll) {
         else if (!o.deleted) out.push(coll === 'manuals' ? mergeManual(b, o) : { ...b, ...o, id: b.id, demo: true });
       }
     }
+    /* En egen manual för en exempelenhet ligger på exemplets plats. En egen enhet kan ha samma manual, så den är kvar
+       också när exempeldatan är avstängd. */
+    const kept = o => coll === 'manuals' && o.bundled === false && !S.settings.demoMode;
     for (const [id, o] of over) {
-      if (DEMO_IDS[coll].has(id) || o.deleted) continue;
+      if (o.deleted || (DEMO_IDS[coll].has(id) && !kept(o))) continue;
       out.push({ ...o, id });
     }
     return out;
   });
 }
-const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => byText(a.name, b.name)));
+/* I namnordning. Likadana enheter ligger i ordning efter avdelning och inventarienummer. */
+const devices = () => memo('devices', () => all('devices').slice().sort((a, b) => byText(a.name, b.name) || byText(a.dept || '', b.dept || '') || byText(a.inventoryNo || '', b.inventoryNo || '')));
 const deviceById = id => devices().find(d => d.id === id) || null;
-const manuals = () => memo('manuals', () => { const ids = new Set(devices().map(d => d.id)); return all('manuals').filter(m => ids.has(m.deviceId)); });
-const manualFor = dev => (dev ? manuals().find(m => m.deviceId === dev.id) || null : null);
+/* Flera enheter kan ha samma manual, till exempel fem likadana pumpar. Enheten pekar på sin manual med manualId.
+   - Saknas manualId, som på enheter från äldre versioner av appen, gäller manualen vars deviceId är enhetens id. Samma
+     sak om manualen som enheten pekar på är borttagen. Så visas exempelmanualen igen när en egen manual har raderats.
+   - NO_MANUAL betyder att enheten är bortkopplad och står utan manual.
+   - En exempelmanual har ett id per språk (demoId). Enheten pekar på det svenska, vilket språk som än visas. */
+const NO_MANUAL = 'none';
+const manualMap = () => memo('manualMap', () => {
+  const byId = new Map(), home = new Map();
+  for (const m of all('manuals')) { byId.set(m.id, m); if (!home.has(m.deviceId)) home.set(m.deviceId, m); }
+  const at = id => (DEMO_IDS.manuals.has(id) ? LANG_CODES.map(c => byId.get(demoId(id, c))).find(Boolean) : byId.get(id));
+  return new Map(devices().map(d => [d.id, d.manualId === NO_MANUAL ? null : (d.manualId && at(d.manualId)) || home.get(d.id) || null]));
+});
+const manualFor = dev => (dev && manualMap().get(dev.id)) || null;
+/* Manualerna som någon enhet har, var och en en gång. */
+const manuals = () => memo('manuals', () => { const used = new Set(manualMap().values()); return all('manuals').filter(m => used.has(m)); });
 const manualById = id => manuals().find(m => m.id === id) || null;
+/* Enheterna som har manualen. */
+const manualUsers = () => memo('manualUsers', () => { const by = new Map(); for (const d of devices()) { const m = manualFor(d); if (m) by.set(m.id, [...(by.get(m.id) || []), d]); } return by; });
+const devicesOf = m => (m && manualUsers().get(m.id)) || [];
+/* Enhetens namn i en lista. Heter flera enheter likadant står också avdelning och inventarienummer. */
+const nameCount = () => memo('nameCount', () => { const n = new Map(); for (const d of devices()) n.set(d.name, (n.get(d.name) || 0) + 1); return n; });
+const fullName = d => [d.name, d.dept, d.inventoryNo].filter(Boolean).join(', ');
+/* Detsamma i en vy. Avdelningen och inventarienumret bryts inte isär när raden är smal. */
+const nameTpl = d => { const at = [d.dept, d.inventoryNo].filter(Boolean).join(', '); return html`${d.name}${at && html`, <span class="unit">${at}</span>`}`; };
+const isTwin = d => nameCount().get(d.name) > 1;
+const labelOf = d => (!d ? '' : isTwin(d) ? fullName(d) : d.name);
+const deviceName = id => labelOf(deviceById(id)) || T('common.unknownDevice');
+/* Det som står under namnet: avdelningen, och inventarienumret när flera enheter heter likadant. */
+const whereOf = d => [d.dept, isTwin(d) && d.inventoryNo].filter(Boolean).join(', ');
+/* Namnet i ett filnamn. Etiketterna för likadana enheter får var sitt. */
+const fileLabel = d => [d.name, isTwin(d) && (d.inventoryNo || d.dept)].filter(Boolean).map(slug).join('-');
+/* Namnet på en enhet när more till har samma manual: "Infusionspump Flow 300 och 4 till". */
+const andMore = (name, more) => (more > 0 ? T('share.more', { name, n: more }) : name);
 const forDevices = coll => memo('fd:' + coll, () => { const ids = new Set(devices().map(d => d.id)); return all(coll).filter(x => ids.has(x.deviceId)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); });
 const tips = () => forDevices('tips');
 const flags = () => forDevices('flags');
@@ -373,8 +419,8 @@ async function pagesOf(m) {
     return whole ? arr : [];
   });
 }
-/* Enheterna vars manual senast inte gick att läsa in. */
-const unreadNames = () => (unread.size ? devices().filter(d => unread.has((manualFor(d) || {}).id)).map(d => d.name) : []);
+/* Enheterna vars manual senast inte gick att läsa in. Likadana enheter nämns en gång. */
+const unreadNames = () => (unread.size ? [...new Set(devices().filter(d => unread.has((manualFor(d) || {}).id)).map(d => d.name))] : []);
 /* Släpper en manuals text och sökindex ur minnet, eller alla manualers utan id. */
 function forgetText(id = '') {
   for (const c of [pageCache, indexCache, chunkCache]) for (const k of [...c.keys()]) if (!id || k.startsWith(id + ':') || k.startsWith(id + '#')) c.delete(k);
@@ -493,21 +539,26 @@ function demoTimes(coll, id) {
 }
 const saveDoc = (coll, id, patch) => store.update(`${coll}/${id}`, deepMerge(demoTimes(coll, id), patch));
 async function addDoc(coll, data, id = uid()) { await store.set(`${coll}/${id}`, { ...data, createdAt: data.createdAt || Date.now() }); return id; }
+async function removeManual(m) { await deleteParts(m.id); await store.del(`manuals/${m.id}`); forgetText(m.id); }
+/* Tar bort enheten och det som hör till den. Manualen är kvar så länge någon annan enhet har den. */
 async function removeDevice(id) {
-  const m = manuals().find(x => x.deviceId === id);
-  if (m) { await deleteParts(m.id); await store.del(`manuals/${m.id}`); forgetText(m.id); }
+  const m = manualFor(deviceById(id));
+  if (m && !m.demo && devicesOf(m).length === 1) await removeManual(m);
   for (const coll of ['tips', 'flags', 'reports', 'courses', 'certs']) for (const x of all(coll)) if (x.deviceId === id && !x.demo) await store.del(`${coll}/${x.id}`);
   await store.del(`devices/${id}`);
 }
-/* Återställer exempeldatan: allt som ändrats i exemplen går tillbaka till ursprungsläget. */
+/* Återställer exempeldatan: allt som ändrats i exemplen går tillbaka till ursprungsläget. En egen manual som bara
+   exempelenheter har används inte efter det, så den tas också bort. Har en egen enhet den är den kvar. */
 async function resetDemo() {
+  const own = manuals().filter(m => !m.demo), held = new Set(own.filter(m => devicesOf(m).some(d => !d.demo)).map(m => m.id));
   for (const coll of COLLS) {
     for (const id of mergedColl(coll).keys()) {
-      if (!DEMO_IDS[coll].has(id)) continue;
+      if (!DEMO_IDS[coll].has(id) || held.has(id)) continue;
       if (coll === 'manuals') await deleteParts(id);
       await store.del(`${coll}/${id}`);
     }
   }
+  for (const m of own) if (!held.has(m.id)) await removeManual(m);
   forgetText();
 }
 /* Raderar allt som lagts till i appen: egna enheter, manualer, tips, flaggor, felanmälningar, kurser,

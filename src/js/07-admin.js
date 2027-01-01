@@ -207,12 +207,24 @@ function chartCard({ id, title, sub = '', body, table = '', cls = '' }) {
 }
 /* Manualens version och ålder i en rad: "Rev D, utgiven 1 jan 2024, 2 år gammal". */
 const verAge = (m, s) => (s.months === null ? verLine(m) : T('manuals.verAge', { version: verLine(m), age: ageLabel(s.months) }));
+/* Manualerna att se över: de som är gamla eller saknar datum, och enheterna som är utan. En manual som flera enheter har
+   står en gång, för den byts också ut en gång. n är antalet enheter. */
+function manualsToCheck() {
+  const seen = new Set(), out = [];
+  for (const d of devices()) {
+    const m = manualFor(d), s = manualStatus(m);
+    if (s.key === 'ok' || (m && seen.has(m))) continue;
+    seen.add(m);
+    out.push({ d, m, s, n: m ? devicesOf(m).length : 1 });
+  }
+  return out;
+}
 function dashTpl(st) {
-  const devs = devices(), name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
+  const name = deviceName;
   const pct = st.total ? Math.round(st.answered / st.total * 100) : 0;
   const hours = st.answered * S.settings.minutesPerAnswer / 60;
   const openFlags = flags().filter(f => f.status === 'open');
-  const old = devs.map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).filter(x => x.s.key !== 'ok');
+  const old = manualsToCheck();
   const a7 = sum(st.perDay.slice(-8, -1)), b7 = st.days >= 15 ? sum(st.perDay.slice(-15, -8)) : 0, trend = b7 ? Math.round((a7 - b7) / b7 * 100) : null;
   const nightN = st.byHour.reduce((s, v, h) => s + (h >= 22 || h < 6 ? v : 0), 0), nightPct = st.total ? Math.round(nightN / st.total * 100) : 0;
   const byDev = [...st.byDev].sort((a, b) => b[1] - a[1]), maxDev = byDev.length ? byDev[0][1] : 1;
@@ -227,7 +239,7 @@ function dashTpl(st) {
       <div class="kpi"><span class="kpi-label">${T('dash.direct')}</span><span class="kpi-value">${pct}<small>%</small></span><span class="kpi-sub">${T('dash.noAnswer', { n: st.missing })}</span></div>
       <div class="kpi"><span class="kpi-label">${T('dash.timeSaved')}</span><span class="kpi-value">${hours >= 10 ? nf(Math.round(hours)) : nf(Math.round(hours * 10) / 10)}<small>${T('dash.hours')}</small></span><span class="kpi-sub">${T('dash.perAnswer', { n: st.answered, min: S.settings.minutesPerAnswer })}</span></div>
       <a class="kpi ${openFlags.length ? 'attn' : ''}" href="#granska"><span class="kpi-label">${T('dash.toReview')}</span><span class="kpi-value">${openFlags.length}</span><span class="kpi-sub">${T('rep.thumbs', { up: nf(st.up), down: nf(st.down) })}</span></a>
-      <a class="kpi ${old.length ? 'attn' : ''}" href="#manualer"><span class="kpi-label">${T('dash.toCheck')}</span><span class="kpi-value">${old.length}</span><span class="kpi-sub">${T('dash.ofDevices', { n: devs.length })}</span></a>
+      <a class="kpi ${old.length ? 'attn' : ''}" href="#manualer"><span class="kpi-label">${T('dash.toCheck')}</span><span class="kpi-value">${old.length}</span><span class="kpi-sub">${T('dash.ofDevices', { some: sum(old.map(x => x.n)), n: devices().length })}</span></a>
     </div>
     <div class="dash">
       ${chartCard({ id: 'day', cls: 'w7', title: T('dash.perDay'), sub: T('dash.lastDays', { n: st.days }), body: raw('<div data-chart="line"></div>'),
@@ -248,7 +260,7 @@ function dashTpl(st) {
         body: byDev.length ? html`<div class="heat-wrap"><table class="heat"><thead><tr><td></td>${kinds.map(k => html`<th scope="col">${KINDS[k]}</th>`)}</tr></thead><tbody>${byDev.map(([id]) => html`<tr><th scope="row">${name(id)}</th>${kinds.map(k => { const v = st.heat.get(id + '|' + k) || 0; return html`<td class="s${step(v)}">${v || raw('<span class="sr">0</span>')}</td>`; })}</tr>`)}</tbody></table></div>
           <div class="scale mt8" aria-hidden="true"><span>${T('dash.fewer')}</span>${[1, 2, 3, 4, 5].map(i => raw(`<i style="background:var(--seq-${i})"></i>`))}<span>${T('dash.moreQ')}</span></div>` : html`<p class="muted">${T('dash.none')}</p>` })}
       <div class="panel w5"><div class="panel-h"><h2 class="h3">${T('dash.toCheck')}</h2><a href="#manualer">${T('dash.showManuals')}</a></div>
-        ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.d.name}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
+        ${old.length ? html`<div class="stack">${old.slice(0, 5).map(x => html`<div class="rowflex"><span class="grow"><strong>${x.n > 1 ? andMore(x.d.name, x.n - 1) : labelOf(x.d)}</strong><div class="small muted">${x.m ? verAge(x.m, x.s) : T('manuals.none')}</div></span><span class="badge ${x.s.cls}">${icon(x.s.ic)}${x.s.label}</span></div>`)}</div>` : html`<p class="muted">${T('dash.allCurrent')}</p>`}</div>
       <div class="panel w7"><div class="panel-h"><h2 class="h3">${T('dash.gaps')}</h2><a href="#granska" data-act="revTab" data-tab="gaps">${T('dash.manage')}</a></div>
         ${gaps.length ? html`<div class="stack">${gaps.slice(0, 4).map(q => html`<div class="rowflex"><span class="badge b-warn num">${T('dash.times', { n: q.miss })}</span><span class="grow">${q.q} <span class="muted small">${name(q.d)}</span></span></div>`)}</div>` : html`<p class="muted">${T('dash.noGaps')}</p>`}</div>
       ${renewPanel()}
@@ -311,7 +323,7 @@ V.granska = {
   update() {
     const body = $('#revBody');
     if (!body) return;
-    const name = id => (deviceById(id) || {}).name || T('common.unknownDevice');
+    const name = deviceName;
     const pend = tips().filter(t => t.status === 'pending'), fl = flags();
     const openF = fl.filter(f => f.status === 'open');
     const gaps = (UI.gaps || []).filter(q => !S.settings.gapsDone[q.key]).sort((a, b) => b.miss - a.miss);
@@ -374,10 +386,11 @@ V.manualer = {
     const el = $('#manList');
     if (!el) return;
     batchNotice(); /* uppladdningen av flera manualer (16-batch.js) fortsätter när man byter sida */
+    const shared = m => { const n = devicesOf(m).length - 1; return n > 0 ? ' ' + T('share.sameAs', { n }) : ''; };
     const rows = devices().map(d => ({ d, m: manualFor(d), s: manualStatus(manualFor(d)) })).sort((a, b) => ({ none: 0, unknown: 1, stale: 2, ok: 3 }[a.s.key] - { none: 0, unknown: 1, stale: 2, ok: 3 }[b.s.key]));
     repaint(el, rows.length ? html`<div class="rows" data-tour="manuals">${rows.map(({ d, m, s }) => html`<div class="row wrap-s">${devIcon(d)}
-      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${d.name}</a><span class="row-sub">${m ? `${verAge(m, s)}. ${T(m.ocrPages ? 'manuals.pagesOcr' : 'manuals.pagesIn', { n: m.pageCount || (m.pages ? m.pages.length : 0), lang: langName(m.lang), ocr: m.ocrPages })}` : T('manuals.none') + '.'}</span></div>
-      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}${srFor(d.name)}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: d.name })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h2 class="h3">${T('home.noDevices')}</h2><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
+      <div class="row-main"><a class="tile-name" href="#enhet-${d.id}">${labelOf(d)}</a><span class="row-sub">${m ? `${verAge(m, s)}. ${T(m.ocrPages ? 'manuals.pagesOcr' : 'manuals.pagesIn', { n: m.pageCount || (m.pages ? m.pages.length : 0), lang: langName(m.lang), ocr: m.ocrPages })}${shared(m)}` : T('manuals.none') + '.'}</span></div>
+      <div class="row-meta"><span class="badge ${s.cls}">${icon(s.ic)}${s.label}</span>${demoBadge(d)}<button class="btn btn-s" data-act="upload" data-id="${d.id}">${icon('upload', 'ic-s')}${m ? T('manuals.newVersion') : T('manuals.upload')}${srFor(labelOf(d))}</button><button class="btn btn-s btn-icon" data-act="editDevice" data-id="${d.id}" aria-label="${T('edit.title', { name: labelOf(d) })}">${icon('edit', 'ic-s')}</button></div></div>`)}</div>` : html`<div class="empty"><h2 class="h3">${T('home.noDevices')}</h2><p>${T('home.addFirst')} ${T('manuals.several')}</p></div>`);
   }
 };
 
@@ -404,7 +417,7 @@ V.logg = {
     await this.load();
   },
   async load() {
-    const name = id => (deviceById(id) || {}).name || (id ? T('log.goneDevice') : T('common.allDevices'));
+    const name = id => labelOf(deviceById(id)) || (id ? T('log.goneDevice') : T('common.allDevices'));
     if (UI.logTab === 'a') {
       const rows = await loadAudit(), body = $('#logBody');
       if (!body) return;
@@ -418,7 +431,7 @@ V.logg = {
     const rows = all.filter(r => (!UI.logDev || r.d === UI.logDev) && (!UI.logSt || r.st === UI.logSt));
     /* Filtren ritas en gång. Byts de ut medan man går igenom en lista med tangentbordet börjar skärmläsaren om. */
     if (!$('#logHits')) setHTML(body, html`<div class="rowflex" style="margin-bottom:12px">
-        <select class="select" style="width:auto" data-change="logDev" aria-label="${T('log.byDevice')}"><option value="">${T('common.allDevices')}</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${d.name}</option>`)}</select>
+        <select class="select" style="width:auto" data-change="logDev" aria-label="${T('log.byDevice')}"><option value="">${T('common.allDevices')}</option>${devices().map(d => html`<option value="${d.id}" ${UI.logDev === d.id ? 'selected' : ''}>${labelOf(d)}</option>`)}</select>
         <select class="select" style="width:auto" data-change="logSt" aria-label="${T('log.byOutcome')}"><option value="">${T('log.allOutcomes')}</option>${Object.keys(ST_CLS).map(k => html`<option value="${k}" ${UI.logSt === k ? 'selected' : ''}>${ST_LABEL[k]}</option>`)}</select>
         <span class="muted small num" id="logN" role="status"></span></div><div id="logHits"></div>`);
     $('#logN').textContent = T('rep.nQuestions', { n: rows.length });
@@ -439,7 +452,7 @@ function csvCell(value) {
 ACT.logCsv = async () => {
   const rows = await logRows();
   const head = [T('log.time'), T('common.device'), T('common.question'), T('common.type'), T('log.outcome'), T('log.toMt'), T('log.rating'), T('common.sampleData')], yes = v => (v ? T('common.yes') : '');
-  const csv = '﻿' + [head.join(';')].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), (deviceById(r.d) || {}).name || '', r.q, KINDS[r.k] || KINDS.other, ST_LABEL[outcome(r)], yes(r.mt), r.fb === 1 ? T('log.up') : r.fb === -1 ? T('log.down') : '', yes(r.demo)].map(csvCell).join(';'))).join('\r\n');
+  const csv = '﻿' + [head.join(';')].concat(rows.map(r => [dayKey(new Date(r.t)) + ' ' + fmtTime(r.t), labelOf(deviceById(r.d)), r.q, KINDS[r.k] || KINDS.other, ST_LABEL[outcome(r)], yes(r.mt), r.fb === 1 ? T('log.up') : r.fb === -1 ? T('log.down') : '', yes(r.demo)].map(csvCell).join(';'))).join('\r\n');
   saveFile(T('log.file'), csv, () => copyText(csv, T('log.copied')));
 };
 
@@ -502,9 +515,9 @@ ACT.wipeOwn = async () => {
 ACT.editDevice = el => {
   const d = deviceById(el.dataset.id);
   if (!d) return;
-  const m = manualFor(d), c = d.contacts || {}, mt = c.mt || {}, sp = c.support || {};
+  const m = manualFor(d), users = devicesOf(m).length, c = d.contacts || {}, mt = c.mt || {}, sp = c.support || {};
   modal(html`<form data-form="device" data-id="${d.id}">
-    <div class="modal-h"><h2 class="h2">${T('edit.title', { name: d.name })}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
+    <div class="modal-h"><h2 class="h2">${T('edit.title', { name: labelOf(d) })}</h2><button type="button" class="btn btn-icon btn-quiet" data-act="closeOverlay" aria-label="${T('common.close')}">${icon('x')}</button></div>
     <div class="modal-b"><div class="formgrid">
       <div class="field full"><label for="edName">${T('common.name')}</label><input class="input" id="edName" name="name" value="${d.name}" required maxlength="80"></div>
       <div class="field"><label for="edMan">${T('common.maker')}</label><input class="input" id="edMan" name="manufacturer" value="${d.manufacturer || ''}" maxlength="60"></div>
@@ -513,7 +526,7 @@ ACT.editDevice = el => {
       <div class="field"><label for="edDept">${T('common.dept')}</label><input class="input" id="edDept" name="dept" value="${d.dept || ''}" list="deptList" required maxlength="60"><datalist id="deptList">${depts().map(x => html`<option value="${x}"></option>`)}</datalist></div>
       <div class="field full"><label for="edInv">${T('device.assetNo')}</label><input class="input" id="edInv" name="inventoryNo" value="${d.inventoryNo || ''}" maxlength="40"></div>
       ${m ? html`<div class="field"><label for="edVer">${T('edit.version')}</label><input class="input" id="edVer" name="version" value="${m.version || ''}" maxlength="40"></div>
-      <div class="field"><label for="edIss">${T('edit.issued')}</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>` : ''}
+      <div class="field"><label for="edIss">${T('edit.issued')}</label><input class="input" id="edIss" name="issued" type="date" value="${m.issued || ''}"></div>${users > 1 ? html`<p class="hint full">${T('share.forAll', { n: users })}</p>` : ''}` : ''}
       <div class="field"><label for="edMtN">${T('edit.mtName')}</label><input class="input" id="edMtN" name="mtName" value="${mt.name || ''}" maxlength="60"></div>
       <div class="field"><label for="edMtP">${T('edit.mtPhone')}</label><input class="input" id="edMtP" name="mtPhone" value="${mt.phone || ''}" inputmode="tel" maxlength="30"></div>
       <div class="field"><label for="edSpN">${T('edit.spName')}</label><input class="input" id="edSpN" name="spName" value="${sp.name || ''}" maxlength="60"></div>
@@ -543,10 +556,11 @@ FORM.device = async f => {
 ACT.deleteDevice = async el => {
   const d = deviceById(el.dataset.id);
   if (!d) return;
-  if (!await confirmBox({ title: T('edit.removeTitle', { name: d.name }), text: T('edit.removeText'), ok: T('common.remove'), danger: true })) return;
+  const others = devicesOf(manualFor(d)).length - 1, name = labelOf(d);
+  if (!await confirmBox({ title: T('edit.removeTitle', { name }), text: others > 0 ? T('share.removeText', { n: others }) : T('edit.removeText'), ok: T('common.remove'), danger: true })) return;
   closeAllOverlays();
   await removeDevice(d.id);
-  audit('device', d.id, tx('log.ev.deviceGone', { name: d.name }));
+  audit('device', d.id, tx('log.ev.deviceGone', { name }));
   toast(T('edit.removed'));
   if (ROUTE.name === 'enhet') location.hash = '#enheter';
 };
